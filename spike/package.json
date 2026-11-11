@@ -1,0 +1,13 @@
+{
+  "name": "seance-kit-spike",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Throwaway spike: phone tilt controls dots on a laptop screen",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "8.22.2"
+  }
+}

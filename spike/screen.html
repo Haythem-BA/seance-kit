@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike screen</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font-family: monospace; overflow: hidden; }
+  #field { position: fixed; inset: 0; }
+  .dot { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; will-change: transform; }
+  #side { position: fixed; top: 12px; right: 12px; width: 280px; background: rgba(0,0,0,0.7); padding: 12px; border: 1px solid #333; }
+  #qr img { display: block; background: #fff; width: 180px; height: 180px; }
+  #url { font-size: 12px; word-break: break-all; margin: 6px 0 12px; }
+  .stat { margin: 6px 0; font-size: 13px; white-space: pre; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  button { font: inherit; padding: 8px 12px; margin: 4px 4px 4px 0; background: #222; color: #ddd; border: 1px solid #555; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="field"></div>
+<div id="side">
+  <div id="qr"></div>
+  <div id="url"></div>
+  <div>
+    <button id="copy">Copy results</button>
+    <button id="buzz">Buzz all</button>
+  </div>
+  <div id="stats"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script>
+const WINDOW_MS = 10000;
+const phoneUrl = location.origin + "/phone";
+
+// QR code
+(function () {
+  const qr = qrcode(0, "M");
+  qr.addData(phoneUrl);
+  qr.make();
+  document.getElementById("qr").innerHTML = qr.createImgTag(5, 8);
+  document.getElementById("url").textContent = phoneUrl;
+})();
+
+const field = document.getElementById("field");
+const statsEl = document.getElementById("stats");
+const phones = new Map(); // id -> { color, dot, x, y, arrivals: [ms], delays: [{t, v}] }
+
+const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?role=screen");
+
+ws.onmessage = (ev) => {
+  const msg = JSON.parse(ev.data);
+  if (msg.type === "join") {
+    const dot = document.createElement("div");
+    dot.className = "dot";
+    dot.style.background = msg.color;
+    field.appendChild(dot);
+    phones.set(msg.id, { color: msg.color, dot, x: 0, y: 0, arrivals: [], delays: [] });
+  } else if (msg.type === "leave") {
+    const p = phones.get(msg.id);
+    if (p) { p.dot.remove(); phones.delete(msg.id); }
+  } else if (msg.type === "tilt") {
+    const p = phones.get(msg.id);
+    if (!p) return;
+    const now = performance.now();
+    p.x = msg.x;
+    p.y = msg.y;
+    p.arrivals.push(now);
+    if (Array.isArray(msg.delays)) for (const v of msg.delays) p.delays.push({ t: now, v });
+    // echo the sequence number straight back to the phone via the server
+    ws.send(JSON.stringify({ type: "echo", to: msg.id, seq: msg.seq }));
+  }
+};
+
+function render() {
+  const w = innerWidth, h = innerHeight;
+  for (const p of phones.values()) {
+    const px = (p.x + 1) / 2 * w;
+    const py = (p.y + 1) / 2 * h;
+    p.dot.style.transform = `translate(${px}px, ${py}px)`;
+  }
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+function pct(sorted, q) {
+  if (!sorted.length) return null;
+  return sorted[Math.max(0, Math.ceil(q * sorted.length) - 1)];
+}
+
+function computeStats(p) {
+  const now = performance.now();
+  while (p.arrivals.length && now - p.arrivals[0] > WINDOW_MS) p.arrivals.shift();
+  while (p.delays.length && now - p.delays[0].t > WINDOW_MS) p.delays.shift();
+  const span = p.arrivals.length ? Math.min(WINDOW_MS, now - p.arrivals[0]) / 1000 : 0;
+  const rate = span >= 1 ? p.arrivals.length / span : p.arrivals.length;
+  const sorted = p.delays.map((d) => d.v).sort((a, b) => a - b);
+  return { rate, median: pct(sorted, 0.5), p95: pct(sorted, 0.95), n: sorted.length };
+}
+
+const fmt = (v) => (v == null ? "-" : v.toFixed(1) + " ms");
+
+function statsText() {
+  const lines = [];
+  for (const [id, p] of phones) {
+    const s = computeStats(p);
+    lines.push(`${id} (${p.color}): ${s.rate.toFixed(1)} msg/s, median ${fmt(s.median)}, p95 ${fmt(s.p95)}, n=${s.n} (last 10s, one-way = RTT/2)`);
+  }
+  return lines.length ? lines.join("\n") : "no phones connected";
+}
+
+setInterval(() => {
+  statsEl.innerHTML = "";
+  for (const [id, p] of phones) {
+    const s = computeStats(p);
+    const div = document.createElement("div");
+    div.className = "stat";
+    const sw = document.createElement("span");
+    sw.className = "swatch";
+    sw.style.background = p.color;
+    div.appendChild(sw);
+    div.appendChild(document.createTextNode(
+      `${id}\n  msg/s  ${s.rate.toFixed(1)}\n  median ${fmt(s.median)}\n  p95    ${fmt(s.p95)}`
+    ));
+    statsEl.appendChild(div);
+  }
+}, 500);
+
+document.getElementById("copy").onclick = async (e) => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(statsText());
+    btn.textContent = "Copied";
+  } catch (err) {
+    btn.textContent = "Copy failed: " + err.message;
+  }
+  setTimeout(() => (btn.textContent = "Copy results"), 1500);
+};
+
+document.getElementById("buzz").onclick = () => {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "buzz" }));
+};
+</script>
+</body>
+</html>

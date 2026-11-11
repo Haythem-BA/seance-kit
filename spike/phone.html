@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Spike phone</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font-family: monospace; }
+  body { display: flex; flex-direction: column; align-items: stretch; padding: 16px; box-sizing: border-box; gap: 12px; }
+  button { font: inherit; font-size: 20px; padding: 18px; background: #222; color: #fff; border: 2px solid #666; }
+  #start { flex: 1; font-size: 32px; }
+  #log { white-space: pre-wrap; font-size: 14px; }
+  #me { font-size: 16px; }
+  /* hidden iOS switch checkbox: kept in layout flow but invisible */
+  #sw { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+</style>
+</head>
+<body>
+<div id="me">connecting...</div>
+<button id="start">Touch to start</button>
+<button id="buzzBtn">Buzz</button>
+<div id="log"></div>
+<label id="swLabel" for="sw"><input type="checkbox" id="sw" switch></label>
+
+<script>
+const SEND_HZ = 30;
+const ECHO_TIMEOUT_MS = 5000;
+const CLAMP = 45;
+
+const meEl = document.getElementById("me");
+const logEl = document.getElementById("log");
+const out = (line) => { logEl.textContent += line + "\n"; };
+
+let myId = null;
+let latest = null;            // { x, y } from the most recent deviceorientation event
+let seq = 0;
+const pending = new Map();    // seq -> { t, timer }
+let delays = [];              // one-way delays (RTT/2) waiting to be sent to the screen
+
+const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?role=phone");
+
+ws.onmessage = (ev) => {
+  const msg = JSON.parse(ev.data);
+  if (msg.type === "welcome") {
+    myId = msg.id;
+    document.body.style.borderTop = "12px solid " + msg.color;
+    meEl.textContent = `connected as ${msg.id} (${msg.color})`;
+  } else if (msg.type === "echo") {
+    const entry = pending.get(msg.seq);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    pending.delete(msg.seq);
+    delays.push((performance.now() - entry.t) / 2);
+  } else if (msg.type === "buzz") {
+    buzz("screen");
+  }
+};
+ws.onclose = () => { meEl.textContent = "disconnected"; };
+
+function clamp01(deg) {
+  const c = Math.max(-CLAMP, Math.min(CLAMP, deg || 0));
+  return c / CLAMP; // -1..1
+}
+
+window.addEventListener("deviceorientation", (e) => {
+  // portrait only: gamma (left/right tilt) -> x, beta (front/back tilt) -> y
+  latest = { x: clamp01(e.gamma), y: clamp01(e.beta) };
+});
+
+function startSending() {
+  setInterval(() => {
+    if (!latest || ws.readyState !== WebSocket.OPEN) return;
+    const t = performance.now();
+    const n = ++seq;
+    const timer = setTimeout(() => pending.delete(n), ECHO_TIMEOUT_MS);
+    pending.set(n, { t, timer });
+    const msg = { type: "tilt", seq: n, t, x: latest.x, y: latest.y };
+    if (delays.length) { msg.delays = delays; delays = []; }
+    ws.send(JSON.stringify(msg));
+  }, 1000 / SEND_HZ);
+}
+
+let started = false;
+document.getElementById("start").addEventListener("click", async () => {
+  if (started) return;
+  started = true;
+  const startBtn = document.getElementById("start");
+  startBtn.style.flex = "0";
+  startBtn.textContent = "Started";
+
+  // 1. motion permission (iOS only)
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    try {
+      const r = await DeviceOrientationEvent.requestPermission();
+      out("motion permission: " + r);
+    } catch (err) {
+      out("motion permission: threw " + err.name + ": " + err.message);
+    }
+  } else {
+    out("motion permission: not required (no requestPermission)");
+  }
+
+  // 2. wake lock
+  if ("wakeLock" in navigator) {
+    try {
+      await navigator.wakeLock.request("screen");
+      out("wake lock: granted");
+    } catch (err) {
+      out("wake lock: denied (" + err.name + ": " + err.message + ")");
+    }
+  } else {
+    out("wake lock: not supported");
+  }
+
+  startSending();
+  out("sending at " + SEND_HZ + " Hz once tilt data arrives");
+});
+
+function buzz(source) {
+  const lines = [`buzz (${source}):`];
+
+  // method 1: Vibration API
+  try {
+    if (typeof navigator.vibrate !== "function") {
+      lines.push("  navigator.vibrate: not available");
+    } else {
+      const ok = navigator.vibrate(100);
+      lines.push("  navigator.vibrate(100): returned " + ok);
+    }
+  } catch (err) {
+    lines.push("  navigator.vibrate: threw " + err.name + ": " + err.message);
+  }
+
+  // method 2: iOS Safari trick, click a label wrapping a hidden switch checkbox
+  try {
+    document.getElementById("swLabel").click();
+    lines.push("  ios switch label click: ran, no error");
+  } catch (err) {
+    lines.push("  ios switch label click: threw " + err.name + ": " + err.message);
+  }
+
+  out(lines.join("\n"));
+}
+
+document.getElementById("buzzBtn").addEventListener("click", () => buzz("button"));
+</script>
+</body>
+</html>
