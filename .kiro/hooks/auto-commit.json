@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Auto-commit after spec task",
+      "trigger": "PostTaskExec",
+      "description": "After a spec task: run checks, then commit and push if there are changes",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/auto-commit.sh"
+      },
+      "timeout": 300,
+      "enabled": true
+    }
+  ]
+}

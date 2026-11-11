@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Trademark guard",
+      "trigger": "PreToolUse",
+      "description": "Block file writes containing a trademarked name from .kiro/trademarks.txt",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/trademark-guard.sh"
+      },
+      "timeout": 20
+    }
+  ]
+}
