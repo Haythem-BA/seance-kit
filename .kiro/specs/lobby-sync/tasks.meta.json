@@ -218,6 +218,18 @@
         "chatSessionId": "sess_f00096b8-858b-40b0-b2ff-45b65236efb3",
         "timestamp": 1794522109562
       }
+    ],
+    "4.8 Add `screenDrop` and `screenRejoin`, with their tests in `kit/lobby/lobby.test.ts`": [
+      {
+        "executionId": "d50ad82d-dbac-4cbb-bc3c-d19825d5aeec",
+        "chatSessionId": "sess_f5ff46db-1628-4651-9cba-eb8ec6a5c307",
+        "timestamp": 1794522143149
+      },
+      {
+        "executionId": "d50ad82d-dbac-4cbb-bc3c-d19825d5aeec",
+        "chatSessionId": "sess_f5ff46db-1628-4651-9cba-eb8ec6a5c307",
+        "timestamp": 1794522261252
+      }
     ]
   }
 }

@@ -13,6 +13,8 @@ import {
   MAX_ROOMS,
   RANDOM_BYTES,
   rejoin,
+  screenDrop,
+  screenRejoin,
   unlock,
 } from "./lobby.ts";
 import type { Effect, LobbyState, Result, Room } from "./lobby.ts";
@@ -1014,5 +1016,270 @@ describe("rejoin: bad-token", () => {
     const s1 = join(s0, 10, "ZZZZ", "Ann", 7, bytes(2)).state;
     const r = rejoin(s1, 10, code, "A".repeat(22), 8);
     expect(r.state.conns.get(10)).toEqual({ kind: "phone", player: null, joinTries: [7] });
+  });
+});
+
+// --- screen drop and rejoin ----------------------------------------------
+
+describe("screenDrop", () => {
+  it("marks the screen dropped since now and sends screen-away to connected Players only", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = drop(fillRoom(s0, code, 3), 101, 5).state; // P2 is dropped
+    const before = theRoom(s1, code);
+
+    const { state, effects } = screenDrop(s1, SCREEN, 40);
+
+    const after = theRoom(state, code);
+    expect(after.screen).toEqual({ st: "dropped", since: 40 });
+    expect(after).toEqual({ ...before, screen: { st: "dropped", since: 40 } });
+    expect(state.screenTokens).toBe(s1.screenTokens);
+    expect(state.rejoinTokens).toBe(s1.rejoinTokens);
+    expect(state.conns.has(SCREEN)).toBe(false);
+    expect(state.conns.get(100)).toBe(s1.conns.get(100));
+    expect(effects).toEqual([
+      { do: "send", conn: 100, msg: { type: "notice", n: "screen-away" } },
+      { do: "send", conn: 102, msg: { type: "notice", n: "screen-away" } },
+    ]);
+  });
+
+  it("keeps the Room open or locked, and sends no players effect", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = lock(fillRoom(s0, code, 1), SCREEN).state;
+    const { state, effects } = screenDrop(s1, SCREEN, 9);
+    expect(theRoom(state, code).state).toBe("locked");
+    expect(effects.some((e) => e.do === "send" && e.msg.type === "players")).toBe(false);
+  });
+
+  it("sends nothing for a Room with no connected Players", () => {
+    const { state: s0 } = lobbyWithRoom();
+    const r = screenDrop(s0, SCREEN, 1);
+    expect(r.effects).toEqual([]);
+    expect([...r.state.rooms.values()][0]!.screen).toEqual({ st: "dropped", since: 1 });
+  });
+
+  it("only forgets the record of a screen rejected with server-full", () => {
+    let s = emptyLobby();
+    for (let i = 0; i < MAX_ROOMS; i++) s = createRoom(s, 1000 + i, 0, bytes(i + 1)).state;
+    const full = createRoom(s, 5, 0, bytes(500)).state;
+    expect(connKind(full, 5)).toBe("screen");
+    const r = screenDrop(full, 5, 1);
+    expect(r.effects).toEqual([]);
+    expect(r.state.rooms).toBe(full.rooms);
+    expect(connKind(r.state, 5)).toBe("none");
+  });
+
+  it("starts no Grace_Period for a replaced screen connection", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 1);
+    const s2 = screenRejoin(s1, 2, theRoom(s1, code).screenToken, 10, bytes(3)).state; // SCREEN is replaced
+    const r = screenDrop(s2, SCREEN, 11);
+    expect(r.effects).toEqual([]);
+    expect(r.state.rooms).toBe(s2.rooms);
+    expect(theRoom(r.state, code).screen).toEqual({ st: "connected", conn: 2 });
+    expect(connKind(r.state, SCREEN)).toBe("none");
+  });
+
+  it("ignores phone, unknown and already forgotten connections", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 1);
+    expect(screenDrop(s1, 100, 1)).toEqual({ state: s1, effects: [] });
+    expect(screenDrop(s1, 999, 1)).toEqual({ state: s1, effects: [] });
+    const once = screenDrop(s1, SCREEN, 1).state;
+    expect(screenDrop(once, SCREEN, 2)).toEqual({ state: once, effects: [] });
+  });
+});
+
+describe("screenRejoin: valid token", () => {
+  it("links the new connection, sends room + current players, then screen-back to connected Players", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = lock(fillRoom(s0, code, 3), SCREEN).state;
+    const tok = theRoom(s1, code).screenToken;
+    const s2 = screenDrop(s1, SCREEN, 10).state;
+    // While the screen is away, P2 drops and P3 leaves: the list must be current.
+    const s3 = leave(drop(s2, 101, 20).state, 102).state;
+
+    const { state, effects } = screenRejoin(s3, 2, tok, 30, bytes(9));
+
+    expect(theRoom(state, code)).toEqual({ ...theRoom(s3, code), screen: { st: "connected", conn: 2 } });
+    expect(theRoom(state, code).state).toBe("locked");
+    expect(state.conns.get(2)).toEqual({ kind: "screen", room: code });
+    expect(state.screenTokens).toBe(s3.screenTokens);
+    expect(state.rejoinTokens).toBe(s3.rejoinTokens);
+    expect(state.rooms.size).toBe(1);
+    expect(effects).toEqual([
+      { do: "send", conn: 2, msg: { type: "room", room: code, tok } },
+      {
+        do: "send",
+        conn: 2,
+        msg: {
+          type: "players",
+          list: [
+            { id: 1, name: "P1", slot: 1, st: "connected" },
+            { id: 2, name: "P2", slot: 2, st: "dropped" },
+          ],
+        },
+      },
+      { do: "send", conn: 100, msg: { type: "notice", n: "screen-back" } },
+    ]);
+  });
+
+  it("accepts at graceMs - 1 after the drop", () => {
+    const { state: base, code } = lobbyWithRoom();
+    const s0 = { ...base, graceMs: 1000 };
+    const tok = theRoom(s0, code).screenToken;
+    const s1 = screenDrop(s0, SCREEN, 500).state;
+    const r = screenRejoin(s1, 2, tok, 1499, bytes(9));
+    expect(theRoom(r.state, code).screen).toEqual({ st: "connected", conn: 2 });
+    expect(r.effects[0]).toEqual({ do: "send", conn: 2, msg: { type: "room", room: code, tok } });
+  });
+
+  it("lets Players that rejoin during the away time send screen-away, then get screen-back", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = drop(fillRoom(s0, code, 1), 100, 5).state;
+    const tok = playerInSlot(s1, code, 1).token;
+    const s2 = screenDrop(s1, SCREEN, 10).state;
+
+    // Feature: lobby-sync, Requirement 11.14: screen-away right after joined
+    const phone = rejoin(s2, 300, code, tok, 20);
+    expect(phone.effects).toEqual([
+      { do: "send", conn: 300, msg: { type: "joined", room: code, id: 1, name: "P1", slot: 1, tok } },
+      { do: "send", conn: 300, msg: { type: "notice", n: "screen-away" } },
+    ]);
+
+    const back = screenRejoin(phone.state, 2, theRoom(phone.state, code).screenToken, 30, bytes(9));
+    expect(back.effects.slice(2)).toEqual([
+      { do: "send", conn: 300, msg: { type: "notice", n: "screen-back" } },
+    ]);
+  });
+
+  it("is idempotent for a connection that is already the Room's screen", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const tok = theRoom(s0, code).screenToken;
+    expect(screenRejoin(s0, SCREEN, tok, 1, bytes(9))).toEqual({ state: s0, effects: [] });
+  });
+
+  it("ignores a phone connection and a screen linked to another Room", () => {
+    const { state: a, code: codeA } = lobbyWithRoom();
+    const s1 = fillRoom(createRoom(a, 2, 0, bytes(2)).state, codeA, 1);
+    const codeB = [...s1.rooms.keys()].find((c) => c !== codeA)!;
+    const tokA = theRoom(s1, codeA).screenToken;
+
+    expect(screenRejoin(s1, 100, tokA, 1, bytes(9))).toEqual({ state: s1, effects: [] });
+    expect(screenRejoin(s1, 2, tokA, 1, bytes(9))).toEqual({ state: s1, effects: [] });
+    expect(theRoom(s1, codeB).screen).toEqual({ st: "connected", conn: 2 });
+  });
+});
+
+describe("screenRejoin: replaced connection", () => {
+  it("sends replaced + close to the open old screen and no away/back notices", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 2);
+    const tok = theRoom(s1, code).screenToken;
+
+    const { state, effects } = screenRejoin(s1, 2, tok, 50, bytes(9));
+
+    expect(effects.map((e) => (e.do === "send" ? e.msg.type : "close"))).toEqual([
+      "room",
+      "players",
+      "notice",
+      "close",
+    ]);
+    expect(effects[0]).toEqual({ do: "send", conn: 2, msg: { type: "room", room: code, tok } });
+    expect(effects.slice(2)).toEqual([
+      { do: "send", conn: SCREEN, msg: { type: "notice", n: "replaced" } },
+      { do: "close", conn: SCREEN },
+    ]);
+    expect(effects.some((e) => e.do === "send" && e.conn >= 100)).toBe(false);
+    expect(theRoom(state, code).screen).toEqual({ st: "connected", conn: 2 });
+    expect(state.conns.get(SCREEN)).toEqual({ kind: "screen", room: null });
+    expect(state.conns.get(2)).toEqual({ kind: "screen", room: code });
+    // The server-initiated close reaches `screenDrop` later: no Grace_Period starts.
+    const closed = screenDrop(state, SCREEN, 51);
+    expect(closed.effects).toEqual([]);
+    expect(theRoom(closed.state, code).screen).toEqual({ st: "connected", conn: 2 });
+  });
+});
+
+describe("screenRejoin: expired or unknown token", () => {
+  it("deletes the expired Room, closes its Players and creates a new Room at exactly graceMs", () => {
+    const { state: base, code } = lobbyWithRoom();
+    const s0 = { ...base, graceMs: 1000 };
+    const s1 = drop(fillRoom(s0, code, 3), 101, 100).state; // P2 dropped
+    const oldTok = theRoom(s1, code).screenToken;
+    const playerTok = playerInSlot(s1, code, 1).token;
+    const s2 = screenDrop(s1, SCREEN, 500).state;
+
+    const { state, effects } = screenRejoin(s2, 2, oldTok, 1500, bytes(7));
+
+    expect(state.rooms.has(code)).toBe(false);
+    expect(state.screenTokens.has(oldTok)).toBe(false);
+    expect(state.rejoinTokens.size).toBe(0);
+    expect(state.rooms.size).toBe(1);
+    const created = [...state.rooms.values()][0]!;
+    expect(created.screen).toEqual({ st: "connected", conn: 2 });
+    expect(created.players).toEqual([]);
+    expect(created.screenToken).not.toBe(oldTok);
+    expect(state.conns.get(2)).toEqual({ kind: "screen", room: created.code });
+    expect(state.conns.get(100)).toMatchObject({ kind: "phone", player: null });
+
+    expect(effects).toEqual([
+      { do: "send", conn: 100, msg: { type: "notice", n: "room-closed" } },
+      { do: "close", conn: 100 },
+      { do: "send", conn: 102, msg: { type: "notice", n: "room-closed" } },
+      { do: "close", conn: 102 },
+      { do: "send", conn: 2, msg: { type: "room", room: created.code, tok: created.screenToken } },
+      { do: "send", conn: 2, msg: { type: "players", list: [] } },
+    ]);
+
+    // The old Rejoin_Tokens and the old Screen_Token are cancelled.
+    expect(rejectOf(rejoin(state, 300, code, playerTok, 1501))).toBe("bad-token");
+    const again = screenRejoin(state, 3, oldTok, 1502, bytes(8));
+    expect(theRoom(again.state, created.code)).toBe(created);
+    expect(again.state.rooms.size).toBe(2);
+    // The closed connections reach `drop` later: no Grace_Period starts.
+    expect(drop(state, 100, 1501).effects).toEqual([]);
+  });
+
+  it("frees a Room slot first, so a new Room is made even at MAX_ROOMS", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    let s = s0;
+    for (let i = 1; i < MAX_ROOMS; i++) s = createRoom(s, 1000 + i, 0, bytes(i + 10)).state;
+    expect(s.rooms.size).toBe(MAX_ROOMS);
+    const tok = theRoom(s, code).screenToken;
+    const away = screenDrop(s, SCREEN, 0).state;
+
+    const r = screenRejoin(away, 2, tok, GRACE_MS, bytes(99));
+    expect(r.state.rooms.size).toBe(MAX_ROOMS);
+    expect(r.state.rooms.has(code)).toBe(false);
+    const last = r.effects[r.effects.length - 1];
+    expect(last).toMatchObject({ do: "send", conn: 2, msg: { type: "players", list: [] } });
+  });
+
+  it("creates a new Room for an unknown token and deletes nothing", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = screenDrop(fillRoom(s0, code, 1), SCREEN, 5).state;
+
+    const { state, effects } = screenRejoin(s1, 2, "A".repeat(22), 6, bytes(7));
+
+    expect(state.rooms.size).toBe(2);
+    expect(theRoom(state, code)).toBe(theRoom(s1, code));
+    const created = [...state.rooms.values()].find((r) => r.code !== code)!;
+    expect(effects).toEqual([
+      { do: "send", conn: 2, msg: { type: "room", room: created.code, tok: created.screenToken } },
+      { do: "send", conn: 2, msg: { type: "players", list: [] } },
+    ]);
+  });
+
+  it("rejects with server-full for an unknown token at MAX_ROOMS", () => {
+    let s = emptyLobby();
+    for (let i = 0; i < MAX_ROOMS; i++) s = createRoom(s, 1000 + i, 0, bytes(i + 1)).state;
+    const r = screenRejoin(s, 2, "A".repeat(22), 1, bytes(500));
+    expect(r.effects).toEqual([{ do: "send", conn: 2, msg: { type: "reject", r: "server-full" } }]);
+    expect(r.state.rooms).toBe(s.rooms);
+    expect(r.state.screenTokens).toBe(s.screenTokens);
+  });
+
+  it("throws RangeError on the fallback path with too few random bytes", () => {
+    expect(() => screenRejoin(emptyLobby(), 2, "A".repeat(22), 1, new Uint8Array(3))).toThrow(RangeError);
   });
 });

@@ -102,7 +102,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 16: Lock blocks joins, not rejoins**, rejoin half (example test): a rejoin while the Room is locked succeeds
     - _Requirements: 4.1, 5.6, 10.1, 10.2, 10.3, 10.13, 10.15, 10.17, 11.14, 15.5, 15.6_
 
-  - [ ] 4.8 Add `screenDrop` and `screenRejoin`, with their tests in `kit/lobby/lobby.test.ts`
+  - [x] 4.8 Add `screenDrop` and `screenRejoin`, with their tests in `kit/lobby/lobby.test.ts`
     - `screenDrop`: `screen-away` to connected Players, Room kept; `screenRejoin`: `room` + current `players`, `screen-back` to Players, or `replaced` + `close` to an open old screen connection with no away/back notices; unknown or expired token deletes the old Room and falls back to `createRoom`
     - Example tests: screen rejoin with a valid, an expired and a replaced connection; `screen-away` right after `joined` for a phone that rejoins while the screen is away
     - _Requirements: 4.6, 4.8, 11.2, 11.3, 11.5, 11.6, 11.10, 11.14_
