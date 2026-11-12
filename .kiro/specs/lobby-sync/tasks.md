@@ -10,8 +10,8 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
 
 ## Tasks
 
-- [ ] 1. Set up the project
-  - [ ] 1.1 Create the root `package.json`, `tsconfig.json`, `vitest.config.ts` and lockfile
+- [x] 1. Set up the project
+  - [x] 1.1 Create the root `package.json`, `tsconfig.json`, `vitest.config.ts` and lockfile
     - Run `npm view <pkg> version` for `vite`, `vitest`, `fast-check`, `uqr`, `ws`, `@types/ws`, `typescript` (and `@types/node`, needed by `tsc` for `node:*` imports) and pin each real latest version exactly (no `^` or `~`)
     - `dependencies`: `ws`, `uqr`. `devDependencies`: `vite`, `vitest`, `fast-check`, `@types/ws`, `@types/node`, `typescript`
     - `"type": "module"`, `"license": "AGPL-3.0-only"`, scripts: `dev:server` = `node --watch server/main.ts`, `dev` = `vite`, `build` = `vite build`, `start` = `NODE_ENV=production node server/main.ts`, `test` = `vitest --run`, `typecheck` = `tsc --noEmit`
