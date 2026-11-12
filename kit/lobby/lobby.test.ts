@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { createRoom, connKind, emptyLobby, join, MAX_PLAYERS, MAX_ROOMS, RANDOM_BYTES } from "./lobby.ts";
+import {
+  connKind,
+  createRoom,
+  emptyLobby,
+  join,
+  kick,
+  leave,
+  lock,
+  MAX_PLAYERS,
+  MAX_ROOMS,
+  RANDOM_BYTES,
+  unlock,
+} from "./lobby.ts";
 import type { Effect, LobbyState, Result, Room } from "./lobby.ts";
 import { JOIN_LIMIT } from "./join-limit.ts";
 
@@ -388,5 +400,268 @@ describe("join: Room_Code case", () => {
 
     const full = fillRoom(s0, code, MAX_PLAYERS);
     expect(rejectOf(join(full, 10, code.toLowerCase(), "Ann", 0, bytes(2)))).toBe("room-full");
+  });
+});
+
+// --- lock, unlock, kick and leave ----------------------------------------
+
+/** The Player in `slot` of the Room `code`. */
+function playerInSlot(s: LobbyState, code: string, slot: number) {
+  return theRoom(s, code).players.find((p) => p.slot === slot)!;
+}
+
+/** Same lobby, but the Player in `slot` is dropped (the lobby has no `drop` yet). */
+function withDroppedPlayer(s: LobbyState, code: string, slot: number, since = 3): LobbyState {
+  const room = theRoom(s, code);
+  return withRoom(s, {
+    ...room,
+    players: room.players.map((p) => (p.slot === slot ? { ...p, link: { st: "dropped" as const, since } } : p)),
+  });
+}
+
+describe("lock and unlock", () => {
+  // Feature: lobby-sync, Property 16 (example test)
+  it("lock locks the Room, keeps the Players and sends no effects", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 2);
+    const before = theRoom(s1, code);
+    const { state, effects } = lock(s1, SCREEN);
+    expect(effects).toEqual([]);
+    expect(theRoom(state, code).state).toBe("locked");
+    expect(theRoom(state, code).players).toBe(before.players);
+    expect(state.rejoinTokens).toBe(s1.rejoinTokens);
+  });
+
+  // Feature: lobby-sync, Property 16 (example test)
+  it("lock is idempotent", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = lock(fillRoom(s0, code, 2), SCREEN).state;
+    const again = lock(s1, SCREEN);
+    expect(again.state).toBe(s1);
+    expect(again.effects).toEqual([]);
+  });
+
+  // Feature: lobby-sync, Property 16 (example test)
+  it("unlock opens a locked Room, keeps the Players, and is idempotent", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = lock(fillRoom(s0, code, 2), SCREEN).state;
+    const s2 = unlock(s1, SCREEN).state;
+    expect(theRoom(s2, code).state).toBe("open");
+    expect(theRoom(s2, code).players).toBe(theRoom(s1, code).players);
+
+    const again = unlock(s2, SCREEN);
+    expect(again.state).toBe(s2);
+    expect(again.effects).toEqual([]);
+  });
+
+  // Feature: lobby-sync, Property 16 (example test)
+  it("unlock on an open Room changes nothing", () => {
+    const { state: s0 } = lobbyWithRoom();
+    expect(unlock(s0, SCREEN).state).toBe(s0);
+  });
+
+  // Feature: lobby-sync, Property 16 (example test)
+  it("a join into a locked Room gets room-locked; after unlock it succeeds", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const locked = lock(s0, SCREEN).state;
+    const refused = join(locked, 10, code, "Ann", 0, bytes(2));
+    expect(rejectOf(refused)).toBe("room-locked");
+    expect(theRoom(refused.state, code).players).toEqual([]);
+
+    const opened = unlock(refused.state, SCREEN).state;
+    const accepted = join(opened, 10, code, "Ann", 1, bytes(3));
+    expect(rejectOf(accepted)).toBeNull();
+    expect(theRoom(accepted.state, code).players.map((p) => p.name)).toEqual(["Ann"]);
+  });
+
+  it("ignores lock and unlock from a phone or an unknown connection", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 1); // connection 100 is a phone
+    expect(lock(s1, 100)).toEqual({ state: s1, effects: [] });
+    expect(lock(s1, 999)).toEqual({ state: s1, effects: [] });
+    expect(unlock(s1, 100).state).toBe(s1);
+    expect(theRoom(s1, code).state).toBe("open");
+  });
+});
+
+describe("kick", () => {
+  // Feature: lobby-sync, Property 15 (example test)
+  it("kicks a connected Player: token cancelled, Slot and name freed, kicked + close + players", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 3); // P1..P3 on connections 100..102
+    const target = playerInSlot(s1, code, 2);
+    expect(s1.rejoinTokens.has(target.token)).toBe(true);
+
+    const { state, effects } = kick(s1, SCREEN, target.id);
+
+    expect(state.rejoinTokens.has(target.token)).toBe(false);
+    expect(state.rejoinTokens.size).toBe(2);
+    expect(theRoom(state, code).players.map((p) => p.name)).toEqual(["P1", "P3"]);
+    expect(effects).toEqual([
+      { do: "send", conn: 101, msg: { type: "notice", n: "kicked" } },
+      { do: "close", conn: 101 },
+      {
+        do: "send",
+        conn: SCREEN,
+        msg: {
+          type: "players",
+          list: [
+            { id: 1, name: "P1", slot: 1, st: "connected" },
+            { id: 3, name: "P3", slot: 3, st: "connected" },
+          ],
+        },
+      },
+    ]);
+  });
+
+  // Feature: lobby-sync, Property 15 (example test)
+  it("unlinks the kicked connection in the same call, so a later close starts no Grace_Period", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 2);
+    const target = playerInSlot(s1, code, 1);
+    const { state } = kick(s1, SCREEN, target.id);
+    const rec = state.conns.get(100);
+    expect(rec).toMatchObject({ kind: "phone", player: null });
+    expect(connKind(state, 100)).toBe("phone");
+  });
+
+  // Feature: lobby-sync, Property 15 (example test)
+  it("a new join can take the freed name and the lowest Slot", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 3);
+    const target = playerInSlot(s1, code, 1);
+    const s2 = kick(s1, SCREEN, target.id).state;
+
+    const r = join(s2, 50, code, "p1", 10, bytes(77));
+    expect(rejectOf(r)).toBeNull();
+    const fresh = playerInSlot(r.state, code, 1);
+    expect(fresh.name).toBe("p1");
+    expect(fresh.id).not.toBe(target.id);
+    expect(fresh.token).not.toBe(target.token);
+    expect(r.state.rejoinTokens.get(target.token)).toBeUndefined();
+    expect(theRoom(r.state, code).players.map((p) => p.slot)).toEqual([1, 2, 3]);
+  });
+
+  // Feature: lobby-sync, Property 15 (example test)
+  it("kicks a dropped Player: token cancelled, Slot and name freed, only players is sent", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = withDroppedPlayer(fillRoom(s0, code, 3), code, 2);
+    const target = playerInSlot(s1, code, 2);
+
+    const { state, effects } = kick(s1, SCREEN, target.id);
+
+    expect(state.rejoinTokens.has(target.token)).toBe(false);
+    expect(theRoom(state, code).players.map((p) => p.slot)).toEqual([1, 3]);
+    expect(effects).toEqual([
+      {
+        do: "send",
+        conn: SCREEN,
+        msg: {
+          type: "players",
+          list: [
+            { id: 1, name: "P1", slot: 1, st: "connected" },
+            { id: 3, name: "P3", slot: 3, st: "connected" },
+          ],
+        },
+      },
+    ]);
+
+    const r = join(state, 50, code, "P2", 10, bytes(77));
+    expect(rejectOf(r)).toBeNull();
+    expect(playerInSlot(r.state, code, 2).name).toBe("P2");
+  });
+
+  // Feature: lobby-sync, Property 10 (example test)
+  it("kick of an unknown id gives notice no-such-player with the id and changes no state", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 2);
+    const result = kick(s1, SCREEN, 42);
+    expect(result.effects).toEqual([
+      { do: "send", conn: SCREEN, msg: { type: "notice", n: "no-such-player", id: 42 } },
+    ]);
+    expect(result.state).toBe(s1);
+    expect(result.state.rooms).toBe(s1.rooms);
+    expect(result.state.rejoinTokens).toBe(s1.rejoinTokens);
+    expect(result.state.conns).toBe(s1.conns);
+  });
+
+  // Feature: lobby-sync, Property 10 (example test)
+  it("kick of an id that was already kicked gives no-such-player", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 2);
+    const s2 = kick(s1, SCREEN, 1).state;
+    const again = kick(s2, SCREEN, 1);
+    expect(again.state).toBe(s2);
+    expect(again.effects).toEqual([
+      { do: "send", conn: SCREEN, msg: { type: "notice", n: "no-such-player", id: 1 } },
+    ]);
+  });
+
+  it("ignores a kick from a phone or an unknown connection", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 2);
+    expect(kick(s1, 101, 1)).toEqual({ state: s1, effects: [] });
+    expect(kick(s1, 999, 1)).toEqual({ state: s1, effects: [] });
+    expect(theRoom(s1, code).players).toHaveLength(2);
+  });
+});
+
+describe("leave", () => {
+  // Feature: lobby-sync, Property 15 (example test)
+  it("cancels the token, frees Slot and name, sends players and closes the connection", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 3);
+    const leaver = playerInSlot(s1, code, 2); // connection 101
+
+    const { state, effects } = leave(s1, 101);
+
+    expect(state.rejoinTokens.has(leaver.token)).toBe(false);
+    expect(theRoom(state, code).players.map((p) => p.name)).toEqual(["P1", "P3"]);
+    expect(effects).toEqual([
+      {
+        do: "send",
+        conn: SCREEN,
+        msg: {
+          type: "players",
+          list: [
+            { id: 1, name: "P1", slot: 1, st: "connected" },
+            { id: 3, name: "P3", slot: 3, st: "connected" },
+          ],
+        },
+      },
+      { do: "close", conn: 101 },
+    ]);
+    expect(state.conns.get(101)).toMatchObject({ kind: "phone", player: null });
+  });
+
+  // Feature: lobby-sync, Property 15 (example test)
+  it("a new join can take the name and the lowest Slot of the Player who left", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 3);
+    const leaver = playerInSlot(s1, code, 2);
+    const s2 = leave(s1, 101).state;
+
+    const r = join(s2, 50, code, "P2", 10, bytes(77));
+    expect(rejectOf(r)).toBeNull();
+    const fresh = playerInSlot(r.state, code, 2);
+    expect(fresh.name).toBe("P2");
+    expect(fresh.token).not.toBe(leaver.token);
+  });
+
+  it("gives no reply and no state change for a connection with no Player", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 1);
+    expect(leave(s1, 999)).toEqual({ state: s1, effects: [] });
+    expect(leave(s1, SCREEN)).toEqual({ state: s1, effects: [] });
+    const afterLeave = leave(s1, 100).state;
+    expect(leave(afterLeave, 100)).toEqual({ state: afterLeave, effects: [] });
+  });
+
+  it("sends no players effect when the screen is not connected", () => {
+    const { state: s0, code } = lobbyWithRoom();
+    const s1 = fillRoom(s0, code, 1);
+    const s2 = withRoom(s1, { ...theRoom(s1, code), screen: { st: "dropped", since: 5 } });
+    const { effects } = leave(s2, 100);
+    expect(effects).toEqual([{ do: "close", conn: 100 }]);
   });
 });

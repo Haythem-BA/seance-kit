@@ -194,6 +194,18 @@
         "chatSessionId": "sess_c3fe614c-0ada-473d-9a5e-f866f37b2887",
         "timestamp": 1794521867508
       }
+    ],
+    "4.6 Write example tests for lock, kick and leave in `kit/lobby/lobby.test.ts`": [
+      {
+        "executionId": "20f2ca3b-a0ca-4970-9db9-027e20fbd43b",
+        "chatSessionId": "sess_745c5336-9a5a-4af7-bc88-010b292cf0ba",
+        "timestamp": 1794521906096
+      },
+      {
+        "executionId": "20f2ca3b-a0ca-4970-9db9-027e20fbd43b",
+        "chatSessionId": "sess_745c5336-9a5a-4af7-bc88-010b292cf0ba",
+        "timestamp": 1794521963407
+      }
     ]
   }
 }

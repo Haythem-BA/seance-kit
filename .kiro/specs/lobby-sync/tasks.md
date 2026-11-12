@@ -91,7 +91,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Idempotent lock/unlock; kick of connected or dropped Player cancels the token, frees Slot and name, `kicked` + `close` when connected, `notice no-such-player` with `id` otherwise; leave cancels the token and closes; both unlink the connection in the same call
     - _Requirements: 4.1, 5.1, 5.2, 5.3, 5.4, 5.7, 5.8, 5.9_
 
-  - [ ] 4.6 Write example tests for lock, kick and leave in `kit/lobby/lobby.test.ts`
+  - [x] 4.6 Write example tests for lock, kick and leave in `kit/lobby/lobby.test.ts`
     - **Property 15: Kick and leave cancel the token**, **Property 16: Lock blocks joins, not rejoins** (example tests, not property-based; the rejoin half of Property 16 is added in 4.7)
     - **Property 10: Rejected requests change nothing**, kick case (example test): kick of an unknown id returns `notice no-such-player` and changes no state
     - _Requirements: 5.1, 5.2, 5.3, 5.6, 5.7, 5.8_
