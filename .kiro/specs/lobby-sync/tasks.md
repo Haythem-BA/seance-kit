@@ -56,7 +56,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 5: Tokens carry 128 bits** (example test, not property-based)
     - _Requirements: 15.1, 15.9_
 
-  - [-] 3.3 Write `kit/lobby/player-name.ts` with `checkName(raw)`, and its tests in `kit/lobby/player-name.test.ts`
+  - [x] 3.3 Write `kit/lobby/player-name.ts` with `checkName(raw)`, and its tests in `kit/lobby/player-name.test.ts`
     - Trim, `isWellFormed`, `\p{Cc}`, 64 UTF-8 bytes, 16 graphemes with one module-level `Intl.Segmenter`, `key = name.toLowerCase()`
     - **Property 6: Name validation matches a reference** (example test, not property-based)
     - Cases: family emoji = 1 grapheme, 16 emoji over 64 bytes, tab inside the name, lone surrogate, whitespace-only
