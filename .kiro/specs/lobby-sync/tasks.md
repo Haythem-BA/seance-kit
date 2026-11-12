@@ -115,7 +115,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 10: Rejected requests change nothing**, dropped close-room case (example test): a Close_Room_Request from a connection linked to a Room with another token changes no state
     - _Requirements: 6.2, 6.14, 7.6, 8.5, 9.1, 9.3, 9.4, 9.5, 10.4, 11.8, 12.1, 12.2, 12.3, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 12.12, 13.2, 13.3_
 
-  - [ ] 4.10 Write `kit/lobby/test-arbitraries.ts` with the step-sequence generator and runner
+  - [x] 4.10 Write `kit/lobby/test-arbitraries.ts` with the step-sequence generator and runner
     - Steps: `createRoom`, `screenRejoin`, `closeRoom`, `screenDrop`, `join`, `rejoin`, `leave`, `drop`, `kick`, `lock`, `unlock`, `tick`; small pools of ConnIds, Room_Codes, names and stored tokens; time moves forward 0–150 s; bytes from the generator
     - _Requirements: 15.2, 15.3, 15.4_
 
