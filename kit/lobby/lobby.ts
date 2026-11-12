@@ -293,3 +293,120 @@ export function join(
     ],
   };
 }
+
+// --- Lock, unlock, kick and leave -------------------------------------
+
+/** The Room whose connected screen is `conn`, or undefined. */
+function roomOfScreen(s: LobbyState, conn: ConnId): Room | undefined {
+  const rec = s.conns.get(conn);
+  if (rec?.kind !== "screen" || rec.room === null) return undefined;
+  const room = s.rooms.get(rec.room);
+  if (room?.screen.st !== "connected" || room.screen.conn !== conn) return undefined;
+  return room;
+}
+
+/**
+ * Remove `player` from `room`: frees its Slot and name, cancels its
+ * Rejoin_Token and, when it is connected, unlinks its connection record in
+ * the same call (so a later `drop` for that connection starts no
+ * Grace_Period). The connection record stays a phone record with its join
+ * list, so the phone can join again on the same connection.
+ */
+function removePlayer(s: LobbyState, room: Room, player: Player): { state: LobbyState; room: Room } {
+  const updated: Room = { ...room, players: room.players.filter((p) => p.id !== player.id) };
+  const rooms = new Map(s.rooms);
+  rooms.set(updated.code, updated);
+  const rejoinTokens = new Map(s.rejoinTokens);
+  rejoinTokens.delete(player.token);
+
+  let conns = s.conns;
+  if (player.link.st === "connected") {
+    const rec = s.conns.get(player.link.conn);
+    if (rec?.kind === "phone" && rec.player?.room === room.code && rec.player.id === player.id) {
+      const next = new Map(s.conns);
+      next.set(player.link.conn, { kind: "phone", player: null, joinTries: rec.joinTries });
+      conns = next;
+    }
+  }
+
+  return { state: { ...s, rooms, rejoinTokens, conns }, room: updated };
+}
+
+function setRoomState(s: LobbyState, conn: ConnId, next: Room["state"]): Result {
+  const room = roomOfScreen(s, conn);
+  if (room === undefined || room.state === next) return { state: s, effects: [] };
+  const rooms = new Map(s.rooms);
+  rooms.set(room.code, { ...room, state: next });
+  return { state: { ...s, rooms }, effects: [] };
+}
+
+/**
+ * Put the screen's Room in the locked state (Requirements 5.1, 4.1).
+ * Idempotent: on a locked Room, or from a connection that is not the
+ * connected screen of a Room, the same state object comes back.
+ */
+export function lock(s: LobbyState, conn: ConnId): Result {
+  return setRoomState(s, conn, "locked");
+}
+
+/** Put the screen's Room in the open state (Requirements 5.2, 4.1). Idempotent like `lock`. */
+export function unlock(s: LobbyState, conn: ConnId): Result {
+  return setRoomState(s, conn, "open");
+}
+
+/**
+ * Remove a Player, connected or dropped (Requirements 5.3, 5.4, 5.8, 4.1).
+ *
+ * - Player in the Room: removed, Slot and name freed, token cancelled.
+ *   Effects: `kicked` and `close` to the Player's connection when it is
+ *   connected (no Grace_Period, the connection is unlinked in this call),
+ *   then `players` to the screen.
+ * - Id not in the Room: `notice no-such-player` with `id` to `conn`, and the
+ *   same state object comes back.
+ * - `conn` is not the connected screen of a Room: nothing happens.
+ */
+export function kick(s: LobbyState, conn: ConnId, id: PlayerId): Result {
+  const room = roomOfScreen(s, conn);
+  if (room === undefined) return { state: s, effects: [] };
+
+  const player = room.players.find((p) => p.id === id);
+  if (player === undefined) {
+    return {
+      state: s,
+      effects: [{ do: "send", conn, msg: { type: "notice", n: "no-such-player", id } }],
+    };
+  }
+
+  const removed = removePlayer(s, room, player);
+  const effects: Effect[] = [];
+  if (player.link.st === "connected") {
+    effects.push({ do: "send", conn: player.link.conn, msg: { type: "notice", n: "kicked" } });
+    effects.push({ do: "close", conn: player.link.conn });
+  }
+  effects.push(...playersEffects(removed.room));
+  return { state: removed.state, effects };
+}
+
+/**
+ * A Player leaves for good (Requirements 5.7, 5.9, 4.1). The Player is
+ * removed, Slot and name freed, token cancelled, and the connection is
+ * unlinked and closed with no Grace_Period. Effects: `players` to the screen,
+ * then `close` to `conn`. A connection that is not linked to a connected
+ * Player gets no reply and no state change.
+ */
+export function leave(s: LobbyState, conn: ConnId): Result {
+  const rec = s.conns.get(conn);
+  if (rec?.kind !== "phone" || rec.player === null) return { state: s, effects: [] };
+
+  const room = s.rooms.get(rec.player.room);
+  const id = rec.player.id;
+  const player = room?.players.find((p) => p.id === id);
+  if (room === undefined || player === undefined) return { state: s, effects: [] };
+  if (player.link.st !== "connected" || player.link.conn !== conn) return { state: s, effects: [] };
+
+  const removed = removePlayer(s, room, player);
+  return {
+    state: removed.state,
+    effects: [...playersEffects(removed.room), { do: "close", conn }],
+  };
+}

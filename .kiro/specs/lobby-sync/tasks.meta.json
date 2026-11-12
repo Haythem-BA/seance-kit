@@ -182,6 +182,18 @@
         "chatSessionId": "sess_b6a43331-1d21-4cbf-960c-4b79ed177e1b",
         "timestamp": 1794521791063
       }
+    ],
+    "4.5 Add `lock`, `unlock`, `kick` and `leave`": [
+      {
+        "executionId": "be434241-8719-4fed-939b-bae8be4e98d7",
+        "chatSessionId": "sess_c3fe614c-0ada-473d-9a5e-f866f37b2887",
+        "timestamp": 1794521821176
+      },
+      {
+        "executionId": "be434241-8719-4fed-939b-bae8be4e98d7",
+        "chatSessionId": "sess_c3fe614c-0ada-473d-9a5e-f866f37b2887",
+        "timestamp": 1794521867508
+      }
     ]
   }
 }

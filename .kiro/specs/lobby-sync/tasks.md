@@ -87,7 +87,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - One test per join rejection reason
     - _Requirements: 3.2, 3.3, 3.4, 3.12, 3.13, 3.14, 3.19, 3.20, 16.6_
 
-  - [ ] 4.5 Add `lock`, `unlock`, `kick` and `leave`
+  - [x] 4.5 Add `lock`, `unlock`, `kick` and `leave`
     - Idempotent lock/unlock; kick of connected or dropped Player cancels the token, frees Slot and name, `kicked` + `close` when connected, `notice no-such-player` with `id` otherwise; leave cancels the token and closes; both unlink the connection in the same call
     - _Requirements: 4.1, 5.1, 5.2, 5.3, 5.4, 5.7, 5.8, 5.9_
 
