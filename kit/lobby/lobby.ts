@@ -4,7 +4,9 @@
 // Math.random, crypto, network or DOM here (Requirement 15.1).
 
 import type { ConnId, Ms, PlayerId, ServerMsg } from "../sync/messages.ts";
+import { tryJoin } from "./join-limit.ts";
 import type { JoinTries } from "./join-limit.ts";
+import { checkName } from "./player-name.ts";
 import { makeRoomCode } from "./room-code.ts";
 import { makeToken, TOKEN_BYTES } from "./token.ts";
 
@@ -177,6 +179,117 @@ export function createRoom(s: LobbyState, conn: ConnId, _now: Ms, rand: Uint8Arr
     effects: [
       { do: "send", conn, msg: { type: "room", room: code, tok: screenToken } },
       ...playersEffects(room),
+    ],
+  };
+}
+
+// --- Phone requests ----------------------------------------------------
+
+/**
+ * Join a Room from a phone connection (Requirements 3.2 to 3.5, 3.10, 3.12 to
+ * 3.14, 3.16, 3.17, 3.19, 3.20, 4.1).
+ *
+ * `rand` needs at least TOKEN_BYTES bytes; the first 16 make the Rejoin_Token.
+ * Throws RangeError if fewer are passed.
+ *
+ * Checks run in this order and the first failure is the only reply:
+ * `too-many-tries`, `no-such-room`, `room-locked`, `room-full`, `bad-name`,
+ * `name-taken`. The Room_Code matches case-insensitively. Name uniqueness
+ * counts connected and dropped Players. The Slot is the lowest free one from
+ * 1 to MAX_PLAYERS; Slots of dropped Players count as taken.
+ *
+ * - The call marks `conn` as a phone, rejected or not, and records the try in
+ *   its join list. That is the only state change on a rejection: `rooms`
+ *   and `rejoinTokens` are the same objects as in `s`, no token is issued and
+ *   the connection stays open.
+ * - Success: a new connected Player, a token index entry, and the link on
+ *   `conn`. Effects: `joined` to `conn`, then `players` to the screen (only
+ *   when it is connected).
+ * - A connection that is a screen, or a phone already linked to a Player,
+ *   gets no reply and no state change (a second Player on one connection
+ *   would leave the first one linked to a connection that points elsewhere).
+ */
+export function join(
+  s: LobbyState,
+  conn: ConnId,
+  room: string,
+  name: string,
+  now: Ms,
+  rand: Uint8Array,
+): Result {
+  if (rand.length < TOKEN_BYTES) {
+    throw new RangeError(`join needs at least ${TOKEN_BYTES} random bytes, got ${rand.length}`);
+  }
+
+  const current = s.conns.get(conn);
+  if (current?.kind === "screen") return { state: s, effects: [] };
+  if (current?.kind === "phone" && current.player !== null) {
+    const linked = s.rooms.get(current.player.room)?.players.find((p) => p.id === current.player?.id);
+    if (linked?.link.st === "connected" && linked.link.conn === conn) {
+      return { state: s, effects: [] };
+    }
+  }
+
+  const limit = tryJoin(current?.kind === "phone" ? current.joinTries : [], now);
+
+  const reject = (r: Extract<ServerMsg, { type: "reject" }>["r"]): Result => {
+    const conns = new Map(s.conns);
+    conns.set(conn, { kind: "phone", player: null, joinTries: limit.tries });
+    return {
+      state: { ...s, conns },
+      effects: [{ do: "send", conn, msg: { type: "reject", r } }],
+    };
+  };
+
+  if (!limit.allowed) return reject("too-many-tries");
+
+  const target = s.rooms.get(room.toUpperCase());
+  if (target === undefined) return reject("no-such-room");
+  if (target.state === "locked") return reject("room-locked");
+  if (target.players.length >= MAX_PLAYERS) return reject("room-full");
+
+  const checked = checkName(name);
+  if (!checked.ok) return reject("bad-name");
+  if (target.players.some((p) => p.nameKey === checked.key)) return reject("name-taken");
+
+  let slot = 1;
+  while (target.players.some((p) => p.slot === slot)) slot += 1;
+
+  const id = s.nextPlayerId;
+  const token = makeToken(rand.subarray(0, TOKEN_BYTES));
+  const player: Player = {
+    id,
+    name: checked.name,
+    nameKey: checked.key,
+    slot: slot as Slot,
+    token,
+    link: { st: "connected", conn },
+  };
+  const updated: Room = {
+    ...target,
+    players: [...target.players, player].sort((a, b) => a.slot - b.slot),
+  };
+
+  const rooms = new Map(s.rooms);
+  rooms.set(updated.code, updated);
+  const rejoinTokens = new Map(s.rejoinTokens);
+  rejoinTokens.set(token, { room: updated.code, id });
+  const conns = new Map(s.conns);
+  conns.set(conn, {
+    kind: "phone",
+    player: { room: updated.code, id },
+    joinTries: limit.tries,
+  });
+
+  return {
+    state: { ...s, rooms, rejoinTokens, conns, nextPlayerId: id + 1 },
+    effects: [
+      {
+        do: "send",
+        conn,
+        msg: { type: "joined", room: updated.code, id, name: player.name, slot: player.slot, tok: token },
+      },
+      ...playersEffects(updated),
     ],
   };
 }

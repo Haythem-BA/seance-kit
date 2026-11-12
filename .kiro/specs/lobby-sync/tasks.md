@@ -77,7 +77,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `room` and empty `players` effects; `reject server-full` at 100 Rooms (Grace_Period Rooms included) with no token issued
     - _Requirements: 1.1, 1.3, 1.9, 1.10, 4.7, 15.9_
 
-  - [ ] 4.3 Add `join`
+  - [x] 4.3 Add `join`
     - Rejection order of 3.19 using `tryJoin`, case-insensitive Room_Code, `checkName`, lowest free Slot, `nextPlayerId`, token index entry; marks the connection as a phone even when rejected; rejected calls return the same `rooms` and token index objects
     - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.10, 3.12, 3.13, 3.14, 3.16, 3.17, 3.19, 3.20, 4.1_
 

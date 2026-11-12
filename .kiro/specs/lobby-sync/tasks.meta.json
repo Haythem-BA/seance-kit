@@ -158,6 +158,18 @@
         "chatSessionId": "sess_4bc04c29-25a1-496d-b9e1-de4efcaaea4a",
         "timestamp": 1794521571756
       }
+    ],
+    "4.3 Add `join`": [
+      {
+        "executionId": "924f704b-1b9c-4bb3-81ba-a61273e77dcb",
+        "chatSessionId": "sess_9aff5a37-ff23-4e6a-9ab6-8f03b54213e6",
+        "timestamp": 1794521614257
+      },
+      {
+        "executionId": "924f704b-1b9c-4bb3-81ba-a61273e77dcb",
+        "chatSessionId": "sess_9aff5a37-ff23-4e6a-9ab6-8f03b54213e6",
+        "timestamp": 1794521661959
+      }
     ]
   }
 }
