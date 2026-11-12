@@ -322,6 +322,18 @@
         "chatSessionId": "sess_5e5c294c-2ae1-47eb-9fce-7d3a1330c159",
         "timestamp": 1794523381390
       }
+    ],
+    "5.2 Write `kit/sync/delay.ts` with `createDelayTracker()`, and its tests in `kit/sync/delay.test.ts`": [
+      {
+        "executionId": "4b975432-be1e-4d0c-b509-e2856bf461af",
+        "chatSessionId": "sess_ce9ee9f5-a724-4835-bcac-935a8686421f",
+        "timestamp": 1794523483646
+      },
+      {
+        "executionId": "4b975432-be1e-4d0c-b509-e2856bf461af",
+        "chatSessionId": "sess_ce9ee9f5-a724-4835-bcac-935a8686421f",
+        "timestamp": 1794523519139
+      }
     ]
   }
 }

@@ -143,7 +143,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Example test: the Send_Loop keeps sending in the Screen_Away_State
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.7, 7.8, 7.9_
 
-  - [ ] 5.2 Write `kit/sync/delay.ts` with `createDelayTracker()`, and its tests in `kit/sync/delay.test.ts`
+  - [x] 5.2 Write `kit/sync/delay.ts` with `createDelayTracker()`, and its tests in `kit/sync/delay.test.ts`
     - Pending `Map<seq, t>` with 5 s expiry, one sample `(now - t) / 2` per pending echo, FIFO of unreported samples, `take()` returns at most 30 oldest, `resetPending()` keeps unreported samples
     - **Property 24: Pending entries and Delay_Samples**, **Property 25: At most 30 samples per message, none lost** (example tests, not property-based)
     - _Requirements: 10.12, 13.4, 13.5, 13.6, 13.7, 13.8_
