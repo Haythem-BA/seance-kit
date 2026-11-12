@@ -310,6 +310,18 @@
         "chatSessionId": "sess_8df6f8a0-2104-482a-9b9e-1198ec41f71a",
         "timestamp": 1794523150245
       }
+    ],
+    "5.1 Write `kit/sync/send-loop.ts` with `createSendLoop(deps)`, and its tests in `kit/sync/send-loop.test.ts`": [
+      {
+        "executionId": "95c7ee09-4842-4d4d-92c8-f9de55afabc8",
+        "chatSessionId": "sess_5e5c294c-2ae1-47eb-9fce-7d3a1330c159",
+        "timestamp": 1794523319754
+      },
+      {
+        "executionId": "95c7ee09-4842-4d4d-92c8-f9de55afabc8",
+        "chatSessionId": "sess_5e5c294c-2ae1-47eb-9fce-7d3a1330c159",
+        "timestamp": 1794523381390
+      }
     ]
   }
 }

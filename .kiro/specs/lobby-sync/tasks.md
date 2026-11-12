@@ -134,7 +134,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Validates: Requirements 10.4, 12.1, 12.2, 15.6**
 
 - [ ] 5. Send_Loop and delay measurement (`kit/sync`)
-  - [ ] 5.1 Write `kit/sync/send-loop.ts` with `createSendLoop(deps)`, and its tests in `kit/sync/send-loop.test.ts`
+  - [x] 5.1 Write `kit/sync/send-loop.ts` with `createSendLoop(deps)`, and its tests in `kit/sync/send-loop.test.ts`
     - `Scheduler` type; check every `1000 / 30` ms; skip without a new value or while `canSend()` is false (value kept); 31-per-1000 ms ring-buffer guard; `seq` + `t` + `d` (omitted when empty); `set`, `start`, `stop`, `reset`
     - **Property 19: Send_Loop rate cap**
     - **Validates: Requirements 7.1, 7.2**
