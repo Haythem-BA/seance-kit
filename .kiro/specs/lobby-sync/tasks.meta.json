@@ -60,6 +60,25 @@
         "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
         "timestamp": 1794520828460
       }
+    ],
+    "2.4 Write the Message_Checker tests in `kit/sync/check.test.ts`": [
+      {
+        "executionId": "1a963b96-f66e-4ca0-8953-1a4436c983b8",
+        "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
+        "timestamp": 1794520833015
+      },
+      {
+        "executionId": "1a963b96-f66e-4ca0-8953-1a4436c983b8",
+        "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
+        "timestamp": 1794520901885
+      }
+    ],
+    "2. Message schema, checker and encoder (`kit/sync`)": [
+      {
+        "executionId": "1a963b96-f66e-4ca0-8953-1a4436c983b8",
+        "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
+        "timestamp": 1794520901922
+      }
     ]
   }
 }

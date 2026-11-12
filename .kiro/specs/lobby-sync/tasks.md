@@ -20,7 +20,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Add `node_modules/` and `dist/` to `.gitignore` if missing; run `npm install` and commit `package-lock.json`
     - _Requirements: 16.10_
 
-- [~] 2. Message schema, checker and encoder (`kit/sync`)
+- [x] 2. Message schema, checker and encoder (`kit/sync`)
   - [x] 2.1 Write `kit/sync/messages.ts`
     - `MAX_MESSAGE_BYTES = 4096`, `FieldKind`, `MessageSpec`, the `MESSAGES` table with all 21 types and their `by` values, mapped types `FieldsOf`, `Msg`, `MsgOf`, `MsgType`, `ServerMsg`, `encode()`
     - Export the `JoinReason`, `RejoinReason`, `ScreenReason`, `RejectReason`, `PhoneNotice`, `ScreenNotice` string unions and the shared `Ms`, `ConnId`, `PlayerId`, `Json`, `Cancel` types
@@ -35,7 +35,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Valid messages per type (any JSON for `p`, finite numbers without `-0`, safe integers 0+), plus mutated messages (field removed, retyped, added, `type` set to `"__proto__"` / `"toString"`)
     - _Requirements: 14.11, 14.12_
 
-  - [ ] 2.4 Write the Message_Checker tests in `kit/sync/check.test.ts`
+  - [x] 2.4 Write the Message_Checker tests in `kit/sync/check.test.ts`
     - **Property 1: Encode then check is the identity**
     - **Validates: Requirements 14.7, 14.8, 14.10, 14.11, 14.12, 8.6**
     - **Property 2: The checker is total**
