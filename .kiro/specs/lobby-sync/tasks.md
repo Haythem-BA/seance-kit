@@ -20,8 +20,8 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Add `node_modules/` and `dist/` to `.gitignore` if missing; run `npm install` and commit `package-lock.json`
     - _Requirements: 16.10_
 
-- [ ] 2. Message schema, checker and encoder (`kit/sync`)
-  - [ ] 2.1 Write `kit/sync/messages.ts`
+- [~] 2. Message schema, checker and encoder (`kit/sync`)
+  - [x] 2.1 Write `kit/sync/messages.ts`
     - `MAX_MESSAGE_BYTES = 4096`, `FieldKind`, `MessageSpec`, the `MESSAGES` table with all 21 types and their `by` values, mapped types `FieldsOf`, `Msg`, `MsgOf`, `MsgType`, `ServerMsg`, `encode()`
     - Export the `JoinReason`, `RejoinReason`, `ScreenReason`, `RejectReason`, `PhoneNotice`, `ScreenNotice` string unions and the shared `Ms`, `ConnId`, `PlayerId`, `Json`, `Cancel` types
     - _Requirements: 14.1, 14.10_
