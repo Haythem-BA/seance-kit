@@ -79,6 +79,44 @@
         "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
         "timestamp": 1794520901922
       }
+    ],
+    "3.1 Write `kit/lobby/room-code.ts` with `CODE_ALPHABET` and `makeRoomCode(rand4, taken)`, and its tests in `kit/lobby/room-code.test.ts`": [
+      {
+        "executionId": "31b5614d-cbf7-45e4-ba42-38dd5cc30408",
+        "chatSessionId": "sess_e398c533-9634-478c-b85e-dbaec795d4fc",
+        "timestamp": 1794521134796
+      },
+      {
+        "executionId": "31b5614d-cbf7-45e4-ba42-38dd5cc30408",
+        "chatSessionId": "sess_e398c533-9634-478c-b85e-dbaec795d4fc",
+        "timestamp": 1794521188666
+      }
+    ],
+    "3.2 Write `kit/lobby/token.ts` with `TOKEN_BYTES` and `makeToken(rand)`, and its tests in `kit/lobby/token.test.ts`": [
+      {
+        "executionId": "31b5614d-cbf7-45e4-ba42-38dd5cc30408",
+        "chatSessionId": "sess_e398c533-9634-478c-b85e-dbaec795d4fc",
+        "timestamp": 1794521135039
+      },
+      {
+        "executionId": "31b5614d-cbf7-45e4-ba42-38dd5cc30408",
+        "chatSessionId": "sess_e398c533-9634-478c-b85e-dbaec795d4fc",
+        "timestamp": 1794521189469
+      }
+    ],
+    "3.3 Write `kit/lobby/player-name.ts` with `checkName(raw)`, and its tests in `kit/lobby/player-name.test.ts`": [
+      {
+        "executionId": "31b5614d-cbf7-45e4-ba42-38dd5cc30408",
+        "chatSessionId": "sess_e398c533-9634-478c-b85e-dbaec795d4fc",
+        "timestamp": 1794521136119
+      }
+    ],
+    "3.4 Write `kit/lobby/join-limit.ts` with `JOIN_LIMIT`, `JOIN_WINDOW_MS` and `tryJoin(tries, now)`, and its tests in `kit/lobby/join-limit.test.ts`": [
+      {
+        "executionId": "31b5614d-cbf7-45e4-ba42-38dd5cc30408",
+        "chatSessionId": "sess_e398c533-9634-478c-b85e-dbaec795d4fc",
+        "timestamp": 1794521136857
+      }
     ]
   }
 }

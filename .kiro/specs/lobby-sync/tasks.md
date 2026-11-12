@@ -45,24 +45,24 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Example tests: one test per rejection reason; 4096 and 4097 bytes with multibyte text; `__proto__` type; `ping` / `pong` accepted, `ping` without `n` rejected
     - _Requirements: 8.6, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 14.11, 14.12, 14.13, 16.6_
 
-- [ ] 3. Lobby building blocks (`kit/lobby`)
-  - [ ] 3.1 Write `kit/lobby/room-code.ts` with `CODE_ALPHABET` and `makeRoomCode(rand4, taken)`, and its tests in `kit/lobby/room-code.test.ts`
+- [~] 3. Lobby building blocks (`kit/lobby`)
+  - [x] 3.1 Write `kit/lobby/room-code.ts` with `CODE_ALPHABET` and `makeRoomCode(rand4, taken)`, and its tests in `kit/lobby/room-code.test.ts`
     - uint32 mod 24⁴, 4 base-24 digits, +1 wrapping probe on collision
     - **Property 4: Room_Code shape and uniqueness** (example test, not property-based); include a wrap-around probe case
     - _Requirements: 1.2, 1.3, 15.7, 16.6_
 
-  - [ ] 3.2 Write `kit/lobby/token.ts` with `TOKEN_BYTES` and `makeToken(rand)`, and its tests in `kit/lobby/token.test.ts`
+  - [x] 3.2 Write `kit/lobby/token.ts` with `TOKEN_BYTES` and `makeToken(rand)`, and its tests in `kit/lobby/token.test.ts`
     - Hand-written base64url of bytes 0..15, no padding, 22 characters; `RangeError` below 16 bytes; no `Buffer`
     - **Property 5: Tokens carry 128 bits** (example test, not property-based)
     - _Requirements: 15.1, 15.9_
 
-  - [ ] 3.3 Write `kit/lobby/player-name.ts` with `checkName(raw)`, and its tests in `kit/lobby/player-name.test.ts`
+  - [-] 3.3 Write `kit/lobby/player-name.ts` with `checkName(raw)`, and its tests in `kit/lobby/player-name.test.ts`
     - Trim, `isWellFormed`, `\p{Cc}`, 64 UTF-8 bytes, 16 graphemes with one module-level `Intl.Segmenter`, `key = name.toLowerCase()`
     - **Property 6: Name validation matches a reference** (example test, not property-based)
     - Cases: family emoji = 1 grapheme, 16 emoji over 64 bytes, tab inside the name, lone surrogate, whitespace-only
     - _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.22_
 
-  - [ ] 3.4 Write `kit/lobby/join-limit.ts` with `JOIN_LIMIT`, `JOIN_WINDOW_MS` and `tryJoin(tries, now)`, and its tests in `kit/lobby/join-limit.test.ts`
+  - [-] 3.4 Write `kit/lobby/join-limit.ts` with `JOIN_LIMIT`, `JOIN_WINDOW_MS` and `tryJoin(tries, now)`, and its tests in `kit/lobby/join-limit.test.ts`
     - **Property 7: Join rate limit counts only joins** (example test, not property-based)
     - Cases: 11th join at 59.9 s rejected, at 60 s allowed; rejected tries still count
     - _Requirements: 3.16, 3.17_
