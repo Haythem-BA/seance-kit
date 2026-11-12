@@ -68,7 +68,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - _Requirements: 3.16, 3.17_
 
 - [ ] 4. Lobby state functions (`kit/lobby/lobby.ts`), one group at a time
-  - [ ] 4.1 Add the data model, constants and `emptyLobby`
+  - [x] 4.1 Add the data model, constants and `emptyLobby`
     - `Link`, `Player`, `Room`, `ConnRecord`, `LobbyState`, `Effect`, `Result`; `GRACE_MS`, `MAX_ROOMS`, `MAX_PLAYERS`, `RANDOM_BYTES`; `emptyLobby({ graceMs? })`; `connKind()`; a shared helper that builds the `players` effect (only `id`, `name`, `slot`, `st`, only when the screen is connected)
     - No timers, clocks, `Math.random`, `crypto`, network or DOM
     - _Requirements: 4.2, 15.1_

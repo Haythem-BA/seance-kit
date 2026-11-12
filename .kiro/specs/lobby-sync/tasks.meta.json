@@ -134,6 +134,18 @@
         "chatSessionId": "sess_e398c533-9634-478c-b85e-dbaec795d4fc",
         "timestamp": 1794521191293
       }
+    ],
+    "4.1 Add the data model, constants and `emptyLobby`": [
+      {
+        "executionId": "7e5ab488-4eb9-4894-94a1-9f794559a34b",
+        "chatSessionId": "sess_43b1511f-af0c-45c5-836e-3446e406825b",
+        "timestamp": 1794521415233
+      },
+      {
+        "executionId": "7e5ab488-4eb9-4894-94a1-9f794559a34b",
+        "chatSessionId": "sess_43b1511f-af0c-45c5-836e-3446e406825b",
+        "timestamp": 1794521469931
+      }
     ]
   }
 }
