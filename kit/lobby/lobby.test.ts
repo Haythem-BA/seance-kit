@@ -2002,3 +2002,174 @@ describe("drop then rejoin", () => {
     expect(lockedChecked).toBeGreaterThan(0);
   });
 });
+
+describe("Grace_Period expiry", () => {
+  const MAX_LATE_MS = 150_000;
+
+  type PlayerCase = {
+    pick: number; // which connected Player (index modulo the count)
+    dropAfter: number; // ms between the end of the step sequence and the drop
+    early: number; // ms after the drop for the "before the deadline" check, always < GRACE_MS
+    late: number; // ms after the deadline (drop + GRACE_MS) for the "expired" check
+  };
+
+  const playerCaseArb: fc.Arbitrary<PlayerCase> = fc.record({
+    pick: fc.nat({ max: 50 }),
+    dropAfter: fc.integer({ min: 0, max: 30_000 }),
+    early: fc.oneof(
+      { weight: 4, arbitrary: fc.integer({ min: 0, max: GRACE_MS - 1 }) },
+      { weight: 1, arbitrary: fc.constantFrom(0, 1, GRACE_MS - 2, GRACE_MS - 1) },
+    ),
+    late: fc.oneof(
+      { weight: 3, arbitrary: fc.integer({ min: 0, max: MAX_LATE_MS }) },
+      { weight: 1, arbitrary: fc.constantFrom(0, 1) },
+    ),
+  });
+
+  type RoomCase = {
+    pick: number; // which Room with a connected screen (index modulo the count)
+    dropAfter: number; // ms between the end of the step sequence and the screen drop
+    offset: number; // ms between the screen drop and the tick
+  };
+
+  const roomCaseArb: fc.Arbitrary<RoomCase> = fc.record({
+    pick: fc.nat({ max: 50 }),
+    dropAfter: fc.integer({ min: 0, max: 30_000 }),
+    offset: fc.oneof(
+      { weight: 3, arbitrary: fc.integer({ min: 0, max: GRACE_MS - 1 }) },
+      { weight: 3, arbitrary: fc.integer({ min: GRACE_MS, max: GRACE_MS + MAX_LATE_MS }) },
+      { weight: 2, arbitrary: fc.constantFrom(0, GRACE_MS - 1, GRACE_MS, GRACE_MS + 1) },
+    ),
+  });
+
+  // Feature: lobby-sync, Property 14: Grace_Period expiry
+  // **Validates: Requirements 10.4, 12.1, 12.2, 15.6**
+  it("Property 14: Grace_Period expiry (dropped Player)", () => {
+    let keptChecked = 0;
+    let expiredChecked = 0;
+    let expiredInLiveRoom = 0;
+
+    fc.assert(
+      fc.property(stepSequenceArb({ minLength: 15 }), playerCaseArb, (steps, c) => {
+        const run = runSteps(steps);
+        const connected = [...run.state.rooms.values()].flatMap((room) =>
+          room.players.flatMap((player) =>
+            player.link.st === "connected" ? [{ room, player, conn: player.link.conn }] : [],
+          ),
+        );
+        if (connected.length === 0) return; // nothing to drop in this state
+        const { room, player, conn } = connected[c.pick % connected.length]!;
+
+        const since = run.now + c.dropAfter;
+        const state = drop(run.state, conn, since).state;
+        expect(theRoom(state, room.code).players.find((p) => p.id === player.id)?.link).toEqual({
+          st: "dropped",
+          since,
+        });
+
+        // Before the deadline nothing of this Player expires, unless its whole Room does.
+        const early = since + c.early;
+        const roomSurvives = room.screen.st === "connected" || early - room.screen.since < GRACE_MS;
+        if (roomSurvives) {
+          const ticked = tick(state, early);
+          const kept = theRoom(ticked.state, room.code).players.find((p) => p.id === player.id);
+          expect(kept).toEqual({ ...player, link: { st: "dropped", since } });
+          expect(ticked.state.rejoinTokens.get(player.token)).toEqual({ room: room.code, id: player.id });
+          keptChecked += 1;
+        }
+
+        // From the deadline on: rejoin is refused, and tick removes Player, Slot and token.
+        const late = since + GRACE_MS + c.late;
+        expect(rejectOf(rejoin(state, 1000, room.code, player.token, late))).toBe("bad-token");
+
+        const ticked = tick(state, late);
+        expect(ticked.state.rejoinTokens.has(player.token)).toBe(false);
+        const after = ticked.state.rooms.get(room.code);
+        if (after !== undefined) {
+          expect(after.players.some((p) => p.id === player.id)).toBe(false);
+          expect(after.players.some((p) => p.slot === player.slot)).toBe(false);
+          expect(after.players.some((p) => p.nameKey === player.nameKey)).toBe(false);
+          if (after.screen.st === "connected") {
+            const screenConn = after.screen.conn;
+            const lists = ticked.effects.flatMap((e) =>
+              e.do === "send" && e.conn === screenConn && e.msg.type === "players" ? [e.msg.list] : [],
+            );
+            expect(lists).toHaveLength(1);
+            expect(lists[0]!.some((entry) => entry.id === player.id)).toBe(false);
+          }
+          expiredInLiveRoom += 1;
+        }
+        expectRoomInvariants(ticked.state);
+        expiredChecked += 1;
+      }),
+      { numRuns: 100 },
+    );
+
+    // The runs really did check both sides of the deadline.
+    expect(keptChecked).toBeGreaterThan(0);
+    expect(expiredChecked).toBeGreaterThan(0);
+    expect(expiredInLiveRoom).toBeGreaterThan(0);
+  });
+
+  // Feature: lobby-sync, Property 14: Grace_Period expiry
+  // **Validates: Requirements 10.4, 12.1, 12.2, 15.6**
+  it("Property 14: Grace_Period expiry (Room whose screen dropped)", () => {
+    let keptChecked = 0;
+    let deletedChecked = 0;
+
+    fc.assert(
+      fc.property(stepSequenceArb({ minLength: 15 }), roomCaseArb, (steps, c) => {
+        const run = runSteps(steps);
+        const withScreen = [...run.state.rooms.values()].flatMap((room) =>
+          room.screen.st === "connected" ? [{ room, conn: room.screen.conn }] : [],
+        );
+        if (withScreen.length === 0) return; // no screen to drop in this state
+        const { room, conn } = withScreen[c.pick % withScreen.length]!;
+        const connectedConns = room.players.flatMap((p) => (p.link.st === "connected" ? [p.link.conn] : []));
+
+        const since = run.now + c.dropAfter;
+        const state = screenDrop(run.state, conn, since).state;
+        expect(theRoom(state, room.code).screen).toEqual({ st: "dropped", since });
+
+        const now = since + c.offset;
+        const { state: after, effects } = tick(state, now);
+        const closedConns = effects.flatMap((e) =>
+          e.do === "send" && e.msg.type === "notice" && e.msg.n === "room-closed" ? [e.conn] : [],
+        );
+
+        if (c.offset < GRACE_MS) {
+          // The Room and its tokens are still there.
+          expect(after.rooms.has(room.code)).toBe(true);
+          expect(after.rooms.get(room.code)!.screen).toEqual({ st: "dropped", since });
+          expect(after.screenTokens.get(room.screenToken)).toBe(room.code);
+          for (const player of room.players) {
+            const expired = player.link.st === "dropped" && now - player.link.since >= GRACE_MS;
+            expect(after.rejoinTokens.has(player.token)).toBe(!expired);
+          }
+          for (const c2 of connectedConns) expect(closedConns).not.toContain(c2);
+          keptChecked += 1;
+        } else {
+          // The Room, all its tokens and its Room_Code are gone; connected Players are told, then closed.
+          expect(after.rooms.has(room.code)).toBe(false);
+          expect(after.screenTokens.has(room.screenToken)).toBe(false);
+          for (const player of room.players) expect(after.rejoinTokens.has(player.token)).toBe(false);
+          for (const c2 of connectedConns) {
+            const at = effects.findIndex(
+              (e) => e.do === "send" && e.conn === c2 && e.msg.type === "notice" && e.msg.n === "room-closed",
+            );
+            expect(at).toBeGreaterThanOrEqual(0);
+            expect(effects[at + 1]).toEqual({ do: "close", conn: c2 });
+          }
+          expect(rejectOf(join(after, 2000, room.code, "Zed", now, bytes(1)))).toBe("no-such-room");
+          deletedChecked += 1;
+        }
+        expectRoomInvariants(after);
+      }),
+      { numRuns: 100 },
+    );
+
+    // The runs really did check both sides of the deadline.
+    expect(keptChecked).toBeGreaterThan(0);
+    expect(deletedChecked).toBeGreaterThan(0);
+  });
+});

@@ -67,7 +67,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Cases: 11th join at 59.9 s rejected, at 60 s allowed; rejected tries still count
     - _Requirements: 3.16, 3.17_
 
-- [ ] 4. Lobby state functions (`kit/lobby/lobby.ts`), one group at a time
+- [x] 4. Lobby state functions (`kit/lobby/lobby.ts`), one group at a time
   - [x] 4.1 Add the data model, constants and `emptyLobby`
     - `Link`, `Player`, `Room`, `ConnRecord`, `LobbyState`, `Effect`, `Result`; `GRACE_MS`, `MAX_ROOMS`, `MAX_PLAYERS`, `RANDOM_BYTES`; `emptyLobby({ graceMs? })`; `connKind()`; a shared helper that builds the `players` effect (only `id`, `name`, `slot`, `st`, only when the screen is connected)
     - No timers, clocks, `Math.random`, `crypto`, network or DOM
@@ -129,7 +129,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 13: Drop then rejoin restores the Player**
     - **Validates: Requirements 10.1, 10.2, 10.3, 15.5**
 
-  - [ ] 4.13 Write property test for Grace_Period expiry in `kit/lobby/lobby.test.ts`
+  - [x] 4.13 Write property test for Grace_Period expiry in `kit/lobby/lobby.test.ts`
     - **Property 14: Grace_Period expiry**
     - **Validates: Requirements 10.4, 12.1, 12.2, 15.6**
 

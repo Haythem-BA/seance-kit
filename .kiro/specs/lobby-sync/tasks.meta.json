@@ -7,6 +7,10 @@
     "4.12 Write property test for drop then rejoin in `kit/lobby/lobby.test.ts`": {
       "status": "passed",
       "lastRunTimestamp": 1794523007499
+    },
+    "4.13 Write property test for Grace_Period expiry in `kit/lobby/lobby.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1794523139661
     }
   },
   "executionHistory": {
@@ -286,6 +290,25 @@
         "executionId": "fed80923-26cd-456e-b60c-14b4add2e6c0",
         "chatSessionId": "sess_c8a6b05d-8f5f-457a-b7e7-c02cd80504f9",
         "timestamp": 1794523016349
+      }
+    ],
+    "4.13 Write property test for Grace_Period expiry in `kit/lobby/lobby.test.ts`": [
+      {
+        "executionId": "55c4f138-b2cc-44cf-b4f0-c5e6eb4866d6",
+        "chatSessionId": "sess_8df6f8a0-2104-482a-9b9e-1198ec41f71a",
+        "timestamp": 1794523046366
+      },
+      {
+        "executionId": "55c4f138-b2cc-44cf-b4f0-c5e6eb4866d6",
+        "chatSessionId": "sess_8df6f8a0-2104-482a-9b9e-1198ec41f71a",
+        "timestamp": 1794523150214
+      }
+    ],
+    "4. Lobby state functions (`kit/lobby/lobby.ts`), one group at a time": [
+      {
+        "executionId": "55c4f138-b2cc-44cf-b4f0-c5e6eb4866d6",
+        "chatSessionId": "sess_8df6f8a0-2104-482a-9b9e-1198ec41f71a",
+        "timestamp": 1794523150245
       }
     ]
   }
