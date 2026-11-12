@@ -26,12 +26,12 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Export the `JoinReason`, `RejoinReason`, `ScreenReason`, `RejectReason`, `PhoneNotice`, `ScreenNotice` string unions and the shared `Ms`, `ConnId`, `PlayerId`, `Json`, `Cancel` types
     - _Requirements: 14.1, 14.10_
 
-  - [ ] 2.2 Write `kit/sync/check.ts` with `checkMessage(text, maxBytes = MAX_MESSAGE_BYTES)`
+  - [x] 2.2 Write `kit/sync/check.ts` with `checkMessage(text, maxBytes = MAX_MESSAGE_BYTES)`
     - Size check before parsing with the `text.length` / `3 * text.length` shortcut, then `JSON.parse`, `Object.hasOwn` type lookup, required / kind / unknown field checks, all inside one `try`/`catch`
     - Exact reasons: `"too big"`, `"not a message object"`, `"unknown type"`, `"missing field: <f>"`, `"bad field: <f>"`, `"unknown field: <f>"`
     - _Requirements: 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.13_
 
-  - [ ] 2.3 Write `kit/sync/test-arbitraries.ts` with fast-check generators for every message type
+  - [x] 2.3 Write `kit/sync/test-arbitraries.ts` with fast-check generators for every message type
     - Valid messages per type (any JSON for `p`, finite numbers without `-0`, safe integers 0+), plus mutated messages (field removed, retyped, added, `type` set to `"__proto__"` / `"toString"`)
     - _Requirements: 14.11, 14.12_
 

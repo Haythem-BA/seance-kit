@@ -36,6 +36,30 @@
         "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
         "timestamp": 1794520708611
       }
+    ],
+    "2.2 Write `kit/sync/check.ts` with `checkMessage(text, maxBytes = MAX_MESSAGE_BYTES)`": [
+      {
+        "executionId": "1a963b96-f66e-4ca0-8953-1a4436c983b8",
+        "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
+        "timestamp": 1794520719967
+      },
+      {
+        "executionId": "1a963b96-f66e-4ca0-8953-1a4436c983b8",
+        "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
+        "timestamp": 1794520827859
+      }
+    ],
+    "2.3 Write `kit/sync/test-arbitraries.ts` with fast-check generators for every message type": [
+      {
+        "executionId": "1a963b96-f66e-4ca0-8953-1a4436c983b8",
+        "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
+        "timestamp": 1794520720010
+      },
+      {
+        "executionId": "1a963b96-f66e-4ca0-8953-1a4436c983b8",
+        "chatSessionId": "sess_43e65a34-1165-4f04-a326-e073c2e4757d",
+        "timestamp": 1794520828460
+      }
     ]
   }
 }
