@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   broadcastRoute,
@@ -24,6 +25,8 @@ import {
 } from "./lobby.ts";
 import type { Effect, LobbyState, Result, Room } from "./lobby.ts";
 import { JOIN_LIMIT } from "./join-limit.ts";
+import { CODE_ALPHABET } from "./room-code.ts";
+import { runSteps, stepSequenceArb } from "./test-arbitraries.ts";
 
 function bytes(seed: number): Uint8Array {
   return Uint8Array.from({ length: RANDOM_BYTES }, (_, i) => (seed * 31 + i * 7) & 255);
@@ -76,6 +79,18 @@ describe("createRoom", () => {
     const b = createRoom(a.state, 1, 0, bytes(2));
     expect(b.state).toBe(a.state);
     expect(b.effects).toEqual([]);
+  });
+
+  // Regression from Property 8: a phone connection used to become a screen and
+  // overwrite the phone record its Player was linked to.
+  it("does nothing when the connection is a phone", () => {
+    const a = createRoom(emptyLobby(), 1, 0, bytes(1));
+    const code = [...a.state.rooms.keys()][0]!;
+    const b = join(a.state, 2, code, "Ann", 0, bytes(2));
+    const c = createRoom(b.state, 2, 0, bytes(3));
+    expect(c.state).toBe(b.state);
+    expect(c.effects).toEqual([]);
+    expect(connKind(c.state, 2)).toBe("phone");
   });
 
   it("throws when fewer than RANDOM_BYTES are passed", () => {
@@ -1718,5 +1733,152 @@ describe("broadcastRoute", () => {
     expect(broadcastRoute(s1, 100)).toEqual([]);
     expect(broadcastRoute(s1, 999)).toEqual([]);
     expect(broadcastRoute(screenDrop(s1, SCREEN, 5).state, SCREEN)).toEqual([]);
+  });
+});
+
+// --- Room invariants and determinism (step sequences) -------------------
+
+const PLAYER_ENTRY_KEYS = ["id", "name", "slot", "st"];
+
+/** Fail (with expect) when `s` breaks a room invariant of Requirements 1.10, 4.2, 12.6, 12.7, 15.2 to 15.4. */
+function expectRoomInvariants(s: LobbyState): void {
+  // 1.10, 15.2: at most MAX_ROOMS Rooms.
+  expect(s.rooms.size).toBeLessThanOrEqual(MAX_ROOMS);
+
+  const codePattern = new RegExp(`^[${CODE_ALPHABET}]{4}$`);
+  const allPlayerIds = new Set<number>();
+  let playerCount = 0;
+
+  for (const [code, room] of s.rooms) {
+    // Room_Codes are unique (Map keys) and each Room sits under its own code.
+    expect(room.code).toBe(code);
+    expect(code).toMatch(codePattern);
+
+    // 15.3: at most MAX_PLAYERS Players, dropped ones included.
+    expect(room.players.length).toBeLessThanOrEqual(MAX_PLAYERS);
+
+    // Slots unique, in 1..MAX_PLAYERS, and the list is sorted by Slot.
+    const slots = room.players.map((p) => p.slot);
+    expect(new Set(slots).size).toBe(slots.length);
+    for (const slot of slots) {
+      expect(Number.isInteger(slot)).toBe(true);
+      expect(slot).toBeGreaterThanOrEqual(1);
+      expect(slot).toBeLessThanOrEqual(MAX_PLAYERS);
+    }
+    expect(slots).toEqual([...slots].sort((a, b) => a - b));
+
+    // 15.4: name keys unique, and each key is the lower-case name.
+    const keys = room.players.map((p) => p.nameKey);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const p of room.players) expect(p.nameKey).toBe(p.name.toLowerCase());
+
+    // Screen_Token has exactly one index entry, pointing back at this Room.
+    expect(s.screenTokens.get(room.screenToken)).toBe(code);
+
+    // Screen link, both directions.
+    if (room.screen.st === "connected") {
+      const rec = s.conns.get(room.screen.conn);
+      expect(rec).toEqual({ kind: "screen", room: code });
+    }
+
+    for (const p of room.players) {
+      // Player ids are unique across the lobby and below nextPlayerId.
+      expect(allPlayerIds.has(p.id)).toBe(false);
+      allPlayerIds.add(p.id);
+      expect(p.id).toBeLessThan(s.nextPlayerId);
+      playerCount += 1;
+
+      // Rejoin_Token has exactly one index entry, pointing back at this Player.
+      expect(s.rejoinTokens.get(p.token)).toEqual({ room: code, id: p.id });
+
+      // Phone link, both directions.
+      if (p.link.st === "connected") {
+        const rec = s.conns.get(p.link.conn);
+        expect(rec?.kind).toBe("phone");
+        if (rec?.kind === "phone") expect(rec.player).toEqual({ room: code, id: p.id });
+      }
+    }
+  }
+
+  // 12.6, 12.7: no index entry outlives its Room or Player. The sizes match
+  // (every Room and Player has one entry, checked above) and every entry
+  // points at an existing Room or Player.
+  expect(s.screenTokens.size).toBe(s.rooms.size);
+  for (const [tok, code] of s.screenTokens) {
+    expect(s.rooms.get(code)?.screenToken).toBe(tok);
+  }
+  expect(s.rejoinTokens.size).toBe(playerCount);
+  for (const [tok, entry] of s.rejoinTokens) {
+    const player = s.rooms.get(entry.room)?.players.find((p) => p.id === entry.id);
+    expect(player?.token).toBe(tok);
+  }
+
+  // Connection records point at live links.
+  for (const [conn, rec] of s.conns) {
+    if (rec.kind === "screen") {
+      if (rec.room === null) continue;
+      const room = s.rooms.get(rec.room);
+      expect(room).toBeDefined();
+      expect(room?.screen).toEqual({ st: "connected", conn });
+    } else if (rec.player !== null) {
+      const player = s.rooms.get(rec.player.room)?.players.find((p) => p.id === rec.player?.id);
+      expect(player).toBeDefined();
+      expect(player?.link).toEqual({ st: "connected", conn });
+    }
+  }
+}
+
+/** 4.2: every `players` effect has entries with exactly the keys id, name, slot, st. */
+function expectPlayersEffectsClean(effects: readonly Effect[]): void {
+  for (const effect of effects) {
+    if (effect.do !== "send" || effect.msg.type !== "players") continue;
+    for (const entry of effect.msg.list) {
+      expect(Object.keys(entry).sort()).toEqual(PLAYER_ENTRY_KEYS);
+    }
+  }
+}
+
+describe("room invariants", () => {
+  // Feature: lobby-sync, Property 8: Room invariants hold after every step
+  // **Validates: Requirements 1.10, 4.2, 12.6, 12.7, 15.2, 15.3, 15.4**
+  it("Property 8: Room invariants hold after every step", () => {
+    fc.assert(
+      fc.property(stepSequenceArb(), (steps) => {
+        const run = runSteps(steps);
+        expect(run.trace).toHaveLength(steps.length);
+        expectRoomInvariants(emptyLobby());
+        for (const record of run.trace) {
+          expectRoomInvariants(record.after);
+          expectPlayersEffectsClean(record.effects);
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+});
+
+describe("determinism", () => {
+  // Feature: lobby-sync, Property 18 (example test)
+  it("Property 18: the same steps, times and bytes give equal states and effects", () => {
+    // Fixed seed: the same 25 step sequences on every run.
+    const sequences = fc.sample(stepSequenceArb({ minLength: 20 }), { numRuns: 25, seed: 18 });
+    let effectCount = 0;
+
+    for (const steps of sequences) {
+      const first = runSteps(steps);
+      // A deep copy of the steps (fresh arrays and byte buffers) must not change anything.
+      const copy = steps.map((step) => ({ ...step, rand: Uint8Array.from(step.rand) }));
+      const second = runSteps(copy);
+
+      expect(second.state).toEqual(first.state);
+      expect(second.now).toBe(first.now);
+      expect(second.trace.map((r) => r.effects)).toEqual(first.trace.map((r) => r.effects));
+      expect(second.trace.map((r) => r.after)).toEqual(first.trace.map((r) => r.after));
+      effectCount += first.trace.reduce((n, r) => n + r.effects.length, 0);
+    }
+
+    // The sequences really do something.
+    expect(effectCount).toBeGreaterThan(0);
   });
 });

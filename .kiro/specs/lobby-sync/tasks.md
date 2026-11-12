@@ -119,7 +119,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Steps: `createRoom`, `screenRejoin`, `closeRoom`, `screenDrop`, `join`, `rejoin`, `leave`, `drop`, `kick`, `lock`, `unlock`, `tick`; small pools of ConnIds, Room_Codes, names and stored tokens; time moves forward 0–150 s; bytes from the generator
     - _Requirements: 15.2, 15.3, 15.4_
 
-  - [ ] 4.11 Write property test for room invariants and the determinism test in `kit/lobby/lobby.test.ts`
+  - [x] 4.11 Write property test for room invariants and the determinism test in `kit/lobby/lobby.test.ts`
     - **Property 8: Room invariants hold after every step**
     - **Validates: Requirements 1.10, 4.2, 12.6, 12.7, 15.2, 15.3, 15.4**
     - **Property 18: Lobby is deterministic** (example test, not property-based): the same step sequence with the same times and bytes gives equal states and effects

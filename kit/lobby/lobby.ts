@@ -130,6 +130,8 @@ export function playersEffects(room: Room): readonly Effect[] {
  *   no token, `reject server-full` to `conn`. `conn` is still marked as a
  *   screen connection, linked to no Room, and rooms and token indexes are
  *   the same objects as in `s`.
+ * - A phone connection gets no reply and no state change (a connection's
+ *   kind never changes).
  * - If `conn` is already the connected screen of an existing Room, nothing
  *   happens: a second Room would leave the first one linked to a connection
  *   that points elsewhere. Callers that replace a Room (`closeRoom`,
@@ -141,6 +143,9 @@ export function createRoom(s: LobbyState, conn: ConnId, _now: Ms, rand: Uint8Arr
   }
 
   const current = s.conns.get(conn);
+  // A connection's kind never changes: a phone connection cannot become a
+  // screen (it would overwrite the phone record its Player is linked to).
+  if (current?.kind === "phone") return { state: s, effects: [] };
   if (current?.kind === "screen" && current.room !== null) {
     const linked = s.rooms.get(current.room);
     if (linked?.screen.st === "connected" && linked.screen.conn === conn) {
