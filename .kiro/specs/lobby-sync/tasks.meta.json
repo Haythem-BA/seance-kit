@@ -334,6 +334,25 @@
         "chatSessionId": "sess_ce9ee9f5-a724-4835-bcac-935a8686421f",
         "timestamp": 1794523519139
       }
+    ],
+    "5.3 Write `kit/sync/delay-stats.ts` with `rankStats` and `createDelayStatsTable()`, and its tests in `kit/sync/delay-stats.test.ts`": [
+      {
+        "executionId": "39a6376e-3155-47c3-a9eb-9893f0f0f678",
+        "chatSessionId": "sess_68f2066b-3756-4348-ac12-63307d59ab85",
+        "timestamp": 1794523646121
+      },
+      {
+        "executionId": "39a6376e-3155-47c3-a9eb-9893f0f0f678",
+        "chatSessionId": "sess_68f2066b-3756-4348-ac12-63307d59ab85",
+        "timestamp": 1794523695106
+      }
+    ],
+    "5. Send_Loop and delay measurement (`kit/sync`)": [
+      {
+        "executionId": "39a6376e-3155-47c3-a9eb-9893f0f0f678",
+        "chatSessionId": "sess_68f2066b-3756-4348-ac12-63307d59ab85",
+        "timestamp": 1794523695142
+      }
     ]
   }
 }

@@ -133,7 +133,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 14: Grace_Period expiry**
     - **Validates: Requirements 10.4, 12.1, 12.2, 15.6**
 
-- [ ] 5. Send_Loop and delay measurement (`kit/sync`)
+- [x] 5. Send_Loop and delay measurement (`kit/sync`)
   - [x] 5.1 Write `kit/sync/send-loop.ts` with `createSendLoop(deps)`, and its tests in `kit/sync/send-loop.test.ts`
     - `Scheduler` type; check every `1000 / 30` ms; skip without a new value or while `canSend()` is false (value kept); 31-per-1000 ms ring-buffer guard; `seq` + `t` + `d` (omitted when empty); `set`, `start`, `stop`, `reset`
     - **Property 19: Send_Loop rate cap**
@@ -148,7 +148,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 24: Pending entries and Delay_Samples**, **Property 25: At most 30 samples per message, none lost** (example tests, not property-based)
     - _Requirements: 10.12, 13.4, 13.5, 13.6, 13.7, 13.8_
 
-  - [ ] 5.3 Write `kit/sync/delay-stats.ts` with `rankStats` and `createDelayStatsTable()`, and its tests in `kit/sync/delay-stats.test.ts`
+  - [x] 5.3 Write `kit/sync/delay-stats.ts` with `rankStats` and `createDelayStatsTable()`, and its tests in `kit/sync/delay-stats.test.ts`
     - 10 s window on the screen clock, `rate = arrivals / 10`, integer p95 rank `Math.floor((95 * n + 99) / 100)`, `null` for no samples, `forget(id)`
     - **Property 22: Rank statistics**, **Property 23: Stats window and rate** (example tests, not property-based); ranks for n = 1, 2, 20, 21
     - _Requirements: 13.9, 13.10, 13.12, 13.13_
