@@ -125,7 +125,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 18: Lobby is deterministic** (example test, not property-based): the same step sequence with the same times and bytes gives equal states and effects
     - _Requirements: 1.10, 4.2, 12.6, 12.7, 15.2, 15.3, 15.4, 15.8_
 
-  - [ ] 4.12 Write property test for drop then rejoin in `kit/lobby/lobby.test.ts`
+  - [x] 4.12 Write property test for drop then rejoin in `kit/lobby/lobby.test.ts`
     - **Property 13: Drop then rejoin restores the Player**
     - **Validates: Requirements 10.1, 10.2, 10.3, 15.5**
 

@@ -1882,3 +1882,123 @@ describe("determinism", () => {
     expect(effectCount).toBeGreaterThan(0);
   });
 });
+
+describe("drop then rejoin", () => {
+  type Cycle = {
+    pick: number; // which connected Player (index modulo the count)
+    dropAfter: number; // ms between the previous step and the drop
+    rejoinAfter: number; // ms between the drop and the rejoin, always < graceMs
+    lockRoom: boolean; // lock the Room before the rejoin
+    lowerCode: boolean; // send the Room_Code in lower case
+  };
+
+  const cycleArb: fc.Arbitrary<Cycle> = fc.record({
+    pick: fc.nat({ max: 50 }),
+    dropAfter: fc.integer({ min: 0, max: 30_000 }),
+    rejoinAfter: fc.oneof(
+      { weight: 4, arbitrary: fc.integer({ min: 0, max: GRACE_MS - 1 }) },
+      { weight: 1, arbitrary: fc.constantFrom(0, 1, GRACE_MS - 2, GRACE_MS - 1) },
+    ),
+    lockRoom: fc.boolean(),
+    lowerCode: fc.boolean(),
+  });
+
+  // Feature: lobby-sync, Property 13: Drop then rejoin restores the Player
+  // **Validates: Requirements 10.1, 10.2, 10.3, 15.5**
+  it("Property 13: Drop then rejoin restores the Player", () => {
+    let cyclesChecked = 0;
+    let lockedChecked = 0;
+
+    fc.assert(
+      fc.property(
+        stepSequenceArb({ minLength: 15 }),
+        fc.array(cycleArb, { minLength: 1, maxLength: 4 }),
+        (steps, cycles) => {
+          const run = runSteps(steps);
+          let state = run.state;
+          let now = run.now;
+          let newConn = 1000; // never used by the step generator (ConnIds 1..10)
+
+          for (const cycle of cycles) {
+            const connected = [...state.rooms.values()].flatMap((room) =>
+              room.players.filter((p) => p.link.st === "connected").map((player) => ({ room, player })),
+            );
+            if (connected.length === 0) return; // nothing to drop in this state
+            const { room, player } = connected[cycle.pick % connected.length]!;
+            const oldConn = (player.link as { st: "connected"; conn: number }).conn;
+
+            // Drop.
+            now += cycle.dropAfter;
+            const dropped = drop(state, oldConn, now);
+            const afterDrop = theRoom(dropped.state, room.code).players.find((p) => p.id === player.id);
+            expect(afterDrop).toEqual({ ...player, link: { st: "dropped", since: now } });
+            expectRoomInvariants(dropped.state);
+            state = dropped.state;
+            const droppedAt = now;
+
+            if (cycle.lockRoom) {
+              state = withRoom(state, { ...theRoom(state, room.code), state: "locked" });
+            }
+            const wasLocked = theRoom(state, room.code).state === "locked";
+
+            // Rejoin on a new connection, less than graceMs after the drop.
+            now = droppedAt + cycle.rejoinAfter;
+            const conn = newConn++;
+            const code = cycle.lowerCode ? room.code.toLowerCase() : room.code;
+            const result = rejoin(state, conn, code, player.token, now);
+
+            // Accepted: same id, name, Slot and token.
+            expect(joinedOf(result.effects)).toEqual({
+              type: "joined",
+              room: room.code,
+              id: player.id,
+              name: player.name,
+              slot: player.slot,
+              tok: player.token,
+            });
+            expect(result.effects.some((e) => e.do === "send" && e.msg.type === "reject")).toBe(false);
+
+            const after = theRoom(result.state, room.code);
+            expect(after.players.find((p) => p.id === player.id)).toEqual({
+              ...player,
+              link: { st: "connected", conn },
+            });
+            expect(after.players.map((p) => p.id)).toEqual(room.players.map((p) => p.id));
+            expect(after.state).toBe(theRoom(state, room.code).state); // rejoin never changes lock state
+            expect(result.state.rejoinTokens.get(player.token)).toEqual({ room: room.code, id: player.id });
+            expect(result.state.conns.get(conn)).toMatchObject({
+              kind: "phone",
+              player: { room: room.code, id: player.id },
+            });
+
+            // The player list shows the Player as connected again.
+            if (after.screen.st === "connected") {
+              const list = result.effects.flatMap((e) =>
+                e.do === "send" && e.conn === (after.screen as { conn: number }).conn && e.msg.type === "players"
+                  ? [e.msg.list]
+                  : [],
+              );
+              expect(list).toHaveLength(1);
+              expect(list[0]!.find((entry) => entry.id === player.id)).toEqual({
+                id: player.id,
+                name: player.name,
+                slot: player.slot,
+                st: "connected",
+              });
+            }
+
+            expectRoomInvariants(result.state);
+            state = result.state;
+            cyclesChecked += 1;
+            if (wasLocked) lockedChecked += 1;
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+
+    // The runs really did drop and rejoin Players, also in locked Rooms.
+    expect(cyclesChecked).toBeGreaterThan(0);
+    expect(lockedChecked).toBeGreaterThan(0);
+  });
+});
