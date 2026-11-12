@@ -544,12 +544,15 @@ export function rejoin(s: LobbyState, conn: ConnId, room: string, tok: string, n
 // --- Screen drop and rejoin --------------------------------------------
 
 /**
- * Delete a Room whose screen is not connected: the Room, its Screen_Token and
- * every Rejoin_Token are cancelled, and every connected Player's connection is
- * unlinked in the same call. Effects: `room-closed` then `close` to each
- * connected Player, in slot order (Requirements 12.1, 12.3).
+ * Delete a Room: the Room (so its Room_Code is free again), its Screen_Token
+ * and every Rejoin_Token are cancelled, and every connected Player's
+ * connection is unlinked in the same call. Effects: `room-closed` then
+ * `close` to each connected Player, in slot order, then the same pair to the
+ * Room's screen connection when it is open and is not `keep` (Requirements
+ * 12.1, 12.3, 12.9). The `keep` connection (the sender of a Close_Room_Request)
+ * is unlinked from the Room but gets no notice and stays open.
  */
-function deleteAwayRoom(s: LobbyState, room: Room): Result {
+function deleteRoom(s: LobbyState, room: Room, keep: ConnId | null): Result {
   const rooms = new Map(s.rooms);
   rooms.delete(room.code);
   const screenTokens = new Map(s.screenTokens);
@@ -567,6 +570,18 @@ function deleteAwayRoom(s: LobbyState, room: Room): Result {
     }
     effects.push({ do: "send", conn: player.link.conn, msg: { type: "notice", n: "room-closed" } });
     effects.push({ do: "close", conn: player.link.conn });
+  }
+
+  if (room.screen.st === "connected") {
+    const screenConn = room.screen.conn;
+    const rec = s.conns.get(screenConn);
+    if (rec?.kind === "screen" && rec.room === room.code) {
+      conns.set(screenConn, { kind: "screen", room: null });
+    }
+    if (screenConn !== keep) {
+      effects.push({ do: "send", conn: screenConn, msg: { type: "notice", n: "room-closed" } });
+      effects.push({ do: "close", conn: screenConn });
+    }
   }
 
   return { state: { ...s, rooms, screenTokens, rejoinTokens, conns }, effects };
@@ -635,7 +650,7 @@ export function screenRejoin(s: LobbyState, conn: ConnId, tok: string, now: Ms, 
   if (room === undefined || room.screenToken !== tok) return createRoom(s, conn, now, rand);
 
   if (room.screen.st === "dropped" && now - room.screen.since >= s.graceMs) {
-    const deleted = deleteAwayRoom(s, room);
+    const deleted = deleteRoom(s, room, null);
     const created = createRoom(deleted.state, conn, now, rand);
     return { state: created.state, effects: [...deleted.effects, ...created.effects] };
   }
@@ -670,4 +685,131 @@ export function screenRejoin(s: LobbyState, conn: ConnId, tok: string, now: Ms, 
   }
 
   return { state: { ...s, rooms, conns }, effects };
+}
+
+// --- Close room and tick -----------------------------------------------
+
+/**
+ * Close the Room that `tok` belongs to and create a new one for `conn`
+ * (Requirements 11.17, 12.9 to 12.12). `rand` is passed to `createRoom`
+ * (RANDOM_BYTES bytes).
+ *
+ * - `conn` is the connected screen of a Room whose Screen_Token differs from
+ *   `tok`: the request is dropped, no state change, no effects (12.12).
+ * - `tok` belongs to a Room: only that Room is deleted. `room-closed` +
+ *   `close` go to its connected Players and to its screen connection when
+ *   that is another open connection (for example a duplicated tab). If the
+ *   screen connection is `conn`, it is unlinked and stays open. Then
+ *   `createRoom` runs for `conn` (a new Room, or `reject server-full`, which
+ *   cannot happen here because the deletion freed a place).
+ * - `tok` matches no Room: nothing is deleted, `createRoom` runs (12.10).
+ * - A phone connection gets no reply and no state change.
+ */
+export function closeRoom(s: LobbyState, conn: ConnId, tok: string, now: Ms, rand: Uint8Array): Result {
+  if (s.conns.get(conn)?.kind === "phone") return { state: s, effects: [] };
+
+  const own = roomOfScreen(s, conn);
+  if (own !== undefined && own.screenToken !== tok) return { state: s, effects: [] };
+
+  const code = s.screenTokens.get(tok);
+  const room = code === undefined ? undefined : s.rooms.get(code);
+  if (room === undefined || room.screenToken !== tok) return createRoom(s, conn, now, rand);
+
+  const deleted = deleteRoom(s, room, conn);
+  const created = createRoom(deleted.state, conn, now, rand);
+  return { state: created.state, effects: [...deleted.effects, ...created.effects] };
+}
+
+/**
+ * Expire what ran out of time (Requirements 10.4, 12.1 to 12.3, 12.6, 12.7).
+ * The server calls it every 1000 ms.
+ *
+ * - A Room whose screen is dropped with `now - since >= graceMs` is deleted
+ *   with all its tokens, as in `closeRoom`: `room-closed` + `close` to each
+ *   connected Player, and its Room_Code is free again.
+ * - In every other Room, each dropped Player with `now - since >= graceMs` is
+ *   removed (Slot and name freed, token cancelled). One `players` effect per
+ *   Room that lost a Player, to its screen when connected.
+ * - When nothing expired, the same state object comes back.
+ */
+export function tick(s: LobbyState, now: Ms): Result {
+  let state = s;
+  const effects: Effect[] = [];
+
+  for (const room of s.rooms.values()) {
+    if (room.screen.st === "dropped" && now - room.screen.since >= s.graceMs) {
+      const deleted = deleteRoom(state, room, null);
+      state = deleted.state;
+      effects.push(...deleted.effects);
+      continue;
+    }
+
+    let current = room;
+    for (const player of room.players) {
+      if (player.link.st === "dropped" && now - player.link.since >= s.graceMs) {
+        const removed = removePlayer(state, current, player);
+        state = removed.state;
+        current = removed.room;
+      }
+    }
+    if (current !== room) effects.push(...playersEffects(current));
+  }
+
+  return { state, effects };
+}
+
+// --- Read-only route queries -------------------------------------------
+
+export type InputRoute = { ok: true; screen: ConnId; from: PlayerId } | { ok: false };
+export type TargetRoute =
+  | { ok: true; conn: ConnId }
+  | { ok: false; why: "no-such-player" | "player-away" | "not-linked" };
+
+/**
+ * Where an Input_Message or Event_Message from `conn` goes (Requirements 6.2,
+ * 6.14, 7.6, 8.5, 11.8): the connected screen of the sender's Room, with the
+ * sender's Player_Id. Fails when `conn` is not the live connection of a
+ * Player, and while the Room's screen is away. No state change.
+ */
+export function inputRoute(s: LobbyState, conn: ConnId): InputRoute {
+  const rec = s.conns.get(conn);
+  if (rec?.kind !== "phone" || rec.player === null) return { ok: false };
+  const id = rec.player.id;
+  const room = s.rooms.get(rec.player.room);
+  const player = room?.players.find((p) => p.id === id);
+  if (room === undefined || player === undefined) return { ok: false };
+  if (player.link.st !== "connected" || player.link.conn !== conn) return { ok: false };
+  if (room.screen.st !== "connected") return { ok: false };
+  return { ok: true, screen: room.screen.conn, from: id };
+}
+
+/**
+ * Where a Private_Message or Echo from the screen `conn` to Player `to` goes
+ * (Requirements 9.3 to 9.5, 13.2, 13.3). `not-linked`: `conn` is not the
+ * connected screen of a Room. `no-such-player`: `to` is not in that Room.
+ * `player-away`: the Player is dropped. No state change.
+ */
+export function targetRoute(s: LobbyState, conn: ConnId, to: PlayerId): TargetRoute {
+  const room = roomOfScreen(s, conn);
+  if (room === undefined) return { ok: false, why: "not-linked" };
+  const player = room.players.find((p) => p.id === to);
+  if (player === undefined) return { ok: false, why: "no-such-player" };
+  if (player.link.st !== "connected") return { ok: false, why: "player-away" };
+  return { ok: true, conn: player.link.conn };
+}
+
+/**
+ * The connections of a Broadcast_Message from the screen `conn` (Requirements
+ * 9.1, 9.2): every connected Player of its Room, in Slot order. Empty when
+ * `conn` is not the connected screen of a Room or no Player is connected. No
+ * state change.
+ */
+export function broadcastRoute(s: LobbyState, conn: ConnId): readonly ConnId[] {
+  const room = roomOfScreen(s, conn);
+  if (room === undefined) return [];
+  const conns: ConnId[] = [];
+  for (const player of room.players) {
+    if (player.link.st === "connected") conns.push(player.link.conn);
+  }
+  return conns;
 }

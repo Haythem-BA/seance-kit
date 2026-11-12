@@ -107,7 +107,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Example tests: screen rejoin with a valid, an expired and a replaced connection; `screen-away` right after `joined` for a phone that rejoins while the screen is away
     - _Requirements: 4.6, 4.8, 11.2, 11.3, 11.5, 11.6, 11.10, 11.14_
 
-  - [ ] 4.9 Add `tick`, `closeRoom` and the read-only route queries, with their tests in `kit/lobby/lobby.test.ts`
+  - [x] 4.9 Add `tick`, `closeRoom` and the read-only route queries, with their tests in `kit/lobby/lobby.test.ts`
     - `tick`: expire dropped Players (`players` to the screen) and Rooms whose screen dropped 120 s or more ago (`room-closed` + `close` to each connected Player, all tokens cancelled, Room_Code freed)
     - `closeRoom`: drop the request when the connection is linked to a Room with another token; otherwise delete the token's Room (`room-closed` + `close` to its Players and to another open screen connection of that Room), then run `createRoom`
     - `inputRoute` fails for unlinked phones and while the screen is away; `targetRoute` returns `no-such-player`, `player-away` or `not-linked`; `broadcastRoute`

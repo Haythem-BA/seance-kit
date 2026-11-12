@@ -230,6 +230,18 @@
         "chatSessionId": "sess_f5ff46db-1628-4651-9cba-eb8ec6a5c307",
         "timestamp": 1794522261252
       }
+    ],
+    "4.9 Add `tick`, `closeRoom` and the read-only route queries, with their tests in `kit/lobby/lobby.test.ts`": [
+      {
+        "executionId": "aa7affee-6ba7-42c1-97e3-f49a302efb2d",
+        "chatSessionId": "sess_4113a25f-a1fe-41d4-ac06-f7ac48cca517",
+        "timestamp": 1794522312848
+      },
+      {
+        "executionId": "aa7affee-6ba7-42c1-97e3-f49a302efb2d",
+        "chatSessionId": "sess_4113a25f-a1fe-41d4-ac06-f7ac48cca517",
+        "timestamp": 1794522475263
+      }
     ]
   }
 }
