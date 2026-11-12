@@ -410,3 +410,133 @@ export function leave(s: LobbyState, conn: ConnId): Result {
     effects: [...playersEffects(removed.room), { do: "close", conn }],
   };
 }
+
+// --- Drop and rejoin ---------------------------------------------------
+
+/**
+ * A phone connection (or a connection with no kind) closed (Requirements
+ * 10.1, 4.1, 15.5).
+ *
+ * - The connection record is always forgotten.
+ * - When the record is linked to a Player whose link is still this
+ *   connection, the Player becomes `dropped since now`. Slot, name and token
+ *   stay. Effect: `players` to the screen (only when it is connected).
+ * - An unlinked record (after `kick`, `leave` or a `replaced` rejoin) starts
+ *   no Grace_Period and sends nothing.
+ * - A screen connection or an unknown connection: nothing happens (screens
+ *   use `screenDrop`).
+ */
+export function drop(s: LobbyState, conn: ConnId, now: Ms): Result {
+  const rec = s.conns.get(conn);
+  if (rec === undefined || rec.kind === "screen") return { state: s, effects: [] };
+
+  const conns = new Map(s.conns);
+  conns.delete(conn);
+
+  if (rec.kind === "phone" && rec.player !== null) {
+    const id = rec.player.id;
+    const room = s.rooms.get(rec.player.room);
+    const player = room?.players.find((p) => p.id === id);
+    if (room !== undefined && player?.link.st === "connected" && player.link.conn === conn) {
+      const updated: Room = {
+        ...room,
+        players: room.players.map((p) =>
+          p.id === id ? { ...p, link: { st: "dropped" as const, since: now } } : p,
+        ),
+      };
+      const rooms = new Map(s.rooms);
+      rooms.set(updated.code, updated);
+      return { state: { ...s, rooms, conns }, effects: playersEffects(updated) };
+    }
+  }
+
+  return { state: { ...s, conns }, effects: [] };
+}
+
+/**
+ * Rejoin a Room with a Rejoin_Token (Requirements 10.1 to 10.3, 10.13, 10.15,
+ * 10.17, 11.14, 15.5, 15.6, 5.6, 4.1).
+ *
+ * Not rate-limited and accepted while the Room is locked. The Room_Code
+ * matches case-insensitively.
+ *
+ * - `reject bad-token` when the token was never issued, is cancelled (kick,
+ *   leave, expiry), belongs to another Room, or its Player is dropped and
+ *   `now - since >= graceMs`. A Room_Code with no Room gives `bad-token` too.
+ *   `conn` is marked as a phone and keeps its join list; nothing else
+ *   changes (`rooms` and `rejoinTokens` are the same objects as in `s`).
+ * - Success: the same Player (id, name, Slot, token) is linked to `conn`.
+ *   Effects: `joined` to `conn`; `screen-away` to `conn` when the screen is
+ *   not connected; `players` to the screen (only when it is connected); then,
+ *   when the Player was connected on another connection, `replaced` and
+ *   `close` to that connection. The old connection is unlinked in this call,
+ *   so its later `drop` starts no Grace_Period.
+ * - A screen connection, or a phone already linked to a connected Player on
+ *   this connection, gets no reply and no state change.
+ */
+export function rejoin(s: LobbyState, conn: ConnId, room: string, tok: string, now: Ms): Result {
+  const current = s.conns.get(conn);
+  if (current?.kind === "screen") return { state: s, effects: [] };
+  if (current?.kind === "phone" && current.player !== null) {
+    const linked = s.rooms.get(current.player.room)?.players.find((p) => p.id === current.player?.id);
+    if (linked?.link.st === "connected" && linked.link.conn === conn) {
+      return { state: s, effects: [] };
+    }
+  }
+
+  const joinTries = current?.kind === "phone" ? current.joinTries : [];
+
+  const refuse = (): Result => {
+    const conns = new Map(s.conns);
+    conns.set(conn, { kind: "phone", player: null, joinTries });
+    return {
+      state: { ...s, conns },
+      effects: [{ do: "send", conn, msg: { type: "reject", r: "bad-token" } }],
+    };
+  };
+
+  const entry = s.rejoinTokens.get(tok);
+  if (entry === undefined || entry.room !== room.toUpperCase()) return refuse();
+  const target = s.rooms.get(entry.room);
+  const player = target?.players.find((p) => p.id === entry.id);
+  if (target === undefined || player === undefined || player.token !== tok) return refuse();
+  if (player.link.st === "dropped" && now - player.link.since >= s.graceMs) return refuse();
+
+  const oldConn = player.link.st === "connected" && player.link.conn !== conn ? player.link.conn : null;
+
+  const updated: Room = {
+    ...target,
+    players: target.players.map((p) =>
+      p.id === player.id ? { ...p, link: { st: "connected" as const, conn } } : p,
+    ),
+  };
+  const rooms = new Map(s.rooms);
+  rooms.set(updated.code, updated);
+
+  const conns = new Map(s.conns);
+  if (oldConn !== null) {
+    const old = s.conns.get(oldConn);
+    if (old?.kind === "phone" && old.player?.room === target.code && old.player.id === player.id) {
+      conns.set(oldConn, { kind: "phone", player: null, joinTries: old.joinTries });
+    }
+  }
+  conns.set(conn, { kind: "phone", player: { room: target.code, id: player.id }, joinTries });
+
+  const effects: Effect[] = [
+    {
+      do: "send",
+      conn,
+      msg: { type: "joined", room: target.code, id: player.id, name: player.name, slot: player.slot, tok: player.token },
+    },
+  ];
+  if (updated.screen.st !== "connected") {
+    effects.push({ do: "send", conn, msg: { type: "notice", n: "screen-away" } });
+  }
+  effects.push(...playersEffects(updated));
+  if (oldConn !== null) {
+    effects.push({ do: "send", conn: oldConn, msg: { type: "notice", n: "replaced" } });
+    effects.push({ do: "close", conn: oldConn });
+  }
+
+  return { state: { ...s, rooms, conns }, effects };
+}

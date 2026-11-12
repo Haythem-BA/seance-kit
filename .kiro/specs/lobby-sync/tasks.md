@@ -96,7 +96,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 10: Rejected requests change nothing**, kick case (example test): kick of an unknown id returns `notice no-such-player` and changes no state
     - _Requirements: 5.1, 5.2, 5.3, 5.6, 5.7, 5.8_
 
-  - [ ] 4.7 Add `drop` and `rejoin`, with their tests in `kit/lobby/lobby.test.ts`
+  - [x] 4.7 Add `drop` and `rejoin`, with their tests in `kit/lobby/lobby.test.ts`
     - `drop`: `link = dropped since now`, `players` to the screen, forget unlinked records; `rejoin`: `bad-token` for unknown, foreign, cancelled or expired (`now - since >= graceMs`) tokens, same id/name/Slot/token, `replaced` + `close` to an open old connection, `screen-away` right after `joined` when the screen is away, accepted while locked, not rate-limited
     - **Property 10: Rejected requests change nothing**, bad-token rejoin case (example test): never-issued and foreign-Room tokens get `bad-token` and change no state
     - **Property 16: Lock blocks joins, not rejoins**, rejoin half (example test): a rejoin while the Room is locked succeeds
