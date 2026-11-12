@@ -81,7 +81,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Rejection order of 3.19 using `tryJoin`, case-insensitive Room_Code, `checkName`, lowest free Slot, `nextPlayerId`, token index entry; marks the connection as a phone even when rejected; rejected calls return the same `rooms` and token index objects
     - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.10, 3.12, 3.13, 3.14, 3.16, 3.17, 3.19, 3.20, 4.1_
 
-  - [ ] 4.4 Write example tests for `join` in `kit/lobby/lobby.test.ts`
+  - [x] 4.4 Write example tests for `join` in `kit/lobby/lobby.test.ts`
     - **Property 9: Join gives the lowest free Slot**, **Property 11: Rejection order**, **Property 12: Room_Codes match case-insensitively** (example tests, not property-based)
     - **Property 10: Rejected requests change nothing**, join case (example test): a rejected join leaves the state objects unchanged
     - One test per join rejection reason

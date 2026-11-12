@@ -170,6 +170,18 @@
         "chatSessionId": "sess_9aff5a37-ff23-4e6a-9ab6-8f03b54213e6",
         "timestamp": 1794521661959
       }
+    ],
+    "4.4 Write example tests for `join` in `kit/lobby/lobby.test.ts`": [
+      {
+        "executionId": "eb47c9a5-38bf-4a44-87ac-b8dc0e9417d8",
+        "chatSessionId": "sess_b6a43331-1d21-4cbf-960c-4b79ed177e1b",
+        "timestamp": 1794521712782
+      },
+      {
+        "executionId": "eb47c9a5-38bf-4a44-87ac-b8dc0e9417d8",
+        "chatSessionId": "sess_b6a43331-1d21-4cbf-960c-4b79ed177e1b",
+        "timestamp": 1794521791063
+      }
     ]
   }
 }
