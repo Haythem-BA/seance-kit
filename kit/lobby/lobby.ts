@@ -5,6 +5,8 @@
 
 import type { ConnId, Ms, PlayerId, ServerMsg } from "../sync/messages.ts";
 import type { JoinTries } from "./join-limit.ts";
+import { makeRoomCode } from "./room-code.ts";
+import { makeToken, TOKEN_BYTES } from "./token.ts";
 
 // --- Constants ---------------------------------------------------------
 
@@ -109,4 +111,72 @@ export function playersEffects(room: Room): readonly Effect[] {
       },
     },
   ];
+}
+
+// --- Screen requests ---------------------------------------------------
+
+/**
+ * Create a Room for a screen connection (Requirements 1.1, 1.3, 1.9, 1.10, 4.7).
+ *
+ * `rand` holds RANDOM_BYTES bytes: bytes 0..15 make the Screen_Token and
+ * bytes 16..19 make the Room_Code. Throws RangeError if fewer are passed.
+ *
+ * - Success: a new Room in the open state with 0 Players, linked to `conn`.
+ *   Effects: `room` (without `base`, the relay adds it when PUBLIC_URL is
+ *   set) and an empty `players` list, both to `conn`.
+ * - At MAX_ROOMS Rooms (Rooms whose screen is dropped count too): no Room,
+ *   no token, `reject server-full` to `conn`. `conn` is still marked as a
+ *   screen connection, linked to no Room, and rooms and token indexes are
+ *   the same objects as in `s`.
+ * - If `conn` is already the connected screen of an existing Room, nothing
+ *   happens: a second Room would leave the first one linked to a connection
+ *   that points elsewhere. Callers that replace a Room (`closeRoom`,
+ *   `screenRejoin` with an expired token) delete it first.
+ */
+export function createRoom(s: LobbyState, conn: ConnId, _now: Ms, rand: Uint8Array): Result {
+  if (rand.length < RANDOM_BYTES) {
+    throw new RangeError(`createRoom needs ${RANDOM_BYTES} random bytes, got ${rand.length}`);
+  }
+
+  const current = s.conns.get(conn);
+  if (current?.kind === "screen" && current.room !== null) {
+    const linked = s.rooms.get(current.room);
+    if (linked?.screen.st === "connected" && linked.screen.conn === conn) {
+      return { state: s, effects: [] };
+    }
+  }
+
+  if (s.rooms.size >= MAX_ROOMS) {
+    const conns = new Map(s.conns);
+    conns.set(conn, { kind: "screen", room: null });
+    return {
+      state: { ...s, conns },
+      effects: [{ do: "send", conn, msg: { type: "reject", r: "server-full" } }],
+    };
+  }
+
+  const screenToken = makeToken(rand.subarray(0, TOKEN_BYTES));
+  const code = makeRoomCode(rand.subarray(TOKEN_BYTES, RANDOM_BYTES), (c) => s.rooms.has(c));
+  const room: Room = {
+    code,
+    screenToken,
+    screen: { st: "connected", conn },
+    state: "open",
+    players: [],
+  };
+
+  const rooms = new Map(s.rooms);
+  rooms.set(code, room);
+  const screenTokens = new Map(s.screenTokens);
+  screenTokens.set(screenToken, code);
+  const conns = new Map(s.conns);
+  conns.set(conn, { kind: "screen", room: code });
+
+  return {
+    state: { ...s, rooms, screenTokens, conns },
+    effects: [
+      { do: "send", conn, msg: { type: "room", room: code, tok: screenToken } },
+      ...playersEffects(room),
+    ],
+  };
 }

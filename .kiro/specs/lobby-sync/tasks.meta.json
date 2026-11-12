@@ -146,6 +146,18 @@
         "chatSessionId": "sess_43b1511f-af0c-45c5-836e-3446e406825b",
         "timestamp": 1794521469931
       }
+    ],
+    "4.2 Add `createRoom`": [
+      {
+        "executionId": "5c073e43-0dc7-4aaa-91e2-95f11410d8a1",
+        "chatSessionId": "sess_4bc04c29-25a1-496d-b9e1-de4efcaaea4a",
+        "timestamp": 1794521513412
+      },
+      {
+        "executionId": "5c073e43-0dc7-4aaa-91e2-95f11410d8a1",
+        "chatSessionId": "sess_4bc04c29-25a1-496d-b9e1-de4efcaaea4a",
+        "timestamp": 1794521571756
+      }
     ]
   }
 }

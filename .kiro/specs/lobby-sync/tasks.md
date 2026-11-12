@@ -73,7 +73,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - No timers, clocks, `Math.random`, `crypto`, network or DOM
     - _Requirements: 4.2, 15.1_
 
-  - [ ] 4.2 Add `createRoom`
+  - [x] 4.2 Add `createRoom`
     - `room` and empty `players` effects; `reject server-full` at 100 Rooms (Grace_Period Rooms included) with no token issued
     - _Requirements: 1.1, 1.3, 1.9, 1.10, 4.7, 15.9_
 
