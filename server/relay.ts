@@ -2,11 +2,11 @@
 // No `ws` import, so tests can drive it with fake outlets. `message()` is
 // synchronous: no `await`, no timers, no file or network work (Requirement 6.6).
 //
-// Task 8.4 covers the pipeline and the lobby calls. Routing of input, event,
-// private, echo and broadcast is task 8.5; heartbeat, closed, tick and
-// closeAll are task 8.6. Both plug into the marked places below.
+// Tasks 8.4 and 8.5 cover the pipeline, the lobby calls and the routing of
+// input, event, private, echo and broadcast. Heartbeat, closed, tick and
+// closeAll are task 8.6.
 
-import { RANDOM_BYTES, closeRoom, connKind, createRoom, emptyLobby, join, kick, leave, lock, rejoin, screenRejoin, unlock } from "../kit/lobby/lobby.ts";
+import { RANDOM_BYTES, broadcastRoute, closeRoom, connKind, createRoom, emptyLobby, inputRoute, join, kick, leave, lock, rejoin, screenRejoin, targetRoute, unlock } from "../kit/lobby/lobby.ts";
 import type { Effect, LobbyState, Result } from "../kit/lobby/lobby.ts";
 import { checkMessage } from "../kit/sync/check.ts";
 import { MAX_MESSAGE_BYTES, MESSAGES, encode } from "../kit/sync/messages.ts";
@@ -96,7 +96,8 @@ export function createRelay(deps: RelayDeps): Relay {
     return kind === by;
   }
 
-  function dispatch(conn: ConnId, c: Conn, msg: Msg): void {
+  /** `text` is the message as received. Relayed payloads are forwarded from it unchanged. */
+  function dispatch(conn: ConnId, c: Conn, msg: Msg, text: string): void {
     const now = deps.now;
     switch (msg.type) {
       case "ping":
@@ -130,8 +131,33 @@ export function createRelay(deps: RelayDeps): Relay {
       case "kick":
         commit(kick(state, conn, msg.id));
         return;
+      case "input":
+      case "event": {
+        // Re-encode with the server's `from`, replacing any client value (6.2, 7.6, 8.5, 11.8).
+        // Unlinked phones and a screen that is away are dropped by inputRoute (6.14, 11.8).
+        const route = inputRoute(state, conn);
+        if (!route.ok) return;
+        sendTo(route.screen, encode({ ...msg, from: route.from }));
+        return;
+      }
+      case "private":
+      case "echo": {
+        // Forward the received text unchanged to the one target connection (9.3, 9.7, 13.2).
+        const route = targetRoute(state, conn, msg.to);
+        if (route.ok) {
+          sendTo(route.conn, text);
+        } else if (msg.type === "private" && route.why !== "not-linked") {
+          // Only a Private_Message gets a notice (9.4, 9.5); an Echo is dropped silently (13.3).
+          sendTo(conn, encode({ type: "notice", n: route.why, id: msg.to }));
+        }
+        return;
+      }
+      case "broadcast": {
+        // The received text, once per connected Player, in Slot order (9.1, 9.2, 9.7).
+        for (const target of broadcastRoute(state, conn)) sendTo(target, text);
+        return;
+      }
       default:
-        // input, event, private, echo, broadcast: routing is added in task 8.5.
         return;
     }
   }
@@ -156,7 +182,7 @@ export function createRelay(deps: RelayDeps): Relay {
       type = msg.type;
 
       if (!roleAllows(conn, msg)) return;
-      dispatch(conn, c, msg);
+      dispatch(conn, c, msg, text);
     } catch {
       log(`relay: failed to handle message of type ${type}`);
     }

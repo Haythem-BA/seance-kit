@@ -296,7 +296,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Lobby calls with `now()` and `random(RANDOM_BYTES)`, effects applied in order (`base` added to `room` messages, `close` sets `closing`), per-message `try`/`catch` logging only the type
     - _Requirements: 1.1, 1.5, 4.1, 6.1, 6.3, 6.4, 6.5, 6.6, 6.13, 6.15, 14.9_
 
-  - [ ] 8.5 Add relay routing to `server/relay.ts`
+  - [x] 8.5 Add relay routing to `server/relay.ts`
     - `input` / `event` re-encoded with server-set `from` to the screen via `inputRoute`; `private` and `echo` forwarded as the received text via `targetRoute` (notices only for `private`); `broadcast` text to every connection in `broadcastRoute`
     - _Requirements: 6.1, 6.2, 6.7, 6.8, 6.14, 7.6, 8.5, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 11.8, 13.2, 13.3_
 
