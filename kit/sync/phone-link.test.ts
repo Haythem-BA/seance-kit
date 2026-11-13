@@ -926,8 +926,10 @@ describe("phone-link reconnect, endings and wake", () => {
 
     it("a second wake while a try is in flight replaces that try instead of adding one", () => {
       const t = connected();
-      drop(t);
+      const start = drop(t);
       t.wake();
+      // Past the 500 ms wake burst filter (10.32), so this wake acts too.
+      t.setClock(start + 500);
       t.wake();
       expect(t.sockets).toHaveLength(3);
       expect(t.sockets[1]!.closed).toBe(true);
@@ -1244,6 +1246,8 @@ describe("phone-link reconnect, endings and wake", () => {
       t.receive(t.sockets[1]!, JOINED);
       expect(t.link.status).toBe("connected");
 
+      // Past the 500 ms wake burst filter (10.32) since the first wake.
+      t.setClock(10_000);
       t.wake(); // ping n=2 on the new socket
       expect(pingsOf(t.sockets[1]!)).toEqual([{ type: "ping", n: 2 }]);
       const timer = pingTimer(t)!;

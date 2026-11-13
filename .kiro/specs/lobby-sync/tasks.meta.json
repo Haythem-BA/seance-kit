@@ -497,6 +497,18 @@
         "chatSessionId": "sess_45e3f93d-c75c-4c27-8fcf-d94de53fa27f",
         "timestamp": 1794575778061
       }
+    ],
+    "6.12 Add the wake burst filter and the `openSocket` throw handling to the phone link": [
+      {
+        "executionId": "f58b13f4-1627-462b-8ae9-301b9ef29cd8",
+        "chatSessionId": "sess_9118ad7e-ecbb-419f-bf0e-0c64e39993ab",
+        "timestamp": 1794575810256
+      },
+      {
+        "executionId": "f58b13f4-1627-462b-8ae9-301b9ef29cd8",
+        "chatSessionId": "sess_9118ad7e-ecbb-419f-bf0e-0c64e39993ab",
+        "timestamp": 1794575908478
+      }
     ]
   }
 }

@@ -206,7 +206,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `SILENCE_MS = 3000`; `lastRx` set on `joined` and on every text received on the current socket; one lazy silence timer while `connected` or `screen-away` (re-arm for the remaining time, no timer per message); after 3 s of silence send `ping { n }` through the shared `PendingPing` with the 1 s `PING_TIMEOUT_MS`; only a `pong` with the pending `n` clears it; timeout → same reconnect path as the wake ping; timer cancelled on `reconnecting`, `ended` and `dispose()`
     - _Requirements: 10.19, 10.25, 10.29, 10.30, 10.31_
 
-  - [ ] 6.12 Add the wake burst filter and the `openSocket` throw handling to the phone link
+  - [x] 6.12 Add the wake burst filter and the `openSocket` throw handling to the phone link
     - `WAKE_DEBOUNCE_MS = 500`, `lastWakeAt`: a wake less than 500 ms after the last acted-on wake returns at once; a wake while a ping is pending sends nothing and keeps its deadline
     - One `openCurrent()` helper with `try`/`catch` for all `openSocket` calls: throw on a reconnect try → `failTry` and normal backoff; on `join()` → ended `"join-failed"`; on page-load `rejoin()` → ended `"rejoin-failed"`, token kept; no `TryTimer` left armed
     - `reject` other than `"bad-token"` on a reconnect try → discard the socket, cancel the `TryTimer`, `failTry`, backoff, token kept; 120 s give-up while a try is in flight discards that try and emits `"gave-up"` with no later try

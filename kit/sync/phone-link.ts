@@ -8,6 +8,7 @@
 // adds the Try_Time_Limit and lets a wake cancel a stuck reconnect try. Task
 // 6.9 adds the wake ping in the Screen_Away_State, `dispose()`, and the
 // "join-failed" / "rejoin-failed" endings. Task 6.11 adds the silence check.
+// Task 6.12 adds the wake burst filter and handles `openSocket` throwing.
 
 import { checkMessage } from "./check.ts";
 import { createDelayTracker } from "./delay.ts";
@@ -35,6 +36,9 @@ export const GIVE_UP_MS = 120_000;
 // Silence_Limit: with no text on the linked socket for this long, send a ping
 // (10.29). Also used by screen-link.ts.
 export const SILENCE_MS = 3000;
+// Wake_Events closer than this to the last acted-on wake count once (10.32),
+// so `visibilitychange` and `online` fired together on unlock act once.
+export const WAKE_DEBOUNCE_MS = 500;
 
 export type TokenStore = {
   get(room: string): string | null;
@@ -146,6 +150,9 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
   // most one exists; arming a new one cancels the old one.
   let tryTimer: { sockId: number; cancel: Cancel } | null = null;
 
+  // Time of the last Wake_Event the link acted on (10.32).
+  let lastWakeAt: Ms | null = null;
+
   // Set by `dispose()`. Every method, timer callback and socket handler checks
   // it first, so nothing happens after the link is torn down (10.28).
   let disposed = false;
@@ -222,7 +229,11 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     cur.sock.close();
   }
 
-  function openNew(): CurrentSocket {
+  // The one place that calls `deps.openSocket` (10.33, 10.34). Closes and
+  // detaches the old socket first. Returns null when `openSocket` throws; then
+  // `current` stays null and no try timer is left armed, and the caller treats
+  // it like that socket closing before a reply.
+  function openCurrent(): CurrentSocket | null {
     if (current !== null) {
       const old = current;
       current = null;
@@ -231,7 +242,13 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     }
     nextSocketId += 1;
     const id = nextSocketId;
-    const sock = deps.openSocket(deps.url);
+    let sock: SocketLike;
+    try {
+      sock = deps.openSocket(deps.url);
+    } catch {
+      clearTryTimer();
+      return null;
+    }
     const cur: CurrentSocket = { id, sock, opened: false, outbox: null };
     current = cur;
 
@@ -329,13 +346,16 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
 
   // Send `msg` once the current socket is open. Reuse the socket of an earlier
   // attempt (idle after a `reject`, or still waiting for a reply); open a
-  // fresh one when the link is already connected.
-  function sendLobby(msg: Msg): void {
+  // fresh one when the link is already connected. Returns false when opening
+  // the socket threw.
+  function sendLobby(msg: Msg): boolean {
     const reuse = current !== null && (status === "idle" || status === "joining");
-    const cur = reuse && current !== null ? current : openNew();
+    const cur = reuse && current !== null ? current : openCurrent();
+    if (cur === null) return false;
     const text = encode(msg);
     if (cur.opened) cur.sock.send(text);
     else cur.outbox = text;
+    return true;
   }
 
   function handleText(text: string): void {
@@ -542,7 +562,12 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     tryInFlight = true;
     attempt = "rejoin";
     rejoinRoom = room;
-    const cur = openNew();
+    const cur = openCurrent();
+    if (cur === null) {
+      // `openSocket` threw: the try failed, next try after the backoff (10.33).
+      failTry();
+      return;
+    }
     cur.outbox = encode({ type: "rejoin", room, tok });
     armTryTimer();
   }
@@ -550,7 +575,13 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
   // The page is back or the network is back (10.9).
   function handleWake(): void {
     if (disposed) return;
+    // Burst filter (10.32): a wake too soon after the last acted-on wake is
+    // ignored and does not move the window.
+    const now = deps.now();
+    if (lastWakeAt !== null && now - lastWakeAt < WAKE_DEBOUNCE_MS) return;
+    lastWakeAt = now;
     if (status === "connected" || status === "screen-away") {
+      // If a ping is pending, `sendPing` sends nothing and keeps its deadline (10.31).
       sendPing();
       return;
     }
@@ -630,7 +661,10 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       if (disposed) return;
       clearReconnect();
       attempt = "join";
-      sendLobby({ type: "join", room, name });
+      if (!sendLobby({ type: "join", room, name })) {
+        failJoin(); // `openSocket` threw (10.34)
+        return;
+      }
       armTryTimer();
       setStatus("joining");
     },
@@ -641,7 +675,10 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       clearReconnect();
       attempt = "rejoin";
       rejoinRoom = room;
-      sendLobby({ type: "rejoin", room, tok });
+      if (!sendLobby({ type: "rejoin", room, tok })) {
+        failJoin(); // `openSocket` threw: "rejoin-failed", token kept (10.34)
+        return true;
+      }
       armTryTimer();
       setStatus("joining");
       return true;
