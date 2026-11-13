@@ -327,7 +327,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Root `clients`, `build.rolldownOptions.input` for both pages, `outDir: "../dist"`, `host: true`, `allowedHosts: [".trycloudflare.com"]`, `/ws` proxy to `ws://localhost:3000`, dev middleware serving the screen at `/` with the query string kept
     - _Requirements: 6.9, 6.10_
 
-  - [ ] 9.2 Write `clients/screen/room-view.ts`
+  - [x] 9.2 Write `clients/screen/room-view.ts`
     - Exported pure `joinUrl(base, origin, code)` and `warnings(base, location)`; Room_Code text; QR code from `uqr` `encode(joinUrl, { ecc: "M", border: 4 })` drawn on a canvas at an integer scale; localhost and HTTPS warnings; "server full" view with no code and no QR code
     - _Requirements: 1.4, 1.6, 1.7, 1.8, 1.11_
 
