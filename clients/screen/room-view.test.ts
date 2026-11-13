@@ -14,6 +14,47 @@ describe("joinUrl", () => {
   });
 });
 
+describe("joinUrl details", () => {
+  // Feature: lobby-sync, Requirements 1.4, 1.5 (example test)
+  it("drops trailing slashes from the base", () => {
+    expect(joinUrl("https://x.example//", "http://o", "ABCD")).toBe(
+      "https://x.example/phone/?room=ABCD",
+    );
+  });
+  // Feature: lobby-sync, Requirement 1.5 (example test)
+  it("treats a null base like an absent one", () => {
+    expect(joinUrl(null, "http://o:1", "ABCD")).toBe("http://o:1/phone/?room=ABCD");
+  });
+});
+
+describe("warnings matrix", () => {
+  // Feature: lobby-sync, Requirements 1.6, 1.7, 1.8 (example test)
+  it("localhost over https: localhost warning only", () => {
+    expect(warnings(undefined, { protocol: "https:", hostname: "localhost" })).toEqual([
+      LOCALHOST_WARNING,
+    ]);
+  });
+  // Feature: lobby-sync, Requirements 1.6, 1.7 (example test)
+  it("127.0.0.1 over http: both warnings", () => {
+    expect(warnings(null, { protocol: "http:", hostname: "127.0.0.1" })).toEqual([
+      LOCALHOST_WARNING,
+      HTTPS_WARNING,
+    ]);
+  });
+  // Feature: lobby-sync, Requirement 1.7 (example test)
+  it("http on a LAN address: https warning only", () => {
+    expect(warnings(undefined, { protocol: "http:", hostname: "192.168.1.5" })).toEqual([
+      HTTPS_WARNING,
+    ]);
+  });
+  // Feature: lobby-sync, Requirement 1.8 (example test)
+  it("a base hides the localhost warning even over https", () => {
+    expect(warnings("https://x.example", { protocol: "https:", hostname: "localhost" })).toEqual(
+      [],
+    );
+  });
+});
+
 describe("warnings", () => {
   it("warns about localhost and http without a base", () => {
     expect(warnings(undefined, { protocol: "http:", hostname: "localhost" })).toEqual([

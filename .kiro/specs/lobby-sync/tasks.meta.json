@@ -818,6 +818,18 @@
         "chatSessionId": "sess_d1bc5a30-bdd2-4285-833f-8e9c86770831",
         "timestamp": 1794583366191
       }
+    ],
+    "9.6 Write example tests for the pure screen helpers in `clients/screen/room-view.test.ts` and `clients/screen/delay-panel.test.ts`": [
+      {
+        "executionId": "d3d83333-9c24-4ea7-9df3-82ba7606e4d4",
+        "chatSessionId": "sess_40fe5531-88e3-4fd9-9235-8c8a2efe809e",
+        "timestamp": 1794583414277
+      },
+      {
+        "executionId": "d3d83333-9c24-4ea7-9df3-82ba7606e4d4",
+        "chatSessionId": "sess_40fe5531-88e3-4fd9-9235-8c8a2efe809e",
+        "timestamp": 1794583448556
+      }
     ]
   }
 }

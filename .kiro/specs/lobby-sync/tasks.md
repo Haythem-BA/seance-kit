@@ -343,7 +343,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - sessionStorage `ScreenStore` (key `seance-screen`, broken value = none); `new=1` → `start("new")` then `history.replaceState`; otherwise `start("auto")`; "New room" button → `newRoom()`; `ws`/`wss` URL from `location`; status views for `replaced` and `room-closed`; connect room-view, player-list-view and delay-panel
     - _Requirements: 1.4, 1.11, 11.1, 11.4, 11.7, 11.11, 11.15, 11.16, 11.17, 11.18_
 
-  - [ ]* 9.6 Write example tests for the pure screen helpers in `clients/screen/room-view.test.ts` and `clients/screen/delay-panel.test.ts`
+  - [x] 9.6 Write example tests for the pure screen helpers in `clients/screen/room-view.test.ts` and `clients/screen/delay-panel.test.ts`
     - `joinUrl` with and without `base`; warning choices for localhost, 127.0.0.1, http and https; `isToggleKey` cases
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 13.16_
 
