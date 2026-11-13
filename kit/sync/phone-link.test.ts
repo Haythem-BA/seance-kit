@@ -16,9 +16,9 @@ type FakeTimer = { ms: number; fn: () => void; cancelled: boolean; fired: boolea
 function setup() {
   const sockets: FakeSocket[] = [];
   const tokens = new Map<string, string>();
-  const loopFns: (() => void)[] = [];
+  const loops: { fn: () => void; cancelled: boolean }[] = [];
   const timers: FakeTimer[] = [];
-  const wakeFns: (() => void)[] = [];
+  const wakeFns = new Set<() => void>();
   let clock = 0;
   const link = createPhoneLink({
     url: "ws://test/ws",
@@ -50,13 +50,20 @@ function setup() {
     },
     scheduler: {
       every(_ms, fn) {
-        loopFns.push(fn);
-        return () => {};
+        const loop = { fn, cancelled: false };
+        loops.push(loop);
+        return () => {
+          loop.cancelled = true;
+        };
       },
     },
     onWake: (fn) => {
-      wakeFns.push(fn);
-      return () => {};
+      // A fresh wrapper per call, so each registration is removed on its own.
+      const wrapped = () => fn();
+      wakeFns.add(wrapped);
+      return () => {
+        wakeFns.delete(wrapped);
+      };
     },
     tokens: {
       get: (room) => tokens.get(room) ?? null,
@@ -72,8 +79,11 @@ function setup() {
     tokens,
     events,
     setClock: (t: number) => void (clock = t),
-    tick: () => loopFns.forEach((fn) => fn()),
-    wake: () => wakeFns.forEach((fn) => fn()),
+    tick: () => loops.filter((l) => !l.cancelled).forEach((l) => l.fn()),
+    wake: () => [...wakeFns].forEach((fn) => fn()),
+    wakeListeners: () => wakeFns.size,
+    activeLoops: () => loops.filter((l) => !l.cancelled).length,
+    timers,
     activeTimers: () => timers.filter((x) => !x.cancelled && !x.fired),
     fire: (x: FakeTimer) => {
       x.fired = true;
@@ -402,12 +412,402 @@ describe("phone-link events", () => {
     expect(eventsOf(t.sockets[2]!).map((m) => m["seq"])).toEqual([1]);
   });
 
-  // The Screen_Away_State and `reconnecting` are entered through notices and
-  // closes, which tasks 6.4 and 6.5 add. Until then the status cannot leave
-  // `connected` through the public API, so these cases are written when those
-  // tasks land (Requirements 8.7, 11.12).
-  it.todo("returns 'not sent' in the screen-away state, writes nothing, queues nothing, uses no seq");
-  it.todo("returns 'not sent' while reconnecting, writes nothing, queues nothing, uses no seq");
+  // Requirements 8.7, 11.12, 11.13.
+  it("returns 'not sent' in the screen-away state, writes nothing, queues nothing, uses no seq", () => {
+    const t = connected();
+    const s = t.sockets[0]!;
+    t.link.sendEvent("a"); // seq 1
+    t.receive(s, { type: "notice", n: "screen-away" });
+    expect(t.link.status).toBe("screen-away");
+    const before = s.sent.length;
+    expect(t.link.sendEvent("away 1")).toBe("not sent");
+    expect(t.link.sendEvent("away 2")).toBe("not sent");
+    expect(s.sent).toHaveLength(before);
+
+    t.receive(s, { type: "notice", n: "screen-back" });
+    expect(t.link.status).toBe("connected");
+    expect(s.sent).toHaveLength(before); // nothing kept for later
+    expect(t.link.sendEvent("b")).toBe("sent");
+    expect(eventsOf(s).map((m) => [m["seq"], m["p"]])).toEqual([
+      [1, "a"],
+      [2, "b"],
+    ]);
+  });
+
+  // Requirements 8.7, 10.16.
+  it("returns 'not sent' while reconnecting, writes nothing, queues nothing, uses no seq", () => {
+    const t = connected();
+    t.link.sendEvent("a"); // seq 1
+    t.sockets[0]!.onclose?.();
+    expect(t.link.status).toBe("reconnecting");
+    expect(t.link.sendEvent("waiting")).toBe("not sent");
+
+    // A try is in flight on an open socket: still nothing is written to it.
+    const w = t.activeTimers().find((x) => x.ms === RECONNECT_DELAYS_MS[0])!;
+    t.fire(w);
+    const s = t.sockets[1]!;
+    t.open(s);
+    expect(t.link.sendEvent("in flight")).toBe("not sent");
+    expect(sentMsgs(s)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+
+    t.receive(s, JOINED);
+    expect(eventsOf(s)).toEqual([]); // nothing was queued
+    expect(t.link.sendEvent("b")).toBe("sent");
+    expect(eventsOf(s).map((m) => [m["seq"], m["p"]])).toEqual([[2, "b"]]);
+  });
+});
+
+// Task 6.10: screen-away, input while reconnecting, failed joins and rejoins,
+// wake in screen-away, Try_Time_Limit and dispose.
+describe("phone-link screen-away and input around reconnect", () => {
+  type T = ReturnType<typeof setup>;
+
+  function connected(): T {
+    const t = setup();
+    t.link.join("ABCD", "Ann");
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, JOINED);
+    return t;
+  }
+
+  function inputsOf(s: FakeSocket): Record<string, unknown>[] {
+    return sentMsgs(s).filter((m) => m["type"] === "input");
+  }
+
+  // Requirement 11.9, 11.13.
+  it("screen-away and screen-back notices switch the status and emit it", () => {
+    const t = connected();
+    t.receive(t.sockets[0]!, { type: "notice", n: "screen-away" });
+    expect(t.link.status).toBe("screen-away");
+    expect(t.events.at(-1)).toEqual({ e: "status", status: "screen-away" });
+    t.receive(t.sockets[0]!, { type: "notice", n: "screen-back" });
+    expect(t.link.status).toBe("connected");
+    expect(t.events.at(-1)).toEqual({ e: "status", status: "connected" });
+    expect(t.link.notices).toEqual(["screen-away", "screen-back"]);
+    expect(t.sockets[0]!.closed).toBe(false);
+  });
+
+  // Requirements 7.7, 7.8, 10.16.
+  it("sends no input while reconnecting, then exactly one with the latest value at the first check", () => {
+    const t = connected();
+    t.sockets[0]!.onclose?.();
+    expect(t.link.status).toBe("reconnecting");
+
+    t.link.setInput([1]);
+    t.tick();
+    t.fire(t.activeTimers().find((x) => x.ms === RECONNECT_DELAYS_MS[0])!);
+    const s = t.sockets[1]!;
+    t.open(s);
+    t.link.setInput([2]);
+    t.tick();
+    t.link.setInput([3]);
+    t.tick();
+    expect(inputsOf(s)).toEqual([]);
+    expect(inputsOf(t.sockets[0]!)).toEqual([]);
+
+    t.receive(s, JOINED);
+    expect(inputsOf(s)).toEqual([]); // nothing queued for the rejoin
+    t.setClock(500);
+    t.tick();
+    expect(inputsOf(s)).toEqual([{ type: "input", seq: 1, t: 500, v: [3] }]);
+    t.tick();
+    t.tick();
+    expect(inputsOf(s)).toHaveLength(1);
+  });
+
+  // Requirements 10.18, 10.19.
+  it("a wake in screen-away sends a ping; no pong in 1 s closes the socket and reconnects", () => {
+    const t = connected();
+    const s = t.sockets[0]!;
+    t.receive(s, { type: "notice", n: "screen-away" });
+    t.wake();
+    expect(sentMsgs(s).filter((m) => m["type"] === "ping")).toEqual([{ type: "ping", n: 1 }]);
+    const ping = t.activeTimers().find((x) => x.ms === PING_TIMEOUT_MS)!;
+    expect(ping).toBeDefined();
+
+    t.fire(ping);
+    expect(s.closed).toBe(true);
+    expect(t.link.status).toBe("reconnecting");
+    const wait = t.activeTimers().find((x) => x.ms === RECONNECT_DELAYS_MS[0])!;
+    t.fire(wait);
+    t.open(t.sockets[1]!);
+    expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+  });
+
+  it("a pong to the screen-away wake ping keeps the link in screen-away", () => {
+    const t = connected();
+    const s = t.sockets[0]!;
+    t.receive(s, { type: "notice", n: "screen-away" });
+    t.wake();
+    t.receive(s, { type: "pong", n: 1 });
+    expect(t.activeTimers()).toEqual([]);
+    expect(t.link.status).toBe("screen-away");
+  });
+});
+
+// Feature: lobby-sync, Property 30 (example test)
+// Requirements 3.23, 10.8, 10.9, 10.18, 10.19, 10.21, 10.22.
+describe("Property 30: every attempt ends within the Try_Time_Limit", () => {
+  type T = ReturnType<typeof setup>;
+  type Kind = "join" | "page-load rejoin" | "reconnect try";
+  type Failure = "never opens" | "opens, no reply" | "closes" | "errors";
+
+  const kinds: Kind[] = ["join", "page-load rejoin", "reconnect try"];
+  const failures: Failure[] = ["never opens", "opens, no reply", "closes", "errors"];
+
+  function tryTimer(t: T) {
+    return t.activeTimers().find((x) => x.ms === TRY_TIMEOUT_MS);
+  }
+
+  // Start the attempt at clock 1000 and return its socket.
+  function start(t: T, kind: Kind): FakeSocket {
+    if (kind === "join") {
+      t.setClock(1000);
+      t.link.join("ABCD", "Ann");
+    } else if (kind === "page-load rejoin") {
+      t.tokens.set("ABCD", "tok-1");
+      t.setClock(1000);
+      expect(t.link.rejoin("ABCD")).toBe(true);
+    } else {
+      t.link.join("ABCD", "Ann");
+      t.open(t.sockets[0]!);
+      t.receive(t.sockets[0]!, JOINED);
+      t.sockets[0]!.onclose?.();
+      t.setClock(1000);
+      t.fire(t.activeTimers().find((x) => x.ms === RECONNECT_DELAYS_MS[0])!);
+    }
+    return t.sockets.at(-1)!;
+  }
+
+  for (const kind of kinds) {
+    for (const failure of failures) {
+      it(`${kind} that ${failure} is discarded within 5 s and ends as specified`, () => {
+        const t = setup();
+        const s = start(t, kind);
+        const timer = tryTimer(t)!;
+        expect(timer).toBeDefined(); // armed at the attempt's start, for at most 5 s
+        expect(timer.ms).toBeLessThanOrEqual(5000);
+        const socketsBefore = t.sockets.length;
+
+        if (failure === "never opens") {
+          t.setClock(1000 + TRY_TIMEOUT_MS);
+          t.fire(timer);
+          expect(s.sent).toEqual([]);
+        } else if (failure === "opens, no reply") {
+          t.open(s);
+          expect(s.sent).toHaveLength(1);
+          t.setClock(1000 + TRY_TIMEOUT_MS);
+          t.fire(timer);
+        } else if (failure === "closes") {
+          t.open(s);
+          s.onclose?.();
+        } else {
+          s.onerror?.();
+        }
+
+        expect(timer.cancelled || timer.fired).toBe(true);
+        if (failure !== "closes") {
+          // The link closed it itself and detached its handlers.
+          expect(s.closed).toBe(true);
+          expect(s.onmessage).toBeNull();
+        } else {
+          // Already closed by the other side; a late message is ignored.
+          const before = t.events.length;
+          s.onmessage?.({ data: encode(JOINED) });
+          expect(t.events).toHaveLength(before);
+        }
+        expect(t.sockets).toHaveLength(socketsBefore); // no new try at once
+
+        if (kind === "join") {
+          expect(t.link.status).toBe("ended");
+          expect(t.events.filter((e) => e.e === "ended")).toEqual([{ e: "ended", why: "join-failed" }]);
+          expect(t.tokens.size).toBe(0);
+          expect(t.activeTimers()).toEqual([]);
+        } else if (kind === "page-load rejoin") {
+          expect(t.link.status).toBe("ended");
+          expect(t.events.filter((e) => e.e === "ended")).toEqual([{ e: "ended", why: "rejoin-failed" }]);
+          expect(t.tokens.get("ABCD")).toBe("tok-1");
+          expect(t.activeTimers()).toEqual([]);
+        } else {
+          expect(t.link.status).toBe("reconnecting");
+          const waits = t.activeTimers().filter((x) => x.ms !== GIVE_UP_MS);
+          expect(waits.map((x) => x.ms)).toEqual([RECONNECT_DELAYS_MS[1]]);
+          t.fire(waits[0]!);
+          expect(t.sockets).toHaveLength(socketsBefore + 1);
+        }
+      });
+    }
+  }
+
+  it("a reject before the limit ends a join attempt without join-failed", () => {
+    const t = setup();
+    const s = start(t, "join");
+    t.open(s);
+    t.receive(s, { type: "reject", r: "room-full" });
+    expect(tryTimer(t)).toBeUndefined();
+    expect(t.link.status).toBe("idle");
+    expect(t.events.filter((e) => e.e === "ended")).toEqual([]);
+  });
+
+  it("a hung reconnect try (socket never opens) is replaced at once by a wake, keeping closedAt", () => {
+    const t = setup();
+    const hung = start(t, "reconnect try");
+    const giveUp = t.activeTimers().find((x) => x.ms === GIVE_UP_MS)!;
+    t.setClock(3000); // before the 5 s limit
+    t.wake();
+    expect(hung.closed).toBe(true);
+    expect(hung.sent).toEqual([]);
+    expect(t.sockets).toHaveLength(3);
+    expect(tryTimer(t)).toBeDefined();
+    expect(giveUp.cancelled).toBe(false);
+    t.open(t.sockets[2]!);
+    expect(sentMsgs(t.sockets[2]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+    t.receive(t.sockets[2]!, JOINED);
+    expect(t.link.status).toBe("connected");
+  });
+
+  it("a wake in connected or screen-away sends one ping; no pong in 1 s starts the reconnect", () => {
+    for (const away of [false, true]) {
+      const t = setup();
+      t.link.join("ABCD", "Ann");
+      t.open(t.sockets[0]!);
+      t.receive(t.sockets[0]!, JOINED);
+      if (away) t.receive(t.sockets[0]!, { type: "notice", n: "screen-away" });
+      t.wake();
+      t.wake();
+      expect(sentMsgs(t.sockets[0]!).filter((m) => m["type"] === "ping")).toHaveLength(1);
+      t.fire(t.activeTimers().find((x) => x.ms === PING_TIMEOUT_MS)!);
+      expect(t.sockets[0]!.closed).toBe(true);
+      expect(t.link.status).toBe("reconnecting");
+    }
+  });
+});
+
+// Feature: lobby-sync, Property 31 (example test)
+// Requirements 10.24, 10.25, 10.26, 10.27, 10.28.
+describe("Property 31: dispose is silent and final", () => {
+  type T = ReturnType<typeof setup>;
+
+  function linked(t: T): void {
+    t.link.join("ABCD", "Ann");
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, JOINED);
+  }
+
+  // `current: false` marks states where the link holds no socket: idle, and
+  // waiting between tries (the dropped socket was closed by the other side).
+  const states: { name: string; current?: false; reach: (t: T) => void }[] = [
+    { name: "idle", current: false, reach: () => {} },
+    { name: "joining, socket not open", reach: (t) => t.link.join("ABCD", "Ann") },
+    {
+      name: "joining, socket open",
+      reach: (t) => {
+        t.link.join("ABCD", "Ann");
+        t.open(t.sockets[0]!);
+      },
+    },
+    { name: "connected", reach: linked },
+    {
+      name: "connected, wake ping pending",
+      reach: (t) => {
+        linked(t);
+        t.wake();
+      },
+    },
+    {
+      name: "screen-away",
+      reach: (t) => {
+        linked(t);
+        t.receive(t.sockets[0]!, { type: "notice", n: "screen-away" });
+      },
+    },
+    {
+      name: "reconnecting, waiting",
+      current: false,
+      reach: (t) => {
+        linked(t);
+        t.sockets[0]!.onclose?.();
+      },
+    },
+    {
+      name: "reconnecting, try in flight",
+      reach: (t) => {
+        linked(t);
+        t.sockets[0]!.onclose?.();
+        t.fire(t.activeTimers().find((x) => x.ms === RECONNECT_DELAYS_MS[0])!);
+        t.open(t.sockets[1]!);
+      },
+    },
+    {
+      name: "ended",
+      reach: (t) => {
+        linked(t);
+        t.receive(t.sockets[0]!, { type: "notice", n: "replaced" });
+      },
+    },
+  ];
+
+  for (const { name, current, reach } of states) {
+    it(`dispose in ${name}: closes without leave, keeps the token, emits nothing, leaves nothing pending`, () => {
+      const t = setup();
+      reach(t);
+      const tokensBefore = new Map(t.tokens);
+      const statusBefore = t.link.status;
+      const cur = t.sockets.at(-1);
+      const sentBefore = t.sockets.map((s) => s.sent.length);
+      const eventsBefore = t.events.length;
+      // Keep every socket's handlers, to call them late after dispose.
+      const handlers = t.sockets.map((s) => ({
+        onopen: s.onopen,
+        onmessage: s.onmessage,
+        onclose: s.onclose,
+        onerror: s.onerror,
+      }));
+      expect(t.wakeListeners()).toBe(1);
+
+      t.link.dispose();
+
+      if (current !== false) expect(cur!.closed).toBe(true);
+      expect(t.sockets.map((s) => s.sent.length)).toEqual(sentBefore); // no leave
+      expect(t.tokens).toEqual(tokensBefore);
+      expect(t.events).toHaveLength(eventsBefore);
+      expect(t.link.status).toBe(statusBefore);
+      expect(t.wakeListeners()).toBe(0);
+      expect(t.activeTimers()).toEqual([]);
+      expect(t.activeLoops()).toBe(0);
+
+      // Every later call, late timer and late socket callback is a no-op.
+      const socketCount = t.sockets.length;
+      const timerCount = t.timers.length;
+      t.tokens.set("WXYZ", "other");
+      t.link.join("ABCD", "Bea");
+      expect(t.link.rejoin("ABCD")).toBe(false);
+      expect(t.link.rejoin("WXYZ")).toBe(false);
+      t.link.leave();
+      t.link.setInput([9]);
+      expect(t.link.sendEvent("late")).toBe("not sent");
+      t.link.dispose();
+      t.wake();
+      t.tick();
+      for (const timer of t.timers) timer.fn();
+      for (const h of handlers) {
+        h.onopen?.();
+        h.onmessage?.({ data: encode(JOINED) });
+        h.onmessage?.({ data: encode({ type: "notice", n: "kicked" }) });
+        h.onmessage?.({ data: encode({ type: "pong", n: 1 }) });
+        h.onerror?.();
+        h.onclose?.();
+      }
+
+      expect(t.sockets).toHaveLength(socketCount);
+      expect(t.timers).toHaveLength(timerCount);
+      expect(t.sockets.map((s) => s.sent.length)).toEqual(sentBefore);
+      expect(t.events).toHaveLength(eventsBefore);
+      expect(t.link.status).toBe(statusBefore);
+      expect(t.tokens.get("ABCD")).toBe(tokensBefore.get("ABCD"));
+      expect(t.activeLoops()).toBe(0);
+    });
+  }
 });
 
 // Task 6.7: example tests for reconnect, endings and wake.

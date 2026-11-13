@@ -153,7 +153,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 22: Rank statistics**, **Property 23: Stats window and rate** (example tests, not property-based); ranks for n = 1, 2, 20, 21
     - _Requirements: 13.9, 13.10, 13.12, 13.13_
 
-- [ ] 6. Phone-side link (`kit/sync/phone-link.ts`)
+- [x] 6. Phone-side link (`kit/sync/phone-link.ts`)
   - [x] 6.1 Write the core of `createPhoneLink(deps)`
     - `SocketLike`, `TokenStore`, `PhoneLinkDeps`, `LinkStatus`, `LinkEvent`, `PhoneLink` types; socket id counter with the current-socket guard in all four handlers and handler detach on replace; every received text through `checkMessage`
     - `join` / `rejoin(room)` sending on open, `reject` keeps the socket, `joined` stores the token and calls `resetPending()`; Send_Loop and DelayTracker wired in (`canSend`, `takeSamples`, `onSent`), `echo` → `DelayTracker.echo`; `private` / `broadcast` events
@@ -194,7 +194,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `join()` / page-load `rejoin()` socket close, error or try timer before a reply → `ended` with `"join-failed"` / `"rejoin-failed"` (token kept) instead of silent idle; add both to `EndReason`
     - _Requirements: 3.23, 10.18, 10.19, 10.22, 10.24, 10.25, 10.26, 10.27, 10.28_
 
-  - [ ] 6.10 Write the remaining phone-link tests in `kit/sync/phone-link.test.ts`
+  - [x] 6.10 Write the remaining phone-link tests in `kit/sync/phone-link.test.ts`
     - Fill the 2 `it.todo` tests: `sendEvent` returns `"not sent"` (writes nothing, queues nothing, uses no `seq`) in screen-away and while reconnecting
     - screen-away / screen-back notices switch status; no Input_Message sent while reconnecting; exactly one Input_Message with the latest value at the first check after rejoin
     - Try hangs (socket never opens), then wake starts a new try; try opens but no `joined` within 5 s → failed and next backoff; wake in screen-away sends a ping and no pong → reconnect
