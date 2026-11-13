@@ -665,6 +665,18 @@
         "chatSessionId": "sess_e4d285d4-dc5a-4d17-8636-0d7f7bb56205",
         "timestamp": 1794580755715
       }
+    ],
+    "8.4 Write `server/relay.ts` with `createRelay(deps)`: message pipeline and lobby dispatch": [
+      {
+        "executionId": "3fb17364-55d7-4a60-8c3b-d64d8f1aaef2",
+        "chatSessionId": "sess_d8947658-401c-43e9-acbe-a4f59448c637",
+        "timestamp": 1794580862487
+      },
+      {
+        "executionId": "3fb17364-55d7-4a60-8c3b-d64d8f1aaef2",
+        "chatSessionId": "sess_d8947658-401c-43e9-acbe-a4f59448c637",
+        "timestamp": 1794580958952
+      }
     ]
   }
 }

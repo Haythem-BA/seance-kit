@@ -291,7 +291,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `/`, `/phone`, `/phone/`, `..`, `%00`, bad `%`, POST, MIME and cache headers, using a temp directory
     - _Requirements: 6.9_
 
-  - [ ] 8.4 Write `server/relay.ts` with `createRelay(deps)`: message pipeline and lobby dispatch
+  - [x] 8.4 Write `server/relay.ts` with `createRelay(deps)`: message pipeline and lobby dispatch
     - Connection records, `open`, synchronous `message()` with no `await`: ignore `closing` or binary, size check, `checkMessage`, sender-role check (`by` vs `connKind`, `client` for `ping`), `ping` → `pong` on the same connection only
     - Lobby calls with `now()` and `random(RANDOM_BYTES)`, effects applied in order (`base` added to `room` messages, `close` sets `closing`), per-message `try`/`catch` logging only the type
     - _Requirements: 1.1, 1.5, 4.1, 6.1, 6.3, 6.4, 6.5, 6.6, 6.13, 6.15, 14.9_
