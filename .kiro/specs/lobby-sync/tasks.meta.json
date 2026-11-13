@@ -720,6 +720,18 @@
         "chatSessionId": "sess_27656983-7598-4521-af72-940319c0a5e2",
         "timestamp": 1794581631435
       }
+    ],
+    "8.9 Write `server/start-server.ts` with `startServer(opts)`": [
+      {
+        "executionId": "05ca8cc2-4ec2-4cbe-902a-d502d4beaaee",
+        "chatSessionId": "sess_8bc1acad-b66e-490a-b577-edbd2253e5e2",
+        "timestamp": 1794581700326
+      },
+      {
+        "executionId": "05ca8cc2-4ec2-4cbe-902a-d502d4beaaee",
+        "chatSessionId": "sess_8bc1acad-b66e-490a-b577-edbd2253e5e2",
+        "timestamp": 1794581824837
+      }
     ]
   }
 }

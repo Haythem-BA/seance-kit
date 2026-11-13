@@ -314,7 +314,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 44: Screen replace and list order on the server** (example test, not property-based): a `join` followed by an `input` gives the screen outlet `players` before the `input`; a `screen-rejoin` while the old screen socket is open gives the old outlet `replaced` + close and no Player a `screen-away` or `screen-back`, also after the old socket's close event
     - _Requirements: 4.1, 11.10, 6.3, 6.4, 6.5, 6.7, 6.8, 6.12, 6.13, 6.14, 6.15, 9.1, 9.2, 9.3, 9.4, 9.5, 9.7, 9.8, 13.2, 13.3_
 
-  - [ ] 8.9 Write `server/start-server.ts` with `startServer(opts)`
+  - [x] 8.9 Write `server/start-server.ts` with `startServer(opts)`
     - `ServerOptions` and `RunningServer`; one `node:http` server, `WebSocketServer({ server, path: "/ws", maxPayload: 65_536 })`, static handler or 404; defaults `performance.now`, `crypto.getRandomValues`, `GRACE_MS`, 5000 ms ping, 1000 ms tick; `tickNow()`; `close()` clears timers, terminates sockets and closes http
     - _Requirements: 6.9, 6.11, 6.12, 12.3, 16.3, 16.8, 16.9_
 
