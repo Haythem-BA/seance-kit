@@ -382,7 +382,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Thin wrapper around `createPhoneLink` with Node's global `WebSocket`, `setTimeout` / `setInterval`, a `Map` token store and an `onWake` triggered by `goOnline`; `goOffline` / `goOnline`; `waitFor(pred, timeoutMs = 2000)`; `close()` calls `link.dispose()`; read-only `status`, `id`, `name`, `slot`, `token`, `rejects`, `notices`, `privates`, `broadcasts`, `samples`; no Phantom marker field
     - _Requirements: 10.24, 16.1, 16.2, 16.3, 16.4, 16.5_
 
-- [ ] 12. Integration tests (`tests/`)
+- [x] 12. Integration tests (`tests/`)
   - [x] 12.1 Write `tests/helpers/test-server.ts` and `tests/helpers/fake-screen.ts`
     - `startServer({ port: 0, publicUrl: null, now: clock.now })` with a manual clock, returns `{ url, clock, tickNow, close }`; `afterEach` closes every Phantom and fake screen and awaits `server.close()`; the fake screen sends only screen message types and records what it receives
     - _Requirements: 16.7, 16.8, 16.9_
@@ -395,7 +395,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Phone drop → rejoin with same id, name and Slot; manual clock +120 s and `tickNow()` → "bad token"; screen reconnect → same Room, "screen-away" then "screen-back"; screen expiry → "room-closed"
     - _Requirements: 10.1, 10.2, 10.4, 11.3, 11.5, 12.1, 12.3, 16.7, 16.8_
 
-  - [ ] 12.4 Write `tests/relay.test.ts`
+  - [x] 12.4 Write `tests/relay.test.ts`
     - Private to one of 3 Phantoms reaches only it (Property 27 end to end); broadcast to all connected; echo reaches the sender and produces a Delay_Sample; input and event arrive with server-set `from`
     - _Requirements: 6.2, 9.1, 9.3, 13.1, 13.2, 13.5, 16.7_
 

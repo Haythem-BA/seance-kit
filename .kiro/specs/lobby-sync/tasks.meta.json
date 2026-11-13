@@ -964,6 +964,25 @@
         "chatSessionId": "sess_092aba87-cf48-4984-9114-feab82fa8d29",
         "timestamp": 1794611564049
       }
+    ],
+    "12.4 Write `tests/relay.test.ts`": [
+      {
+        "executionId": "34d12fe6-dce4-4c86-8d79-1672752b4bae",
+        "chatSessionId": "sess_09cf748a-2467-45f3-adb3-924850f3166b",
+        "timestamp": 1794611608130
+      },
+      {
+        "executionId": "34d12fe6-dce4-4c86-8d79-1672752b4bae",
+        "chatSessionId": "sess_09cf748a-2467-45f3-adb3-924850f3166b",
+        "timestamp": 1794611707284
+      }
+    ],
+    "12. Integration tests (`tests/`)": [
+      {
+        "executionId": "34d12fe6-dce4-4c86-8d79-1672752b4bae",
+        "chatSessionId": "sess_09cf748a-2467-45f3-adb3-924850f3166b",
+        "timestamp": 1794611707320
+      }
     ]
   }
 }
