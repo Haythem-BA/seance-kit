@@ -7,6 +7,7 @@
 // the silence check while `ready`, and the `openSocket` throw handling. Task
 // 7.4 adds the per-try time limit, the start mode kept across tries, the
 // handling of other rejections, and the 120 s give-up.
+// Task 7.5 adds wake, the wake burst filter and `dispose()`.
 
 import { checkMessage } from "./check.ts";
 import { createDelayStatsTable } from "./delay-stats.ts";
@@ -19,6 +20,7 @@ import {
   RECONNECT_DELAYS_MS,
   SILENCE_MS,
   TRY_TIMEOUT_MS,
+  WAKE_DEBOUNCE_MS,
 } from "./phone-link.ts";
 import type { SocketLike } from "./phone-link.ts";
 
@@ -68,6 +70,7 @@ export type ScreenLink = {
   lock(): void;
   unlock(): void;
   kick(id: PlayerId): void;
+  dispose(): void; // tear down silently; every later call does nothing (11.42-11.46)
 };
 
 // What a game may use.
@@ -89,6 +92,7 @@ export type ScreenLinkDeps = {
   openSocket: (url: string) => SocketLike;
   now: () => Ms;
   setTimer: (ms: Ms, fn: () => void) => Cancel; // backoff, try timer, give-up clock, silence, ping timeout
+  onWake: (fn: () => void) => Cancel; // page visible again, or `online`
   store: ScreenStore;
 };
 
@@ -142,6 +146,11 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   let pingCounter = 0;
   let pendingPing: PendingPing | null = null;
 
+  // Time of the last Wake_Event acted on (11.41).
+  let lastWakeAt: Ms | null = null;
+  // Set by `dispose()`; every timer and socket callback checks it first (11.46).
+  let disposed = false;
+
   function setStatus(next: ScreenStatus): void {
     if (status === next) return;
     const wasReady = status === "ready";
@@ -166,7 +175,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     clearSilence();
     const token: { cancel: Cancel } = { cancel: () => {} };
     token.cancel = deps.setTimer(ms, () => {
-      if (silence !== token) return;
+      if (disposed || silence !== token) return;
       silence = null;
       checkSilence();
     });
@@ -204,6 +213,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     const n = pingCounter;
     const sockId = cur.id;
     const cancel = deps.setTimer(PING_TIMEOUT_MS, () => {
+      if (disposed) return;
       const pending = pendingPing;
       if (pending === null || pending.n !== n || pending.sockId !== sockId) return;
       pendingPing = null;
@@ -280,7 +290,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     tries += 1;
     const token: { cancel: Cancel } = { cancel: () => {} };
     token.cancel = deps.setTimer(wait, () => {
-      if (retryWait !== token) return;
+      if (disposed || retryWait !== token) return;
       retryWait = null;
       retryNow();
     });
@@ -326,7 +336,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     cancelTryTimer();
     const token: TryTimer = { sockId, cancel: () => {} };
     token.cancel = deps.setTimer(TRY_TIMEOUT_MS, () => {
-      if (tryTimer !== token) return;
+      if (disposed || tryTimer !== token) return;
       tryTimer = null;
       if (current === null || current.id !== sockId) return;
       dropCurrent();
@@ -347,7 +357,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     cancelGiveUp();
     const token: { cancel: Cancel } = { cancel: () => {} };
     token.cancel = deps.setTimer(GIVE_UP_MS, () => {
-      if (giveUp !== token) return;
+      if (disposed || giveUp !== token) return;
       giveUp = null;
       onGiveUp();
     });
@@ -397,7 +407,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
 
     // Every handler checks that its socket is still the current one.
     sock.onopen = () => {
-      if (current?.id !== id) return;
+      if (disposed || current?.id !== id) return;
       cur.opened = true;
       if (cur.outbox !== null) {
         const text = cur.outbox;
@@ -406,20 +416,20 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
       }
     };
     sock.onmessage = (e) => {
-      if (current?.id !== id) return;
+      if (disposed || current?.id !== id) return;
       if (typeof e.data !== "string") return;
       // Any text proves the socket is alive, valid or not (11.22).
       lastRx = deps.now();
       handleText(e.data);
     };
     sock.onclose = () => {
-      if (current?.id !== id) return;
+      if (disposed || current?.id !== id) return;
       current = null;
       clearPing();
       onSocketLost();
     };
     sock.onerror = () => {
-      if (current?.id !== id) return;
+      if (disposed || current?.id !== id) return;
       // A close event normally follows an error. A try that has not got its
       // reply counts as failed at once, whichever event comes first.
       if (status === "connecting" || status === "reconnecting") {
@@ -451,6 +461,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   // Send `msg` on the current socket if it is open. Used by every send method
   // after the `ready` check.
   function writeToCurrent(msg: Msg): void {
+    if (disposed) return;
     const cur = current;
     if (cur === null || !cur.opened) return;
     cur.sock.send(encode(msg));
@@ -458,7 +469,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
 
   // Sends while not `ready` are dropped.
   function sendIfReady(msg: Msg): void {
-    if (status !== "ready") return;
+    if (disposed || status !== "ready") return;
     writeToCurrent(msg);
   }
 
@@ -576,13 +587,57 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   }
 
   function start(m: "auto" | "new"): void {
+    if (disposed) return;
     beginRequest(m);
     beginTry(lobbyRequest());
   }
 
+  // The page is back or the network is back (11.38-11.41).
+  function handleWake(): void {
+    if (disposed) return;
+    // Burst filter: too soon after the last acted-on wake, ignore it and do
+    // not move the window (11.41).
+    const now = deps.now();
+    if (lastWakeAt !== null && now - lastWakeAt < WAKE_DEBOUNCE_MS) return;
+    lastWakeAt = now;
+    if (status === "ready") {
+      // `sendPing` sends nothing while a ping waits and keeps its deadline (11.40).
+      sendPing();
+      return;
+    }
+    if (status !== "reconnecting" || req === "give-up") return;
+    if (req !== null) {
+      // A try is in flight and may be stuck: discard it, count it as failed.
+      cancelTryTimer();
+      dropCurrent();
+      req = null;
+      tries += 1;
+    } else {
+      cancelRetryTimer();
+    }
+    // The give-up clock keeps running.
+    retryNow();
+  }
+
+  const cancelWake = deps.onWake(handleWake);
+
+  function dispose(): void {
+    if (disposed) return;
+    disposed = true;
+    cancelWake();
+    cancelRetryTimer();
+    cancelGiveUp();
+    cancelTryTimer();
+    clearSilence();
+    clearPing();
+    dropCurrent(); // detaches handlers and closes; no close-room; store kept
+  }
+
   return {
     start,
+    dispose,
     newRoom() {
+      if (disposed) return;
       const cur = current;
       if (cur === null || !cur.opened) {
         start("new");

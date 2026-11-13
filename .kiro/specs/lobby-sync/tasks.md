@@ -248,7 +248,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `start("auto")` works from `room-lost` (the retry button); `notice room-closed` → `store.clear()`, stop, status `room-closed`, no reconnect try
     - _Requirements: 11.19, 11.20, 11.24, 11.25, 11.26, 11.27, 11.28, 11.29, 11.30, 11.31, 11.32, 11.35, 11.51, 11.52_
 
-  - [ ] 7.5 Add wake, the wake burst filter and `dispose()` to the screen link
+  - [x] 7.5 Add wake, the wake burst filter and `dispose()` to the screen link
     - `onWake(fn): Cancel` dep (browser: `visibilitychange` to visible and `online`); import `WAKE_DEBOUNCE_MS`; `lastWakeAt`: a wake less than 500 ms after the last acted-on wake returns at once and does not move the window
     - While `reconnecting` and the give-up request is not in flight: discard any try in flight and count it as failed (`tries += 1`, `TryTimer` cancelled), cancel the backoff wait, start the next try in the same call; the give-up clock keeps running
     - While `ready`: send `ping { n }` through the one shared `PendingPing` with `PING_TIMEOUT_MS` if none is pending, else send nothing and keep its deadline; timeout → close, give-up clock started, `failTry()`; any other status → nothing more

@@ -576,6 +576,18 @@
         "chatSessionId": "sess_d6d000ea-11ec-4a51-8739-094654899b29",
         "timestamp": 1794578714317
       }
+    ],
+    "7.5 Add wake, the wake burst filter and `dispose()` to the screen link": [
+      {
+        "executionId": "fb489f5d-f786-4a59-8106-16e736e7959e",
+        "chatSessionId": "sess_cb6c11de-ce40-4668-ac31-32bbb2969647",
+        "timestamp": 1794578771135
+      },
+      {
+        "executionId": "fb489f5d-f786-4a59-8106-16e736e7959e",
+        "chatSessionId": "sess_cb6c11de-ce40-4668-ac31-32bbb2969647",
+        "timestamp": 1794578842685
+      }
     ]
   }
 }

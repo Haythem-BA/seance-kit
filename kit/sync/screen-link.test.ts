@@ -25,6 +25,7 @@ function setup(stored: Stored | null = null) {
   let openThrows = 0; // how many of the next `openSocket` calls throw
   let openCalls = 0;
   let value = stored;
+  const wakeFns = new Set<() => void>();
   const store: ScreenStore = {
     get: () => value,
     set: (v) => {
@@ -67,6 +68,12 @@ function setup(stored: Stored | null = null) {
         timer.cancelled = true;
       };
     },
+    onWake: (fn) => {
+      wakeFns.add(fn);
+      return () => {
+        wakeFns.delete(fn);
+      };
+    },
     store,
   });
   const statuses: ScreenStatus[] = [];
@@ -79,6 +86,8 @@ function setup(stored: Stored | null = null) {
     statuses,
     setClock: (t: number) => void (clock = t),
     clock: () => clock,
+    wake: () => void [...wakeFns].forEach((f) => f()),
+    wakeListeners: () => wakeFns.size,
     failNextOpen: (n = 1) => void (openThrows = n),
     openCalls: () => openCalls,
     // Move the clock forward to `to`, firing every timer that comes due on the
