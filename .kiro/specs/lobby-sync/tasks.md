@@ -357,7 +357,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Both requests started synchronously before any `await`; "granted" / "denied" / "not supported" rules; wake lock requested again on `visibilitychange` to visible
     - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.9, 2.10_
 
-  - [ ] 10.2 Write `clients/phone/join-form.ts`
+  - [x] 10.2 Write `clients/phone/join-form.ts`
     - Room code field (`autocapitalize="characters"`, filled from `?room=` uppercased, editable) and name field without `maxlength`; rejection texts from the design table, keeping the room code or the name as listed
     - _Requirements: 3.1, 3.11, 3.18, 3.21_
 
