@@ -3,14 +3,15 @@
 // synchronous: no `await`, no timers, no file or network work (Requirement 6.6).
 //
 // Tasks 8.4 and 8.5 cover the pipeline, the lobby calls and the routing of
-// input, event, private, echo and broadcast. Heartbeat, closed, tick and
-// closeAll are task 8.6.
+// input, event, private, echo and broadcast. Task 8.6 adds closed, heartbeat,
+// pong, tick and closeAll.
 
-import { RANDOM_BYTES, broadcastRoute, closeRoom, connKind, createRoom, emptyLobby, inputRoute, join, kick, leave, lock, rejoin, screenRejoin, targetRoute, unlock } from "../kit/lobby/lobby.ts";
+import { RANDOM_BYTES, broadcastRoute, closeRoom, connKind, createRoom, drop, emptyLobby, inputRoute, join, kick, leave, lock, rejoin, screenDrop, screenRejoin, targetRoute, tick as lobbyTick, unlock } from "../kit/lobby/lobby.ts";
 import type { Effect, LobbyState, Result } from "../kit/lobby/lobby.ts";
 import { checkMessage } from "../kit/sync/check.ts";
 import { MAX_MESSAGE_BYTES, MESSAGES, encode } from "../kit/sync/messages.ts";
 import type { ConnId, Msg, Ms } from "../kit/sync/messages.ts";
+import { afterPong, heartbeatStep } from "./heartbeat.ts";
 
 /** The socket side of one connection. `ws` sends queued frames before a close frame. */
 export type Outlet = { send(text: string): void; close(): void };
@@ -18,7 +19,16 @@ export type Outlet = { send(text: string): void; close(): void };
 export type Relay = {
   open(out: Outlet): ConnId;
   message(conn: ConnId, data: Uint8Array | string, isBinary: boolean): void;
-  // closed(), tick(), heartbeat(), pong() and closeAll() are added in task 8.6.
+  /** Socket "close" event: a Drop for a linked phone or screen, then forget the connection. */
+  closed(conn: ConnId): void;
+  /** Run the lobby tick at the current time and apply its effects. */
+  tick(): void;
+  /** One heartbeat round, called every HEARTBEAT_MS by the server. */
+  heartbeat(): void;
+  /** A WebSocket pong arrived on this connection. */
+  pong(conn: ConnId): void;
+  /** Terminate every socket (server shutdown). */
+  closeAll(): void;
 };
 
 export type RelayDeps = {
@@ -27,9 +37,9 @@ export type RelayDeps = {
   /** PUBLIC_URL without trailing slashes, or null. Added to `room` messages. */
   base: string | null;
   graceMs: Ms;
-  /** Used by the heartbeat (task 8.6). */
+  /** Sends a WebSocket ping (heartbeat). */
   ping: (conn: ConnId) => void;
-  /** Used by the heartbeat (task 8.6). */
+  /** Terminates the socket (heartbeat and closeAll). Its close event calls `closed()`. */
   terminate: (conn: ConnId) => void;
   /** Receives one line per failed message. Only the message type is ever logged. Default: console.error. */
   log?: (line: string) => void;
@@ -195,5 +205,50 @@ export function createRelay(deps: RelayDeps): Relay {
     return conn;
   }
 
-  return { open, message };
+  /** Socket "close" event. A phone or screen connection becomes a Drop (10.1, 11.2, 11.3). */
+  function closed(conn: ConnId): void {
+    const c = conns.get(conn);
+    if (c === undefined) return;
+    const result =
+      connKind(state, conn) === "screen"
+        ? screenDrop(state, conn, deps.now())
+        : drop(state, conn, deps.now());
+    commit(result);
+    conns.delete(conn);
+  }
+
+  /** One heartbeat round for every connection (6.11, 6.12). */
+  function heartbeat(): void {
+    // Copy the entries: terminate may re-enter through a close event.
+    for (const [conn, c] of [...conns]) {
+      const step = heartbeatStep(c.missed);
+      if (step.action === "terminate") {
+        c.closing = true;
+        deps.terminate(conn);
+      } else {
+        c.missed = step.missed;
+        deps.ping(conn);
+      }
+    }
+  }
+
+  function pong(conn: ConnId): void {
+    const c = conns.get(conn);
+    if (c !== undefined) c.missed = afterPong();
+  }
+
+  /** Expire Players and Rooms and send their notices (10.4, 12.1, 12.3). */
+  function tick(): void {
+    commit(lobbyTick(state, deps.now()));
+  }
+
+  /** Terminate every socket. Each socket's close event then reaches `closed()`. */
+  function closeAll(): void {
+    for (const [conn, c] of [...conns]) {
+      c.closing = true;
+      deps.terminate(conn);
+    }
+  }
+
+  return { open, message, closed, heartbeat, pong, tick, closeAll };
 }

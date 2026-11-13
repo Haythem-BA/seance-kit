@@ -164,3 +164,91 @@ describe("relay pipeline", () => {
     expect(() => relay.message(99, JSON.stringify({ type: "ping", n: 1 }), false)).not.toThrow();
   });
 });
+
+describe("relay connection end, heartbeat and tick", () => {
+  function room() {
+    const pings: number[] = [];
+    const terminated: number[] = [];
+    const h = setup({
+      ping: (c) => pings.push(c),
+      terminate: (c) => terminated.push(c),
+    });
+    const s = h.connect();
+    const p = h.connect();
+    h.send(s.id, { type: "screen-create" });
+    const code = s.out.sent[0]!["room"] as string;
+    h.send(p.id, { type: "join", room: code, name: "Ann" });
+    return { ...h, s, p, code, pings, terminated };
+  }
+
+  it("closed() on a phone marks the Player dropped and tells the screen", () => {
+    const { relay, s, p } = room();
+    relay.closed(p.id);
+    expect(s.out.sent.at(-1)).toMatchObject({ type: "players", list: [{ name: "Ann", st: "dropped" }] });
+  });
+
+  it("closed() on the screen sends screen-away to connected Players", () => {
+    const { relay, s, p } = room();
+    relay.closed(s.id);
+    expect(p.out.sent.at(-1)).toEqual({ type: "notice", n: "screen-away" });
+  });
+
+  it("closed() twice or for an unknown connection does nothing", () => {
+    const { relay, s, p } = room();
+    relay.closed(p.id);
+    const count = s.out.sent.length;
+    relay.closed(p.id);
+    relay.closed(999);
+    expect(s.out.sent.length).toBe(count);
+  });
+
+  it("terminates a connection after 2 missed pongs and pings before that", () => {
+    const { relay, s, pings, terminated } = room();
+    relay.heartbeat();
+    relay.heartbeat();
+    expect(pings.filter((c) => c === s.id)).toHaveLength(2);
+    expect(terminated).toEqual([]);
+    relay.heartbeat();
+    expect(terminated).toContain(s.id);
+  });
+
+  it("a pong resets the missed count", () => {
+    const { relay, s, p, terminated } = room();
+    for (let i = 0; i < 10; i += 1) {
+      relay.heartbeat();
+      relay.pong(s.id);
+      relay.pong(p.id);
+    }
+    expect(terminated).toEqual([]);
+    expect(() => relay.pong(999)).not.toThrow();
+  });
+
+  it("tick() closes a Room whose screen was away for 120 s: notice, then close", () => {
+    const { relay, s, p, setTime } = room();
+    relay.closed(s.id);
+    setTime(1000 + 119_999);
+    relay.tick();
+    expect(p.out.closed).toBe(false);
+    setTime(1000 + 120_000);
+    relay.tick();
+    expect(p.out.sent.at(-1)).toEqual({ type: "notice", n: "room-closed" });
+    expect(p.out.closed).toBe(true);
+  });
+
+  it("tick() expires a dropped Player after the Grace_Period", () => {
+    const { relay, s, p, setTime } = room();
+    relay.closed(p.id);
+    setTime(1000 + 120_000);
+    relay.tick();
+    expect(s.out.sent.at(-1)).toMatchObject({ type: "players", list: [] });
+  });
+
+  it("closeAll() terminates every connection and stops further sends to them", () => {
+    const { relay, s, p, terminated } = room();
+    const before = s.out.sent.length;
+    relay.closeAll();
+    expect(terminated.sort()).toEqual([s.id, p.id].sort());
+    relay.message(s.id, JSON.stringify({ type: "ping", n: 1 }), false);
+    expect(s.out.sent.length).toBe(before);
+  });
+});

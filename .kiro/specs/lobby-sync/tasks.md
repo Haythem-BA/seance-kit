@@ -300,7 +300,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `input` / `event` re-encoded with server-set `from` to the screen via `inputRoute`; `private` and `echo` forwarded as the received text via `targetRoute` (notices only for `private`); `broadcast` text to every connection in `broadcastRoute`
     - _Requirements: 6.1, 6.2, 6.7, 6.8, 6.14, 7.6, 8.5, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 11.8, 13.2, 13.3_
 
-  - [ ] 8.6 Add connection end, heartbeat and tick to the relay
+  - [x] 8.6 Add connection end, heartbeat and tick to the relay
     - `server/heartbeat.ts` with the missed-pong rule (terminate at `missed >= 2`, otherwise `missed += 1` and ping); relay `heartbeat()`, `pong()`, `closed()` (calls `drop` or `screenDrop`), `tick()`, `closeAll()`
     - _Requirements: 6.11, 6.12, 10.1, 11.2, 11.3, 12.3_
 

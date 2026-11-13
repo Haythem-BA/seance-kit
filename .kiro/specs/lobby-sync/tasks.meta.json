@@ -689,6 +689,18 @@
         "chatSessionId": "sess_a0983982-3bd9-47ba-84c8-1d2c9754881e",
         "timestamp": 1794581101901
       }
+    ],
+    "8.6 Add connection end, heartbeat and tick to the relay": [
+      {
+        "executionId": "abf833db-e490-4ab7-ba6a-403a56d04746",
+        "chatSessionId": "sess_26e8f2ab-0a21-4c8c-8fb2-73db0c7eb5ff",
+        "timestamp": 1794581144807
+      },
+      {
+        "executionId": "abf833db-e490-4ab7-ba6a-403a56d04746",
+        "chatSessionId": "sess_26e8f2ab-0a21-4c8c-8fb2-73db0c7eb5ff",
+        "timestamp": 1794581242259
+      }
     ]
   }
 }
