@@ -1,4 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { validMessageOfType } from "../kit/sync/test-arbitraries.ts";
 import { createRelay } from "./relay.ts";
 import type { Outlet, RelayDeps } from "./relay.ts";
 
@@ -250,5 +252,60 @@ describe("relay connection end, heartbeat and tick", () => {
     expect(terminated.sort()).toEqual([s.id, p.id].sort());
     relay.message(s.id, JSON.stringify({ type: "ping", n: 1 }), false);
     expect(s.out.sent.length).toBe(before);
+  });
+});
+
+describe("relay sender id", () => {
+  // Feature: lobby-sync, Property 26: The sender id is always the server's
+  it("sets `from` to the sender's Player_Id on every relayed input and event", () => {
+    const relayed = fc.oneof(validMessageOfType("input"), validMessageOfType("event"));
+    const steps = fc.array(fc.record({ who: fc.nat(), msg: relayed }), { maxLength: 20 });
+
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 4 }), steps, steps, steps, (count, before, away, after) => {
+        const { connect, send, relay } = setup();
+        const screen = connect();
+        send(screen.id, { type: "screen-create" });
+        const code = screen.out.sent[0]!["room"] as string;
+        const tok = screen.out.sent[0]!["tok"] as string;
+
+        const phones = Array.from({ length: count }, (_, i) => {
+          const phone = connect();
+          send(phone.id, { type: "join", room: code, name: `P${i}` });
+          const joined = phone.out.sent.find((m) => m["type"] === "joined");
+          return { ...phone, pid: joined!["id"] as number };
+        });
+
+        // Sends each step from its phone and returns what the screen outlet received.
+        const run = (outlet: Fake, list: typeof before) => {
+          const start = outlet.sent.length;
+          const expected: unknown[] = [];
+          for (const { who, msg } of list) {
+            const phone = phones[who % count]!;
+            send(phone.id, msg);
+            expected.push(JSON.parse(JSON.stringify({ ...msg, from: phone.pid })));
+          }
+          return { got: outlet.sent.slice(start), expected };
+        };
+
+        // Phase 1: the screen is linked. Any client `from` is replaced by the server's.
+        const one = run(screen.out, before);
+        expect(one.got).toEqual(one.expected);
+
+        // Phase 2: the screen is away. Nothing is relayed to anyone (11.8).
+        relay.closed(screen.id);
+        const mark = phones.map((p) => p.out.sent.length);
+        const two = run(screen.out, away);
+        expect(two.got).toEqual([]);
+        phones.forEach((p, i) => expect(p.out.sent.length).toBe(mark[i]));
+
+        // Phase 3: a new screen connection rejoins. Relay resumes with the server's `from`.
+        const back = connect();
+        send(back.id, { type: "screen-rejoin", tok });
+        const three = run(back.out, after);
+        expect(three.got).toEqual(three.expected);
+      }),
+      { numRuns: 100 },
+    );
   });
 });

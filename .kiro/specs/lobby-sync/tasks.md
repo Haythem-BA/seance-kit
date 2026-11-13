@@ -304,7 +304,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `server/heartbeat.ts` with the missed-pong rule (terminate at `missed >= 2`, otherwise `missed += 1` and ping); relay `heartbeat()`, `pong()`, `closed()` (calls `drop` or `screenDrop`), `tick()`, `closeAll()`
     - _Requirements: 6.11, 6.12, 10.1, 11.2, 11.3, 12.3_
 
-  - [ ] 8.7 Write property test for the sender id in `server/relay.test.ts`
+  - [x] 8.7 Write property test for the sender id in `server/relay.test.ts`
     - **Property 26: The sender id is always the server's**
     - **Validates: Requirements 6.2, 7.6, 8.5, 11.8**
 
