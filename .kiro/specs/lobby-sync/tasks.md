@@ -308,7 +308,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 26: The sender id is always the server's**
     - **Validates: Requirements 6.2, 7.6, 8.5, 11.8**
 
-  - [ ] 8.8 Write relay example tests in `server/relay.test.ts`
+  - [x] 8.8 Write relay example tests in `server/relay.test.ts`
     - **Property 27: Private and broadcast reach only their targets**, **Property 28: Bad and wrong-role messages are ignored**, **Property 29: Per-sender order is kept** (example tests, not property-based), with fake outlets
     - Terminate after 2 missed pongs; notice arrives before close; `ping` from `none`, phone and screen connections gets `pong` with the same `n`, changes no state and adds no join-limit entry
     - **Property 44: Screen replace and list order on the server** (example test, not property-based): a `join` followed by an `input` gives the screen outlet `players` before the `input`; a `screen-rejoin` while the old screen socket is open gives the old outlet `replaced` + close and no Player a `screen-away` or `screen-back`, also after the old socket's close event
