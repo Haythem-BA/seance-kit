@@ -7,7 +7,9 @@
 // the silence check while `ready`, and the `openSocket` throw handling. Task
 // 7.4 adds the per-try time limit, the start mode kept across tries, the
 // handling of other rejections, and the 120 s give-up.
-// Task 7.5 adds wake, the wake burst filter and `dispose()`.
+// Task 7.5 adds wake, the wake burst filter and `dispose()`. Task 7.6 adds the
+// player list rules (the "unknown" status, new-Room detection) and the
+// "sent" / "not sent" returns of the send methods.
 
 import { checkMessage } from "./check.ts";
 import { createDelayStatsTable } from "./delay-stats.ts";
@@ -47,8 +49,10 @@ export type PlayerEntry = {
   id: PlayerId;
   name: string;
   slot: number;
-  st: "connected" | "dropped";
+  st: "connected" | "dropped" | "unknown"; // the server only sends the first two (4.2, 11.47)
 };
+
+export type SendResult = "sent" | "not sent";
 
 export type ScreenLink = {
   start(mode: "auto" | "new"): void; // auto: rejoin if stored; new: close-room if stored, else create.
@@ -56,7 +60,7 @@ export type ScreenLink = {
   newRoom(): void; // same as start("new"), on the open socket if there is one
   readonly status: ScreenStatus;
   readonly lostReason: LostReason | null; // set only while status is "room-lost"
-  readonly room: { code: string; base: string | null } | null;
+  readonly room: { code: string; base: string | null; lost: boolean } | null; // lost: this Room replaced a lost one (11.37)
   readonly players: readonly PlayerEntry[];
   stats(id: PlayerId): DelayStats;
   // Game API.
@@ -65,11 +69,11 @@ export type ScreenLink = {
   onPlayers(fn: (list: readonly PlayerEntry[]) => void): Cancel;
   onStatus(fn: (s: ScreenStatus) => void): Cancel;
   onNotice(fn: (n: "no-such-player" | "player-away", id: PlayerId) => void): Cancel;
-  sendPrivate(to: PlayerId, p: Json): void;
-  broadcast(p: Json): void;
-  lock(): void;
-  unlock(): void;
-  kick(id: PlayerId): void;
+  sendPrivate(to: PlayerId, p: Json): SendResult;
+  broadcast(p: Json): SendResult;
+  lock(): SendResult;
+  unlock(): SendResult;
+  kick(id: PlayerId): SendResult;
   dispose(): void; // tear down silently; every later call does nothing (11.42-11.46)
 };
 
@@ -122,7 +126,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
 
   let status: ScreenStatus = "connecting";
   let lostReason: LostReason | null = null;
-  let room: { code: string; base: string | null } | null = null;
+  let room: { code: string; base: string | null; lost: boolean } | null = null;
   let players: readonly PlayerEntry[] = [];
   let current: CurrentSocket | null = null;
   let nextSocketId = 0;
@@ -156,11 +160,19 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     const wasReady = status === "ready";
     status = next;
     if (next !== "room-lost") lostReason = null;
+    let markedUnknown = false;
     if (next === "ready") armSilence(SILENCE_MS);
     else if (wasReady) {
       clearSilence();
       clearPing();
+      // Leaving `ready` for any reason but dispose(): the list is no longer
+      // confirmed by the server (11.47). Delay_Stats are kept.
+      if (players.length > 0) {
+        players = players.map((p) => ({ ...p, st: "unknown" as const }));
+        markedUnknown = true;
+      }
     }
+    if (markedUnknown) for (const fn of [...playersListeners]) fn(players);
     for (const fn of [...statusListeners]) fn(next);
   }
 
@@ -458,8 +470,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
       : { req: "close", msg: { type: "close-room", tok: stored.tok } };
   }
 
-  // Send `msg` on the current socket if it is open. Used by every send method
-  // after the `ready` check.
+  // Send `msg` on the current socket if it is open. Used by the echo.
   function writeToCurrent(msg: Msg): void {
     if (disposed) return;
     const cur = current;
@@ -467,10 +478,14 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     cur.sock.send(encode(msg));
   }
 
-  // Sends while not `ready` are dropped.
-  function sendIfReady(msg: Msg): void {
-    if (disposed || status !== "ready") return;
-    writeToCurrent(msg);
+  // The game send methods (11.49, 11.50): written during the call and "sent"
+  // only while linked to a Room on an open socket; otherwise nothing is
+  // written or queued and the result is "not sent".
+  function sendIfReady(msg: Msg): SendResult {
+    const cur = current;
+    if (disposed || status !== "ready" || cur === null || !cur.opened) return "not sent";
+    cur.sock.send(encode(msg));
+    return "sent";
   }
 
   function handleText(text: string): void {
@@ -479,12 +494,25 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     const msg = res.msg;
     switch (msg.type) {
       case "room": {
+        // Compare with the stored token before it is replaced (11.36).
+        const old = deps.store.get();
+        const isNew = old === null || old.tok !== msg.tok;
         deps.store.set({ tok: msg.tok, room: msg.room });
-        room = { code: msg.room, base: msg.base ?? null };
         // The server answered: no more tries, no give-up.
         clearRetry();
         cancelTryTimer();
         cancelGiveUp();
+        if (isNew) {
+          // A new Room: nothing of the old one carries over (11.36).
+          for (const p of players) stats.forget(p.id);
+          players = [];
+          for (const fn of [...playersListeners]) fn(players);
+        }
+        room = {
+          code: msg.room,
+          base: msg.base ?? null,
+          lost: isNew && (req === "rejoin" || req === "give-up") && mode === "auto",
+        };
         mode = "auto";
         req = null;
         lastRx = deps.now();
@@ -684,19 +712,19 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
       };
     },
     sendPrivate(to, p) {
-      sendIfReady({ type: "private", to, p });
+      return sendIfReady({ type: "private", to, p });
     },
     broadcast(p) {
-      sendIfReady({ type: "broadcast", p });
+      return sendIfReady({ type: "broadcast", p });
     },
     lock() {
-      sendIfReady({ type: "lock" });
+      return sendIfReady({ type: "lock" });
     },
     unlock() {
-      sendIfReady({ type: "unlock" });
+      return sendIfReady({ type: "unlock" });
     },
     kick(id) {
-      sendIfReady({ type: "kick", id });
+      return sendIfReady({ type: "kick", id });
     },
     get status() {
       return status;

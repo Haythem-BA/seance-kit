@@ -255,7 +255,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `dispose()`: `disposed = true`, call the `onWake` Cancel, cancel every timer (backoff wait, give-up clock, ping timeout, `TryTimer`, silence timer), detach and close the current socket without `close-room`, keep the store, call no listener; later `start`, `newRoom` and `dispose` do nothing, sends return `"not sent"`, late timer and socket callbacks check `disposed` first
     - _Requirements: 11.23, 11.38, 11.39, 11.40, 11.41, 11.42, 11.43, 11.44, 11.45, 11.46_
 
-  - [ ] 7.6 Add the player list rules and the `"sent"` / `"not sent"` returns to the screen link
+  - [x] 7.6 Add the player list rules and the `"sent"` / `"not sent"` returns to the screen link
     - Every change out of `ready` other than `dispose()` (close, ping timeout, `replaced`, `room-closed`, `newRoom()` on the open socket) maps every entry to `st: "unknown"` and notifies `onPlayers` once (skipped when the list is empty); Delay_Stats kept
     - `room` reply: read `old = store.get()` first; `isNew = old === null || old.tok !== msg.tok`; if `isNew`, `stats.forget(id)` for every entry, `players = []`, notify once with `[]`; `room = { code, base, lost }` with `lost = isNew && (req === "rejoin" || req === "give-up") && mode === "auto"`
     - `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick` return `SendResult`: write during the call and return `"sent"` only when `!disposed && status === "ready" && current?.opened`, else write nothing, queue nothing and return `"not sent"`

@@ -588,6 +588,18 @@
         "chatSessionId": "sess_cb6c11de-ce40-4668-ac31-32bbb2969647",
         "timestamp": 1794578842685
       }
+    ],
+    "7.6 Add the player list rules and the `\"sent\"` / `\"not sent\"` returns to the screen link": [
+      {
+        "executionId": "063aaeee-8031-41cd-95e9-02cc8b6bfe3b",
+        "chatSessionId": "sess_73329fec-6539-4020-bd3d-14cb27f87613",
+        "timestamp": 1794578927240
+      },
+      {
+        "executionId": "063aaeee-8031-41cd-95e9-02cc8b6bfe3b",
+        "chatSessionId": "sess_73329fec-6539-4020-bd3d-14cb27f87613",
+        "timestamp": 1794579011312
+      }
     ]
   }
 }

@@ -170,7 +170,7 @@ describe("screen link start and lobby requests", () => {
     t.receive(t.sockets[0]!, { type: "room", room: "WXYZ", tok: "T2", base: "https://x" });
     expect(t.link.status).toBe("ready");
     expect(t.store.get()).toEqual({ tok: "T2", room: "WXYZ" });
-    expect(t.link.room).toEqual({ code: "WXYZ", base: "https://x" });
+    expect(t.link.room).toEqual({ code: "WXYZ", base: "https://x", lost: false });
     expect(t.statuses).toEqual(["ready"]); // the link starts as "connecting"
   });
 
@@ -282,7 +282,7 @@ describe("screen link old sockets", () => {
 
     expect(t.link.status).toBe("connecting");
     expect(t.store.get()).toEqual(STORED);
-    expect(t.link.room).toEqual({ code: "ABCD", base: null });
+    expect(t.link.room).toEqual({ code: "ABCD", base: null, lost: false });
     expect(t.link.players).toHaveLength(1);
     expect(t.sockets).toHaveLength(2);
     expect(t.sockets[1]!.closed).toBe(false);
