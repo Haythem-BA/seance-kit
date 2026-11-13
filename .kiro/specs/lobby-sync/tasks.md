@@ -404,7 +404,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Parse the import lines of every `.ts` file outside `node_modules/`, `dist/` and `spike/`; fail on any break of the design's dependency table (`kit/` never imports `games/`, nothing imports `spike/`, `phantoms/` only `kit/sync/`, and so on); `kit/lobby` uses none of `Date.now`, `performance.now`, `Math.random`, `crypto`, `setTimeout`, `setInterval`, `document`, `window`; every relative import ends in `.ts`
     - _Requirements: 6.1, 15.1_
 
-- [ ] 14. Final checkpoint
+- [x] 14. Final checkpoint
   - Run `npx tsc --noEmit`, `npx vitest --run` and `npx vite build`. Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
