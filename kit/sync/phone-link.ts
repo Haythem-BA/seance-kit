@@ -3,8 +3,8 @@
 // code runs in a browser, in Node, and in tests with fakes.
 //
 // Core only (task 6.1): join/rejoin, tokens, Send_Loop and DelayTracker wiring,
-// echo, private and broadcast. Events, notices and endings, reconnect and the
-// wake ping come in tasks 6.2 to 6.6.
+// echo, private and broadcast. Task 6.2 adds `sendEvent`. Notices and endings,
+// reconnect and the wake ping come in tasks 6.3 to 6.6.
 
 import { checkMessage } from "./check.ts";
 import { createDelayTracker } from "./delay.ts";
@@ -99,6 +99,9 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
   // What the pending join/rejoin attempt is, so `joined` knows whether the
   // Player is new (Send_Loop seq starts again) or restored.
   let attempt: "join" | "rejoin" = "join";
+  // Event seq belongs to the Player: it continues across reconnects and starts
+  // again only on a new `join`. The input seq lives in the Send_Loop.
+  let eventSeq = 0;
 
   const sendLoop = createSendLoop({
     scheduler: deps.scheduler,
@@ -195,7 +198,10 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
         if (status !== "joining") return;
         deps.tokens.set(msg.room, msg.tok);
         delay.resetPending();
-        if (attempt === "join") sendLoop.reset();
+        if (attempt === "join") {
+          sendLoop.reset();
+          eventSeq = 0;
+        }
         player = { room: msg.room, id: msg.id, name: msg.name, slot: msg.slot };
         sendLoop.start();
         setStatus("connected");
@@ -251,9 +257,14 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     setInput(v) {
       sendLoop.set(v);
     },
-    sendEvent() {
-      // Task 6.2.
-      return "not sent";
+    sendEvent(p) {
+      // Only while connected. No seq is used and nothing is kept for later.
+      if (status !== "connected") return "not sent";
+      const cur = current;
+      if (cur === null || !cur.opened) return "not sent";
+      eventSeq += 1;
+      cur.sock.send(encode({ type: "event", seq: eventSeq, t: deps.now(), p }));
+      return "sent";
     },
     on(fn) {
       listeners.add(fn);

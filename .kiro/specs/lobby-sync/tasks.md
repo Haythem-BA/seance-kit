@@ -159,7 +159,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `join` / `rejoin(room)` sending on open, `reject` keeps the socket, `joined` stores the token and calls `resetPending()`; Send_Loop and DelayTracker wired in (`canSend`, `takeSamples`, `onSent`), `echo` → `DelayTracker.echo`; `private` / `broadcast` events
     - _Requirements: 3.15, 3.20, 7.7, 10.2, 10.12, 10.20, 13.4, 13.5, 16.1_
 
-  - [ ] 6.2 Add `sendEvent(p)` to the phone link
+  - [x] 6.2 Add `sendEvent(p)` to the phone link
     - Writes during the call with its own `seq` counter (owned by the Player, reset on a new join), returns `"not sent"` without using a `seq` when not connected or in the Screen_Away_State
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.6, 8.7, 11.12_
 

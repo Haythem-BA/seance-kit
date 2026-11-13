@@ -365,6 +365,18 @@
         "chatSessionId": "sess_a139998b-2219-4373-b4fa-4a54fe21e8af",
         "timestamp": 1794566069162
       }
+    ],
+    "6.2 Add `sendEvent(p)` to the phone link": [
+      {
+        "executionId": "68a93d8f-e41b-4576-8e8d-77efd1f24acd",
+        "chatSessionId": "sess_4c1f3e18-f6c1-4606-acb1-f366db5808f9",
+        "timestamp": 1794566373500
+      },
+      {
+        "executionId": "68a93d8f-e41b-4576-8e8d-77efd1f24acd",
+        "chatSessionId": "sess_4c1f3e18-f6c1-4606-acb1-f366db5808f9",
+        "timestamp": 1794566416534
+      }
     ]
   }
 }
