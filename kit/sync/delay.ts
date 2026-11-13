@@ -8,7 +8,7 @@ export const SAMPLES_PER_MESSAGE = 30;
 
 export type DelayTracker = {
   sent(seq: number, t: Ms): void;
-  echo(seq: number, now: Ms): void; // pending -> one sample (now - t) / 2; unknown seq ignored
+  echo(seq: number, now: Ms): number | null; // pending -> one sample (now - t) / 2, returned; unknown seq gives null
   take(): number[]; // up to 30 oldest unreported samples, removed from the queue
   resetPending(): void; // clears pending only, keeps unreported samples
 };
@@ -33,9 +33,11 @@ export function createDelayTracker(): DelayTracker {
     echo(seq, now) {
       expire(now);
       const t = pending.get(seq);
-      if (t === undefined) return;
+      if (t === undefined) return null;
       pending.delete(seq);
-      samples.push((now - t) / 2);
+      const sample = (now - t) / 2;
+      samples.push(sample);
+      return sample;
     },
     take() {
       return samples.splice(0, SAMPLES_PER_MESSAGE);

@@ -1,5 +1,6 @@
 import { createPhoneLink } from "../../kit/sync/phone-link.ts";
 import type { SocketLike, TokenStore } from "../../kit/sync/phone-link.ts";
+import { createAwayOverlay } from "./away-overlay.ts";
 import { createJoinForm, roomFromSearch } from "./join-form.ts";
 import { keepWakeLock, startTap } from "./start-tap.ts";
 import type { Grant } from "./start-tap.ts";
@@ -10,7 +11,6 @@ export const TOKEN_PREFIX = "seance-tok-";
 export const START_TEXT = "Touch to start";
 export const JOINING_TEXT = "Joining\u2026";
 export const RECONNECTING_TEXT = "Reconnecting\u2026";
-export const SCREEN_AWAY_TEXT = "The screen is away. Waiting for it to come back\u2026";
 export const KICKED_TEXT = "You were removed by the screen.";
 export const REPLACED_TEXT = "You are now playing from another tab or device.";
 export const ROOM_CLOSED_TEXT = "The room was closed.";
@@ -112,25 +112,11 @@ function main(): void {
   );
 
   // Screen-away overlay: covers the page and swallows taps (11.12).
-  const overlay = document.createElement("div");
-  overlay.className = "screen-away-overlay";
-  overlay.hidden = true;
-  overlay.style.cssText =
-    "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;" +
-    "background:rgba(0,0,0,0.85);color:#fff;text-align:center;padding:1rem;touch-action:none";
-  const overlayText = document.createElement("p");
-  overlayText.textContent = SCREEN_AWAY_TEXT;
-  overlay.append(overlayText);
-  for (const type of ["pointerdown", "click"]) {
-    overlay.addEventListener(type, (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-    });
-  }
-  document.body.append(overlay);
+  const awayOverlay = createAwayOverlay(document);
+  document.body.append(awayOverlay.element);
 
   function setAway(away: boolean): void {
-    overlay.hidden = !away;
+    awayOverlay.setAway(away);
   }
 
   function show(name: ViewName): void {
@@ -249,6 +235,9 @@ function main(): void {
         showJoin();
         form.showReject(ev.r);
         return;
+      case "delay":
+        pad?.showDelay(ev.ms);
+        return;
       case "status":
         if (ev.status === "joining") show("joining");
         else if (ev.status === "reconnecting") {
@@ -275,20 +264,6 @@ function main(): void {
     }
   });
 
-  /** Room to rejoin: the `?room=` value, else the first stored token (storage permitting). */
-  function storedRoom(): string {
-    if (initialRoom !== "") return initialRoom;
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k !== null && k.startsWith(TOKEN_PREFIX)) return k.slice(TOKEN_PREFIX.length);
-      }
-    } catch {
-      // storage blocked: no rejoin
-    }
-    return "";
-  }
-
   let started = false;
   startBtn.addEventListener("click", () => {
     if (started) return;
@@ -303,8 +278,7 @@ function main(): void {
       keepWakeLock((w) => {
         wakeEl.textContent = grantLine("Wake lock", w);
       });
-      const room = storedRoom();
-      if (room !== "" && link.rejoin(room)) return; // status "joining" shows the joining view
+      if (initialRoom !== "" && link.rejoin(initialRoom)) return; // status "joining" shows the joining view
       showJoin();
     });
   });

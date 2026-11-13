@@ -191,6 +191,22 @@ describe("phone-link core", () => {
     expect(sentMsgs(t.sockets[0]!)[2]).toEqual({ type: "input", seq: 2, t: 140, v: [5, 6], d: [20] });
   });
 
+  it("emits a delay event per echo and leaves the samples for the Send_Loop", () => {
+    const t = setup();
+    t.link.join("ABCD", "Ann");
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, JOINED);
+    t.setClock(100);
+    t.link.setInput([3, 4]);
+    t.tick();
+    t.setClock(140);
+    t.receive(t.sockets[0]!, { type: "echo", to: 7, seq: 1 });
+    t.receive(t.sockets[0]!, { type: "echo", to: 7, seq: 99 }); // unknown seq: no event
+    expect(t.events.filter((e) => e.e === "delay")).toEqual([{ e: "delay", ms: 20 }]);
+    t.link.setInput([5, 6]);
+    t.tick();
+    expect(sentMsgs(t.sockets[0]!)[2]).toMatchObject({ d: [20] });
+  });
   it("an accepted rejoin clears pending entries, so a late echo gives no sample", () => {
     const t = setup();
     t.link.join("ABCD", "Ann");

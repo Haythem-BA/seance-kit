@@ -79,6 +79,7 @@ export type LinkEvent =
   | { e: "joined"; room: string; id: PlayerId; name: string; slot: number }
   | { e: "reject"; r: string }
   | { e: "ended"; why: EndReason }
+  | { e: "delay"; ms: number }
   | { e: "private"; p: Json }
   | { e: "broadcast"; p: Json };
 
@@ -405,7 +406,8 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       }
       case "echo": {
         if (player === null) return;
-        delay.echo(msg.seq, deps.now());
+        const sample = delay.echo(msg.seq, deps.now());
+        if (sample !== null) emit({ e: "delay", ms: sample });
         return;
       }
       case "private": {
