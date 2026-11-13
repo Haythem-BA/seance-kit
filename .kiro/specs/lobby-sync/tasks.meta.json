@@ -842,6 +842,18 @@
         "chatSessionId": "sess_ce38b1b1-37cb-4f87-86a8-4143375e5ace",
         "timestamp": 1794583881637
       }
+    ],
+    "10.1 Write `clients/phone/start-tap.ts` with `startTap()` and `keepWakeLock(onStatus)`": [
+      {
+        "executionId": "35d78098-b07b-4796-bf3b-03d8428d8f55",
+        "chatSessionId": "sess_058b871b-83fd-4b42-8e7b-ff0ba35a3327",
+        "timestamp": 1794583992011
+      },
+      {
+        "executionId": "35d78098-b07b-4796-bf3b-03d8428d8f55",
+        "chatSessionId": "sess_058b871b-83fd-4b42-8e7b-ff0ba35a3327",
+        "timestamp": 1794584019694
+      }
     ]
   }
 }

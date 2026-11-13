@@ -353,7 +353,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - _Requirements: 11.1, 11.42_
 
 - [ ] 10. Phone client (`clients/phone`)
-  - [ ] 10.1 Write `clients/phone/start-tap.ts` with `startTap()` and `keepWakeLock(onStatus)`
+  - [x] 10.1 Write `clients/phone/start-tap.ts` with `startTap()` and `keepWakeLock(onStatus)`
     - Both requests started synchronously before any `await`; "granted" / "denied" / "not supported" rules; wake lock requested again on `visibilitychange` to visible
     - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.9, 2.10_
 
