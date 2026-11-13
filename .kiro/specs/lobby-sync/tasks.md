@@ -391,7 +391,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Join and player list; "bad name"; "name taken"; lock then join → "room locked" while rejoin still works; kick → "kicked" and close; each test with `{ timeout: 10_000 }`
     - _Requirements: 3.3, 3.6, 3.10, 3.13, 4.1, 5.1, 5.4, 10.3, 16.7, 16.8_
 
-  - [ ] 12.3 Write `tests/rejoin.test.ts`
+  - [x] 12.3 Write `tests/rejoin.test.ts`
     - Phone drop → rejoin with same id, name and Slot; manual clock +120 s and `tickNow()` → "bad token"; screen reconnect → same Room, "screen-away" then "screen-back"; screen expiry → "room-closed"
     - _Requirements: 10.1, 10.2, 10.4, 11.3, 11.5, 12.1, 12.3, 16.7, 16.8_
 
