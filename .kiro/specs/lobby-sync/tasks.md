@@ -223,7 +223,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 32: A silent dead socket is replaced**, **Property 33: Wake bursts count once**, **Property 34: Every failed open or reject on a reconnect try leads to the next try** (example tests, not property-based)
     - _Requirements: 6.16, 10.6, 10.19, 10.29, 10.30, 10.31, 10.32, 10.33, 10.34, 10.35, 10.36_
 
-- [ ] 7. Screen-side link (`kit/sync/screen-link.ts`)
+- [x] 7. Screen-side link (`kit/sync/screen-link.ts`)
   - [x] 7.1 Write the core of `createScreenLink(deps)`
     - `ScreenStore`, `ScreenStatus`, `PlayerEntry`, `ScreenLink` and `ScreenApi` types; socket id guard as in the phone link; `start("auto" | "new")` and `newRoom()` sending `screen-rejoin`, `close-room` or `screen-create`; `room` → `store.set` and `ready`; `players` → replace list and `forget` removed ids; `input` → `echo` first, then stats, then `onInput`; `event` → `onEvent`; `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`; sends dropped while not `ready`
     - _Requirements: 1.1, 4.3, 11.1, 11.4, 11.7, 11.16, 11.17, 11.18, 11.21, 13.1_
@@ -261,7 +261,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick` return `SendResult`: write during the call and return `"sent"` only when `!disposed && status === "ready" && current?.opened`, else write nothing, queue nothing and return `"not sent"`
     - _Requirements: 4.3, 11.7, 11.36, 11.37, 11.47, 11.48, 11.49, 11.50_
 
-  - [ ] 7.7 Write the tests for 7.4–7.6 in `kit/sync/screen-link.test.ts`
+  - [x] 7.7 Write the tests for 7.4–7.6 in `kit/sync/screen-link.test.ts`
     - Hung try: socket never opens, opens with no reply, `start()` hangs, `newRoom()` on an open socket hangs; each closed at 5 s, next try after 250/500/1000/2000/2000 ms with the mode's request
     - Give-up: token stored and the give-up `close-room` fails (timeout, close, throw, other reject) → `room-lost` / `"gave-up"`; `"server-full"` → `server-full`; no token → `room-lost` / `"unreachable"` with no socket opened; a try in flight at 120 s is closed; failed tries and wakes do not move the 120 s; a late try or the give-up request that gets a `room` reply with a new token in mode `"auto"` sets `room.lost`, in mode `"new"` does not; `start("auto")` after `room-lost` starts again
     - Reject other than `"server-full"` (`"bad-token"`, an unknown reason) → socket closed, next try after the backoff wait
