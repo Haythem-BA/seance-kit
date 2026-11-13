@@ -401,6 +401,18 @@
         "chatSessionId": "sess_738d3738-05b5-4c13-a7d4-9e906c8fc21f",
         "timestamp": 1794567341218
       }
+    ],
+    "6.5 Add reconnect to the phone link": [
+      {
+        "executionId": "848119e0-4e0b-4a9c-9176-cda67f86f1cb",
+        "chatSessionId": "sess_f0a7d962-5841-439d-a396-a2ef3a974c4f",
+        "timestamp": 1794567589649
+      },
+      {
+        "executionId": "848119e0-4e0b-4a9c-9176-cda67f86f1cb",
+        "chatSessionId": "sess_f0a7d962-5841-439d-a396-a2ef3a974c4f",
+        "timestamp": 1794569388407
+      }
     ]
   }
 }

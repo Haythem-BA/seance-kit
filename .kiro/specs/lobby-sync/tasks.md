@@ -171,7 +171,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `kicked` and `room-closed` delete the token and end; `replaced` ends and keeps the token; `leave()` sends `leave`, deletes the token and ends; `screen-away` / `screen-back` switch status
     - _Requirements: 5.5, 5.10, 10.14, 10.17, 11.9, 11.13, 12.4, 12.5_
 
-  - [ ] 6.5 Add reconnect to the phone link
+  - [x] 6.5 Add reconnect to the phone link
     - Unexpected close while linked → `reconnecting`, `closedAt`; delays 250, 500, 1000, 2000, then 2000 ms; each try sends `rejoin`; `onWake` cancels the wait without resetting `closedAt`; give-up at 120 s (`"gave-up"`); `bad-token` deletes the token and ends; no input or events while reconnecting
     - _Requirements: 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 10.16_
 
