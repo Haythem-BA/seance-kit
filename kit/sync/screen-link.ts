@@ -3,15 +3,16 @@
 // browser and in tests with fakes.
 //
 // Core (task 7.1): create/rejoin/close-room, room and player list, input echo
-// and stats, events, and the send methods. Task 7.2 adds notices, reconnect,
-// liveness and the `openSocket` throw handling. The places where 7.2 plugs in
-// are marked "7.2".
+// and stats, events, and the send methods. Task 7.2 adds notices, reconnect
+// (no give-up), the silence check while `ready`, and the `openSocket` throw
+// handling.
 
 import { checkMessage } from "./check.ts";
 import { createDelayStatsTable } from "./delay-stats.ts";
 import type { DelayStats } from "./delay-stats.ts";
 import { encode } from "./messages.ts";
 import type { Cancel, Json, Ms, Msg, PlayerId } from "./messages.ts";
+import { PING_TIMEOUT_MS, RECONNECT_DELAYS_MS, SILENCE_MS } from "./phone-link.ts";
 import type { SocketLike } from "./phone-link.ts";
 
 export type ScreenStore = {
@@ -73,7 +74,7 @@ export type ScreenLinkDeps = {
   url: string; // ".../ws"
   openSocket: (url: string) => SocketLike;
   now: () => Ms;
-  setTimer: (ms: Ms, fn: () => void) => Cancel; // used from 7.2 on (backoff, silence, ping timeout)
+  setTimer: (ms: Ms, fn: () => void) => Cancel; // reconnect backoff, silence timer, ping timeout
   store: ScreenStore;
 };
 
@@ -84,13 +85,15 @@ type CurrentSocket = {
   outbox: string | null; // text to send as soon as the socket opens
 };
 
+// The one ping waiting for its pong. It belongs to one socket and one `n`.
+type PendingPing = { n: number; sockId: number; cancel: Cancel };
+
 export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   const stats = createDelayStatsTable();
   const inputListeners = new Set<(from: PlayerId, v: readonly number[], t: Ms) => void>();
   const eventListeners = new Set<(from: PlayerId, p: Json, seq: number) => void>();
   const playersListeners = new Set<(list: readonly PlayerEntry[]) => void>();
   const statusListeners = new Set<(s: ScreenStatus) => void>();
-  // 7.2 emits "no-such-player" and "player-away" to these.
   const noticeListeners = new Set<(n: "no-such-player" | "player-away", id: PlayerId) => void>();
 
   let status: ScreenStatus = "connecting";
@@ -99,10 +102,146 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   let current: CurrentSocket | null = null;
   let nextSocketId = 0;
 
+  // Reconnect: failed tries since the drop pick the next wait. There is no
+  // give-up (11.20).
+  let tries = 0;
+  let retryWait: { cancel: Cancel } | null = null;
+
+  // Liveness while `ready` (11.22). `lastRx` is the time the last text arrived
+  // on the current socket. One lazy timer runs only while `ready`.
+  let lastRx: Ms = 0;
+  let silence: { cancel: Cancel } | null = null;
+  let pingCounter = 0;
+  let pendingPing: PendingPing | null = null;
+
   function setStatus(next: ScreenStatus): void {
     if (status === next) return;
+    const wasReady = status === "ready";
     status = next;
+    if (next === "ready") armSilence(SILENCE_MS);
+    else if (wasReady) {
+      clearSilence();
+      clearPing();
+    }
     for (const fn of [...statusListeners]) fn(next);
+  }
+
+  function clearSilence(): void {
+    if (silence === null) return;
+    const s = silence;
+    silence = null;
+    s.cancel();
+  }
+
+  function armSilence(ms: Ms): void {
+    clearSilence();
+    const token: { cancel: Cancel } = { cancel: () => {} };
+    token.cancel = deps.setTimer(ms, () => {
+      if (silence !== token) return;
+      silence = null;
+      checkSilence();
+    });
+    silence = token;
+  }
+
+  // If a text arrived less than SILENCE_MS ago, wait for the rest; otherwise
+  // ping (unless one is pending) and wait again (11.22).
+  function checkSilence(): void {
+    if (status !== "ready") return;
+    const quiet = deps.now() - lastRx;
+    if (quiet < SILENCE_MS) {
+      armSilence(SILENCE_MS - quiet);
+      return;
+    }
+    sendPing();
+    // `sendPing` does not change the status, so the link is still `ready`.
+    armSilence(SILENCE_MS);
+  }
+
+  function clearPing(): void {
+    if (pendingPing === null) return;
+    const pending = pendingPing;
+    pendingPing = null;
+    pending.cancel();
+  }
+
+  // At most one ping is pending; while one is, no new ping is sent and its
+  // deadline is kept. No `pong` in time: the socket is treated as dead.
+  function sendPing(): void {
+    const cur = current;
+    if (status !== "ready" || cur === null || !cur.opened) return;
+    if (pendingPing !== null) return;
+    pingCounter += 1;
+    const n = pingCounter;
+    const sockId = cur.id;
+    const cancel = deps.setTimer(PING_TIMEOUT_MS, () => {
+      const pending = pendingPing;
+      if (pending === null || pending.n !== n || pending.sockId !== sockId) return;
+      pendingPing = null;
+      const dead = current;
+      if (dead === null || dead.id !== sockId) return;
+      // Same path as a close: the close event of this socket is ignored
+      // because `current` is null before the socket is closed.
+      current = null;
+      discard(dead);
+      startReconnect();
+    });
+    pendingPing = { n, sockId, cancel };
+    cur.sock.send(encode({ type: "ping", n }));
+  }
+
+  function clearRetry(): void {
+    cancelRetryTimer();
+    tries = 0;
+  }
+
+  // The link is dropped and the host must act: no more tries, socket closed.
+  function stopLink(next: ScreenStatus): void {
+    clearRetry();
+    clearPing();
+    if (current !== null) {
+      const old = current;
+      current = null; // so the old socket's close event is ignored
+      discard(old);
+    }
+    setStatus(next);
+  }
+
+  function startReconnect(): void {
+    setStatus("reconnecting");
+    scheduleRetry();
+  }
+
+  // Wait 250, 500, 1000, 2000 ms, then 2000 ms again, with no end (11.20).
+  function scheduleRetry(): void {
+    cancelRetryTimer();
+    const wait = RECONNECT_DELAYS_MS[Math.min(tries, RECONNECT_DELAYS_MS.length - 1)]!;
+    tries += 1;
+    const token: { cancel: Cancel } = { cancel: () => {} };
+    token.cancel = deps.setTimer(wait, () => {
+      if (retryWait !== token) return;
+      retryWait = null;
+      retryNow();
+    });
+    retryWait = token;
+  }
+
+  function cancelRetryTimer(): void {
+    if (retryWait === null) return;
+    const w = retryWait;
+    retryWait = null;
+    w.cancel();
+  }
+
+  // One reconnect try: `screen-rejoin` if a token is stored, else `screen-create`.
+  function retryNow(): void {
+    if (status !== "reconnecting") return;
+    const cur = openCurrent();
+    if (cur === null) {
+      scheduleRetry(); // `openSocket` threw: handled like a close (11.24)
+      return;
+    }
+    cur.outbox = encode(lobbyRequest("auto"));
   }
 
   // Detach the handlers and close a socket we no longer care about.
@@ -115,16 +254,23 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   }
 
   // The one place that calls `deps.openSocket`. Closes and detaches the old
-  // socket first. 7.2 wraps the `openSocket` call in `try`/`catch` here.
-  function openCurrent(): CurrentSocket {
+  // socket first. Returns null when `openSocket` throws; then `current` stays
+  // null and the caller handles it like a close (11.24).
+  function openCurrent(): CurrentSocket | null {
     if (current !== null) {
       const old = current;
       current = null; // so the old socket's close event is ignored
+      clearPing();
       discard(old);
     }
     nextSocketId += 1;
     const id = nextSocketId;
-    const sock = deps.openSocket(deps.url);
+    let sock: SocketLike;
+    try {
+      sock = deps.openSocket(deps.url);
+    } catch {
+      return null;
+    }
     const cur: CurrentSocket = { id, sock, opened: false, outbox: null };
     current = cur;
 
@@ -141,24 +287,36 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     sock.onmessage = (e) => {
       if (current?.id !== id) return;
       if (typeof e.data !== "string") return;
-      // 7.2: set `lastRx = deps.now()` here, before `checkMessage`.
+      // Any text proves the socket is alive, valid or not (11.22).
+      lastRx = deps.now();
       handleText(e.data);
     };
     sock.onclose = () => {
       if (current?.id !== id) return;
       current = null;
+      clearPing();
       onSocketLost();
     };
     sock.onerror = () => {
       if (current?.id !== id) return;
-      // A close event normally follows an error. 7.2 may act on it.
+      // A close event normally follows an error. A start or a try that has not
+      // reached `ready` counts as lost at once, whichever event comes first.
+      if (status === "connecting" || status === "reconnecting") {
+        current = null;
+        clearPing();
+        discard(cur);
+        onSocketLost();
+      }
     };
     return cur;
   }
 
-  // The current socket closed by itself. 7.2: start the reconnect here
-  // (unless the status is `replaced`, `room-closed` or `server-full`).
-  function onSocketLost(): void {}
+  // The current socket closed by itself (11.20). `replaced`, `room-closed` and
+  // `server-full` discard their socket first, so they never get here.
+  function onSocketLost(): void {
+    if (status === "replaced" || status === "room-closed" || status === "server-full") return;
+    startReconnect();
+  }
 
   // The lobby request for a start mode (11.4, 11.17, 11.18).
   function lobbyRequest(mode: "auto" | "new"): Msg {
@@ -191,8 +349,47 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
       case "room": {
         deps.store.set({ tok: msg.tok, room: msg.room });
         room = { code: msg.room, base: msg.base ?? null };
-        // 7.2: set `lastRx` and arm the silence timer when entering `ready`.
-        setStatus("ready");
+        clearRetry(); // the server answered
+        lastRx = deps.now();
+        setStatus("ready"); // arms the silence timer when entering `ready`
+        return;
+      }
+      case "reject": {
+        // Only a refusal of a Room creation matters here (1.11).
+        if (msg.r !== "server-full") return;
+        if (status !== "connecting" && status !== "reconnecting") return;
+        stopLink("server-full");
+        return;
+      }
+      case "notice": {
+        switch (msg.n) {
+          case "replaced":
+            // Another tab owns this Room now: no more rejoins (11.11).
+            if (isStopped()) return;
+            stopLink("replaced");
+            return;
+          case "room-closed":
+            if (isStopped()) return;
+            deps.store.clear();
+            stopLink("room-closed");
+            return;
+          case "no-such-player":
+          case "player-away": {
+            if (status !== "ready" || msg.id === undefined) return;
+            const id = msg.id;
+            for (const fn of [...noticeListeners]) fn(msg.n, id);
+            return;
+          }
+          default:
+            return;
+        }
+      }
+      case "pong": {
+        // Only the pong for the pending ping of this socket counts.
+        const pending = pendingPing;
+        if (pending === null || current === null) return;
+        if (pending.sockId !== current.id || pending.n !== msg.n) return;
+        clearPing();
         return;
       }
       case "players": {
@@ -222,17 +419,24 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
         for (const fn of [...eventListeners]) fn(msg.from, msg.p, msg.seq);
         return;
       }
-      // 7.2: "reject" (server-full), "notice" (replaced, room-closed,
-      // no-such-player, player-away) and "pong".
       default:
         // Every other type is unexpected.
         return;
     }
   }
 
+  function isStopped(): boolean {
+    return status === "replaced" || status === "room-closed" || status === "server-full";
+  }
+
   function start(mode: "auto" | "new"): void {
+    clearRetry();
     setStatus("connecting");
     const cur = openCurrent();
+    if (cur === null) {
+      startReconnect(); // `openSocket` threw: handled like a close (11.24)
+      return;
+    }
     cur.outbox = encode(lobbyRequest(mode));
   }
 

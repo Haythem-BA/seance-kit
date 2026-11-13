@@ -228,7 +228,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `ScreenStore`, `ScreenStatus`, `PlayerEntry`, `ScreenLink` and `ScreenApi` types; socket id guard as in the phone link; `start("auto" | "new")` and `newRoom()` sending `screen-rejoin`, `close-room` or `screen-create`; `room` → `store.set` and `ready`; `players` → replace list and `forget` removed ids; `input` → `echo` first, then stats, then `onInput`; `event` → `onEvent`; `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`; sends dropped while not `ready`
     - _Requirements: 1.1, 4.3, 11.1, 11.4, 11.7, 11.16, 11.17, 11.18, 11.21, 13.1_
 
-  - [ ] 7.2 Add notices and reconnect to the screen link
+  - [x] 7.2 Add notices and reconnect to the screen link
     - `reject server-full`, `replaced` (no more rejoins), `room-closed` (`store.clear()`), `no-such-player` / `player-away` to `onNotice`; other closes → `reconnecting` with the 250/500/1000/2000/2000 ms backoff and no give-up, until the server answers a `screen-rejoin` or a Room creation request
     - Liveness while `ready`: `lastRx` set on `room` and on every text received on the current socket; one lazy `SILENCE_MS` timer; after 3 s of silence one `PendingPing` with `PING_TIMEOUT_MS` (both imported from `phone-link.ts`); only a `pong` with the same `n` clears it; timeout → `reconnecting` with the backoff; timer and pending ping cancelled on `replaced`, `room-closed`, `server-full` and `reconnecting`
     - One `openCurrent()` helper with `try`/`catch`: an `openSocket` throw is handled like a close; the next try sends `screen-rejoin` if a token is stored, else `screen-create`
