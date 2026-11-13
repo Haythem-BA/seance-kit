@@ -444,6 +444,18 @@
         "chatSessionId": "sess_e070c944-93f7-4d64-858f-84265c37f7e8",
         "timestamp": 1794569906058
       }
+    ],
+    "6.8 Add the per-try time limit to the phone link, and let a wake cancel a stuck try": [
+      {
+        "executionId": "bee3b3e5-08f1-4565-893a-492fdfb3479e",
+        "chatSessionId": "sess_41613e7e-e3b2-4b60-b2ab-67973322639f",
+        "timestamp": 1794573384731
+      },
+      {
+        "executionId": "bee3b3e5-08f1-4565-893a-492fdfb3479e",
+        "chatSessionId": "sess_41613e7e-e3b2-4b60-b2ab-67973322639f",
+        "timestamp": 1794573519906
+      }
     ]
   }
 }

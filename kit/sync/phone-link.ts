@@ -4,7 +4,8 @@
 //
 // Core (task 6.1): join/rejoin, tokens, Send_Loop and DelayTracker wiring,
 // echo, private and broadcast. Task 6.2 adds `sendEvent`. Task 6.4 adds notices
-// and endings. Task 6.5 adds reconnect. Task 6.6 adds the wake ping.
+// and endings. Task 6.5 adds reconnect. Task 6.6 adds the wake ping. Task 6.8
+// adds the Try_Time_Limit and lets a wake cancel a stuck reconnect try.
 
 import { checkMessage } from "./check.ts";
 import { createDelayTracker } from "./delay.ts";
@@ -23,6 +24,9 @@ export type SocketLike = {
 };
 
 export const PING_TIMEOUT_MS = 1000;
+// Try_Time_Limit: a join, a page-load rejoin or a reconnect try must get a
+// reply within this time, counted from the start of the attempt (10.21).
+export const TRY_TIMEOUT_MS = 5000;
 // Waits before reconnect tries 1, 2, 3, 4; every later try waits the last one.
 export const RECONNECT_DELAYS_MS: readonly number[] = [250, 500, 1000, 2000];
 export const GIVE_UP_MS = 120_000;
@@ -37,7 +41,7 @@ export type PhoneLinkDeps = {
   url: string; // ".../ws"
   openSocket: (url: string) => SocketLike;
   now: () => Ms;
-  setTimer: (ms: Ms, fn: () => void) => Cancel; // reconnect backoff, give-up, ping timeout
+  setTimer: (ms: Ms, fn: () => void) => Cancel; // reconnect backoff, give-up, ping timeout, try timer
   scheduler: Scheduler; // for the Send_Loop
   onWake: (fn: () => void) => Cancel; // reconnect now; wake ping
   tokens: TokenStore;
@@ -120,6 +124,10 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
   let pingCounter = 0;
   let pendingPing: { n: number; socketId: number; cancel: Cancel } | null = null;
 
+  // The Try_Time_Limit of the attempt in flight, bound to its socket id. At
+  // most one exists; arming a new one cancels the old one.
+  let tryTimer: { sockId: number; cancel: Cancel } | null = null;
+
   const sendLoop = createSendLoop({
     scheduler: deps.scheduler,
     now: deps.now,
@@ -186,6 +194,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       if (current?.id !== id) return;
       current = null;
       clearPing();
+      clearTryTimer();
       if (status === "joining") {
         // Unexpected close while waiting for a reply: allow a new try.
         setStatus("idle");
@@ -211,6 +220,42 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     return cur;
   }
 
+  function clearTryTimer(): void {
+    if (tryTimer === null) return;
+    const t = tryTimer;
+    tryTimer = null;
+    t.cancel();
+  }
+
+  // Arm the Try_Time_Limit for the attempt on the current socket (10.21).
+  function armTryTimer(): void {
+    clearTryTimer();
+    const cur = current;
+    if (cur === null) return;
+    const sockId = cur.id;
+    const cancel = deps.setTimer(TRY_TIMEOUT_MS, () => {
+      if (tryTimer === null || tryTimer.sockId !== sockId) return;
+      tryTimer = null;
+      const stuck = current;
+      if (stuck === null || stuck.id !== sockId) return;
+      if (status === "reconnecting" && tryInFlight) {
+        // No `joined` in time: the try failed. Its close event is ignored
+        // because `current` is null before the socket is closed.
+        current = null;
+        clearPing();
+        discard(stuck);
+        failTry();
+      } else if (status === "joining") {
+        // A join or page-load rejoin got no reply in time. Same as a close
+        // while joining for now; task 6.9 turns this into an ending.
+        current = null;
+        discard(stuck);
+        setStatus("idle");
+      }
+    });
+    tryTimer = { sockId, cancel };
+  }
+
   // Send `msg` once the current socket is open. Reuse the socket of an earlier
   // attempt (idle after a `reject`, or still waiting for a reply); open a
   // fresh one when the link is already connected.
@@ -230,7 +275,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       case "joined": {
         if (!awaitingReply()) return;
         deps.tokens.set(msg.room, msg.tok);
-        clearReconnect();
+        clearReconnect(); // also cancels the try timer
         delay.resetPending();
         if (attempt === "join") {
           sendLoop.reset();
@@ -244,6 +289,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       }
       case "reject": {
         if (!awaitingReply()) return;
+        clearTryTimer();
         if (attempt === "rejoin" && msg.r === "bad-token") {
           // The token is no good: forget it and let the player join again.
           const room = status === "reconnecting" ? (player?.room ?? rejoinRoom) : rejoinRoom;
@@ -320,6 +366,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       cancelGiveUp();
       cancelGiveUp = null;
     }
+    clearTryTimer();
     closedAt = null;
     tries = 0;
     tryInFlight = false;
@@ -392,6 +439,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
 
   // A try failed (close, error, or a refusal other than "bad-token").
   function failTry(): void {
+    clearTryTimer();
     tryInFlight = false;
     tries += 1;
     if (closedAt !== null && deps.now() - closedAt >= GIVE_UP_MS) {
@@ -419,6 +467,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     rejoinRoom = room;
     const cur = openNew();
     cur.outbox = encode({ type: "rejoin", room, tok });
+    armTryTimer();
   }
 
   // The page is back or the network is back (10.9).
@@ -427,7 +476,22 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       sendWakePing();
       return;
     }
-    if (status === "reconnecting" && !tryInFlight && cancelWait !== null) {
+    if (status !== "reconnecting") return;
+    if (tryInFlight) {
+      // A try may be stuck (for example a socket opened while the phone slept).
+      // Discard it, count it as failed so the backoff moves on, and try again
+      // at once. `closedAt` is kept, so the 120 s limit is unchanged.
+      clearTryTimer();
+      const stuck = current;
+      current = null;
+      clearPing();
+      if (stuck !== null) discard(stuck);
+      tryInFlight = false;
+      tries += 1;
+      tryNow();
+      return;
+    }
+    if (cancelWait !== null) {
       cancelWait();
       cancelWait = null;
       tryNow();
@@ -487,6 +551,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       clearReconnect();
       attempt = "join";
       sendLobby({ type: "join", room, name });
+      armTryTimer();
       setStatus("joining");
     },
     rejoin(room) {
@@ -496,6 +561,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       attempt = "rejoin";
       rejoinRoom = room;
       sendLobby({ type: "rejoin", room, tok });
+      armTryTimer();
       setStatus("joining");
       return true;
     },

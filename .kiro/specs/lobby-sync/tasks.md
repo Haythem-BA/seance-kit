@@ -183,7 +183,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Backoff sequence; wake skips the wait; give-up at 120 s; kicked / replaced / room-closed / bad-token endings; token store set and delete; old-socket messages, errors and closes ignored; pong within 1 s → no change; no pong → reconnect; late pong on an old socket ignored
     - _Requirements: 5.5, 10.6, 10.7, 10.9, 10.10, 10.11, 10.14, 10.18, 10.19, 10.20, 12.5_
 
-  - [ ] 6.8 Add the per-try time limit to the phone link, and let a wake cancel a stuck try
+  - [x] 6.8 Add the per-try time limit to the phone link, and let a wake cancel a stuck try
     - `TRY_TIMEOUT_MS = 5000`; arm one try timer per reconnect try, `join()` and page-load `rejoin()`; `joined` (and `reject` for join/rejoin) cancels it; on fire for a reconnect try: discard the socket, `failTry`, normal backoff
     - `onWake` while reconnecting with a try in flight: discard the try, count it as failed, start a new try at once; `closedAt` not reset
     - _Requirements: 10.8, 10.9, 10.21_

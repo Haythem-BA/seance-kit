@@ -6,6 +6,7 @@ import {
   GIVE_UP_MS,
   PING_TIMEOUT_MS,
   RECONNECT_DELAYS_MS,
+  TRY_TIMEOUT_MS,
 } from "./phone-link.ts";
 import type { LinkEvent, SocketLike } from "./phone-link.ts";
 
@@ -522,12 +523,14 @@ describe("phone-link reconnect, endings and wake", () => {
       expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
     });
 
-    it("does not start a second try while one is in flight", () => {
+    it("a second wake while a try is in flight replaces that try instead of adding one", () => {
       const t = connected();
       drop(t);
       t.wake();
       t.wake();
-      expect(t.sockets).toHaveLength(2);
+      expect(t.sockets).toHaveLength(3);
+      expect(t.sockets[1]!.closed).toBe(true);
+      expect(t.sockets[2]!.closed).toBe(false);
     });
 
     it("does not reset closedAt: the 120 s limit still counts from the first drop", () => {
@@ -748,7 +751,8 @@ describe("phone-link reconnect, endings and wake", () => {
       expect(t.events).toHaveLength(before);
       expect(t.link.status).toBe("joining");
       expect(t.tokens.get("ABCD")).toBe("tok-1");
-      expect(t.activeTimers()).toEqual([]);
+      // Only the rejoin's own Try_Time_Limit is pending.
+      expect(t.activeTimers().map((x) => x.ms)).toEqual([TRY_TIMEOUT_MS]);
     });
 
     it("ignores the close of a socket the link already ended", () => {
@@ -868,5 +872,167 @@ describe("phone-link reconnect, endings and wake", () => {
       t.wake();
       expect(pingsOf(t.sockets[0]!)).toEqual([]);
     });
+  });
+});
+
+// Task 6.8: Try_Time_Limit, and a wake that cancels a stuck try.
+// Requirements 10.8, 10.9, 10.21.
+describe("phone-link try time limit", () => {
+  type T = ReturnType<typeof setup>;
+
+  function connected(): T {
+    const t = setup();
+    t.link.join("ABCD", "Ann");
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, JOINED);
+    return t;
+  }
+
+  function tryTimer(t: T) {
+    return t.activeTimers().find((x) => x.ms === TRY_TIMEOUT_MS);
+  }
+
+  // The reconnect wait: an active timer that is neither give-up nor try timer.
+  function waitTimer(t: T) {
+    return t.activeTimers().find((x) => x.ms !== GIVE_UP_MS && x.ms !== TRY_TIMEOUT_MS);
+  }
+
+  // Drop the linked socket at `at` and start the first try.
+  function dropAndStartTry(t: T, at = 1000): void {
+    t.setClock(at);
+    t.sockets[0]!.onclose?.();
+    expect(t.link.status).toBe("reconnecting");
+    expect(tryTimer(t)).toBeUndefined(); // no try yet, only the wait
+    t.fire(waitTimer(t)!);
+    expect(t.sockets).toHaveLength(2);
+  }
+
+  it("exports a 5 s limit", () => {
+    expect(TRY_TIMEOUT_MS).toBe(5000);
+  });
+
+  it("join() and page-load rejoin() arm one try timer; joined cancels it", () => {
+    const t = setup();
+    t.link.join("ABCD", "Ann");
+    const joinTimer = tryTimer(t)!;
+    expect(joinTimer).toBeDefined();
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, JOINED);
+    expect(joinTimer.cancelled).toBe(true);
+
+    const u = setup();
+    u.tokens.set("ABCD", "tok-1");
+    u.link.rejoin("ABCD");
+    expect(u.activeTimers().filter((x) => x.ms === TRY_TIMEOUT_MS)).toHaveLength(1);
+    u.receive(u.sockets[0]!, JOINED);
+    expect(u.activeTimers()).toEqual([]);
+  });
+
+  it("a reject on join() cancels the try timer and keeps the socket", () => {
+    const t = setup();
+    t.link.join("ABCD", "Ann");
+    const timer = tryTimer(t)!;
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, { type: "reject", r: "name-taken" });
+    expect(timer.cancelled).toBe(true);
+    expect(t.sockets[0]!.closed).toBe(false);
+  });
+
+  it("a reconnect try that opens but gets no joined in 5 s fails, and the next wait is used", () => {
+    const t = connected();
+    dropAndStartTry(t);
+    const s = t.sockets[1]!;
+    const onclose = s.onclose!;
+    t.open(s);
+    expect(sentMsgs(s)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+
+    t.setClock(1250 + TRY_TIMEOUT_MS);
+    t.fire(tryTimer(t)!);
+    expect(s.closed).toBe(true);
+    expect(s.onmessage).toBeNull(); // handlers detached
+    expect(t.link.status).toBe("reconnecting");
+    expect(waitTimer(t)!.ms).toBe(500); // the wait after the first one
+
+    onclose(); // the discarded socket's close does not count a second failure
+    expect(t.activeTimers().filter((x) => x.ms !== GIVE_UP_MS).map((x) => x.ms)).toEqual([500]);
+
+    t.fire(waitTimer(t)!);
+    expect(t.sockets).toHaveLength(3);
+    expect(tryTimer(t)).toBeDefined();
+  });
+
+  it("a reconnect try whose socket never opens times out and backs off", () => {
+    const t = connected();
+    dropAndStartTry(t);
+    t.fire(tryTimer(t)!); // never opened
+    expect(t.sockets[1]!.closed).toBe(true);
+    expect(t.sockets[1]!.sent).toEqual([]);
+    expect(waitTimer(t)!.ms).toBe(500);
+
+    t.fire(waitTimer(t)!);
+    t.fire(tryTimer(t)!);
+    expect(waitTimer(t)!.ms).toBe(1000);
+  });
+
+  it("joined on a reconnect try cancels the timer, so 5 s later nothing fails", () => {
+    const t = connected();
+    dropAndStartTry(t);
+    const timer = tryTimer(t)!;
+    t.open(t.sockets[1]!);
+    t.receive(t.sockets[1]!, JOINED);
+    expect(t.link.status).toBe("connected");
+    expect(timer.cancelled).toBe(true);
+    expect(t.activeTimers()).toEqual([]);
+
+    // Even a late call of the old callback changes nothing.
+    t.setClock(10_000);
+    timer.fn();
+    expect(t.link.status).toBe("connected");
+    expect(t.sockets[1]!.closed).toBe(false);
+    expect(t.sockets).toHaveLength(2);
+  });
+
+  it("a wake during an in-flight try discards it, counts it failed and tries at once", () => {
+    const t = connected();
+    const start = 1000;
+    dropAndStartTry(t, start);
+    const stuck = t.sockets[1]!;
+    const stuckClose = stuck.onclose!;
+    const oldTimer = tryTimer(t)!;
+
+    t.setClock(start + 3000);
+    t.wake();
+    expect(stuck.closed).toBe(true);
+    expect(oldTimer.cancelled).toBe(true);
+    expect(t.sockets).toHaveLength(3); // the new try started at once, no wait
+    expect(waitTimer(t)).toBeUndefined();
+    expect(tryTimer(t)).toBeDefined();
+    t.open(t.sockets[2]!);
+    expect(sentMsgs(t.sockets[2]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+
+    stuckClose(); // ignored
+    expect(t.sockets).toHaveLength(3);
+
+    // The discarded try counted: the new try failing waits 1000 ms (the third wait).
+    t.sockets[2]!.onclose?.();
+    expect(waitTimer(t)!.ms).toBe(1000);
+  });
+
+  it("a wake during a try does not reset the 120 s give-up", () => {
+    const t = connected();
+    const start = 1000;
+    dropAndStartTry(t, start);
+    const giveUp = t.activeTimers().find((x) => x.ms === GIVE_UP_MS)!;
+
+    t.setClock(start + 60_000);
+    t.wake();
+    expect(giveUp.cancelled).toBe(false);
+    expect(t.activeTimers().filter((x) => x.ms === GIVE_UP_MS)).toHaveLength(1);
+
+    t.setClock(start + GIVE_UP_MS);
+    t.wake(); // a try is in flight; the 120 s check runs before a new try
+    expect(t.link.status).toBe("ended");
+    expect(t.events.filter((e) => e.e === "ended")).toEqual([{ e: "ended", why: "gave-up" }]);
+    expect(t.activeTimers()).toEqual([]);
   });
 });
