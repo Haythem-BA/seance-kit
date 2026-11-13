@@ -564,6 +564,18 @@
         "chatSessionId": "sess_3764ae78-7ad0-43f4-aecb-c0d2f0318836",
         "timestamp": 1794577026624
       }
+    ],
+    "7.4 Add the per-try time limit, the give-up and reject handling to the screen link": [
+      {
+        "executionId": "181618cf-0c67-4c69-a79f-72356b9f2631",
+        "chatSessionId": "sess_d6d000ea-11ec-4a51-8739-094654899b29",
+        "timestamp": 1794578483996
+      },
+      {
+        "executionId": "181618cf-0c67-4c69-a79f-72356b9f2631",
+        "chatSessionId": "sess_d6d000ea-11ec-4a51-8739-094654899b29",
+        "timestamp": 1794578714317
+      }
     ]
   }
 }

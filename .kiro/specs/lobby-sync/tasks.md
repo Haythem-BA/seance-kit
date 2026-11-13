@@ -240,7 +240,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 35: The screen link replaces a silent dead socket** (example test, not property-based)
     - _Requirements: 11.4, 11.11, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.23, 11.24, 13.1_
 
-  - [ ] 7.4 Add the per-try time limit, the give-up and reject handling to the screen link
+  - [x] 7.4 Add the per-try time limit, the give-up and reject handling to the screen link
     - Import `TRY_TIMEOUT_MS`, `RECONNECT_DELAYS_MS` and `GIVE_UP_MS` from `phone-link.ts`; one `TryTimer` bound to the socket id, armed by `start()`, each reconnect try, `newRoom()` on an already open socket and the give-up request; a `room` reply or any `reject` cancels it; on fire with a current socket id: discard the socket (`current = null` before `close()`) and `failTry()`
     - `mode` (`"new"` from `start("new")` / `newRoom()` until a `room` reply, else `"auto"`) kept across every failed try; one request helper: `"new"` → `close-room { tok }` or `screen-create`, `"auto"` → `screen-rejoin { tok }` or `screen-create`
     - One `failTry()` path for close or error before a reply, `openSocket` throw, `TryTimer` fire and a `reject` other than `"server-full"` while connecting or reconnecting: cancel the `TryTimer`, status `reconnecting`, next try after `RECONNECT_DELAYS_MS[min(tries, 3)]`, `tries += 1`; `tries` reset by a `room` reply and by `start()` / `newRoom()`

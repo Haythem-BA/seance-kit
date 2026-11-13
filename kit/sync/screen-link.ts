@@ -3,16 +3,23 @@
 // browser and in tests with fakes.
 //
 // Core (task 7.1): create/rejoin/close-room, room and player list, input echo
-// and stats, events, and the send methods. Task 7.2 adds notices, reconnect
-// (no give-up), the silence check while `ready`, and the `openSocket` throw
-// handling.
+// and stats, events, and the send methods. Task 7.2 adds notices, reconnect,
+// the silence check while `ready`, and the `openSocket` throw handling. Task
+// 7.4 adds the per-try time limit, the start mode kept across tries, the
+// handling of other rejections, and the 120 s give-up.
 
 import { checkMessage } from "./check.ts";
 import { createDelayStatsTable } from "./delay-stats.ts";
 import type { DelayStats } from "./delay-stats.ts";
 import { encode } from "./messages.ts";
 import type { Cancel, Json, Ms, Msg, PlayerId } from "./messages.ts";
-import { PING_TIMEOUT_MS, RECONNECT_DELAYS_MS, SILENCE_MS } from "./phone-link.ts";
+import {
+  GIVE_UP_MS,
+  PING_TIMEOUT_MS,
+  RECONNECT_DELAYS_MS,
+  SILENCE_MS,
+  TRY_TIMEOUT_MS,
+} from "./phone-link.ts";
 import type { SocketLike } from "./phone-link.ts";
 
 export type ScreenStore = {
@@ -27,7 +34,12 @@ export type ScreenStatus =
   | "reconnecting"
   | "server-full"
   | "replaced"
-  | "room-closed";
+  | "room-closed"
+  | "room-lost"; // the last four are end states
+
+// Why the link ended with "room-lost": the give-up request failed while a
+// token was stored (11.30), or no token was stored (11.31).
+export type LostReason = "gave-up" | "unreachable";
 
 export type PlayerEntry = {
   id: PlayerId;
@@ -37,9 +49,11 @@ export type PlayerEntry = {
 };
 
 export type ScreenLink = {
-  start(mode: "auto" | "new"): void; // auto: rejoin if stored; new: close-room if stored, else create
-  newRoom(): void; // same as start("new") on the open socket
+  start(mode: "auto" | "new"): void; // auto: rejoin if stored; new: close-room if stored, else create.
+  // The retry button of 11.35 calls start("auto").
+  newRoom(): void; // same as start("new"), on the open socket if there is one
   readonly status: ScreenStatus;
+  readonly lostReason: LostReason | null; // set only while status is "room-lost"
   readonly room: { code: string; base: string | null } | null;
   readonly players: readonly PlayerEntry[];
   stats(id: PlayerId): DelayStats;
@@ -74,7 +88,7 @@ export type ScreenLinkDeps = {
   url: string; // ".../ws"
   openSocket: (url: string) => SocketLike;
   now: () => Ms;
-  setTimer: (ms: Ms, fn: () => void) => Cancel; // reconnect backoff, silence timer, ping timeout
+  setTimer: (ms: Ms, fn: () => void) => Cancel; // backoff, try timer, give-up clock, silence, ping timeout
   store: ScreenStore;
 };
 
@@ -88,6 +102,12 @@ type CurrentSocket = {
 // The one ping waiting for its pong. It belongs to one socket and one `n`.
 type PendingPing = { n: number; sockId: number; cancel: Cancel };
 
+// What the try in flight sent (or will send on open).
+type Req = "create" | "rejoin" | "close" | "give-up";
+
+// The Try_Time_Limit of the try in flight, bound to its socket (11.25).
+type TryTimer = { sockId: number; cancel: Cancel };
+
 export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   const stats = createDelayStatsTable();
   const inputListeners = new Set<(from: PlayerId, v: readonly number[], t: Ms) => void>();
@@ -97,15 +117,23 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   const noticeListeners = new Set<(n: "no-such-player" | "player-away", id: PlayerId) => void>();
 
   let status: ScreenStatus = "connecting";
+  let lostReason: LostReason | null = null;
   let room: { code: string; base: string | null } | null = null;
   let players: readonly PlayerEntry[] = [];
   let current: CurrentSocket | null = null;
   let nextSocketId = 0;
 
-  // Reconnect: failed tries since the drop pick the next wait. There is no
-  // give-up (11.20).
+  // Tries. `mode` is "new" from start("new") / newRoom() until a `room` reply
+  // and picks every try's request (11.26, 11.27). `tries` counts the failed
+  // tries since the last `room` reply or start() / newRoom() and picks the
+  // next wait (11.20). `req` is the request of the try in flight.
+  let mode: "auto" | "new" = "auto";
+  let req: Req | null = null;
   let tries = 0;
   let retryWait: { cancel: Cancel } | null = null;
+  let tryTimer: TryTimer | null = null;
+  // The one GIVE_UP_MS clock (11.28).
+  let giveUp: { cancel: Cancel } | null = null;
 
   // Liveness while `ready` (11.22). `lastRx` is the time the last text arrived
   // on the current socket. One lazy timer runs only while `ready`.
@@ -118,6 +146,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     if (status === next) return;
     const wasReady = status === "ready";
     status = next;
+    if (next !== "room-lost") lostReason = null;
     if (next === "ready") armSilence(SILENCE_MS);
     else if (wasReady) {
       clearSilence();
@@ -184,7 +213,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
       // because `current` is null before the socket is closed.
       current = null;
       discard(dead);
-      startReconnect();
+      linkLost();
     });
     pendingPing = { n, sockId, cancel };
     cur.sock.send(encode({ type: "ping", n }));
@@ -195,24 +224,56 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     tries = 0;
   }
 
-  // The link is dropped and the host must act: no more tries, socket closed.
+  // The link is dropped and the host must act: no more tries, every timer of
+  // the tries cancelled, socket closed.
   function stopLink(next: ScreenStatus): void {
     clearRetry();
+    cancelTryTimer();
+    cancelGiveUp();
     clearPing();
-    if (current !== null) {
-      const old = current;
-      current = null; // so the old socket's close event is ignored
-      discard(old);
-    }
+    dropCurrent();
+    req = null;
     setStatus(next);
   }
 
-  function startReconnect(): void {
+  function endLost(reason: LostReason): void {
+    stopLink("room-lost");
+    // Set after `stopLink`, whose status change would clear it.
+    lostReason = reason;
+  }
+
+  // Close the current socket, if any; its events are ignored from now on.
+  function dropCurrent(): void {
+    if (current === null) return;
+    const old = current;
+    current = null; // so the old socket's close event is ignored
+    clearPing();
+    discard(old);
+  }
+
+  // The socket of a linked Room is lost (close or ping timeout while `ready`):
+  // the give-up clock starts now, then the tries begin (11.19, 11.28).
+  function linkLost(): void {
+    restartGiveUp();
+    failTry();
+  }
+
+  // The one path for a failed try (11.19, 11.24, 11.25, 11.51). The caller has
+  // already dropped the try's socket. A failed give-up request ends the link
+  // (11.30).
+  function failTry(): void {
+    cancelTryTimer();
+    if (req === "give-up") {
+      endLost("gave-up");
+      return;
+    }
+    req = null;
     setStatus("reconnecting");
     scheduleRetry();
   }
 
-  // Wait 250, 500, 1000, 2000 ms, then 2000 ms again, with no end (11.20).
+  // Wait 250, 500, 1000, 2000 ms, then 2000 ms again, until a `room` reply,
+  // "server-full" or the give-up clock (11.20).
   function scheduleRetry(): void {
     cancelRetryTimer();
     const wait = RECONNECT_DELAYS_MS[Math.min(tries, RECONNECT_DELAYS_MS.length - 1)]!;
@@ -233,15 +294,80 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     w.cancel();
   }
 
-  // One reconnect try: `screen-rejoin` if a token is stored, else `screen-create`.
+  // One reconnect try with the request of the current mode.
   function retryNow(): void {
     if (status !== "reconnecting") return;
+    beginTry(lobbyRequest());
+  }
+
+  // Open a new socket for a try, queue its request and arm its TryTimer. An
+  // `openSocket` throw is a failed try (11.24).
+  function beginTry(r: { req: Req; msg: Msg }): void {
+    req = r.req;
     const cur = openCurrent();
     if (cur === null) {
-      scheduleRetry(); // `openSocket` threw: handled like a close (11.24)
+      failTry();
       return;
     }
-    cur.outbox = encode(lobbyRequest("auto"));
+    cur.outbox = encode(r.msg);
+    armTryTimer(cur.id);
+  }
+
+  function cancelTryTimer(): void {
+    if (tryTimer === null) return;
+    const t = tryTimer;
+    tryTimer = null;
+    t.cancel();
+  }
+
+  // At most one TryTimer; arming a new one cancels the old one. On fire with
+  // its socket still current, the try failed (11.25).
+  function armTryTimer(sockId: number): void {
+    cancelTryTimer();
+    const token: TryTimer = { sockId, cancel: () => {} };
+    token.cancel = deps.setTimer(TRY_TIMEOUT_MS, () => {
+      if (tryTimer !== token) return;
+      tryTimer = null;
+      if (current === null || current.id !== sockId) return;
+      dropCurrent();
+      failTry();
+    });
+    tryTimer = token;
+  }
+
+  function cancelGiveUp(): void {
+    if (giveUp === null) return;
+    const g = giveUp;
+    giveUp = null;
+    g.cancel();
+  }
+
+  // Start the give-up clock again from now. Failed tries never call this.
+  function restartGiveUp(): void {
+    cancelGiveUp();
+    const token: { cancel: Cancel } = { cancel: () => {} };
+    token.cancel = deps.setTimer(GIVE_UP_MS, () => {
+      if (giveUp !== token) return;
+      giveUp = null;
+      onGiveUp();
+    });
+    giveUp = token;
+  }
+
+  // 120 s without a `room` reply (11.28–11.32): stop the tries; with a token
+  // stored, send one `close-room` on a new socket, else end as unreachable.
+  function onGiveUp(): void {
+    if (status !== "connecting" && status !== "reconnecting") return;
+    dropCurrent();
+    cancelTryTimer();
+    cancelRetryTimer();
+    const stored = deps.store.get();
+    if (stored === null) {
+      endLost("unreachable");
+      return;
+    }
+    setStatus("reconnecting");
+    beginTry({ req: "give-up", msg: { type: "close-room", tok: stored.tok } });
   }
 
   // Detach the handlers and close a socket we no longer care about.
@@ -257,12 +383,7 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   // socket first. Returns null when `openSocket` throws; then `current` stays
   // null and the caller handles it like a close (11.24).
   function openCurrent(): CurrentSocket | null {
-    if (current !== null) {
-      const old = current;
-      current = null; // so the old socket's close event is ignored
-      clearPing();
-      discard(old);
-    }
+    dropCurrent();
     nextSocketId += 1;
     const id = nextSocketId;
     let sock: SocketLike;
@@ -299,32 +420,32 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     };
     sock.onerror = () => {
       if (current?.id !== id) return;
-      // A close event normally follows an error. A start or a try that has not
-      // reached `ready` counts as lost at once, whichever event comes first.
+      // A close event normally follows an error. A try that has not got its
+      // reply counts as failed at once, whichever event comes first.
       if (status === "connecting" || status === "reconnecting") {
-        current = null;
-        clearPing();
-        discard(cur);
-        onSocketLost();
+        dropCurrent();
+        failTry();
       }
     };
     return cur;
   }
 
-  // The current socket closed by itself (11.20). `replaced`, `room-closed` and
-  // `server-full` discard their socket first, so they never get here.
+  // The current socket closed by itself (11.19). End states discard their
+  // socket first, so they never get here.
   function onSocketLost(): void {
-    if (status === "replaced" || status === "room-closed" || status === "server-full") return;
-    startReconnect();
+    if (isStopped()) return;
+    if (status === "ready") linkLost();
+    else failTry();
   }
 
-  // The lobby request for a start mode (11.4, 11.17, 11.18).
-  function lobbyRequest(mode: "auto" | "new"): Msg {
+  // The request of a try for the current mode (11.4, 11.17, 11.18, 11.26,
+  // 11.27).
+  function lobbyRequest(): { req: Req; msg: Msg } {
     const stored = deps.store.get();
-    if (stored === null) return { type: "screen-create" };
+    if (stored === null) return { req: "create", msg: { type: "screen-create" } };
     return mode === "auto"
-      ? { type: "screen-rejoin", tok: stored.tok }
-      : { type: "close-room", tok: stored.tok };
+      ? { req: "rejoin", msg: { type: "screen-rejoin", tok: stored.tok } }
+      : { req: "close", msg: { type: "close-room", tok: stored.tok } };
   }
 
   // Send `msg` on the current socket if it is open. Used by every send method
@@ -349,16 +470,26 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
       case "room": {
         deps.store.set({ tok: msg.tok, room: msg.room });
         room = { code: msg.room, base: msg.base ?? null };
-        clearRetry(); // the server answered
+        // The server answered: no more tries, no give-up.
+        clearRetry();
+        cancelTryTimer();
+        cancelGiveUp();
+        mode = "auto";
+        req = null;
         lastRx = deps.now();
         setStatus("ready"); // arms the silence timer when entering `ready`
         return;
       }
       case "reject": {
-        // Only a refusal of a Room creation matters here (1.11).
-        if (msg.r !== "server-full") return;
+        // Only a refusal of a try's request matters here (1.11, 11.51).
         if (status !== "connecting" && status !== "reconnecting") return;
-        stopLink("server-full");
+        cancelTryTimer();
+        if (msg.r === "server-full") {
+          stopLink("server-full");
+          return;
+        }
+        dropCurrent();
+        failTry();
         return;
       }
       case "notice": {
@@ -426,18 +557,27 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   }
 
   function isStopped(): boolean {
-    return status === "replaced" || status === "room-closed" || status === "server-full";
+    return (
+      status === "replaced" ||
+      status === "room-closed" ||
+      status === "server-full" ||
+      status === "room-lost"
+    );
   }
 
-  function start(mode: "auto" | "new"): void {
+  // A request started by a page load, "New room" or the retry button: the
+  // failed-try count and the give-up clock start again (11.20, 11.28).
+  function beginRequest(m: "auto" | "new"): void {
+    mode = m;
     clearRetry();
+    cancelTryTimer();
+    restartGiveUp();
     setStatus("connecting");
-    const cur = openCurrent();
-    if (cur === null) {
-      startReconnect(); // `openSocket` threw: handled like a close (11.24)
-      return;
-    }
-    cur.outbox = encode(lobbyRequest(mode));
+  }
+
+  function start(m: "auto" | "new"): void {
+    beginRequest(m);
+    beginTry(lobbyRequest());
   }
 
   return {
@@ -449,8 +589,11 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
         return;
       }
       // Same socket: it is already a screen connection (11.17, 11.18).
-      setStatus("connecting");
-      cur.sock.send(encode(lobbyRequest("new")));
+      beginRequest("new");
+      const r = lobbyRequest();
+      req = r.req;
+      cur.sock.send(encode(r.msg));
+      armTryTimer(cur.id);
     },
     stats(id) {
       return stats.stats(id, deps.now());
@@ -502,6 +645,9 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
     },
     get status() {
       return status;
+    },
+    get lostReason() {
+      return lostReason;
     },
     get room() {
       return room;

@@ -1,10 +1,10 @@
-// Example tests for the screen link (tasks 7.1, 7.2 and 7.3).
-// Requirements 11.4, 11.11, 11.17 to 11.24, 13.1.
+// Example tests for the screen link (tasks 7.1 to 7.4).
+// Requirements 11.4, 11.11, 11.17 to 11.31, 13.1.
 
 import { describe, expect, it } from "vitest";
 import { encode } from "./messages.ts";
 import type { Msg } from "./messages.ts";
-import { PING_TIMEOUT_MS, SILENCE_MS } from "./phone-link.ts";
+import { GIVE_UP_MS, PING_TIMEOUT_MS, SILENCE_MS, TRY_TIMEOUT_MS } from "./phone-link.ts";
 import type { SocketLike } from "./phone-link.ts";
 import { createScreenLink } from "./screen-link.ts";
 import type { ScreenStatus, ScreenStore } from "./screen-link.ts";
@@ -370,15 +370,17 @@ describe("screen link endings", () => {
 describe("screen link reconnect backoff", () => {
   const WAITS = [250, 500, 1000, 2000, 2000, 2000];
 
-  it("waits 250, 500, 1000, 2000 ms, then 2000 ms again, and never gives up", () => {
+  it("waits 250, 500, 1000, 2000 ms, then 2000 ms again, until the 120 s give-up", () => {
     const t = ready(STORED);
     t.sockets[0]!.onclose?.();
     expect(t.link.status).toBe("reconnecting");
 
     let expected = 0;
-    while (t.clock() <= 130_000) {
+    for (;;) {
       const wait = WAITS[Math.min(expected, WAITS.length - 1)]!;
-      expect(t.activeMs()).toEqual([wait]); // exactly one wait timer
+      if (t.clock() + wait >= GIVE_UP_MS) break;
+      // The give-up clock and exactly one wait timer.
+      expect(t.activeMs()).toEqual([GIVE_UP_MS, wait]);
       const socketsBefore = t.sockets.length;
       t.advance(t.clock() + wait - 1);
       expect(t.sockets).toHaveLength(socketsBefore); // not early
@@ -394,18 +396,36 @@ describe("screen link reconnect backoff", () => {
       expect(t.link.status).toBe("reconnecting");
       expected += 1;
     }
-    expect(t.clock()).toBeGreaterThan(120_000);
-    expect(t.link.status).toBe("reconnecting");
-    expect(t.statuses.filter((x) => x !== "reconnecting" && x !== "ready" && x !== "connecting")).toEqual([]);
 
-    // The server answers: ready again, and the next drop starts at 250 ms.
-    t.advance(t.clock() + 2000);
-    const s = t.sockets.at(-1)!;
+    // At 120 s: one give-up close-room on a new socket.
+    const before = t.sockets.length;
+    t.advance(GIVE_UP_MS);
+    expect(t.sockets).toHaveLength(before + 1);
+    expect(t.link.status).toBe("reconnecting");
+    const g = t.sockets.at(-1)!;
+    t.open(g);
+    expect(sentMsgs(g)).toEqual([{ type: "close-room", tok: "T" }]);
+    g.onclose?.();
+    expect(t.link.status).toBe("room-lost");
+    expect(t.link.lostReason).toBe("gave-up");
+    expect(t.activeTimers()).toEqual([]);
+    t.advance(10 * 60_000);
+    expect(t.sockets).toHaveLength(before + 1);
+  });
+
+  it("a room reply resets the waits: the next drop starts at 250 ms", () => {
+    const t = ready(STORED);
+    t.sockets[0]!.onclose?.();
+    t.advance(250);
+    t.sockets[1]!.onclose?.();
+    t.advance(750);
+    const s = t.sockets[2]!;
     t.open(s);
     t.receive(s, ROOM);
     expect(t.link.status).toBe("ready");
+    expect(t.activeMs()).toEqual([SILENCE_MS]);
     s.onclose?.();
-    expect(t.activeMs()).toEqual([250]);
+    expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]);
   });
 
   it("sends screen-create on a try when no token is stored", () => {
@@ -419,7 +439,8 @@ describe("screen link reconnect backoff", () => {
     expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "screen-create" }]);
   });
 
-  it("a close before the first reply of a start also reconnects", () => {
+  // Requirement 11.26: a "new" start keeps sending close-room.
+  it("a close before the first reply of a start also reconnects, with the same request", () => {
     const t = setup(STORED);
     t.link.start("new");
     t.open(t.sockets[0]!);
@@ -427,7 +448,52 @@ describe("screen link reconnect backoff", () => {
     expect(t.link.status).toBe("reconnecting");
     t.advance(250);
     t.open(t.sockets[1]!);
-    expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "screen-rejoin", tok: "T" }]);
+    expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "close-room", tok: "T" }]);
+  });
+
+  // Requirement 11.25.
+  it("a try with no reply is closed at 5 s and counted as failed", () => {
+    const t = setup(STORED);
+    t.link.start("auto");
+    t.open(t.sockets[0]!);
+    t.advance(TRY_TIMEOUT_MS - 1);
+    expect(t.sockets[0]!.closed).toBe(false);
+    t.advance(TRY_TIMEOUT_MS);
+    expect(t.sockets[0]!.closed).toBe(true);
+    expect(t.link.status).toBe("reconnecting");
+    expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]);
+  });
+
+  // Requirement 11.51.
+  it("a reject other than server-full closes the try and waits for the next one", () => {
+    const t = setup(STORED);
+    t.link.start("auto");
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, { type: "reject", r: "bad-token" });
+    expect(t.sockets[0]!.closed).toBe(true);
+    expect(t.link.status).toBe("reconnecting");
+    expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]);
+  });
+
+  // Requirements 11.31, 11.35.
+  it("with no token at 120 s: room-lost unreachable with no socket, and start(auto) starts again", () => {
+    const t = setup();
+    t.failNextOpen(1000);
+    t.link.start("auto");
+    t.advance(GIVE_UP_MS);
+    expect(t.link.status).toBe("room-lost");
+    expect(t.link.lostReason).toBe("unreachable");
+    expect(t.activeTimers()).toEqual([]);
+    const calls = t.openCalls();
+    t.advance(10 * 60_000);
+    expect(t.openCalls()).toBe(calls);
+
+    t.failNextOpen(0);
+    t.link.start("auto");
+    expect(t.link.status).toBe("connecting");
+    expect(t.link.lostReason).toBeNull();
+    t.open(t.sockets[0]!);
+    expect(sentMsgs(t.sockets[0]!)).toEqual([{ type: "screen-create" }]);
   });
 });
 
@@ -452,8 +518,9 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
     expect(t.link.status).toBe("reconnecting");
     expect(pingsOf(s)).toHaveLength(1); // one ping only
 
-    // Only the backoff wait is left: no silence timer, no ping timer.
-    expect(t.activeMs()).toEqual([250]);
+    // Only the give-up clock and the backoff wait are left: no silence
+    // timer, no ping timer.
+    expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]);
     t.advance(4000 + 250);
     expect(t.sockets).toHaveLength(2);
     t.open(t.sockets[1]!);
@@ -467,7 +534,7 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
     expect(t.link.status).toBe("reconnecting");
     h.onclose?.();
     h.onerror?.();
-    expect(t.activeMs()).toEqual([250]);
+    expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]);
     expect(t.sockets).toHaveLength(1);
   });
 
@@ -558,15 +625,15 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
   it("has no silence timer before ready, while reconnecting, or after an ending", () => {
     const t = setup(STORED);
     t.link.start("auto");
-    expect(t.activeTimers()).toEqual([]); // connecting
+    expect(t.activeMs()).toEqual([GIVE_UP_MS, TRY_TIMEOUT_MS]); // connecting
     t.open(t.sockets[0]!);
-    t.advance(60_000);
+    t.advance(TRY_TIMEOUT_MS - 1);
     expect(pingsOf(t.sockets[0]!)).toEqual([]);
 
     t.receive(t.sockets[0]!, ROOM);
     expect(t.activeMs()).toEqual([SILENCE_MS]);
     t.sockets[0]!.onclose?.();
-    expect(t.activeMs()).toEqual([250]); // reconnecting: wait only
+    expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]); // reconnecting: no silence timer
 
     for (const n of ["replaced", "room-closed"] as const) {
       const r = ready(STORED);
@@ -587,7 +654,7 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
       t.link.start("auto");
       expect(t.link.status).toBe("reconnecting");
       expect(t.sockets).toHaveLength(0);
-      expect(t.activeMs()).toEqual([250]);
+      expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]);
       t.advance(249);
       expect(t.sockets).toHaveLength(0);
       t.advance(250);
@@ -606,14 +673,15 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
       expect(sentMsgs(t.sockets[0]!)).toEqual([{ type: "screen-create" }]);
     });
 
-    it("close-room start: next try sends screen-rejoin with the stored token", () => {
+    // Requirement 11.26.
+    it("close-room start: next try sends close-room again, never screen-rejoin", () => {
       const t = setup(STORED);
       t.failNextOpen();
       t.link.start("new");
       expect(t.link.status).toBe("reconnecting");
       t.advance(250);
       t.open(t.sockets[0]!);
-      expect(sentMsgs(t.sockets[0]!)).toEqual([{ type: "screen-rejoin", tok: "T" }]);
+      expect(sentMsgs(t.sockets[0]!)).toEqual([{ type: "close-room", tok: "T" }]);
     });
 
     it("newRoom on a link with no open socket: same as a close", () => {
@@ -621,7 +689,7 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
       t.failNextOpen();
       t.link.newRoom();
       expect(t.link.status).toBe("reconnecting");
-      expect(t.activeMs()).toEqual([250]);
+      expect(t.activeMs()).toEqual([GIVE_UP_MS, 250]);
     });
 
     it("a reconnect try that throws: the next try comes after the next backoff wait", () => {
@@ -631,7 +699,7 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
       t.advance(250); // try 1 throws
       expect(t.sockets).toHaveLength(1);
       expect(t.link.status).toBe("reconnecting");
-      expect(t.activeMs()).toEqual([500]);
+      expect(t.activeMs()).toEqual([GIVE_UP_MS, 500]);
       t.advance(250 + 499);
       expect(t.sockets).toHaveLength(1);
       t.advance(250 + 500);
@@ -640,29 +708,28 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
       expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "screen-rejoin", tok: "T" }]);
     });
 
-    it("keeps trying past 120 s of throws until a room reply arrives", () => {
+    // Requirements 11.28, 11.30.
+    it("keeps trying until 120 s, then a give-up that throws ends as room-lost", () => {
       const t = ready(STORED);
       t.sockets[0]!.onclose?.();
       t.failNextOpen(1000);
       const waits = [250, 500, 1000, 2000, 2000, 2000];
       let i = 0;
-      while (t.clock() <= 130_000) {
+      for (;;) {
         const wait = waits[Math.min(i, waits.length - 1)]!;
-        expect(t.activeMs()).toEqual([wait]);
+        if (t.clock() + wait >= GIVE_UP_MS) break;
+        expect(t.activeMs()).toEqual([GIVE_UP_MS, wait]);
         t.advance(t.clock() + wait);
         expect(t.link.status).toBe("reconnecting");
         i += 1;
       }
+      const calls = t.openCalls();
+      t.advance(GIVE_UP_MS);
+      expect(t.openCalls()).toBe(calls + 1); // the give-up request, which threw
       expect(t.sockets).toHaveLength(1);
-      expect(t.activeMs()).toEqual([2000]);
-
-      t.failNextOpen(0);
-      t.advance(t.clock() + 2000);
-      expect(t.sockets).toHaveLength(2);
-      t.open(t.sockets[1]!);
-      t.receive(t.sockets[1]!, ROOM);
-      expect(t.link.status).toBe("ready");
-      expect(t.activeMs()).toEqual([SILENCE_MS]);
+      expect(t.link.status).toBe("room-lost");
+      expect(t.link.lostReason).toBe("gave-up");
+      expect(t.activeTimers()).toEqual([]);
     });
 
     it("leaves no silence timer or ping behind after a throw", () => {
@@ -671,7 +738,7 @@ describe("Property 35: The screen link replaces a silent dead socket", () => {
       t.failNextOpen();
       t.sockets[0]!.onclose?.();
       t.advance(SILENCE_MS + 250); // try throws
-      expect(t.activeMs()).toEqual([500]);
+      expect(t.activeMs()).toEqual([GIVE_UP_MS, 500]);
     });
   });
 });
