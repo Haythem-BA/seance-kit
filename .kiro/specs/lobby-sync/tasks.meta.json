@@ -485,6 +485,18 @@
         "chatSessionId": "sess_e10fa9a5-ccb6-4778-953c-c6b884ab44d2",
         "timestamp": 1794574029137
       }
+    ],
+    "6.11 Add the liveness check to the phone link": [
+      {
+        "executionId": "b9af91da-8fc0-4f32-a6f7-8695cedc1340",
+        "chatSessionId": "sess_45e3f93d-c75c-4c27-8fcf-d94de53fa27f",
+        "timestamp": 1794575679619
+      },
+      {
+        "executionId": "b9af91da-8fc0-4f32-a6f7-8695cedc1340",
+        "chatSessionId": "sess_45e3f93d-c75c-4c27-8fcf-d94de53fa27f",
+        "timestamp": 1794575778061
+      }
     ]
   }
 }

@@ -202,7 +202,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 30: Every attempt ends within the Try_Time_Limit**, **Property 31: Dispose is silent and final** (example tests, not property-based)
     - _Requirements: 3.23, 7.7, 7.8, 8.7, 10.9, 10.16, 10.18, 10.19, 10.21, 10.22, 10.24, 10.25, 10.26, 10.27, 10.28, 11.9, 11.12, 11.13_
 
-  - [ ] 6.11 Add the liveness check to the phone link
+  - [x] 6.11 Add the liveness check to the phone link
     - `SILENCE_MS = 3000`; `lastRx` set on `joined` and on every text received on the current socket; one lazy silence timer while `connected` or `screen-away` (re-arm for the remaining time, no timer per message); after 3 s of silence send `ping { n }` through the shared `PendingPing` with the 1 s `PING_TIMEOUT_MS`; only a `pong` with the pending `n` clears it; timeout → same reconnect path as the wake ping; timer cancelled on `reconnecting`, `ended` and `dispose()`
     - _Requirements: 10.19, 10.25, 10.29, 10.30, 10.31_
 

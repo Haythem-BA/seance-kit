@@ -6,6 +6,7 @@ import {
   GIVE_UP_MS,
   PING_TIMEOUT_MS,
   RECONNECT_DELAYS_MS,
+  SILENCE_MS,
   TRY_TIMEOUT_MS,
 } from "./phone-link.ts";
 import type { LinkEvent, SocketLike } from "./phone-link.ts";
@@ -540,7 +541,7 @@ describe("phone-link screen-away and input around reconnect", () => {
     t.receive(s, { type: "notice", n: "screen-away" });
     t.wake();
     t.receive(s, { type: "pong", n: 1 });
-    expect(t.activeTimers()).toEqual([]);
+    expect(t.activeTimers().map((x) => x.ms)).toEqual([SILENCE_MS]); // only the silence timer
     expect(t.link.status).toBe("screen-away");
   });
 });
@@ -892,7 +893,7 @@ describe("phone-link reconnect, endings and wake", () => {
       t.open(t.sockets[2]!);
       t.receive(t.sockets[2]!, JOINED);
       expect(t.link.status).toBe("connected");
-      expect(t.activeTimers()).toEqual([]); // wait and give-up timers are gone
+      expect(t.activeTimers().map((x) => x.ms)).toEqual([SILENCE_MS]); // only the silence timer // wait and give-up timers are gone
 
       t.setClock(5000);
       t.sockets[2]!.onclose?.();
@@ -1194,7 +1195,7 @@ describe("phone-link reconnect, endings and wake", () => {
       expect(t.sockets).toHaveLength(1);
       expect(t.sockets[0]!.closed).toBe(false);
       expect(t.events).toHaveLength(eventsBefore);
-      expect(t.activeTimers()).toEqual([]);
+      expect(t.activeTimers().map((x) => x.ms)).toEqual([SILENCE_MS]); // only the silence timer
     });
 
     it("a pong with the wrong n does not count", () => {
@@ -1325,7 +1326,7 @@ describe("phone-link try time limit", () => {
     u.link.rejoin("ABCD");
     expect(u.activeTimers().filter((x) => x.ms === TRY_TIMEOUT_MS)).toHaveLength(1);
     u.receive(u.sockets[0]!, JOINED);
-    expect(u.activeTimers()).toEqual([]);
+    expect(u.activeTimers().map((x) => x.ms)).toEqual([SILENCE_MS]); // only the silence timer
   });
 
   it("a reject on join() cancels the try timer and keeps the socket", () => {
@@ -1382,7 +1383,7 @@ describe("phone-link try time limit", () => {
     t.receive(t.sockets[1]!, JOINED);
     expect(t.link.status).toBe("connected");
     expect(timer.cancelled).toBe(true);
-    expect(t.activeTimers()).toEqual([]);
+    expect(t.activeTimers().map((x) => x.ms)).toEqual([SILENCE_MS]); // only the silence timer
 
     // Even a late call of the old callback changes nothing.
     t.setClock(10_000);

@@ -7,7 +7,7 @@
 // and endings. Task 6.5 adds reconnect. Task 6.6 adds the wake ping. Task 6.8
 // adds the Try_Time_Limit and lets a wake cancel a stuck reconnect try. Task
 // 6.9 adds the wake ping in the Screen_Away_State, `dispose()`, and the
-// "join-failed" / "rejoin-failed" endings.
+// "join-failed" / "rejoin-failed" endings. Task 6.11 adds the silence check.
 
 import { checkMessage } from "./check.ts";
 import { createDelayTracker } from "./delay.ts";
@@ -32,6 +32,9 @@ export const TRY_TIMEOUT_MS = 5000;
 // Waits before reconnect tries 1, 2, 3, 4; every later try waits the last one.
 export const RECONNECT_DELAYS_MS: readonly number[] = [250, 500, 1000, 2000];
 export const GIVE_UP_MS = 120_000;
+// Silence_Limit: with no text on the linked socket for this long, send a ping
+// (10.29). Also used by screen-link.ts.
+export const SILENCE_MS = 3000;
 
 export type TokenStore = {
   get(room: string): string | null;
@@ -43,7 +46,7 @@ export type PhoneLinkDeps = {
   url: string; // ".../ws"
   openSocket: (url: string) => SocketLike;
   now: () => Ms;
-  setTimer: (ms: Ms, fn: () => void) => Cancel; // reconnect backoff, give-up, ping timeout, try timer
+  setTimer: (ms: Ms, fn: () => void) => Cancel; // reconnect backoff, give-up, ping timeout, try timer, silence timer
   scheduler: Scheduler; // for the Send_Loop
   onWake: (fn: () => void) => Cancel; // reconnect now; wake ping
   tokens: TokenStore;
@@ -91,6 +94,10 @@ export type PhoneLink = {
   readonly notices: readonly string[];
 };
 
+// The one ping waiting for its pong, shared by the wake check and the silence
+// check (10.31). It belongs to one socket and one `n`.
+type PendingPing = { n: number; sockId: number; cancel: Cancel };
+
 type CurrentSocket = {
   id: number; // from a counter that only goes up
   sock: SocketLike;
@@ -125,9 +132,15 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
   let cancelWait: Cancel | null = null; // the timer before the next try
   let cancelGiveUp: Cancel | null = null; // the timer at closedAt + 120 s
 
-  // Wake ping: at most one pending. It belongs to one socket and one `n`.
+  // Ping: at most one pending, from the wake check or the silence check.
   let pingCounter = 0;
-  let pendingPing: { n: number; socketId: number; cancel: Cancel } | null = null;
+  let pendingPing: PendingPing | null = null;
+
+  // Liveness while linked (10.29). `lastRx` is the time the last text arrived
+  // on the current socket (or of `joined`). One lazy timer runs only while
+  // `connected` or `screen-away`; it is not re-armed per message.
+  let lastRx: Ms = 0;
+  let silence: { cancel: Cancel } | null = null;
 
   // The Try_Time_Limit of the attempt in flight, bound to its socket id. At
   // most one exists; arming a new one cancels the old one.
@@ -152,8 +165,45 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
 
   function setStatus(next: LinkStatus): void {
     if (status === next) return;
+    const wasLinked = status === "connected" || status === "screen-away";
+    const nowLinked = next === "connected" || next === "screen-away";
     status = next;
+    // Moving between `connected` and `screen-away` keeps the running timer.
+    if (nowLinked && !wasLinked) armSilence(SILENCE_MS);
+    else if (!nowLinked) clearSilence();
     emit({ e: "status", status });
+  }
+
+  function clearSilence(): void {
+    if (silence === null) return;
+    const s = silence;
+    silence = null;
+    s.cancel();
+  }
+
+  function armSilence(ms: Ms): void {
+    clearSilence();
+    const token: { cancel: Cancel } = { cancel: () => {} };
+    token.cancel = deps.setTimer(ms, () => {
+      if (disposed || silence !== token) return;
+      silence = null;
+      checkSilence();
+    });
+    silence = token;
+  }
+
+  // Silence check (10.29): if a text arrived less than SILENCE_MS ago, wait
+  // for the rest; otherwise ping (unless one is pending) and wait again.
+  function checkSilence(): void {
+    if (status !== "connected" && status !== "screen-away") return;
+    const quiet = deps.now() - lastRx;
+    if (quiet < SILENCE_MS) {
+      armSilence(SILENCE_MS - quiet);
+      return;
+    }
+    sendPing();
+    // `sendPing` may not change the status, so the link is still linked here.
+    armSilence(SILENCE_MS);
   }
 
   function writeToCurrent(msg: Msg): void {
@@ -198,6 +248,8 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     sock.onmessage = (e) => {
       if (disposed || current?.id !== id) return;
       if (typeof e.data !== "string") return;
+      // Any text proves the socket is alive, valid or not (10.29).
+      lastRx = deps.now();
       handleText(e.data);
     };
     sock.onclose = () => {
@@ -301,6 +353,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
           eventSeq = 0;
         }
         player = { room: msg.room, id: msg.id, name: msg.name, slot: msg.slot };
+        lastRx = deps.now();
         sendLoop.start();
         setStatus("connected");
         emit({ e: "joined", room: msg.room, id: msg.id, name: msg.name, slot: msg.slot });
@@ -355,7 +408,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
         // here because the ping belongs to one socket.
         const pending = pendingPing;
         if (pending === null || current === null) return;
-        if (pending.socketId !== current.id || pending.n !== msg.n) return;
+        if (pending.sockId !== current.id || pending.n !== msg.n) return;
         clearPing();
         return;
       }
@@ -398,29 +451,31 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
     pending.cancel();
   }
 
-  // Wake check (10.18, 10.19): ask the Server for a pong. If none comes in
-  // time, the socket is treated as dead.
-  function sendWakePing(): void {
+  // Wake check (10.18, 10.19) and silence check (10.29, 10.30): ask the Server
+  // for a pong. If none comes in time, the socket is treated as dead. At most
+  // one ping is pending; while one is, no new ping is sent and its deadline is
+  // kept (10.31).
+  function sendPing(): void {
     const cur = current;
     if (!isLinked() || cur === null || !cur.opened) return;
     if (pendingPing !== null) return;
     pingCounter += 1;
     const n = pingCounter;
-    const socketId = cur.id;
+    const sockId = cur.id;
     const cancel = deps.setTimer(PING_TIMEOUT_MS, () => {
       if (disposed) return;
       const pending = pendingPing;
-      if (pending === null || pending.n !== n || pending.socketId !== socketId) return;
+      if (pending === null || pending.n !== n || pending.sockId !== sockId) return;
       pendingPing = null;
       const dead = current;
-      if (dead === null || dead.id !== socketId) return;
+      if (dead === null || dead.id !== sockId) return;
       // Same path as an unexpected close: the close event of this socket is
       // ignored because `current` is null before the socket is closed.
       current = null;
       discard(dead);
       if (isLinked()) startReconnect();
     });
-    pendingPing = { n, socketId, cancel };
+    pendingPing = { n, sockId, cancel };
     cur.sock.send(encode({ type: "ping", n }));
   }
 
@@ -496,7 +551,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
   function handleWake(): void {
     if (disposed) return;
     if (status === "connected" || status === "screen-away") {
-      sendWakePing();
+      sendPing();
       return;
     }
     if (status !== "reconnecting") return;
@@ -624,6 +679,7 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       cancelWake();
       clearReconnect(); // reconnect wait, give-up and try timer
       clearPing();
+      clearSilence();
       sendLoop.stop();
       if (current !== null) {
         const old = current;
