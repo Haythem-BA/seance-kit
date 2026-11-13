@@ -1,0 +1,143 @@
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer, request } from "node:http";
+import type { IncomingHttpHeaders, Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serveStatic } from "./static-files.ts";
+
+type Reply = { status: number; headers: IncomingHttpHeaders; body: string };
+
+let tmp: string;
+let root: string;
+let server: Server;
+let port: number;
+
+// Sends the path as is (fetch would normalize "..").
+function send(path: string, method = "GET"): Promise<Reply> {
+  return new Promise((resolveReply, reject) => {
+    const req = request({ host: "127.0.0.1", port, path, method }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (c: Buffer) => chunks.push(c));
+      res.on("end", () =>
+        resolveReply({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks).toString() }),
+      );
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+beforeAll(async () => {
+  tmp = mkdtempSync(join(tmpdir(), "static-files-"));
+  root = join(tmp, "dist");
+  for (const dir of ["screen", "phone", "assets"]) mkdirSync(join(root, dir), { recursive: true });
+  writeFileSync(join(root, "screen", "index.html"), "SCREEN");
+  writeFileSync(join(root, "phone", "index.html"), "PHONE");
+  writeFileSync(join(root, "phone", "app.js"), "console.log(1)");
+  writeFileSync(join(root, "assets", "main-abc123.js"), "ASSET");
+  writeFileSync(join(root, "assets", "style.css"), "body{}");
+  writeFileSync(join(root, "assets", "data.xyz"), "RAW");
+  writeFileSync(join(tmp, "secret.txt"), "SECRET");
+  symlinkSync(join(tmp, "secret.txt"), join(root, "assets", "link.txt"));
+  server = createServer((req, res) => serveStatic(root, req, res));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  port = (server.address() as AddressInfo).port;
+});
+
+afterAll(async () => {
+  await new Promise((r) => server.close(r));
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+describe("serveStatic", () => {
+  it("serves screen/index.html at /", async () => {
+    const r = await send("/");
+    expect(r.status).toBe(200);
+    expect(r.body).toBe("SCREEN");
+    expect(r.headers["content-type"]).toBe("text/html; charset=utf-8");
+  });
+
+  it("ignores the query string", async () => {
+    expect((await send("/?room=ABCD")).body).toBe("SCREEN");
+  });
+
+  it("redirects /phone to /phone/ with 301", async () => {
+    const r = await send("/phone");
+    expect(r.status).toBe(301);
+    expect(r.headers.location).toBe("/phone/");
+    expect((await send("/phone?x=1")).headers.location).toBe("/phone/?x=1");
+  });
+
+  it("serves phone/index.html at /phone/", async () => {
+    const r = await send("/phone/");
+    expect(r.status).toBe(200);
+    expect(r.body).toBe("PHONE");
+  });
+
+  it("serves other files under phone/ and assets/", async () => {
+    expect((await send("/phone/app.js")).body).toBe("console.log(1)");
+    expect((await send("/assets/main-abc123.js")).body).toBe("ASSET");
+  });
+
+  it("answers HEAD with headers and no body", async () => {
+    const r = await send("/phone/", "HEAD");
+    expect(r.status).toBe(200);
+    expect(r.body).toBe("");
+    expect(r.headers["content-length"]).toBe("5");
+  });
+
+  it.each(["POST", "PUT", "DELETE"])("rejects %s with 405", async (method) => {
+    const r = await send("/", method);
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toBe("GET, HEAD");
+  });
+
+  it("returns 404 for missing files and directories", async () => {
+    expect((await send("/nope.js")).status).toBe(404);
+    expect((await send("/assets")).status).toBe(404);
+    expect((await send("/assets/")).status).toBe(404);
+  });
+
+  it("returns 404 for .. in any form", async () => {
+    expect((await send("/../secret.txt")).status).toBe(404);
+    expect((await send("/phone/../screen/index.html")).status).toBe(404);
+    expect((await send("/%2e%2e/secret.txt")).status).toBe(404);
+    expect((await send("/assets/..%2f..%2fsecret.txt")).status).toBe(404);
+  });
+
+  it("returns 404 for an encoded NUL", async () => {
+    expect((await send("/phone/app.js%00.png")).status).toBe(404);
+  });
+
+  it("returns 400 for bad percent encoding", async () => {
+    expect((await send("/%")).status).toBe(400);
+    expect((await send("/%E0%A4%A")).status).toBe(400);
+  });
+
+  it("does not follow a symlink out of the root", async () => {
+    expect((await send("/assets/link.txt")).status).toBe(404);
+  });
+
+  it("sets the content type from a fixed table", async () => {
+    expect((await send("/phone/app.js")).headers["content-type"]).toBe("text/javascript; charset=utf-8");
+    expect((await send("/assets/style.css")).headers["content-type"]).toBe("text/css; charset=utf-8");
+    expect((await send("/assets/data.xyz")).headers["content-type"]).toBe("application/octet-stream");
+  });
+
+  it("sets nosniff on every response", async () => {
+    for (const p of ["/", "/phone", "/nope", "/%"]) {
+      expect((await send(p)).headers["x-content-type-options"]).toBe("nosniff");
+    }
+    expect((await send("/", "POST")).headers["x-content-type-options"]).toBe("nosniff");
+  });
+
+  it("caches /assets/* as immutable and revalidates HTML", async () => {
+    expect((await send("/assets/main-abc123.js")).headers["cache-control"]).toBe(
+      "public, max-age=31536000, immutable",
+    );
+    expect((await send("/")).headers["cache-control"]).toBe("no-cache");
+    expect((await send("/phone/")).headers["cache-control"]).toBe("no-cache");
+  });
+});

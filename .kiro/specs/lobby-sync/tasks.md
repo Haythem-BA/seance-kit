@@ -283,7 +283,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Cases: unset, empty, `https://x/`, `https://x///`, `ftp://x`, `x.com`
     - _Requirements: 1.5, 1.12_
 
-  - [ ] 8.2 Write `server/static-files.ts` with `serveStatic(root, req, res)`
+  - [x] 8.2 Write `server/static-files.ts` with `serveStatic(root, req, res)`
     - GET/HEAD only (405 otherwise), `/` → `screen/index.html`, `/phone` → 301, path safety (400 on bad encoding, 404 on `\0`, `..` or outside root), fixed MIME table, `nosniff`, cache headers, streamed file
     - _Requirements: 6.9_
 
