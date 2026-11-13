@@ -361,7 +361,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Room code field (`autocapitalize="characters"`, filled from `?room=` uppercased, editable) and name field without `maxlength`; rejection texts from the design table, keeping the room code or the name as listed
     - _Requirements: 3.1, 3.11, 3.18, 3.21_
 
-  - [ ] 10.3 Write `clients/phone/test-pad.ts` (placeholder until `kit/inputs` exists)
+  - [x] 10.3 Write `clients/phone/test-pad.ts` (placeholder until `kit/inputs` exists)
     - Tilt via `deviceorientation` when motion is granted, else a drag pad mapped to `[-90..90, -90..90]`; "A" / "B" buttons calling `sendEvent({ k: "tap", b })`; latest local Delay_Sample shown
     - _Requirements: 7.1, 8.1_
 
