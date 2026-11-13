@@ -399,8 +399,8 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Private to one of 3 Phantoms reaches only it (Property 27 end to end); broadcast to all connected; echo reaches the sender and produces a Delay_Sample; input and event arrive with server-set `from`
     - _Requirements: 6.2, 9.1, 9.3, 13.1, 13.2, 13.5, 16.7_
 
-- [ ] 13. Import rules
-  - [ ] 13.1 Write `tests/imports.test.ts`
+- [x] 13. Import rules
+  - [x] 13.1 Write `tests/imports.test.ts`
     - Parse the import lines of every `.ts` file outside `node_modules/`, `dist/` and `spike/`; fail on any break of the design's dependency table (`kit/` never imports `games/`, nothing imports `spike/`, `phantoms/` only `kit/sync/`, and so on); `kit/lobby` uses none of `Date.now`, `performance.now`, `Math.random`, `crypto`, `setTimeout`, `setInterval`, `document`, `window`; every relative import ends in `.ts`
     - _Requirements: 6.1, 15.1_
 
