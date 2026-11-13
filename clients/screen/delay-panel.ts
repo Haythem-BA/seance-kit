@@ -32,7 +32,7 @@ export function formatMs(value: number | null): string {
 }
 
 export type DelayPanelOptions = {
-  stats: DelayStatsTable;
+  stats: Pick<DelayStatsTable, "stats">;
   /** Current player list (the panel shows connected Players only). */
   players(): readonly PlayerEntry[];
   /** The screen's own clock. */

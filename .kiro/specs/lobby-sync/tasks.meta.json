@@ -799,6 +799,25 @@
         "chatSessionId": "sess_2921397b-cfea-4e63-81e2-f0465dd9ef55",
         "timestamp": 1794583258482
       }
+    ],
+    "9.5 Write `clients/screen/main.ts` and wire the screen together": [
+      {
+        "executionId": "7d9593e1-cbe0-4510-922a-14205e0fca5c",
+        "chatSessionId": "sess_d1bc5a30-bdd2-4285-833f-8e9c86770831",
+        "timestamp": 1794583300088
+      },
+      {
+        "executionId": "7d9593e1-cbe0-4510-922a-14205e0fca5c",
+        "chatSessionId": "sess_d1bc5a30-bdd2-4285-833f-8e9c86770831",
+        "timestamp": 1794583366150
+      }
+    ],
+    "9. Screen client (`clients/screen`)": [
+      {
+        "executionId": "7d9593e1-cbe0-4510-922a-14205e0fca5c",
+        "chatSessionId": "sess_d1bc5a30-bdd2-4285-833f-8e9c86770831",
+        "timestamp": 1794583366191
+      }
     ]
   }
 }

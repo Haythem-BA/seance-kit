@@ -322,7 +322,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Read `PORT` (default 3000), `PUBLIC_URL` and `NODE_ENV`; on a bad `PUBLIC_URL` print the error and exit with code 1; `staticDir = "dist"` only in production
     - _Requirements: 1.5, 1.12, 6.9_
 
-- [ ] 9. Screen client (`clients/screen`)
+- [x] 9. Screen client (`clients/screen`)
   - [x] 9.1 Write `vite.config.ts` and the two page shells `clients/screen/index.html` and `clients/phone/index.html`
     - Root `clients`, `build.rolldownOptions.input` for both pages, `outDir: "../dist"`, `host: true`, `allowedHosts: [".trycloudflare.com"]`, `/ws` proxy to `ws://localhost:3000`, dev middleware serving the screen at `/` with the query string kept
     - _Requirements: 6.9, 6.10_
@@ -339,7 +339,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Hidden unless `debug=1`; exported pure `isToggleKey(e)` for `d` / `D` without Ctrl, Alt, Meta or repeat; 500 ms refresh while shown with name, rate (one decimal), median and p95 in whole ms or "no data"; interval cleared when hidden
     - _Requirements: 13.11, 13.13, 13.14, 13.15, 13.16_
 
-  - [ ] 9.5 Write `clients/screen/main.ts` and wire the screen together
+  - [x] 9.5 Write `clients/screen/main.ts` and wire the screen together
     - sessionStorage `ScreenStore` (key `seance-screen`, broken value = none); `new=1` → `start("new")` then `history.replaceState`; otherwise `start("auto")`; "New room" button → `newRoom()`; `ws`/`wss` URL from `location`; status views for `replaced` and `room-closed`; connect room-view, player-list-view and delay-panel
     - _Requirements: 1.4, 1.11, 11.1, 11.4, 11.7, 11.11, 11.15, 11.16, 11.17, 11.18_
 
