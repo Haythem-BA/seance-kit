@@ -279,7 +279,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - _Requirements: 11.30, 11.31, 11.33, 11.34_
 
 - [ ] 8. Server (`server/`)
-  - [ ] 8.1 Write `server/config.ts` with `parsePublicUrl(raw)`, and its tests in `server/config.test.ts`
+  - [x] 8.1 Write `server/config.ts` with `parsePublicUrl(raw)`, and its tests in `server/config.test.ts`
     - Cases: unset, empty, `https://x/`, `https://x///`, `ftp://x`, `x.com`
     - _Requirements: 1.5, 1.12_
 

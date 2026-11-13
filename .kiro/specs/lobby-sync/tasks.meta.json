@@ -629,6 +629,18 @@
         "chatSessionId": "sess_a073b432-3ac4-471a-a6ea-12fb7d8630bc",
         "timestamp": 1794580066609
       }
+    ],
+    "8.1 Write `server/config.ts` with `parsePublicUrl(raw)`, and its tests in `server/config.test.ts`": [
+      {
+        "executionId": "dce438dc-1736-4bf8-bd95-dff9e63c4611",
+        "chatSessionId": "sess_ebe4256b-90d1-4c1b-8b4c-44c1686a14b1",
+        "timestamp": 1794580498995
+      },
+      {
+        "executionId": "dce438dc-1736-4bf8-bd95-dff9e63c4611",
+        "chatSessionId": "sess_ebe4256b-90d1-4c1b-8b4c-44c1686a14b1",
+        "timestamp": 1794580540095
+      }
     ]
   }
 }
