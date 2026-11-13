@@ -387,7 +387,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `startServer({ port: 0, publicUrl: null, now: clock.now })` with a manual clock, returns `{ url, clock, tickNow, close }`; `afterEach` closes every Phantom and fake screen and awaits `server.close()`; the fake screen sends only screen message types and records what it receives
     - _Requirements: 16.7, 16.8, 16.9_
 
-  - [ ] 12.2 Write `tests/join.test.ts`
+  - [x] 12.2 Write `tests/join.test.ts`
     - Join and player list; "bad name"; "name taken"; lock then join → "room locked" while rejoin still works; kick → "kicked" and close; each test with `{ timeout: 10_000 }`
     - _Requirements: 3.3, 3.6, 3.10, 3.13, 4.1, 5.1, 5.4, 10.3, 16.7, 16.8_
 
