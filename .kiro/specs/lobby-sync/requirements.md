@@ -37,7 +37,8 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 - **Close_Room_Request**: A screen-only request that carries the Screen_Client's stored Screen_Token and asks the Server to delete that Screen_Token's Room and create a new Room.
 - **Grace_Period**: 120 s, starting when a connection drops. During the Grace_Period a valid token gives back the dropped Player's (or Screen's) place.
 - **Phone_Link**: The part of the Sync_Module that holds a phone's connection to the Server: joining, rejoining, reconnecting, the Send_Loop, Event_Messages and the wake ping. The Phone_Client and the Phantom both use the Phone_Link.
-- **Try_Time_Limit**: 5 s, counted from the moment the Phone_Link starts a join attempt, a page-load rejoin attempt, or a reconnect try. Within the Try_Time_Limit the attempt must get a "joined" reply (or, for a join or page-load rejoin, a rejection).
+- **Screen_Link**: The part of the Sync_Module (`kit/sync/screen-link.ts`) that holds the Screen_Client's connection to the Server: Room creation, screen rejoin, Close_Room_Request, reconnecting, the Player list, Echoes and the screen send methods (Private_Message, Broadcast_Message, lock, unlock, kick). The Screen_Client uses the Screen_Link.
+- **Try_Time_Limit**: 5 s. For the Phone_Link, counted from the moment the Phone_Link starts a join attempt, a page-load rejoin attempt, or a reconnect try; within the Try_Time_Limit the attempt must get a "joined" reply (or, for a join or page-load rejoin, a rejection). For the Screen_Link, counted from the moment the Screen_Link starts a Room creation, a screen rejoin, a Close_Room_Request (including the one sent on an already open Current_Connection after the host presses "New room"), or a reconnect try; within the Try_Time_Limit the attempt must get a Room_Code reply or a rejection.
 - **Input_Message**: A phone → screen message that carries the latest input value, a `seq` number, and the sending device's `performance.now()` at send time.
 - **Event_Message**: A phone → screen message that carries one discrete event (for example a tap or a vote), a `seq` number, and the sending device's `performance.now()` at send time (`t`). The Sync_Module treats the event payload as opaque; `kit/inputs` defines its meaning.
 - **Private_Message**: A screen → one phone message, addressed by Player_Id.
@@ -130,16 +131,17 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 
 #### Acceptance Criteria
 
-1. WHEN a Player joins, rejoins, drops, leaves, is kicked, or loses their Slot, THE Server SHALL send the Screen_Client the full updated list of Players before relaying any later message from that Room.
-2. THE Server SHALL put in each Player list entry exactly the Player_Id, Player_Name, Slot, and connected status (`"connected"` or `"dropped"`), and no token.
-3. WHEN the Screen_Client receives a Player list, THE Screen_Client SHALL replace the shown list and show every Player's Player_Name in ascending Slot order.
+1. WHILE the Screen_Client's connection is linked to a Room, WHEN a Player joins, rejoins, drops, leaves, is kicked, or loses their Slot, THE Server SHALL send the Screen_Client the full updated list of Players before relaying any later message from that Room.
+2. THE Server SHALL put in each Player list entry exactly the Player_Id, Player_Name, Slot, and connected status (`"connected"` or `"dropped"`, never `"unknown"`), and no token.
+3. WHEN the Screen_Client receives a Player list from the Screen_Link (a list from the Server, the empty list of Requirement 11.36, or the `"unknown"` list of Requirement 11.47), THE Screen_Client SHALL replace the shown list and show every Player's Player_Name in ascending Slot order.
 4. WHILE a Player's status is `"dropped"`, THE Screen_Client SHALL show a "reconnecting" marker next to that Player's Player_Name.
-5. WHEN a Player's status changes from `"dropped"` to `"connected"`, THE Screen_Client SHALL remove the "reconnecting" marker of that Player.
+5. WHEN a Player's status changes from `"dropped"` to `"connected"` or `"unknown"`, THE Screen_Client SHALL remove the "reconnecting" marker of that Player.
 6. WHEN the Screen_Client connects or rejoins, THE Server SHALL send the Screen_Client the current Player list.
 7. WHEN a Room is created, THE Server SHALL send the Screen_Client an empty Player list.
 8. WHEN the Screen_Client rejoins, THE Server SHALL send a Player list that reflects every join, rejoin, drop, leave, kick and Slot loss that happened while the Screen was away.
 9. WHILE the Player list is empty, THE Screen_Client SHALL show a "no players yet" notice next to the Room_Code and the QR code.
 10. THE Screen_Client SHALL show each Player_Name as plain text and never interpret a Player_Name as markup.
+11. WHILE a Player list entry has the status `"unknown"` (Requirement 11.47), until the next Player list from the Server replaces it (Requirement 11.48), THE Screen_Client SHALL show an "away" marker and no "reconnecting" marker next to that Player's Player_Name, and SHALL NOT show that Player as connected.
 
 ### Requirement 5: Lock, unlock, and kick
 
@@ -281,11 +283,11 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 4. WHEN the Screen_Client page loads with a Screen_Token stored in the sessionStorage of the current tab and without the query parameter `new=1`, THE Screen_Client SHALL send a screen rejoin request with that Screen_Token.
 5. WHEN a screen rejoin request carries a valid Screen_Token within the Grace_Period, THE Server SHALL link the new connection to the Room, send the Screen_Client the Room_Code and Player list, send every connected Player a "screen back" notice, and end the Screen's Grace_Period.
 6. IF a screen rejoin request carries a Screen_Token that is unknown or past its Grace_Period, THEN THE Server SHALL handle the request as a Room creation under Requirement 1 (a new Room, or a "server full" rejection under Requirement 1.10).
-7. WHEN the Server creates a new Room in place of a screen rejoin or after a Close_Room_Request, THE Screen_Client SHALL replace the stored Screen_Token and Room_Code and show the new Room_Code and QR code.
-8. WHILE the Screen is away, THE Server SHALL drop Input_Messages and Event_Messages from Players in that Room and never deliver the dropped messages later.
+7. WHEN the Server creates a new Room in place of a screen rejoin or after a Close_Room_Request, THE Screen_Client SHALL replace the stored Screen_Token and Room_Code and show the new Room_Code and QR code, with the Player list cleared under Requirement 11.36.
+8. WHILE the Screen of a Room is away (from the Screen's Drop until a screen rejoin under Requirement 11.5 or the end of the Screen's Grace_Period), THE Server SHALL drop Input_Messages and Event_Messages from Players in that Room and never deliver the dropped messages later.
 9. WHEN the Phone_Client receives a "screen away" notice, THE Phone_Client SHALL enter the Screen_Away_State and show that the screen is reconnecting and that input is not counted.
-10. WHEN a screen rejoin request carries a valid Screen_Token for a Room whose previous Screen_Client connection is still open, THE Server SHALL link the new connection to the Room, send the previous connection a "replaced" notice, close the previous connection, and send the Players no "screen away" or "screen back" notice.
-11. WHEN the Screen_Client receives a "replaced" notice, THE Screen_Client SHALL show that the room is now shown in another tab or window and send no more screen rejoin requests until the page reloads.
+10. WHEN a screen rejoin request carries a valid Screen_Token for a Room whose previous Screen_Client connection is still open, THE Server SHALL link the new connection to the Room, send the new connection the Room_Code and Player list, send the previous connection a "replaced" notice, close the previous connection, and send the Players no "screen away" or "screen back" notice.
+11. WHEN the Screen_Client receives a "replaced" notice, THE Screen_Client SHALL show that the room is now shown in another tab or window, make no reconnect try, and send no more screen rejoin requests until the page reloads.
 12. WHILE the Phone_Client is in the Screen_Away_State, THE Phone_Client SHALL block taps, send no Event_Messages, and keep no events to send later.
 13. WHEN the Phone_Client receives a "screen back" notice, THE Phone_Client SHALL leave the Screen_Away_State, clear the screen-away display, and accept taps and send Event_Messages again.
 14. WHEN a Player rejoins while the Screen is away, THE Server SHALL send that Phone_Client a "screen away" notice right after the rejoin response.
@@ -293,12 +295,79 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 16. WHEN the host presses the "New room" button, or the Screen_Client page loads with the query parameter `new=1`, THE Screen_Client SHALL ignore the stored Screen_Token for rejoining and request a new Room for the current tab only.
 17. WHEN the Screen_Client requests a new Room while the sessionStorage of the current tab holds a Screen_Token, THE Screen_Client SHALL send a Close_Room_Request with that Screen_Token.
 18. WHEN the Screen_Client requests a new Room while the sessionStorage of the current tab holds no Screen_Token, THE Screen_Client SHALL connect without a Screen_Token (Requirement 1.1).
-19. WHEN the Screen_Client's connection closes without a "replaced" notice or a "room closed" notice, THE Screen_Client SHALL try to reconnect and send a screen rejoin request with the stored Screen_Token.
-20. WHILE the Screen_Client is trying to reconnect, THE Screen_Client SHALL wait between tries as in Requirement 10.7 (250 ms, 500 ms, 1000 ms, then 2000 ms between all later tries) and keep trying, with no time limit, until the Server answers a screen rejoin request or a Room creation request.
-21. THE Screen_Client SHALL act only on messages, close events and error events from its Current_Connection and ignore those events from every other connection, so that a notice on an old connection leaves the Screen_Client state unchanged.
-22. WHILE the Screen_Client is linked to a Room (from the Room_Code reply until a "replaced" or "room closed" notice or a connection close), IF the Silence_Limit passes on the Current_Connection, counted from the later of that reply and the last message of any type that arrived on the Current_Connection, and no Ping_Message sent on the Current_Connection is waiting for its Pong_Message, THEN THE Screen_Client SHALL send one Ping_Message.
-23. IF no Pong_Message with the same `n` arrives on the Current_Connection within 1 s after the Ping_Message of Requirement 11.22, THEN THE Screen_Client SHALL close that connection and start one reconnect as in Requirements 11.19 and 11.20, and SHALL count no other message that arrives in that 1 s as a Pong_Message.
-24. IF opening any Screen_Client connection throws (Room creation, Close_Room_Request, screen rejoin, or reconnect try), THEN THE Screen_Client SHALL treat the throw as a connection close under Requirement 11.19 and schedule the next try with the wait of Requirement 11.20; the next try SHALL send a screen rejoin request if a Screen_Token is stored, and connect without a Screen_Token (Requirement 11.18) if none is stored.
+19. WHEN the Screen_Link's Current_Connection closes without a "replaced" notice or a "room closed" notice, including the connection of a Room creation, screen rejoin or Close_Room_Request that has not yet received a Room_Code reply, THE Screen_Link SHALL try to reconnect, with each try sending the request chosen under Requirements 11.26 and 11.27.
+20. WHILE the Screen_Link is trying to reconnect, THE Screen_Link SHALL wait between tries as in Requirement 10.7 (250 ms, 500 ms, 1000 ms, then 2000 ms between all later tries), counting only the tries failed since the later of the last Room_Code reply and the start of the latest request started by a page load, the "New room" button or the retry button (Requirement 11.35), and keep trying until a Room_Code reply arrives, a "server full" rejection arrives (Requirement 1.10), or the 120 s limit of Requirement 11.28 passes.
+21. THE Screen_Link SHALL act only on messages, close events and error events from its Current_Connection and ignore those events from every other connection, so that a notice on an old connection leaves the Screen_Link state unchanged.
+22. WHILE the Screen_Link is linked to a Room (from the Room_Code reply until a "replaced" or "room closed" notice, a connection close, or the Screen_Link sending a Close_Room_Request), IF the Silence_Limit passes on the Current_Connection, counted from the later of that reply and the last message of any type that arrived on the Current_Connection, and no Ping_Message sent on the Current_Connection is waiting for its Pong_Message, THEN THE Screen_Link SHALL send one Ping_Message.
+23. IF no Pong_Message with the same `n` arrives on the Current_Connection within 1 s after the waiting Ping_Message (Requirement 11.22 or 11.39) was sent, THEN THE Screen_Link SHALL close that connection and start one reconnect as in Requirements 11.19 and 11.20, and SHALL count no other message that arrives in that 1 s as a Pong_Message.
+24. IF opening any Screen_Link connection throws (Room creation, Close_Room_Request, screen rejoin, or reconnect try), THEN THE Screen_Link SHALL count the throw as a failed try, the same as a connection close under Requirement 11.19, and schedule the next try with the wait of Requirement 11.20; the next try SHALL send the request chosen under Requirements 11.26 and 11.27.
+25. IF a Room creation, screen rejoin, Close_Room_Request (including the one sent on an already open Current_Connection after the host presses "New room") or reconnect try gets no Room_Code reply and no rejection within the Try_Time_Limit, whether the try's connection is still opening or is open without a reply, THEN THE Screen_Link SHALL close that try's connection, count the try as failed, and schedule the next try with the wait of Requirement 11.20.
+26. WHILE the Screen_Link is trying to reconnect after a "New room" request or a page load with `new=1` (Requirement 11.16) and no Room_Code reply has arrived since that request, THE Screen_Link SHALL make each try send a Close_Room_Request with the stored Screen_Token, or a Room creation request without a Screen_Token (Requirement 11.18) if none is stored, so that no try rejoins the old Room.
+27. WHILE the Screen_Link is trying to reconnect after a page load without `new=1` or after the Current_Connection of a linked Room closed, and Requirement 11.26 does not apply, THE Screen_Link SHALL make each try send a screen rejoin request with the stored Screen_Token, or a Room creation request without a Screen_Token (Requirement 11.18) if none is stored.
+28. IF 120 s, measured on the Screen's own clock, pass without a Room_Code reply, counted from the start of the latest Room creation, screen rejoin or Close_Room_Request started by a page load, the "New room" button or the retry button (Requirement 11.35) if that request has received no Room_Code reply, and otherwise from the close of the Current_Connection that last received a Room_Code reply, THEN THE Screen_Link SHALL stop trying to reconnect.
+29. WHEN the Screen_Link stops trying to reconnect under Requirement 11.28 while a Screen_Token is stored, THE Screen_Link SHALL send one give-up request on a new connection: a Close_Room_Request with the stored Screen_Token, with its own Try_Time_Limit.
+30. IF the give-up request of Requirement 11.29 gets no Room_Code reply because the Try_Time_Limit passes, the connection closes, opening the connection throws, or a rejection other than "server full" arrives, THEN THE Screen_Link SHALL close that connection, make no later try, and end with the status "room-lost"; a "server full" rejection SHALL be handled under Requirements 1.10 and 1.11.
+31. WHEN the Screen_Link stops trying to reconnect under Requirement 11.28 while no Screen_Token is stored, THE Screen_Link SHALL make no later try and end with the status "room-lost".
+32. WHILE a try is in flight, WHEN the 120 s of Requirement 11.28 have passed, THE Screen_Link SHALL close that try's connection, start no later reconnect try, and continue as in Requirement 11.29 or 11.31.
+33. WHEN the Screen_Link ends with the status "room-lost" under Requirement 11.30, THE Screen_Client SHALL show "Room lost — start a new room" next to the "New room" button.
+34. WHEN the Screen_Link ends with the status "room-lost" under Requirement 11.31, THE Screen_Client SHALL show "Could not reach the server — try again" with a retry button.
+35. WHEN the host presses the retry button of Requirement 11.34, THE Screen_Client SHALL start the Screen_Link again as on a page load without `new=1` (Requirement 11.4 or 11.18).
+36. WHEN the Screen_Link receives a Room_Code reply whose Screen_Token differs from the Screen_Token stored before the reply (compared before Requirement 11.1 replaces the stored value), or arrives while no Screen_Token is stored, THE Screen_Link SHALL treat the Room as a new Room, clear the Player list and all Delay_Stats at once, and notify the Player list listeners once with the empty list, without waiting for a Player list message from the Server.
+37. WHEN the Screen_Link detects a new Room (Requirement 11.36) in reply to a screen rejoin request (reconnect try or page load) or to the give-up request of Requirement 11.29, and the reconnecting did not start from a "New room" request or a page load with `new=1`, THE Screen_Client SHALL show "Room lost — everyone scan the new code" together with the new Room_Code and QR code for 10 s.
+38. WHILE the Screen_Link is trying to reconnect, WHEN a Wake_Event arrives that Requirement 11.41 does not ignore, THE Screen_Link SHALL start a reconnect try within 100 ms, without resetting the 120 s count of Requirement 11.28, and, if a try is in flight at that moment, first close that try's connection and count that try as failed so that the next wait of Requirement 11.20 is the one after it.
+39. WHILE the Screen_Link is linked to a Room, WHEN a Wake_Event arrives that Requirement 11.41 does not ignore, THE Screen_Link SHALL send a Ping_Message at once, subject to Requirement 11.40.
+40. THE Screen_Link SHALL keep at most one Ping_Message waiting for a Pong_Message, shared by the silence check (Requirement 11.22) and the wake check (Requirement 11.39); IF a Wake_Event arrives while a Ping_Message is waiting, THEN THE Screen_Link SHALL send no new Ping_Message and keep the 1 s deadline of the waiting Ping_Message.
+41. IF a Wake_Event arrives less than 500 ms after the last Wake_Event the Screen_Link acted on, THEN THE Screen_Link SHALL ignore that Wake_Event and SHALL not restart the 500 ms window from it. A Wake_Event that is not ignored counts as acted on, also when Requirement 11.40 sends no new Ping_Message.
+42. THE Screen_Link SHALL provide a dispose operation, which the Screen_Client uses when its page is torn down.
+43. WHEN the Screen_Link is disposed, THE Screen_Link SHALL stop listening for Wake_Events and cancel every pending timer (reconnect wait, 120 s give-up, Ping_Message timeout, Try_Time_Limit, and Silence_Limit).
+44. WHEN the Screen_Link is disposed, THE Screen_Link SHALL close the Current_Connection without sending a Close_Room_Request and keep the stored Screen_Token.
+45. WHEN the Screen_Link is disposed, THE Screen_Link SHALL report no status change, no Player list change and no notice to its listeners.
+46. WHILE the Screen_Link is disposed, THE Screen_Link SHALL treat every later call as a no-op that sends nothing, opens no connection and starts no timer, and SHALL return "not sent" from every send method.
+47. WHEN the Screen_Link leaves the linked-to-a-Room state of Requirement 11.22 for any reason other than dispose, including sending a Close_Room_Request, THE Screen_Link SHALL set the status of every Player list entry to `"unknown"` (a third value besides `"connected"` and `"dropped"`) and notify the Player list listeners once.
+48. WHEN the Screen_Link receives the next Player list from the Server, THE Screen_Link SHALL replace every `"unknown"` entry with the received list.
+49. WHEN a game calls `sendPrivate`, `broadcast`, `lock`, `unlock` or `kick` while the Screen_Link is linked to a Room and the Current_Connection is open, THE Screen_Link SHALL write the message to the Current_Connection during the same call and return "sent".
+50. IF a game calls `sendPrivate`, `broadcast`, `lock`, `unlock` or `kick` while the Screen_Link is not linked to a Room or the Current_Connection is not open, THEN THE Screen_Link SHALL send nothing, queue nothing, and return "not sent".
+51. IF a rejection other than "server full" arrives while the Screen_Link is waiting for the reply to a Room creation, screen rejoin, Close_Room_Request or reconnect try, THEN THE Screen_Link SHALL close that try's connection, count the try as failed, and schedule the next try with the wait of Requirement 11.20, with the 120 s limit of Requirement 11.28 still in force; a "server full" rejection SHALL be handled under Requirements 1.10 and 1.11.
+52. WHEN the Screen_Link receives a "room closed" notice, THE Screen_Link SHALL delete the stored Screen_Token and Room_Code, make no reconnect try, and end with the status "room-closed", which the Screen_Client shows as the room having been closed from another tab or window.
+
+#### Phone_Link rules and the Screen_Link
+
+Each Phone_Link rule below either has a Screen_Link counterpart or does not apply to the Screen_Link.
+
+| Phone_Link rule | Screen_Link |
+| --- | --- |
+| Glossary Try_Time_Limit | Applies: the glossary entry covers the Screen_Link; see 11.25. |
+| Glossary Silence_Limit | Applies: see 11.22. |
+| Glossary Wake_Event | Applies (page visible or `online`): see 11.38–11.41. The Phantom's `goOnline` does not apply, because no Phantom acts as a screen. |
+| Ping_Message / Pong_Message `n` | Applies: see 11.22, 11.23 and 11.40. |
+| 3.23 join fails at once | Maps to the start rules: a failed start counts as a failed try and is retried (11.19, 11.24, 11.25); the link ends only at the 120 s give-up (11.28–11.31). |
+| 3.24 join form with "try again" | Maps to 11.33–11.35. |
+| 6.16 Pong in the same handling step | Server-side; already covers Ping_Messages from the Screen_Client. No Screen_Link rule needed. |
+| 10.5 page-load rejoin | Applies: see 11.4 and 11.27. |
+| 10.7 backoff | Applies: see 11.20. |
+| 10.8 what counts as a failed try | Applies: see 11.19, 11.24, 11.25 and 11.51. |
+| 10.9 wake while reconnecting | Applies: see 11.38. |
+| 10.10 120 s give-up | Applies: see 11.28–11.31. |
+| 10.12 clear pending `seq` entries | Does not apply: the Screen sends no Input_Messages, so it has no pending `seq` entries. |
+| 10.18 wake ping | Applies: see 11.39. |
+| 10.19 wake ping timeout | Applies: see 11.23. |
+| 10.20 Current_Connection only | Applies: see 11.21. |
+| 10.21 per-try time limit | Applies: see 11.25. |
+| 10.22 page-load rejoin fails | Maps to the retry rules: a failing page-load screen rejoin is retried with the stored Screen_Token kept (11.19, 11.25, 11.27) until the give-up (11.28). |
+| 10.23 join form after "rejoin failed" | Maps to 11.33 and 11.34. |
+| 10.24 dispose operation | Applies: see 11.42. |
+| 10.25 dispose stops listeners and timers | Applies: see 11.43. |
+| 10.26 dispose closes without leave | Applies: see 11.44 (no Close_Room_Request, Screen_Token kept). |
+| 10.27 dispose reports nothing | Applies: see 11.45. |
+| 10.28 calls after dispose | Applies: see 11.46. |
+| 10.29 silence ping | Applies: see 11.22. |
+| 10.30 ping timeout | Applies: see 11.23. |
+| 10.31 one waiting ping | Applies: see 11.40. |
+| 10.32 500 ms wake window | Applies: see 11.41. |
+| 10.33 throw on reconnect try | Applies: see 11.24. |
+| 10.34 throw on join or page-load rejoin | Applies, with retry instead of ending: see 11.24. |
+| 10.35 other rejections on a try | Applies: see 11.51. |
+| 10.36 in-flight try at 120 s | Applies: see 11.32. |
 
 ### Requirement 12: Room cleanup
 

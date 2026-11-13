@@ -223,7 +223,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 32: A silent dead socket is replaced**, **Property 33: Wake bursts count once**, **Property 34: Every failed open or reject on a reconnect try leads to the next try** (example tests, not property-based)
     - _Requirements: 6.16, 10.6, 10.19, 10.29, 10.30, 10.31, 10.32, 10.33, 10.34, 10.35, 10.36_
 
-- [x] 7. Screen-side link (`kit/sync/screen-link.ts`)
+- [ ] 7. Screen-side link (`kit/sync/screen-link.ts`)
   - [x] 7.1 Write the core of `createScreenLink(deps)`
     - `ScreenStore`, `ScreenStatus`, `PlayerEntry`, `ScreenLink` and `ScreenApi` types; socket id guard as in the phone link; `start("auto" | "new")` and `newRoom()` sending `screen-rejoin`, `close-room` or `screen-create`; `room` → `store.set` and `ready`; `players` → replace list and `forget` removed ids; `input` → `echo` first, then stats, then `onInput`; `event` → `onEvent`; `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`; sends dropped while not `ready`
     - _Requirements: 1.1, 4.3, 11.1, 11.4, 11.7, 11.16, 11.17, 11.18, 11.21, 13.1_
@@ -239,6 +239,40 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Silent dead socket while `ready` → ping at 3 s, close and reconnect at 4 s; healthy `ready` link with no input stays `ready`; `openSocket` throw → next try after the backoff wait
     - **Property 35: The screen link replaces a silent dead socket** (example test, not property-based)
     - _Requirements: 11.4, 11.11, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.23, 11.24, 13.1_
+
+  - [ ] 7.4 Add the per-try time limit, the give-up and reject handling to the screen link
+    - Import `TRY_TIMEOUT_MS`, `RECONNECT_DELAYS_MS` and `GIVE_UP_MS` from `phone-link.ts`; one `TryTimer` bound to the socket id, armed by `start()`, each reconnect try, `newRoom()` on an already open socket and the give-up request; a `room` reply or any `reject` cancels it; on fire with a current socket id: discard the socket (`current = null` before `close()`) and `failTry()`
+    - `mode` (`"new"` from `start("new")` / `newRoom()` until a `room` reply, else `"auto"`) kept across every failed try; one request helper: `"new"` → `close-room { tok }` or `screen-create`, `"auto"` → `screen-rejoin { tok }` or `screen-create`
+    - One `failTry()` path for close or error before a reply, `openSocket` throw, `TryTimer` fire and a `reject` other than `"server-full"` while connecting or reconnecting: cancel the `TryTimer`, status `reconnecting`, next try after `RECONNECT_DELAYS_MS[min(tries, 3)]`, `tries += 1`; `tries` reset by a `room` reply and by `start()` / `newRoom()`
+    - One `GIVE_UP_MS` clock: restarted by `start()` / `newRoom()` and by the loss of a linked socket, cancelled by a `room` reply, never moved by failed tries or wakes; at 120 s discard any try in flight and the backoff wait, then with a token stored send one give-up `close-room { tok }` on a new socket (`req = "give-up"`, own `TryTimer`), failing → status `room-lost` with `lostReason = "gave-up"`, `"server-full"` → `server-full`; with no token stored → `room-lost` with `lostReason = "unreachable"` and no socket opened
+    - `start("auto")` works from `room-lost` (the retry button); `notice room-closed` → `store.clear()`, stop, status `room-closed`, no reconnect try
+    - _Requirements: 11.19, 11.20, 11.24, 11.25, 11.26, 11.27, 11.28, 11.29, 11.30, 11.31, 11.32, 11.35, 11.51, 11.52_
+
+  - [ ] 7.5 Add wake, the wake burst filter and `dispose()` to the screen link
+    - `onWake(fn): Cancel` dep (browser: `visibilitychange` to visible and `online`); import `WAKE_DEBOUNCE_MS`; `lastWakeAt`: a wake less than 500 ms after the last acted-on wake returns at once and does not move the window
+    - While `reconnecting` and the give-up request is not in flight: discard any try in flight and count it as failed (`tries += 1`, `TryTimer` cancelled), cancel the backoff wait, start the next try in the same call; the give-up clock keeps running
+    - While `ready`: send `ping { n }` through the one shared `PendingPing` with `PING_TIMEOUT_MS` if none is pending, else send nothing and keep its deadline; timeout → close, give-up clock started, `failTry()`; any other status → nothing more
+    - `dispose()`: `disposed = true`, call the `onWake` Cancel, cancel every timer (backoff wait, give-up clock, ping timeout, `TryTimer`, silence timer), detach and close the current socket without `close-room`, keep the store, call no listener; later `start`, `newRoom` and `dispose` do nothing, sends return `"not sent"`, late timer and socket callbacks check `disposed` first
+    - _Requirements: 11.23, 11.38, 11.39, 11.40, 11.41, 11.42, 11.43, 11.44, 11.45, 11.46_
+
+  - [ ] 7.6 Add the player list rules and the `"sent"` / `"not sent"` returns to the screen link
+    - Every change out of `ready` other than `dispose()` (close, ping timeout, `replaced`, `room-closed`, `newRoom()` on the open socket) maps every entry to `st: "unknown"` and notifies `onPlayers` once (skipped when the list is empty); Delay_Stats kept
+    - `room` reply: read `old = store.get()` first; `isNew = old === null || old.tok !== msg.tok`; if `isNew`, `stats.forget(id)` for every entry, `players = []`, notify once with `[]`; `room = { code, base, lost }` with `lost = isNew && (req === "rejoin" || req === "give-up") && mode === "auto"`
+    - `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick` return `SendResult`: write during the call and return `"sent"` only when `!disposed && status === "ready" && current?.opened`, else write nothing, queue nothing and return `"not sent"`
+    - _Requirements: 4.3, 11.7, 11.36, 11.37, 11.47, 11.48, 11.49, 11.50_
+
+  - [ ] 7.7 Write the tests for 7.4–7.6 in `kit/sync/screen-link.test.ts`
+    - Hung try: socket never opens, opens with no reply, `start()` hangs, `newRoom()` on an open socket hangs; each closed at 5 s, next try after 250/500/1000/2000/2000 ms with the mode's request
+    - Give-up: token stored and the give-up `close-room` fails (timeout, close, throw, other reject) → `room-lost` / `"gave-up"`; `"server-full"` → `server-full`; no token → `room-lost` / `"unreachable"` with no socket opened; a try in flight at 120 s is closed; failed tries and wakes do not move the 120 s; a late try or the give-up request that gets a `room` reply with a new token in mode `"auto"` sets `room.lost`, in mode `"new"` does not; `start("auto")` after `room-lost` starts again
+    - Reject other than `"server-full"` (`"bad-token"`, an unknown reason) → socket closed, next try after the backoff wait
+    - Wake: reconnecting with a try in flight → try closed and counted failed, new try in the same call; reconnecting while waiting → wait skipped; `ready` → one `ping`, a second wake with a ping pending sends nothing and keeps the deadline; burst filter at 499 ms ignored without moving the window, 500 ms acted on
+    - Dispose in each status: no `close-room`, store kept, no listener calls, wake Cancel called, no timer left, later calls are no-ops and sends return `"not sent"`
+    - Players: lists after a join, a leave and a kick replace the shown list; while away all entries `"unknown"` with one notify, replaced by the next list; a `room` reply with a new token (or no stored token) notifies once with `[]`; `stats.forget` for removed Players and for every Player on a new Room
+    - Game API: `onEvent` gets `from`, `p` and `seq`; `no-such-player` and `player-away` reach `onNotice` with the id; exact messages written by `sendPrivate`, `broadcast`, `lock`, `unlock` and `kick` with `"sent"` when `ready`, nothing written and `"not sent"` while `connecting`, `reconnecting` or in an end state
+    - End notices: `replaced` and `room-closed` stop the link, `room-closed` clears the store, no socket opens afterwards; the same notices on an old socket change nothing
+    - **Property 35: The screen link replaces a silent dead socket** (extended: `openSocket` throw retries with the mode's request)
+    - **Property 36: Every screen try ends within the Try_Time_Limit**, **Property 37: The mode picks every try's request**, **Property 38: The give-up clock ends the tries**, **Property 39: Screen wakes**, **Property 40: Screen dispose is silent and final**, **Property 41: The player list follows the link**, **Property 42: Game API sends and deliveries**, **Property 43: End notices stop the screen link** (example tests, not property-based)
+    - _Requirements: 4.3, 9.4, 9.5, 11.7, 11.11, 11.19, 11.20, 11.21, 11.23, 11.24, 11.25, 11.26, 11.27, 11.28, 11.29, 11.30, 11.31, 11.32, 11.35, 11.36, 11.37, 11.38, 11.39, 11.40, 11.41, 11.42, 11.43, 11.44, 11.45, 11.46, 11.47, 11.48, 11.49, 11.50, 11.51, 11.52_
 
 - [ ] 8. Server (`server/`)
   - [ ] 8.1 Write `server/config.ts` with `parsePublicUrl(raw)`, and its tests in `server/config.test.ts`
@@ -273,7 +307,8 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
   - [ ] 8.8 Write relay example tests in `server/relay.test.ts`
     - **Property 27: Private and broadcast reach only their targets**, **Property 28: Bad and wrong-role messages are ignored**, **Property 29: Per-sender order is kept** (example tests, not property-based), with fake outlets
     - Terminate after 2 missed pongs; notice arrives before close; `ping` from `none`, phone and screen connections gets `pong` with the same `n`, changes no state and adds no join-limit entry
-    - _Requirements: 6.3, 6.4, 6.5, 6.7, 6.8, 6.12, 6.13, 6.14, 6.15, 9.1, 9.2, 9.3, 9.4, 9.5, 9.7, 9.8, 13.2, 13.3_
+    - **Property 44: Screen replace and list order on the server** (example test, not property-based): a `join` followed by an `input` gives the screen outlet `players` before the `input`; a `screen-rejoin` while the old screen socket is open gives the old outlet `replaced` + close and no Player a `screen-away` or `screen-back`, also after the old socket's close event
+    - _Requirements: 4.1, 11.10, 6.3, 6.4, 6.5, 6.7, 6.8, 6.12, 6.13, 6.14, 6.15, 9.1, 9.2, 9.3, 9.4, 9.5, 9.7, 9.8, 13.2, 13.3_
 
   - [ ] 8.9 Write `server/start-server.ts` with `startServer(opts)`
     - `ServerOptions` and `RunningServer`; one `node:http` server, `WebSocketServer({ server, path: "/ws", maxPayload: 65_536 })`, static handler or 404; defaults `performance.now`, `crypto.getRandomValues`, `GRACE_MS`, 5000 ms ping, 1000 ms tick; `tickNow()`; `close()` clears timers, terminates sockets and closes http
@@ -382,10 +417,10 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     { "id": 3, "tasks": ["2.4", "4.2", "6.1", "7.1"] },
     { "id": 4, "tasks": ["4.3", "6.2", "7.2", "9.3", "9.4"] },
     { "id": 5, "tasks": ["4.4", "4.5", "6.3", "6.4", "7.3", "9.6"] },
-    { "id": 6, "tasks": ["4.6", "6.5", "9.5", "10.3"] },
-    { "id": 7, "tasks": ["4.7", "6.6"] },
-    { "id": 8, "tasks": ["4.8", "6.7"] },
-    { "id": 9, "tasks": ["4.9", "6.8"] },
+    { "id": 6, "tasks": ["4.6", "6.5", "9.5", "10.3", "7.4"] },
+    { "id": 7, "tasks": ["4.7", "6.6", "7.5"] },
+    { "id": 8, "tasks": ["4.8", "6.7", "7.6"] },
+    { "id": 9, "tasks": ["4.9", "6.8", "7.7"] },
     { "id": 10, "tasks": ["4.10", "6.9", "8.4"] },
     { "id": 11, "tasks": ["4.11", "6.10", "8.5"] },
     { "id": 12, "tasks": ["4.12", "8.6", "10.4", "11.1", "6.11"] },

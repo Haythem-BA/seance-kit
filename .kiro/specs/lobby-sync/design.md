@@ -530,7 +530,7 @@ Behaviour:
 
 Same `SocketLike`, `checkMessage` and `encode`, and the same socket id rule as `phone-link`: each socket gets an id from an incrementing counter, every handler (`onopen`, `onmessage`, `onclose`, `onerror`) ignores events from a socket that is not the current one, and the old socket is closed and its handlers detached before a new one opens. It sends `screen-create`, `screen-rejoin` or `close-room` on open, and answers every relayed `input` with one `echo { to: from, seq }` before handing the message to the game (13.1). The interface is in "clients/screen" below.
 
-`screen-link.ts` imports `SILENCE_MS` and `PING_TIMEOUT_MS` from `phone-link.ts`. Both files are in `kit/sync/`, so the dependency rules hold, and a separate constants file would hold only two numbers. It uses the same liveness rule as `phone-link` and the same `openCurrent()` pattern; both are described under "ScreenLink" below.
+`screen-link.ts` imports its timing constants from `phone-link.ts` instead of defining its own: `PING_TIMEOUT_MS` (1 s), `TRY_TIMEOUT_MS` (5 s, the Try_Time_Limit), `RECONNECT_DELAYS_MS` (250, 500, 1000, 2000), `GIVE_UP_MS` (120 s), `SILENCE_MS` (3 s) and `WAKE_DEBOUNCE_MS` (500 ms). Both files are in `kit/sync/`, so the dependency rules hold, and one source for each number keeps the two links in step. The Screen_Link uses the same liveness rule, the same `openCurrent()` pattern, the same per-try timer, the same wake filter and the same `dispose()` rule as `phone-link`; the screen-specific parts are described under "ScreenLink" below. The table "Phone_Link rules and the Screen_Link" in the requirements lists which Phone_Link rule maps to which Screen_Link rule.
 
 ### kit/lobby
 
@@ -581,7 +581,7 @@ What each function does, beyond the requirement it implements:
 | Function | Main effects | Notes |
 |---|---|---|
 | `createRoom` | `room`, `players []` to `conn`; or `reject server-full` | Marks `conn` as a screen. 100 Rooms, Grace_Period ones included → reject (1.10). |
-| `screenRejoin` | `room`, `players` to `conn`; `screen-back` to connected Players; or `replaced` + `close` to the old screen connection | Token unknown, or `now - since >= GRACE_MS` → that Room is deleted (as in `tick`) and `createRoom` runs (11.6). |
+| `screenRejoin` | `room`, `players` to `conn`; then, if the Screen was away, `screen-back` to connected Players (11.5); or, if the old screen connection is still open, `replaced` + `close` to it and no `screen-away` or `screen-back` to anyone (11.10) | Token unknown, or `now - since >= GRACE_MS` → that Room is deleted (as in `tick`) and `createRoom` runs (11.6). The old connection is unlinked in the same call, so its later close reaches `screenDrop` unlinked and sends no `screen-away`. |
 | `closeRoom` | `room-closed` + `close` to each connected Player, then the `createRoom` effects | Dropped if `conn` is linked to a Room with another token (12.12). If the Room's screen is open on another connection (for example a duplicated tab, which copies sessionStorage), that connection gets `notice room-closed` + `close`, like the phones. |
 | `lock` / `unlock` | none | Idempotent (5.1, 5.2). |
 | `kick` | `kicked` + `close` to the Player if connected; `players` to the screen; or `notice no-such-player` | Cancels the token and frees Slot and name (5.3, 5.4, 5.8). |
@@ -596,7 +596,7 @@ Server-initiated closes (`kick`, `replaced`, `leave`, `room-closed`) unlink the 
 
 Every `GRACE_MS` comparison above reads `s.graceMs`. Production always uses 120 000 ms. Only tests pass a shorter value through `startServer({ graceMs })`.
 
-`players` effects are added only when the Screen is connected. A rejoining screen gets the current list, which reflects everything that happened while it was away (4.8).
+`players` effects are added only when the Screen is connected. A rejoining screen gets the current list, which reflects everything that happened while it was away (4.8). Every lobby call that changes the Player list (join, rejoin, drop, leave, kick, `tick` expiry) puts the `players` effect in its own effect list, and the relay applies that list in full before it handles the next message (see "relay.ts"). So the screen always gets the updated list before any later relayed message from that Room (4.1). Each entry holds exactly `id`, `name`, `slot` and `st`, and the server only ever sends `st` as `"connected"` or `"dropped"`; `"unknown"` exists only inside the Screen_Link (4.2, 11.47).
 
 #### room-code.ts
 
@@ -757,14 +757,25 @@ export function serveStatic(root: string, req: IncomingMessage, res: ServerRespo
 #### ScreenLink (kit/sync/screen-link.ts)
 
 ```ts
+import { GIVE_UP_MS, PING_TIMEOUT_MS, RECONNECT_DELAYS_MS, SILENCE_MS, TRY_TIMEOUT_MS, WAKE_DEBOUNCE_MS }
+  from "./phone-link.ts";
+
 export type ScreenStore = { get(): { tok: string; room: string } | null; set(v: { tok: string; room: string }): void; clear(): void };
-export type ScreenStatus = "connecting" | "ready" | "reconnecting" | "server-full" | "replaced" | "room-closed";
-export type PlayerEntry = { id: PlayerId; name: string; slot: number; st: "connected" | "dropped" };
+export type ScreenStatus =
+  | "connecting" | "ready" | "reconnecting"
+  | "server-full" | "replaced" | "room-closed" | "room-lost";       // the last four are end states
+export type LostReason = "gave-up" | "unreachable";                // 11.30 / 11.33 vs 11.31 / 11.34
+export type PlayerEntry = { id: PlayerId; name: string; slot: number; st: "connected" | "dropped" | "unknown" };
+export type SendResult = "sent" | "not sent";
 export type ScreenLink = {
-  start(mode: "auto" | "new"): void;      // auto: rejoin if stored; new: close-room if stored, else create
-  newRoom(): void;                         // same as start("new") on the open socket
+  start(mode: "auto" | "new"): void;      // auto: rejoin if stored; new: close-room if stored, else create.
+                                           // The retry button of 11.35 calls start("auto").
+  newRoom(): void;                         // start("new"), on the open socket if there is one
+  dispose(): void;                         // tear down silently; every later call is a no-op (11.42–11.46)
   readonly status: ScreenStatus;
-  readonly room: { code: string; base: string | null } | null;
+  readonly lostReason: LostReason | null;  // set only while status is "room-lost"
+  readonly room: { code: string; base: string | null; lost: boolean } | null;
+                                           // lost: this Room replaced a lost one (11.37)
   readonly players: readonly PlayerEntry[];
   stats(id: PlayerId): DelayStats;         // from the DelayStatsTable at now()
   // game API (used by games later)
@@ -773,39 +784,79 @@ export type ScreenLink = {
   onPlayers(fn: (list: readonly PlayerEntry[]) => void): Cancel;
   onStatus(fn: (s: ScreenStatus) => void): Cancel;
   onNotice(fn: (n: "no-such-player" | "player-away", id: PlayerId) => void): Cancel;
-  sendPrivate(to: PlayerId, p: Json): void;
-  broadcast(p: Json): void;
-  lock(): void; unlock(): void; kick(id: PlayerId): void;
+  sendPrivate(to: PlayerId, p: Json): SendResult;
+  broadcast(p: Json): SendResult;
+  lock(): SendResult; unlock(): SendResult; kick(id: PlayerId): SendResult;
 };
-export function createScreenLink(deps: { url: string; openSocket: (u: string) => SocketLike;
-  now: () => Ms; setTimer: (ms: Ms, fn: () => void) => Cancel; store: ScreenStore }): ScreenLink;
+export type ScreenLinkDeps = {
+  url: string;                                   // ".../ws"
+  openSocket: (url: string) => SocketLike;
+  now: () => Ms;
+  setTimer: (ms: Ms, fn: () => void) => Cancel;  // backoff, try timer, give-up clock, silence, ping timeout
+  store: ScreenStore;                            // browser: sessionStorage "seance-screen"
+  onWake: (fn: () => void) => Cancel;            // browser: visibilitychange→visible + online; tests: a fake
+};
+export function createScreenLink(deps: ScreenLinkDeps): ScreenLink;
 
 // internal state, not exported
-type CurrentSocket = { id: number; sock: SocketLike } | null;   // same rule as phone-link
+type CurrentSocket = { id: number; sock: SocketLike; opened: boolean; outbox: string | null } | null;
+type Req = "create" | "rejoin" | "close" | "give-up";   // what the current try sent (or will send on open)
 type PendingPing = { n: number; sockId: number; cancel: Cancel } | null;   // at most one
+type TryTimer = { sockId: number; cancel: Cancel } | null;               // Try_Time_Limit of the try in flight
+let mode: "auto" | "new";           // "new" from start("new")/newRoom() until a `room` reply, else "auto"
+let req: Req | null;                // request of the try in flight; null when none is in flight
+let tries = 0;                      // failed tries since the last `room` reply or start()
+let retryWait: Cancel | null;       // backoff wait before the next try
+let giveUp: Cancel | null;          // the one GIVE_UP_MS clock (11.28)
 let lastRx: Ms;                     // any text received on the current socket, checked or not
 let silence: Cancel | null = null;  // lazy SILENCE_MS timer, runs only while status is "ready"
+let lastWakeAt: Ms | null = null;   // last Wake_Event the link acted on (11.41)
+let disposed = false;
 ```
+
+`ScreenApi` keeps the same members (`onInput`, `onEvent`, `onPlayers`, `players`, `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`), now with the `SendResult` return values. A game receives only this object (`type ScreenApi = Pick<ScreenLink, …>`).
+
+Choices made for the Screen_Client signals, to keep the API small:
+
+- **Room lost after a reconnect (11.37).** `room.lost` is a flag on the room object, not a separate event. The Screen_Client already re-renders on every status change to `ready`, and shows "Room lost — everyone scan the new code" for 10 s when `room.lost` is true.
+- **The two room-lost endings (11.33, 11.34).** One status `"room-lost"` plus `lostReason`: `"gave-up"` (a token was stored and the give-up request failed) or `"unreachable"` (no token was stored).
+- **Retry (11.35).** The retry button calls `start("auto")`. No extra method.
 
 Behaviour:
 
-- On open: `start("auto")` with a stored token sends `screen-rejoin { tok }` (11.4). `start("new")` with a stored token sends `close-room { tok }` (11.17). With no stored token, both send `screen-create` (11.18).
-- `room` → `store.set({ tok, room })`, replacing any stored values, and status `ready` (11.1, 11.7). `players` → replace the list, call `forget` for removed ids, notify (4.3).
-- `input` → first `echo { to: from, seq }`, then `stats.input(from, now(), d)`, then `onInput` (13.1). `event` → `onEvent`.
-- `reject server-full` → status `server-full` (1.11). `replaced` → status `replaced`, no more rejoins (11.11). `room-closed` → `store.clear()`, status `room-closed`. In both cases the socket stays closed until the host acts.
-- Any other close → status `reconnecting`. Retry `screen-rejoin` with the same backoff as phones (250, 500, 1000, 2000, then 2000 ms). No give-up: retries continue until the server answers a `screen-rejoin` or a Room creation, and after 120 s the server answers with a new Room (11.6, 11.20). This covers a network blip without a reload.
-- **Liveness while `ready` (11.22, 11.23).** Same rule as `phone-link`: on `room` and on every text received on the current socket, set `lastRx = now()`. Entering `ready` arms one lazy `setTimer(SILENCE_MS)`. When it fires, if `now() - lastRx < SILENCE_MS`, re-arm for the remaining time; otherwise, if no ping is pending, send `ping { n }` and start the `PING_TIMEOUT_MS` timer of the one `PendingPing`, then re-arm the silence timer. Only a `pong` with the pending `n` on the current socket clears it; other messages update `lastRx` only. Timeout → `current = null`, close that socket, status `reconnecting`, existing backoff, no give-up. The silence timer and any pending ping are cancelled on `replaced`, `room-closed`, `server-full` and on entering `reconnecting`.
-- **Open throws (11.24).** Every `openSocket` call goes through one `openCurrent()` helper with `try`/`catch`, as in `phone-link`. A throw, whether for `screen-create`, `close-room`, `screen-rejoin` or a reconnect try, is treated as a close: status `reconnecting`, next try after the backoff wait. That try sends `screen-rejoin` if a token is stored, and `screen-create` if none is.
-- Sends while not `ready` are dropped. `sendPrivate`, `broadcast`, `lock`, `unlock` and `kick` encode and send at once.
+- **Requests (11.4, 11.17, 11.18, 11.26, 11.27).** One helper picks what a try sends: in mode `"auto"`, `screen-rejoin { tok }` if a token is stored, else `screen-create`; in mode `"new"`, `close-room { tok }` if a token is stored, else `screen-create`. `start(mode)` sets `mode`, resets `tries`, restarts the give-up clock and opens a socket. `newRoom()` sets `mode = "new"` and does the same, except that when the current socket is open it sends `close-room` (or `screen-create`) on that socket instead of opening a new one. Every reconnect try uses the same helper, so the mode survives every failed try: a "New room" request keeps sending `close-room` until a `room` reply arrives, and never rejoins the old Room. A `room` reply sets `mode = "auto"`.
+- **Per-try timer (11.25).** Each try arms one `TryTimer` of `TRY_TIMEOUT_MS` (5 s), bound to its socket id, when the try starts: in `start()`, in each reconnect try, in `newRoom()` on an already open socket (bound to that socket's id), and for the give-up request. A `room` reply or any `reject` cancels it. At most one exists; starting a new try cancels the old one. When it fires and its socket id is still current, the link discards that socket (`current = null` before `close()`) and takes `failTry()`, whether the socket was still opening or open without a reply. A callback whose socket id is no longer current does nothing.
+- **Failed try (11.19, 11.20, 11.24, 11.25, 11.51).** `failTry()` is the one path for every failure of a try that is not the give-up request: the socket closes or errors before a reply, `openSocket` throws (`openCurrent()` returns `null`), the `TryTimer` fires, or a `reject` other than `"server-full"` arrives (the link closes that socket first). It cancels the `TryTimer`, sets status `reconnecting`, and schedules the next try after `RECONNECT_DELAYS_MS[min(tries, 3)]`, then `tries += 1`. There is no limit on the count; only the give-up clock ends the tries. A connect started by `start()` that fails therefore retries exactly like a reconnect.
+- **`room` reply (11.1, 11.7, 11.36, 11.37).** In this order: read `old = store.get()` before anything changes; `isNew = old === null || old.tok !== msg.tok`; `store.set({ tok, room })`; cancel the `TryTimer`, the backoff wait and the give-up clock; `tries = 0`. If `isNew`: call `stats.forget(id)` for every current entry, set `players = []`, and notify the `onPlayers` listeners once with `[]`, without waiting for the server's `players` message. `room = { code, base, lost }` with `lost = isNew && (req === "rejoin" || req === "give-up") && mode === "auto"`; for a rejoin answer that keeps the token, `lost = false`. Then `mode = "auto"`, `req = null`, status `ready`. A `close-room` sent by "New room" always gets a new token, so its Room clears the list but never sets `lost`.
+- **`players` (4.3, 11.48).** Only while `ready`. Replace the list with the received one (every `"unknown"` entry goes), call `stats.forget` for each id not in the new list, and notify once.
+- **Leaving `ready` (11.47).** Every change from `ready` to another status, except through `dispose()`, maps every entry to `st: "unknown"` and notifies the `onPlayers` listeners once (skipped when the list is empty). This includes a socket close, a ping timeout, `replaced`, `room-closed`, and `newRoom()` on the open socket (status `connecting`). Delay_Stats are kept, because a rejoin to the same Room continues them.
+- **`input`, `event`, notices (13.1, 9.4, 9.5).** Only while `ready`. `input` → first `echo { to: from, seq }`, then `stats.input(from, now(), d)`, then `onInput`. `event` → `onEvent(from, p, seq)`. `notice no-such-player` / `player-away` with an `id` → `onNotice(n, id)`.
+- **End states.** `reject server-full` while `connecting` or `reconnecting` (also for the give-up request) → stop: cancel every timer, discard the socket, status `server-full` (1.10, 1.11). `notice replaced` → stop, status `replaced`, no more rejoins until reload (11.11). `notice room-closed` → `store.clear()`, stop, status `room-closed`, no reconnect try (11.52). "Stop" cancels the backoff wait, the `TryTimer`, the give-up clock, the silence timer and any pending ping, and discards the socket. The wake listener stays, but wakes do nothing in an end state. `start()` and `newRoom()` work from every end state.
+- **Give-up clock (11.28).** One `GIVE_UP_MS` timer. `start()` and `newRoom()` restart it at the moment they start their request. When the socket of a linked Room is lost (close, error, or ping timeout while `ready`), it starts at that moment. A `room` reply cancels it. Failed tries and wakes never restart it. So it always counts from the later of "start of the latest page-load, New room or retry request with no reply yet" and "close of the socket that last got a `room` reply".
+- **Give-up (11.29–11.32).** When the give-up clock fires: discard any try in flight (`current = null` before `close()`), cancel its `TryTimer` and the backoff wait. Then:
+  - token stored → send the give-up request: a `close-room { tok }` on a new socket, `req = "give-up"`, with its own `TryTimer`. Status stays `reconnecting`. A `room` reply is handled as above (a new token, so the list is cleared, and `lost` is set when `mode` was `"auto"`). A `TryTimer` fire, a close or error before the reply, an `openSocket` throw, or a `reject` other than `"server-full"` → discard the socket, no later try, status `room-lost` with `lostReason = "gave-up"`. `"server-full"` → status `server-full`.
+  - no token stored → no later try, status `room-lost` with `lostReason = "unreachable"`.
+- **Wake (11.38–11.41).** The `onWake` handler first applies the filter: if `disposed`, return; if `lastWakeAt !== null && now() - lastWakeAt < WAKE_DEBOUNCE_MS`, return without changing `lastWakeAt`. Otherwise `lastWakeAt = now()` (the wake counts as acted on), then:
+  - `reconnecting` and the give-up request is not in flight → if a try is in flight, discard its socket and count it as failed (`tries += 1`, `TryTimer` cancelled); cancel the backoff wait; start the next try at once, in the same call, which is well within 100 ms. The give-up clock keeps running.
+  - `ready` → if no ping is pending, send `ping { n }` and start the `PING_TIMEOUT_MS` timer of the one `PendingPing` shared with the silence check; if one is pending, send nothing and keep its deadline.
+  - any other status (`connecting`, an end state, or the give-up request in flight) → nothing more.
+- **Liveness while `ready` (11.22, 11.23).** Same rule as `phone-link`: on `room` and on every text received on the current socket, set `lastRx = now()`. Entering `ready` arms one lazy `setTimer(SILENCE_MS)`. When it fires, if `now() - lastRx < SILENCE_MS`, re-arm for the remaining time; otherwise, if no ping is pending, send `ping { n }` and start the `PING_TIMEOUT_MS` timer of the one `PendingPing`, then re-arm the silence timer. Only a `pong` with the pending `n` on the current socket clears it; other messages update `lastRx` only. Timeout → `current = null`, close that socket, start the give-up clock, `failTry()` (one reconnect, normal backoff). The silence timer and any pending ping are cancelled whenever the status leaves `ready`, including `newRoom()` on the open socket.
+- **Open throws (11.24).** Every `openSocket` call goes through one `openCurrent()` helper with `try`/`catch`, as in `phone-link`. A throw for `screen-create`, `close-room`, `screen-rejoin` or a reconnect try is a failed try (`failTry()`), and the next try sends the request the mode picks. A throw for the give-up request ends with `room-lost` / `"gave-up"`.
+- **Current_Connection only (11.21).** Unchanged: every socket handler and every timer bound to a socket id checks that id against `current` first.
+- **Sends (11.49, 11.50).** `sendPrivate`, `broadcast`, `lock`, `unlock` and `kick` check `!disposed && status === "ready" && current?.opened`. If true, they write `private { to, p }`, `broadcast { p }`, `lock`, `unlock` or `kick { id }` to the socket in the same call and return `"sent"`. Otherwise they write nothing, queue nothing and return `"not sent"`.
+- **`dispose()` (11.42–11.46).** Sets `disposed = true`, calls the `Cancel` returned by `deps.onWake`, cancels every timer (backoff wait, give-up clock, ping timeout, `TryTimer`, silence timer), detaches the current socket's handlers and closes it without sending `close-room`, and leaves the store as it is. It calls no listener: no status change, no `onPlayers` (so no `"unknown"` mapping), no notice. After that, `start`, `newRoom` and `dispose` do nothing, every send returns `"not sent"`, and every timer callback and socket handler checks `disposed` first, so a late callback sends nothing, opens no socket and starts no timer.
 
-The game API is the subset `onInput`, `onEvent`, `onPlayers`, `players`, `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`. A game receives only this object (`type ScreenApi = Pick<ScreenLink, …>`).
+Server side: the Screen_Link needs no server change. The relay already sends the updated `players` list before handling any later message (4.1), and a screen rejoin on a Room whose old screen socket is still open sends `replaced` + `close` to the old socket and no `screen-away` / `screen-back` to the Players (11.10, see `screenRejoin` above).
 
 #### main.ts
 
 - Reads `new=1` and `debug=1` from `location.search`. If `new=1` is present, it calls `start("new")` and then removes `new` with `history.replaceState`, so a later reload rejoins the new Room instead of making another (11.16). Otherwise it calls `start("auto")`.
 - The store is sessionStorage key `seance-screen` holding JSON `{ tok, room }`. A broken or missing value counts as "none".
-- The "New room" button calls `link.newRoom()` (11.15). It is also the way out of `server-full`, `replaced` and `room-closed`.
+- The "New room" button calls `link.newRoom()` (11.15). It is also the way out of `server-full`, `replaced`, `room-closed` and `room-lost`.
 - WebSocket URL: `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`.
+- `onWake` is the same browser wiring as the phone: `visibilitychange` (to visible) and `online`, and its `Cancel` removes both listeners.
+- On `pagehide`, `main.ts` calls `link.dispose()` (11.42). The token stays in sessionStorage, so a reload rejoins.
+- Status views: `replaced` → "This room is now shown in another tab or window." (11.11); `room-closed` → "This room was closed from another tab or window." (11.52); `room-lost` with `lostReason = "gave-up"` → "Room lost — start a new room" next to the "New room" button (11.33); `room-lost` with `lostReason = "unreachable"` → "Could not reach the server — try again" with a retry button that calls `link.start("auto")` (11.34, 11.35).
 
 #### room-view.ts
 
@@ -813,10 +864,11 @@ The game API is the subset `onInput`, `onEvent`, `onPlayers`, `players`, `sendPr
 - QR code: `encode(joinUrl, { ecc: "M", border: 4 })` from `uqr` gives a `boolean[][]`. It is drawn on a `<canvas>` as black modules on white, scaled by an integer so the modules stay sharp. Contrast wins over the spooky theme here. No SVG string is put into `innerHTML`.
 - Warnings, shown next to the code and the QR code: if `room.base` is null and `location.hostname` is `localhost` or `127.0.0.1`, "Phones can't reach this address. Set PUBLIC_URL or open the screen through the tunnel URL." (1.7). If `location.protocol !== "https:"`, "Motion sensors on phones need HTTPS." (1.8).
 - `server-full`: hide the code and the QR code, and show "No free rooms on the server. Try again later." (1.11).
+- On each change to `ready` with a Room_Code different from the shown one, it redraws the code and the QR code (11.7). If `room.lost` is true, it also shows "Room lost — everyone scan the new code" for 10 s (11.37).
 
 #### player-list-view.ts
 
-Rebuilds a `<ol>` from `players` sorted by `slot`. Each Player_Name goes into `li.textContent`, never `innerHTML` (4.10). A dropped Player gets a `<span>` with "reconnecting" (4.4, 4.5). An empty list shows "No players yet" (4.9).
+Rebuilds a `<ol>` from `players` sorted by `slot` on every `onPlayers` call, whatever the source (a server list, the empty list of 11.36, or the `"unknown"` list of 11.47) (4.3). Each Player_Name goes into `li.textContent`, never `innerHTML` (4.10). The marker follows `st` only, so a full rebuild sets and removes it: `"dropped"` → a `<span>` with "reconnecting" (4.4); `"connected"` → no marker; `"unknown"` → a `<span>` with "away" and no "reconnecting" marker, and the entry is not styled as connected (4.5, 4.11). An empty list shows "No players yet" (4.9).
 
 #### delay-panel.ts
 
@@ -1067,7 +1119,7 @@ Only Properties 1, 2, 3, 8, 13, 14, 19, 20 and 26 are fast-check property tests 
 
 ### Property 8: Room invariants hold after every step
 
-*For any* step sequence, after every step: the lobby has at most 100 Rooms; every Room has at most 8 Players (dropped ones included); Slots in a Room are unique and in 1–8; `nameKey`s in a Room are unique; every Room's `screenToken` and every Player's `token` has exactly one matching index entry, and every index entry points to an existing Room or Player; connection links match in both directions; and every `players` effect has entries with exactly the keys `id`, `name`, `slot`, `st`.
+*For any* step sequence, after every step: the lobby has at most 100 Rooms; every Room has at most 8 Players (dropped ones included); Slots in a Room are unique and in 1–8; `nameKey`s in a Room are unique; every Room's `screenToken` and every Player's `token` has exactly one matching index entry, and every index entry points to an existing Room or Player; connection links match in both directions; and every `players` effect has entries with exactly the keys `id`, `name`, `slot`, `st`, with `st` either `"connected"` or `"dropped"`.
 
 **Validates: Requirements 1.10, 4.2, 12.6, 12.7, 15.2, 15.3, 15.4**
 
@@ -1281,9 +1333,83 @@ Only Properties 1, 2, 3, 8, 13, 14, 19, 20 and 26 are fast-check property tests 
 
 **Example test, not property-based.**
 
-*For any* screen link in `ready` on whose current socket nothing arrives after time T, the link sends one `ping` at T + 3 s and, with no matching `pong`, closes that socket at T + 4 s and reconnects with the normal backoff. *For any* `openSocket` call that throws, the link treats it as a close and makes the next try after the backoff wait, sending `screen-rejoin` when a token is stored and `screen-create` when none is.
+*For any* screen link in `ready` on whose current socket nothing arrives after time T, the link sends one `ping` at T + 3 s and, with no matching `pong`, closes that socket at T + 4 s and reconnects with the normal backoff. *For any* `openSocket` call that throws, the link treats it as a failed try and makes the next try after the backoff wait, sending the request its mode picks (Property 37): in mode `"auto"`, `screen-rejoin` when a token is stored and `screen-create` when none is; in mode `"new"`, `close-room` when a token is stored and `screen-create` when none is.
 
 **Validates: Requirements 11.22, 11.23, 11.24**
+
+### Screen_Link tries, give-up and teardown
+
+### Property 36: Every screen try ends within the Try_Time_Limit
+
+**Example test, not property-based.**
+
+*For any* screen try (the request of `start("auto")` or `start("new")`, a reconnect try, or the `close-room` that `newRoom()` sends on an already open socket) whose socket never opens, opens but gets no reply, closes or errors before a reply, or gets a `reject` other than `"server-full"`, the link discards that socket within `TRY_TIMEOUT_MS` (5 s) of the try's start, counts the try as failed, shows `reconnecting`, and starts the next try after the next wait in 250, 500, 1000, 2000, 2000, … ms. The count of failed tries restarts at a `room` reply and at every `start()` or `newRoom()`, and tries go on until a `room` reply, a `"server-full"` rejection or the give-up clock.
+
+**Validates: Requirements 11.19, 11.20, 11.25, 11.51**
+
+### Property 37: The mode picks every try's request
+
+**Example test, not property-based.**
+
+*For any* sequence of failed tries after `start(mode)` or `newRoom()`, every try sends, until a `room` reply arrives: in mode `"new"`, `close-room` with the stored token, or `screen-create` if none is stored; in mode `"auto"`, `screen-rejoin` with the stored token, or `screen-create` if none is stored. *For any* linked Room whose socket is lost, the reconnect tries are in mode `"auto"`. No try in mode `"new"` ever sends `screen-rejoin`.
+
+**Validates: Requirements 11.4, 11.16, 11.17, 11.18, 11.26, 11.27**
+
+### Property 38: The give-up clock ends the tries
+
+**Example test, not property-based.**
+
+*For any* run of failed tries and wakes, the link stops trying exactly `GIVE_UP_MS` (120 s) after the later of the start of the latest `start()`/`newRoom()` request that got no `room` reply and the close of the socket that last got a `room` reply; failed tries and wakes do not move that time. At that moment any try in flight is closed and no later reconnect try starts. With a token stored, the link sends one `close-room` on a new socket: a `room` reply makes it `ready`; a timeout, close, error, `openSocket` throw or `reject` other than `"server-full"` ends with status `room-lost` and `lostReason = "gave-up"`; `"server-full"` ends with status `server-full`. With no token stored, it ends with status `room-lost` and `lostReason = "unreachable"` and opens no socket. After `room-lost`, `start("auto")` starts again as on a page load.
+
+**Validates: Requirements 11.28, 11.29, 11.30, 11.31, 11.32, 11.35**
+
+### Property 39: Screen wakes
+
+**Example test, not property-based.**
+
+*For any* sequence of Wake_Events with times, a Wake_Event less than 500 ms after the last acted-on one does nothing and does not move the window. An acted-on Wake_Event while `reconnecting` closes any try in flight, counts it as failed, and starts a new try in the same call, with the give-up clock unchanged; while `ready` it sends one `ping` if none is pending, and sends nothing and keeps the 1 s deadline if one is pending.
+
+**Validates: Requirements 11.38, 11.39, 11.40, 11.41**
+
+### Property 40: Screen dispose is silent and final
+
+**Example test, not property-based.**
+
+*For any* screen link status (connecting, ready, reconnecting with a try in flight or waiting, the give-up request in flight, or an end state) at which `dispose()` is called, the link closes its current socket without sending `close-room`, keeps the stored token and Room_Code, calls no `onStatus`, `onPlayers` or `onNotice` listener, removes its wake listener and leaves no pending timer; and *for any* later call or late timer or socket callback, the link sends nothing, opens no socket, starts no timer, and every send method returns `"not sent"`.
+
+**Validates: Requirements 11.42, 11.43, 11.44, 11.45, 11.46**
+
+### Property 41: The player list follows the link
+
+**Example test, not property-based.**
+
+*For any* sequence of server `players` lists, link losses and `room` replies: every server list while `ready` replaces the whole list, and `stats.forget` is called for each id that left it; every change out of `ready` other than `dispose()` (close, ping timeout, `replaced`, `room-closed`, `newRoom()` on the open socket) sets every entry to `"unknown"` and notifies once, until the next server list replaces them; a `room` reply whose token differs from the token stored before it, or that arrives with no token stored, clears the list and every Delay_Stats entry and notifies once with `[]`, and stores the new token and Room_Code; `room.lost` is true only when that new Room answered a `screen-rejoin` or the give-up request in mode `"auto"`.
+
+**Validates: Requirements 4.3, 11.1, 11.7, 11.36, 11.37, 11.47, 11.48**
+
+### Property 42: Game API sends and deliveries
+
+**Example test, not property-based.**
+
+*For any* game call of `sendPrivate(to, p)`, `broadcast(p)`, `lock()`, `unlock()` or `kick(id)`: while `ready` with the socket open, the link writes exactly `private { to, p }`, `broadcast { p }`, `lock`, `unlock` or `kick { id }` during the call and returns `"sent"`; in every other status, or with the socket not open, it writes nothing, queues nothing and returns `"not sent"`. While `ready`, every relayed `event` reaches `onEvent` with its `from`, `p` and `seq`, and every `no-such-player` or `player-away` notice reaches `onNotice` with its id.
+
+**Validates: Requirements 11.49, 11.50, 9.4, 9.5**
+
+### Property 43: End notices stop the screen link
+
+**Example test, not property-based.**
+
+*For any* screen link status, a `replaced` notice on the current socket ends with status `replaced` and a `room-closed` notice ends with status `room-closed` and an empty store; in both cases, *for any* later time and wakes, the link opens no socket until `start()` or `newRoom()` is called. The same notices on an old socket change nothing.
+
+**Validates: Requirements 11.11, 11.21, 11.52**
+
+### Property 44: Screen replace and list order on the server
+
+**Example test, not property-based.**
+
+*For any* Room whose screen socket is still open, a valid `screen-rejoin` from a second connection gives the new connection `room` and `players`, gives the old one `replaced` and `close`, and gives no Player a `screen-away` or `screen-back` notice, also after the old socket's close event. *For any* lobby call that changes the Player list, the screen receives the new `players` list before any message the relay handles after that call.
+
+**Validates: Requirements 4.1, 11.10**
 
 ## Error Handling
 
@@ -1307,7 +1433,7 @@ Only Properties 1, 2, 3, 8, 13, 14, 19, 20 and 26 are fast-check property tests 
 | App-level `ping` from any connection | Replies `pong` with the same `n` at once; no state change | Nothing |
 | Wake check (connected or screen-away): no `pong` within 1 s | Sees a close, counted as a Drop | Phone closes the socket itself, shows "Reconnecting…", normal backoff and rejoin |
 | Silence_Limit (3 s) on a linked phone or screen link, then no `pong` within 1 s | Sees a close, counted as a Drop (if the socket was still open on the server side) | Link closes the socket itself and reconnects with the normal backoff (10.29, 10.30, 11.22, 11.23) |
-| `openSocket` throws (bad or blocked URL) | n/a | Phone: reconnect try counts as failed, next try after backoff; join → `join-failed`, page-load rejoin → `rejoin-failed`. Screen: treated as a close, reconnects (10.33, 10.34, 11.24) |
+| `openSocket` throws (bad or blocked URL) | n/a | Phone: reconnect try counts as failed, next try after backoff; join → `join-failed`, page-load rejoin → `rejoin-failed`. Screen: a failed try, next try after backoff with the mode's request; for the give-up request, `room-lost` (10.33, 10.34, 11.24, 11.30) |
 | Reconnect try rejected with a reason other than `bad-token` | Sent the `reject` | Phone discards the try, keeps the token, next try after backoff (10.35) |
 | Several Wake_Events within 500 ms | n/a | Phone acts on the first only (10.32) |
 | Reconnect try hangs (socket opening, or open with no `joined`) for 5 s | Sees a close if the socket had opened | Phone discards the try, counts it as failed, next try after the backoff wait (10.21) |
@@ -1319,7 +1445,15 @@ Only Properties 1, 2, 3, 8, 13, 14, 19, 20 and 26 are fast-check property tests 
 | Phone Grace_Period ends | Removes Player, cancels token, sends `players` | Phone (if still trying): join form after 120 s on its own clock (10.10) |
 | Same token used from a second device | Links the new connection, `notice replaced` + close to the old one | Old phone: "You're now playing from another tab or device." |
 | Screen Drop | `screen-away` to Players; drops their input and events (11.8) | Phone: screen-away overlay, taps blocked |
-| Screen opened in a second tab with the same token | `notice replaced` + close to the old tab | Old tab: "shown in another tab", no more rejoins |
+| Screen opened in a second tab with the same token | `notice replaced` + close to the old tab, no `screen-away` / `screen-back` to Players (11.10) | Old tab: "shown in another tab", no more rejoins (11.11) |
+| Screen try hangs (socket opening, or open with no `room` reply) for 5 s, including `newRoom()` on an open socket | Sees a close if the socket had opened | Screen_Link discards the try, counts it as failed, next try after the backoff wait, same mode (11.25, 11.26) |
+| Screen try rejected with a reason other than `server-full` | Sent the `reject` | Screen_Link closes the socket, next try after the backoff wait (11.51) |
+| Screen_Link reaches the 120 s give-up with a token stored | Gets one `close-room`; deletes the old Room if it still exists and creates a new one | `room` reply → new code and QR code, plus "Room lost — everyone scan the new code" for 10 s when the mode was `"auto"` (11.37); request fails → "Room lost — start a new room" (11.30, 11.33) |
+| Screen_Link reaches the 120 s give-up with no token stored | n/a | "Could not reach the server — try again" with a retry button (11.31, 11.34, 11.35) |
+| Wake on the screen while reconnecting or ready | Sees a close if a try in flight had opened | Reconnecting: new try at once; ready: one `ping` (11.38, 11.39) |
+| Screen link loses `ready` | n/a | Player list entries show "away" until the next server list (4.11, 11.47) |
+| Screen page torn down (`pagehide`) | Sees a close, counted as a Screen Drop (Grace_Period starts) | Screen_Link disposed: no events, no timers, token kept (11.42–11.46) |
+| Game sends while the Screen_Link is not `ready` | n/a | Send method returns `"not sent"`, nothing queued (11.50) |
 | Screen Grace_Period ends | Deletes the Room, `room-closed` + close to Players within 1 s | Phone: "This room has closed.", token deleted |
 | Kicked | `notice kicked` + close, no Grace_Period | Phone: "You were removed by the screen.", token deleted |
 | Motion permission refused / API missing | n/a | Phone: "denied" / "not supported", join continues (2.8) |
@@ -1350,14 +1484,14 @@ PBT is used where it pays most: the Message_Checker (Properties 1–3), lobby st
 | `kit/sync/check.test.ts` | 1, 2, 3 | Each rejection reason; 4096/4097 B with multibyte text; `__proto__` type; `ping`/`pong` accepted, `ping` without `n` rejected |
 | `kit/sync/send-loop.test.ts` | 19, 20 | Screen-away keeps sending (7.9) |
 | `kit/sync/phone-link.test.ts` | none | Properties 21, 30, 31, 32, 33, 34; **silence**: in `connected` and in `screen-away`, nothing arrives → one `ping` at 3 s, close and `reconnecting` at 4 s; a link that answers each `ping` with a `pong` stays connected over 60 s of fake time; an Echo or other message while a ping is pending does not clear it; a wake while a ping is pending sends no second ping and keeps the deadline; no silence timer in `idle`, `joining` or `reconnecting`; **wake filter**: `visibilitychange` + `online` together → one ping / one try; a wake at 499 ms ignored, at 500 ms acted on; **open throws**: reconnect try → next try after backoff; `join()` → `join-failed`; page-load `rejoin()` → `rejoin-failed` with token kept; no `TryTimer` left after a throw; **non-bad-token reject on a reconnect try** → socket closed, token kept, next try after backoff; **give-up with a try in flight** → try socket closed, `ended "gave-up"`, no later try; **close in `screen-away`** → reconnect as from `connected`; dispose cancels the silence timer; `sendEvent` returns "not sent" in `screen-away` and while `reconnecting`; `screen-away` / `screen-back` notices switch the status; no `input` written while `reconnecting`; exactly one `input` with the latest value at the first check after a rejoin; **try hangs then wake**: a try whose socket never opens is discarded by the wake, counted as failed, and a new try starts at once; **try opens but no `joined`**: discarded after 5 s, next try after the next backoff wait; **wake in screen-away** sends a `ping`, no `pong` in 1 s → reconnect; **join/rejoin failure**: close, error and 5 s timeout end with `join-failed` (token store untouched) or `rejoin-failed` (token kept), and a `reject` still keeps the socket; **dispose** in each status: no `leave`, token kept, no events, wake `Cancel` called, no timer left, later calls are no-ops; backoff 250/500/1000/2000/2000; wake skips the wait; give-up at 120 s; kicked / replaced / room-closed / bad-token endings; token store set and delete; **old socket**: a `replaced` notice, any message, an error or a close arriving on an old socket does not end or change the link; **wake check**: pong within 1 s → nothing happens; no pong within 1 s → the link closes that socket and starts the normal reconnect and rejoin; a late pong on an old socket is ignored |
-| `kit/sync/screen-link.test.ts` | none | Property 35; **silence while `ready`**: nothing arrives → `ping` at 3 s, close and `reconnecting` at 4 s, then `screen-rejoin` after backoff; `pong` with the same `n` keeps it `ready`; another message does not clear a pending ping; silence timer cancelled on `replaced`, `room-closed`, `server-full` and `reconnecting`; **open throws** for create, close-room, rejoin and a reconnect try → next try after backoff, `screen-rejoin` with a stored token, else `screen-create`; retries continue past 120 s until a `room` reply; **Old socket**: a `replaced` or `room-closed` notice, any message, or a close arriving on an old socket does not change the status, store or player list; echo sent before `onInput` |
+| `kit/sync/screen-link.test.ts` | none | Properties 35–43. **Silence while `ready`**: nothing arrives → `ping` at 3 s, close and `reconnecting` at 4 s, then `screen-rejoin` after backoff; `pong` with the same `n` keeps it `ready`; another message does not clear a pending ping; silence timer cancelled on `replaced`, `room-closed`, `server-full`, `reconnecting` and `newRoom()` on the open socket. **Open throws** for create, close-room, rejoin and a reconnect try → next try after backoff with the mode's request; for the give-up request → `room-lost` / `"gave-up"`. **Hung try** (Property 36): a socket that never opens; a socket that opens with no reply; a `start()` that hangs; a `newRoom()` on an open socket that hangs; each is closed at 5 s and the next try follows the backoff 250/500/1000/2000/2000. **Mode** (Property 37): after `newRoom()` every retry sends `close-room` (or `screen-create` with no token) until a `room` reply; after a linked socket is lost every retry sends `screen-rejoin`. **Give-up** (Property 38): token stored and the `close-room` fails (timeout, close, throw, other reject) → `room-lost` / `"gave-up"`; `server-full` → `server-full`; no token → `room-lost` / `"unreachable"` with no socket opened; a try in flight at 120 s is closed; failed tries and wakes do not move the 120 s; a late try (or the give-up request) that gets a `room` reply with a new token in mode `"auto"` sets `room.lost`, and in mode `"new"` does not; `start("auto")` after `room-lost` starts again. **Other reject** (Property 36): `reject "bad-token"` or an unknown reason on a try → socket closed, next try after backoff. **Wake** (Property 39): while reconnecting with a try in flight → try closed and counted failed, new try in the same call; while waiting → wait skipped; while `ready` → one `ping`, a second wake with a ping pending sends nothing and keeps the deadline; `visibilitychange` + `online` together act once; a wake at 499 ms is ignored and does not move the window, at 500 ms it acts. **Dispose** (Property 40) in each status: no `close-room`, store kept, no listener calls, wake `Cancel` called, no timer left, later calls are no-ops and sends return `"not sent"`. **Players** (Property 41): lists after a join, a leave, a kick and a drop replace the shown list; while away all entries are `"unknown"` with one notify, replaced by the next list; a `room` reply with a new token (or no stored token) notifies once with `[]`; `stats.forget` is called for removed Players and for every Player on a new Room. **Game API** (Property 42): `onEvent` gets `from`, `p` and `seq`; `no-such-player` and `player-away` reach `onNotice` with the id; `sendPrivate`, `broadcast`, `lock`, `unlock` and `kick` write the exact message text and return `"sent"` when `ready`, and write nothing and return `"not sent"` while `connecting`, `reconnecting` or in an end state. **End notices** (Property 43): `replaced` and `room-closed` stop the link, `room-closed` clears the store, no socket opens afterwards. **Old socket**: a `replaced` or `room-closed` notice, any message, or a close arriving on an old socket does not change the status, store or player list; echo sent before `onInput` |
 | `kit/sync/delay.test.ts` | none | Properties 24, 25; `resetPending` keeps unreported samples |
 | `kit/sync/delay-stats.test.ts` | none | Properties 22, 23; n = 1, 2, 20, 21 ranks |
 | `kit/lobby/room-code.test.ts` | none | Property 4; wrap-around probe |
 | `kit/lobby/player-name.test.ts` | none | Property 6; "👨‍👩‍👧" = 1 grapheme; 16 emoji over 64 bytes; tab inside name; lone surrogate |
 | `kit/lobby/join-limit.test.ts` | none | Property 7; 11th join at 59.9 s rejected, at 60 s allowed |
-| `kit/lobby/lobby.test.ts` | 8, 13, 14 | Properties 5, 9, 10, 11, 12, 15, 16, 17, 18; each join reason; kick connected vs dropped; screen rejoin valid / expired / replaced; screen-away after phone rejoin; close-room from a duplicated tab |
-| `server/relay.test.ts` | 26 | Properties 27, 28, 29; heartbeat: terminate after 2 missed pongs; effects order (notice before close); `ping` from `none`, phone and screen connections gets `pong` with the same `n`, changes no state and adds no join-limit entry; the `pong` is sent inside the same `message()` call, before it returns (6.16) |
+| `kit/lobby/lobby.test.ts` | 8, 13, 14 | Properties 5, 9, 10, 11, 12, 15, 16, 17, 18, and the lobby half of 44 (screen rejoin with the old screen socket open: `replaced` + `close` to it, no `screen-away` / `screen-back`, and its later `screenDrop` sends nothing); each join reason; kick connected vs dropped; screen rejoin valid / expired / replaced; screen-away after phone rejoin; close-room from a duplicated tab |
+| `server/relay.test.ts` | 26 | Properties 27, 28, 29, and the relay half of 44 (a `join` followed by an `input`: the screen outlet gets `players` before the `input`); heartbeat: terminate after 2 missed pongs; effects order (notice before close); `ping` from `none`, phone and screen connections gets `pong` with the same `n`, changes no state and adds no join-limit entry; the `pong` is sent inside the same `message()` call, before it returns (6.16) |
 | `server/config.test.ts` | none | `PUBLIC_URL` table: unset, `https://x/`, `https://x///`, `ftp://x`, `x.com` |
 | `server/static-files.test.ts` | none | `/`, `/phone`, `/phone/`, `..`, `%00`, bad `%`, POST, MIME and cache headers |
 
@@ -1391,13 +1525,15 @@ Run `npm run build && npm start`, then `cloudflared tunnel --url http://localhos
 8. Kick one phone → "You were removed by the screen."; reload that phone → join form.
 9. Delay check with 4 phones joined and moving the test pad for 60 s, `?debug=1` on the screen: every phone shows about 30 msg/s, **median < 50 ms and p95 < 100 ms**. Record the numbers in the PR.
 10. Phone screen stays on for 2 minutes without touching it (wake lock).
+11. Turn the screen laptop's Wi-Fi off for 10 s and on again. The player list shows "away" markers, then the same Room_Code returns with the real statuses.
+12. Stop the server for over 2 minutes with the screen open. The screen shows "Room lost — start a new room" (a token was stored). Start the server, press "New room": a new code and QR code appear.
 
 ## Decisions
 
 The user confirmed all 27 decisions below. Items 1 and 2 are not in the requirements yet; the requirements update for them is handled separately.
 
 1. **Names with lone surrogates** are rejected as "bad name" (not stated in the requirements).
-2. **Screen auto-reconnects** after a network blip with `screen-rejoin`, same backoff as phones, no give-up (not stated in the requirements).
+2. **Screen auto-reconnects** after a network blip with `screen-rejoin`, same backoff as phones. Now in the requirements (11.19–11.20). The earlier "no give-up" is replaced by the 120 s give-up of Decision 29.
 3. **Name comparison** uses `toLowerCase()` with no Unicode normalisation, so composed and decomposed "é" are different names.
 4. **"too many tries" rejections count** toward the join limit, so a client that keeps retrying stays blocked.
 5. **Rejoin returns the same Rejoin_Token** (no rotation).
@@ -1423,3 +1559,13 @@ The user confirmed all 27 decisions below. Items 1 and 2 are not in the requirem
 25. **Wake ping in `screen-away`** as well as `connected`, with the same 1 s timeout and reconnect path.
 26. **Join and page-load rejoin failures end the link** with `"join-failed"` (token store untouched) or `"rejoin-failed"` (token kept), replacing the silent `joining → idle`. The Phone_Client shows the join form: with room code and name kept and "Could not reach the room, try again." after `join-failed`, with the room code filled in after `rejoin-failed`.
 27. **`PhoneLink.dispose()`**: removes the wake listener, cancels all timers, stops the Send_Loop, closes the socket without `leave`, keeps the token, emits nothing, and makes every later call a no-op. Called on `pagehide` by the Phone_Client and by `Phantom.close()`.
+
+The decisions below come with the Screen_Link update (Requirements 4.1–4.11, 11.7–11.52) and are proposed for confirmation:
+
+28. **Screen_Link reuses the phone link's constants** (`TRY_TIMEOUT_MS`, `RECONNECT_DELAYS_MS`, `GIVE_UP_MS`, `SILENCE_MS`, `PING_TIMEOUT_MS`, `WAKE_DEBOUNCE_MS`) by importing them from `phone-link.ts`, and gets wakes through an `onWake(fn): Cancel` dep with the same browser wiring as the phone.
+29. **One give-up clock** (`GIVE_UP_MS`) restarted only by `start()` / `newRoom()` and by the loss of a linked socket, cancelled by a `room` reply. At 120 s: one `close-room` give-up request if a token is stored, else `room-lost` / `"unreachable"`. A failed give-up request ends with `room-lost` / `"gave-up"`.
+30. **The mode lives on the link.** `"new"` from `start("new")` / `newRoom()` until a `room` reply, otherwise `"auto"`. Every try asks the same helper for its request, so a New room request never rejoins the old Room on a retry.
+31. **Room-lost signals are fields, not events**: `room.lost` (for the 10 s "everyone scan the new code" message), `status: "room-lost"` with `lostReason: "gave-up" | "unreachable"`, and the retry button calls `start("auto")`.
+32. **`"unknown"` is a Screen_Link-only status.** The server never sends it. Leaving `ready` keeps Delay_Stats (a rejoin to the same Room continues them); a new Room clears them.
+33. **Send methods return `"sent" | "not sent"`**, matching `PhoneLink.sendEvent`. Nothing is queued while not `ready`.
+34. **Wakes during the give-up request or while `connecting` do nothing** beyond passing the 500 ms filter, so the give-up request gets its full Try_Time_Limit.
