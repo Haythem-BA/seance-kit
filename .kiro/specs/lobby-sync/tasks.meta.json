@@ -928,6 +928,18 @@
         "chatSessionId": "sess_330c953e-a0a2-4bc9-ac8a-9e598b7fc2f8",
         "timestamp": 1794610652569
       }
+    ],
+    "12.1 Write `tests/helpers/test-server.ts` and `tests/helpers/fake-screen.ts`": [
+      {
+        "executionId": "620683df-68a9-4b49-b089-cec1a57fa619",
+        "chatSessionId": "sess_0d593218-3636-4051-8f5c-1d9676094a70",
+        "timestamp": 1794611046604
+      },
+      {
+        "executionId": "620683df-68a9-4b49-b089-cec1a57fa619",
+        "chatSessionId": "sess_0d593218-3636-4051-8f5c-1d9676094a70",
+        "timestamp": 1794611138366
+      }
     ]
   }
 }

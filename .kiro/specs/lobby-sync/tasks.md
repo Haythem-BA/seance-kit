@@ -383,7 +383,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - _Requirements: 10.24, 16.1, 16.2, 16.3, 16.4, 16.5_
 
 - [ ] 12. Integration tests (`tests/`)
-  - [ ] 12.1 Write `tests/helpers/test-server.ts` and `tests/helpers/fake-screen.ts`
+  - [x] 12.1 Write `tests/helpers/test-server.ts` and `tests/helpers/fake-screen.ts`
     - `startServer({ port: 0, publicUrl: null, now: clock.now })` with a manual clock, returns `{ url, clock, tickNow, close }`; `afterEach` closes every Phantom and fake screen and awaits `server.close()`; the fake screen sends only screen message types and records what it receives
     - _Requirements: 16.7, 16.8, 16.9_
 
