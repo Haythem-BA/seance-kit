@@ -12,7 +12,9 @@ import {
 import type { LinkEvent, SocketLike } from "./phone-link.ts";
 
 type FakeSocket = SocketLike & { sent: string[]; closed: boolean };
-type FakeTimer = { ms: number; fn: () => void; cancelled: boolean; fired: boolean };
+// `at` is the clock value when the timer was armed, so `advance` can fire it
+// when it is due.
+type FakeTimer = { ms: number; at: number; fn: () => void; cancelled: boolean; fired: boolean };
 
 function setup() {
   const sockets: FakeSocket[] = [];
@@ -21,9 +23,14 @@ function setup() {
   const timers: FakeTimer[] = [];
   const wakeFns = new Set<() => void>();
   let clock = 0;
+  let openThrows = 0; // how many of the next `openSocket` calls throw
   const link = createPhoneLink({
     url: "ws://test/ws",
     openSocket: () => {
+      if (openThrows > 0) {
+        openThrows -= 1;
+        throw new Error("openSocket failed");
+      }
       const s: FakeSocket = {
         sent: [],
         closed: false,
@@ -43,7 +50,7 @@ function setup() {
     },
     now: () => clock,
     setTimer: (ms, fn) => {
-      const timer: FakeTimer = { ms, fn, cancelled: false, fired: false };
+      const timer: FakeTimer = { ms, at: clock, fn, cancelled: false, fired: false };
       timers.push(timer);
       return () => {
         timer.cancelled = true;
@@ -74,12 +81,28 @@ function setup() {
   });
   const events: LinkEvent[] = [];
   link.on((ev) => events.push(ev));
+  const active = () => timers.filter((x) => !x.cancelled && !x.fired);
   return {
     link,
     sockets,
     tokens,
     events,
     setClock: (t: number) => void (clock = t),
+    failNextOpen: (n = 1) => void (openThrows = n),
+    // Move the clock forward to `to`, firing every timer that comes due on the
+    // way, earliest first, with the clock set to its due time.
+    advance: (to: number) => {
+      for (;;) {
+        const due = active()
+          .filter((x) => x.at + x.ms <= to)
+          .sort((a, b) => a.at + a.ms - (b.at + b.ms))[0];
+        if (due === undefined) break;
+        clock = Math.max(clock, due.at + due.ms);
+        due.fired = true;
+        due.fn();
+      }
+      clock = to;
+    },
     tick: () => loops.filter((l) => !l.cancelled).forEach((l) => l.fn()),
     wake: () => [...wakeFns].forEach((fn) => fn()),
     wakeListeners: () => wakeFns.size,
@@ -1439,5 +1462,271 @@ describe("phone-link try time limit", () => {
     expect(t.link.status).toBe("ended");
     expect(t.events.filter((e) => e.e === "ended")).toEqual([{ e: "ended", why: "gave-up" }]);
     expect(t.activeTimers()).toEqual([]);
+  });
+});
+
+function pingsOf(s: FakeSocket): Record<string, unknown>[] {
+  return sentMsgs(s).filter((m) => m["type"] === "ping");
+}
+
+// Join at clock 0 and get `joined` at clock 0, so the last text arrived at 0.
+function connectedLink(): ReturnType<typeof setup> {
+  const t = setup();
+  t.link.join("ABCD", "Ann");
+  t.open(t.sockets[0]!);
+  t.receive(t.sockets[0]!, JOINED);
+  expect(t.link.status).toBe("connected");
+  return t;
+}
+
+// Feature: lobby-sync, Property 32 (example test)
+// Requirements 6.16, 10.19, 10.29, 10.30, 10.31.
+describe("Property 32: a silent dead socket is replaced", () => {
+  it("exports a 3 s silence limit", () => {
+    expect(SILENCE_MS).toBe(3000);
+  });
+
+  for (const state of ["connected", "screen-away"] as const) {
+    it(`in ${state}: ping 3 s after the last text, no pong → closed and reconnecting at +4 s, then rejoin`, () => {
+      const t = connectedLink();
+      const s = t.sockets[0]!;
+      const last = 1500;
+      t.advance(last);
+      // The last text on the socket: the notice, or any other message.
+      if (state === "screen-away") t.receive(s, { type: "notice", n: "screen-away" });
+      else t.receive(s, { type: "broadcast", p: 1 });
+      expect(t.link.status).toBe(state);
+
+      t.advance(last + SILENCE_MS - 1);
+      expect(pingsOf(s)).toEqual([]);
+      t.advance(last + SILENCE_MS);
+      expect(pingsOf(s)).toEqual([{ type: "ping", n: 1 }]);
+
+      t.advance(last + SILENCE_MS + PING_TIMEOUT_MS - 1);
+      expect(t.link.status).toBe(state);
+      expect(s.closed).toBe(false);
+      expect(pingsOf(s)).toHaveLength(1); // no second ping while one is pending
+
+      t.advance(last + SILENCE_MS + PING_TIMEOUT_MS);
+      expect(s.closed).toBe(true);
+      expect(s.onmessage).toBeNull();
+      expect(t.link.status).toBe("reconnecting");
+
+      t.advance(last + SILENCE_MS + PING_TIMEOUT_MS + RECONNECT_DELAYS_MS[0]!);
+      expect(t.sockets).toHaveLength(2);
+      const next = t.sockets[1]!;
+      t.open(next);
+      expect(sentMsgs(next)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+      t.receive(next, JOINED);
+      expect(t.link.status).toBe("connected");
+    });
+  }
+
+  it("a healthy link that answers every ping stays connected over many silence periods", () => {
+    const t = connectedLink();
+    const s = t.sockets[0]!;
+    let answered = 0;
+    for (let now = 100; now <= 60_000; now += 100) {
+      t.advance(now);
+      // Answer each new ping 100 ms after it was sent.
+      for (const p of pingsOf(s).slice(answered)) {
+        t.receive(s, { type: "pong", n: p["n"] as number });
+        answered += 1;
+      }
+      expect(t.link.status).toBe("connected");
+    }
+    expect(answered).toBeGreaterThanOrEqual(15); // about one ping per 3.1 s
+    expect(pingsOf(s).map((p) => p["n"])).toEqual(
+      Array.from({ length: answered }, (_, i) => i + 1),
+    );
+    expect(t.sockets).toHaveLength(1);
+    expect(s.closed).toBe(false);
+  });
+
+  it("other messages during a pending ping do not clear it; a wake sends no second ping", () => {
+    const t = connectedLink();
+    const s = t.sockets[0]!;
+    t.advance(SILENCE_MS);
+    expect(pingsOf(s)).toEqual([{ type: "ping", n: 1 }]);
+
+    t.advance(SILENCE_MS + 500);
+    t.receive(s, { type: "broadcast", p: "hi" });
+    t.receive(s, { type: "pong", n: 99 }); // wrong n
+    t.receive(s, "not json");
+    t.wake(); // acted on, but a ping is already pending
+    expect(pingsOf(s)).toHaveLength(1);
+    expect(t.link.status).toBe("connected");
+
+    t.advance(SILENCE_MS + PING_TIMEOUT_MS); // the first ping's deadline still applies
+    expect(s.closed).toBe(true);
+    expect(t.link.status).toBe("reconnecting");
+  });
+
+  it("no silence timer runs while reconnecting or after the link ends", () => {
+    const t = connectedLink();
+    t.setClock(1000);
+    t.sockets[0]!.onclose?.();
+    expect(t.activeTimers().filter((x) => x.ms === SILENCE_MS)).toEqual([]);
+    t.link.leave();
+    expect(t.activeTimers()).toEqual([]);
+  });
+});
+
+// Feature: lobby-sync, Property 33 (example test)
+// Requirements 10.9, 10.18, 10.32.
+describe("Property 33: wake bursts count once", () => {
+  it("connected: a burst sends one ping; the window is not moved by ignored wakes", () => {
+    const t = connectedLink();
+    const s = t.sockets[0]!;
+    t.setClock(1000);
+    t.wake(); // visibilitychange
+    t.setClock(1100);
+    t.wake(); // online, same unlock
+    expect(pingsOf(s)).toEqual([{ type: "ping", n: 1 }]);
+    t.receive(s, { type: "pong", n: 1 });
+
+    t.setClock(1499);
+    t.wake(); // still within 500 ms of the wake at 1000
+    expect(pingsOf(s)).toHaveLength(1);
+
+    t.setClock(1500);
+    t.wake(); // 500 ms after the last acted-on wake: acts again
+    expect(pingsOf(s)).toEqual([
+      { type: "ping", n: 1 },
+      { type: "ping", n: 2 },
+    ]);
+  });
+
+  it("reconnecting: a burst starts one try; a wake 500 ms later acts again", () => {
+    const t = connectedLink();
+    t.setClock(1000);
+    t.sockets[0]!.onclose?.();
+    expect(t.link.status).toBe("reconnecting");
+
+    t.setClock(1100);
+    t.wake(); // skips the wait
+    t.setClock(1150);
+    t.wake(); // ignored: would otherwise replace the try just started
+    expect(t.sockets).toHaveLength(2);
+    expect(t.sockets[1]!.closed).toBe(false);
+
+    t.setClock(1600);
+    t.wake(); // acts: replaces the in-flight try
+    expect(t.sockets[1]!.closed).toBe(true);
+    expect(t.sockets).toHaveLength(3);
+    t.open(t.sockets[2]!);
+    expect(sentMsgs(t.sockets[2]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+  });
+});
+
+// Feature: lobby-sync, Property 34 (example test)
+// Requirements 10.6, 10.33, 10.34, 10.35, 10.36.
+describe("Property 34: every failed open or reject on a reconnect try leads to the next try", () => {
+  type T = ReturnType<typeof setup>;
+
+  function tryTimer(t: T) {
+    return t.activeTimers().find((x) => x.ms === TRY_TIMEOUT_MS);
+  }
+
+  function waitTimer(t: T) {
+    return t
+      .activeTimers()
+      .find((x) => x.ms !== GIVE_UP_MS && x.ms !== TRY_TIMEOUT_MS && x.ms !== SILENCE_MS);
+  }
+
+  it("openSocket throwing on a reconnect try → next try after the next backoff wait", () => {
+    const t = connectedLink();
+    t.setClock(1000);
+    t.sockets[0]!.onclose?.();
+    t.failNextOpen();
+    t.fire(waitTimer(t)!); // the 250 ms wait: this try's open throws
+    expect(t.link.status).toBe("reconnecting");
+    expect(t.sockets).toHaveLength(1);
+    expect(tryTimer(t)).toBeUndefined(); // no try timer left armed
+    expect(waitTimer(t)!.ms).toBe(RECONNECT_DELAYS_MS[1]);
+
+    t.fire(waitTimer(t)!);
+    expect(t.sockets).toHaveLength(2);
+    t.open(t.sockets[1]!);
+    expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+    t.receive(t.sockets[1]!, JOINED);
+    expect(t.link.status).toBe("connected");
+  });
+
+  it("openSocket throwing on join() → ended with join-failed, nothing left armed", () => {
+    const t = setup();
+    t.failNextOpen();
+    t.link.join("ABCD", "Ann");
+    expect(t.link.status).toBe("ended");
+    expect(t.events.filter((e) => e.e === "ended")).toEqual([{ e: "ended", why: "join-failed" }]);
+    expect(t.activeTimers()).toEqual([]);
+  });
+
+  it("openSocket throwing on a page-load rejoin() → ended with rejoin-failed, token kept", () => {
+    const t = setup();
+    t.tokens.set("ABCD", "old-tok");
+    t.failNextOpen();
+    expect(t.link.rejoin("ABCD")).toBe(true);
+    expect(t.link.status).toBe("ended");
+    expect(t.events.filter((e) => e.e === "ended")).toEqual([{ e: "ended", why: "rejoin-failed" }]);
+    expect(t.tokens.get("ABCD")).toBe("old-tok");
+    expect(t.activeTimers()).toEqual([]);
+  });
+
+  it("a reject other than bad-token on a reconnect try → socket closed, token kept, next try", () => {
+    const t = connectedLink();
+    t.setClock(1000);
+    t.sockets[0]!.onclose?.();
+    t.fire(waitTimer(t)!);
+    const s = t.sockets[1]!;
+    const timer = tryTimer(t)!;
+    t.open(s);
+    t.receive(s, { type: "reject", r: "room-full" });
+    expect(s.closed).toBe(true);
+    expect(timer.cancelled).toBe(true);
+    expect(t.link.status).toBe("reconnecting");
+    expect(t.tokens.get("ABCD")).toBe("tok-1");
+    expect(waitTimer(t)!.ms).toBe(RECONNECT_DELAYS_MS[1]);
+
+    t.fire(waitTimer(t)!);
+    t.open(t.sockets[2]!);
+    expect(sentMsgs(t.sockets[2]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+  });
+
+  it("a socket close in screen-away → reconnecting and rejoin", () => {
+    const t = connectedLink();
+    t.receive(t.sockets[0]!, { type: "notice", n: "screen-away" });
+    t.setClock(1000);
+    t.sockets[0]!.onclose?.();
+    expect(t.link.status).toBe("reconnecting");
+    expect(t.activeTimers().filter((x) => x.ms === GIVE_UP_MS)).toHaveLength(1);
+
+    t.fire(waitTimer(t)!);
+    t.open(t.sockets[1]!);
+    expect(sentMsgs(t.sockets[1]!)).toEqual([{ type: "rejoin", room: "ABCD", tok: "tok-1" }]);
+    t.receive(t.sockets[1]!, JOINED);
+    expect(t.link.status).toBe("connected");
+  });
+
+  it("the 120 s give-up while a try is in flight closes that socket, ends gave-up, no later try", () => {
+    const t = connectedLink();
+    t.setClock(1000);
+    t.sockets[0]!.onclose?.();
+    t.fire(waitTimer(t)!);
+    const s = t.sockets[1]!;
+    t.open(s); // the try is in flight: rejoin sent, no reply yet
+
+    t.setClock(1000 + GIVE_UP_MS);
+    t.fire(t.activeTimers().find((x) => x.ms === GIVE_UP_MS)!);
+    expect(s.closed).toBe(true);
+    expect(t.link.status).toBe("ended");
+    expect(t.events.filter((e) => e.e === "ended")).toEqual([{ e: "ended", why: "gave-up" }]);
+    expect(t.tokens.get("ABCD")).toBe("tok-1");
+    expect(t.activeTimers()).toEqual([]);
+
+    t.setClock(2000 + GIVE_UP_MS);
+    t.wake();
+    t.advance(60_000 + GIVE_UP_MS);
+    expect(t.sockets).toHaveLength(2);
   });
 });

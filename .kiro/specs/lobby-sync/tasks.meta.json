@@ -509,6 +509,18 @@
         "chatSessionId": "sess_9118ad7e-ecbb-419f-bf0e-0c64e39993ab",
         "timestamp": 1794575908478
       }
+    ],
+    "6.13 Write the liveness, wake burst and open failure tests in `kit/sync/phone-link.test.ts`": [
+      {
+        "executionId": "d1cde1fa-96bd-4f73-9394-8215949abe61",
+        "chatSessionId": "sess_0d6ecc7d-2e2e-4c63-95d9-11d26e0bb559",
+        "timestamp": 1794575938396
+      },
+      {
+        "executionId": "d1cde1fa-96bd-4f73-9394-8215949abe61",
+        "chatSessionId": "sess_0d6ecc7d-2e2e-4c63-95d9-11d26e0bb559",
+        "timestamp": 1794576083926
+      }
     ]
   }
 }

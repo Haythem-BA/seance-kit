@@ -212,7 +212,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `reject` other than `"bad-token"` on a reconnect try → discard the socket, cancel the `TryTimer`, `failTry`, backoff, token kept; 120 s give-up while a try is in flight discards that try and emits `"gave-up"` with no later try
     - _Requirements: 10.32, 10.33, 10.34, 10.35, 10.36_
 
-  - [ ] 6.13 Write the liveness, wake burst and open failure tests in `kit/sync/phone-link.test.ts`
+  - [x] 6.13 Write the liveness, wake burst and open failure tests in `kit/sync/phone-link.test.ts`
     - Silent dead socket while `connected` (and in `screen-away`): ping at 3 s, no pong → close and `reconnecting` at 4 s, then rejoin
     - Healthy link with no input: pongs answered, stays `connected` over many silence periods; a non-pong message during a pending ping does not clear it
     - Wake burst: `visibilitychange` + `online` within 500 ms → one ping when connected, one try when reconnecting; a wake 500 ms later acts again
