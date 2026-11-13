@@ -352,7 +352,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Read `sessionStorage` inside a `try`; if it throws (storage blocked), use an in-memory store so the page still works
     - _Requirements: 11.1, 11.42_
 
-- [ ] 10. Phone client (`clients/phone`)
+- [x] 10. Phone client (`clients/phone`)
   - [x] 10.1 Write `clients/phone/start-tap.ts` with `startTap()` and `keepWakeLock(onStatus)`
     - Both requests started synchronously before any `await`; "granted" / "denied" / "not supported" rules; wake lock requested again on `visibilitychange` to visible
     - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.9, 2.10_
@@ -372,7 +372,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `pagehide` → `link.dispose()`; `pageshow` with `event.persisted` true → `location.reload()`, as on the screen (9.7), because `pagehide` disposed the link and a disposed link cannot restart
     - _Requirements: 2.1, 2.4, 2.8, 3.15, 10.5, 10.9, 10.18, 10.24_
 
-  - [ ] 10.5 Add the reconnecting, screen-away and ending views to `clients/phone/main.ts`
+  - [x] 10.5 Add the reconnecting, screen-away and ending views to `clients/phone/main.ts`
     - Reconnecting view; screen-away overlay that blocks `pointerdown` and `click`; kicked, replaced and room-closed views; join form with the room code after `gave-up` or `bad-token`
     - `join-failed`: join form with the typed room code and name plus "could not reach the room, try again"; `rejoin-failed`: join form with the room code filled in
     - _Requirements: 3.24, 5.5, 10.10, 10.11, 10.14, 10.16, 10.23, 11.9, 11.12, 11.13, 12.4_
