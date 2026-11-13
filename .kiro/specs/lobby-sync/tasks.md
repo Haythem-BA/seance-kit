@@ -175,7 +175,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Unexpected close while linked → `reconnecting`, `closedAt`; delays 250, 500, 1000, 2000, then 2000 ms; each try sends `rejoin`; `onWake` cancels the wait without resetting `closedAt`; give-up at 120 s (`"gave-up"`); `bad-token` deletes the token and ends; no input or events while reconnecting
     - _Requirements: 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 10.16_
 
-  - [ ] 6.6 Add the wake ping to the phone link
+  - [x] 6.6 Add the wake ping to the phone link
     - `onWake` while connected sends `ping { n }` once, 1 s `PING_TIMEOUT_MS` timer, matching `pong` cancels it, timeout closes the current socket and follows the reconnect path
     - _Requirements: 10.18, 10.19, 10.20_
 

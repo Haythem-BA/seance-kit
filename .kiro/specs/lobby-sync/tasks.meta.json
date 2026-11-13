@@ -413,6 +413,18 @@
         "chatSessionId": "sess_f0a7d962-5841-439d-a396-a2ef3a974c4f",
         "timestamp": 1794569388407
       }
+    ],
+    "6.6 Add the wake ping to the phone link": [
+      {
+        "executionId": "ee878be0-5106-4ec0-8431-3fc6915b8ce7",
+        "chatSessionId": "sess_6fcdd1ca-2fc6-411c-8f26-c9b77ca0bb91",
+        "timestamp": 1794569607141
+      },
+      {
+        "executionId": "ee878be0-5106-4ec0-8431-3fc6915b8ce7",
+        "chatSessionId": "sess_6fcdd1ca-2fc6-411c-8f26-c9b77ca0bb91",
+        "timestamp": 1794569651912
+      }
     ]
   }
 }
