@@ -153,7 +153,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 22: Rank statistics**, **Property 23: Stats window and rate** (example tests, not property-based); ranks for n = 1, 2, 20, 21
     - _Requirements: 13.9, 13.10, 13.12, 13.13_
 
-- [ ] 6. Phone-side link (`kit/sync/phone-link.ts`)
+- [x] 6. Phone-side link (`kit/sync/phone-link.ts`)
   - [x] 6.1 Write the core of `createPhoneLink(deps)`
     - `SocketLike`, `TokenStore`, `PhoneLinkDeps`, `LinkStatus`, `LinkEvent`, `PhoneLink` types; socket id counter with the current-socket guard in all four handlers and handler detach on replace; every received text through `checkMessage`
     - `join` / `rejoin(room)` sending on open, `reject` keeps the socket, `joined` stores the token and calls `resetPending()`; Send_Loop and DelayTracker wired in (`canSend`, `takeSamples`, `onSent`), `echo` → `DelayTracker.echo`; `private` / `broadcast` events
@@ -179,7 +179,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `onWake` while connected sends `ping { n }` once, 1 s `PING_TIMEOUT_MS` timer, matching `pong` cancels it, timeout closes the current socket and follows the reconnect path
     - _Requirements: 10.18, 10.19, 10.20_
 
-  - [ ] 6.7 Write example tests for reconnect, endings and wake in `kit/sync/phone-link.test.ts`
+  - [x] 6.7 Write example tests for reconnect, endings and wake in `kit/sync/phone-link.test.ts`
     - Backoff sequence; wake skips the wait; give-up at 120 s; kicked / replaced / room-closed / bad-token endings; token store set and delete; old-socket messages, errors and closes ignored; pong within 1 s → no change; no pong → reconnect; late pong on an old socket ignored
     - _Requirements: 5.5, 10.6, 10.7, 10.9, 10.10, 10.11, 10.14, 10.18, 10.19, 10.20, 12.5_
 

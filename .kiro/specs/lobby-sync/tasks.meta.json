@@ -425,6 +425,25 @@
         "chatSessionId": "sess_6fcdd1ca-2fc6-411c-8f26-c9b77ca0bb91",
         "timestamp": 1794569651912
       }
+    ],
+    "6.7 Write example tests for reconnect, endings and wake in `kit/sync/phone-link.test.ts`": [
+      {
+        "executionId": "98249d22-7ef4-4840-a809-19cd94c8201a",
+        "chatSessionId": "sess_e070c944-93f7-4d64-858f-84265c37f7e8",
+        "timestamp": 1794569780181
+      },
+      {
+        "executionId": "98249d22-7ef4-4840-a809-19cd94c8201a",
+        "chatSessionId": "sess_e070c944-93f7-4d64-858f-84265c37f7e8",
+        "timestamp": 1794569906016
+      }
+    ],
+    "6. Phone-side link (`kit/sync/phone-link.ts`)": [
+      {
+        "executionId": "98249d22-7ef4-4840-a809-19cd94c8201a",
+        "chatSessionId": "sess_e070c944-93f7-4d64-858f-84265c37f7e8",
+        "timestamp": 1794569906058
+      }
     ]
   }
 }
