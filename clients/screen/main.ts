@@ -16,7 +16,7 @@ export const RECONNECTING_STATUS_TEXT = "Reconnecting\u2026";
 export const NEW_ROOM_LOST_MS = 10_000;
 
 /** sessionStorage-backed token store. A missing or broken value counts as none. */
-function createStore(storage: Storage): ScreenStore {
+function createStore(storage: Pick<Storage, "getItem" | "setItem" | "removeItem">): ScreenStore {
   return {
     get() {
       try {
@@ -46,6 +46,29 @@ function createStore(storage: Storage): ScreenStore {
       }
     },
   };
+}
+
+/** Minimal in-memory stand-in used when sessionStorage is blocked. */
+function createMemoryStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => {
+      data.set(k, v);
+    },
+    removeItem: (k) => {
+      data.delete(k);
+    },
+  };
+}
+
+/** Reading `sessionStorage` can throw when storage is blocked. */
+function pickStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
+  try {
+    return sessionStorage;
+  } catch {
+    return createMemoryStorage();
+  }
 }
 
 function wsUrl(loc: Location): string {
@@ -99,7 +122,7 @@ function main(): void {
         window.removeEventListener("online", fn);
       };
     },
-    store: createStore(sessionStorage),
+    store: createStore(pickStorage()),
   });
 
   const roomView = createRoomView(roomEl);
@@ -181,6 +204,10 @@ function main(): void {
   newRoomBtn.addEventListener("click", () => link.newRoom());
   retryBtn.addEventListener("click", () => link.start("auto"));
   window.addEventListener("pagehide", () => link.dispose());
+  // A page restored from the back/forward cache has a disposed link, which cannot restart.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+  });
 
   const params = new URLSearchParams(location.search);
   if (params.get("new") === "1") {

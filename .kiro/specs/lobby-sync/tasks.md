@@ -347,6 +347,11 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `joinUrl` with and without `base`; warning choices for localhost, 127.0.0.1, http and https; `isToggleKey` cases
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 13.16_
 
+  - [x] 9.7 Fix two screen client issues in `clients/screen/main.ts`
+    - Back/forward cache: on `pageshow` with `event.persisted` true, call `location.reload()`, because `pagehide` disposed the link and a disposed link cannot restart
+    - Read `sessionStorage` inside a `try`; if it throws (storage blocked), use an in-memory store so the page still works
+    - _Requirements: 11.1, 11.42_
+
 - [ ] 10. Phone client (`clients/phone`)
   - [ ] 10.1 Write `clients/phone/start-tap.ts` with `startTap()` and `keepWakeLock(onStatus)`
     - Both requests started synchronously before any `await`; "granted" / "denied" / "not supported" rules; wake lock requested again on `visibilitychange` to visible
