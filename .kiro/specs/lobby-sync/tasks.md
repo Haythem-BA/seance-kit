@@ -287,7 +287,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - GET/HEAD only (405 otherwise), `/` → `screen/index.html`, `/phone` → 301, path safety (400 on bad encoding, 404 on `\0`, `..` or outside root), fixed MIME table, `nosniff`, cache headers, streamed file
     - _Requirements: 6.9_
 
-  - [ ]* 8.3 Write example tests in `server/static-files.test.ts`
+  - [x] 8.3 Write example tests in `server/static-files.test.ts`
     - `/`, `/phone`, `/phone/`, `..`, `%00`, bad `%`, POST, MIME and cache headers, using a temp directory
     - _Requirements: 6.9_
 
