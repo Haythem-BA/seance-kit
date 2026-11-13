@@ -223,7 +223,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 32: A silent dead socket is replaced**, **Property 33: Wake bursts count once**, **Property 34: Every failed open or reject on a reconnect try leads to the next try** (example tests, not property-based)
     - _Requirements: 6.16, 10.6, 10.19, 10.29, 10.30, 10.31, 10.32, 10.33, 10.34, 10.35, 10.36_
 
-- [ ] 7. Screen-side link (`kit/sync/screen-link.ts`)
+- [x] 7. Screen-side link (`kit/sync/screen-link.ts`)
   - [x] 7.1 Write the core of `createScreenLink(deps)`
     - `ScreenStore`, `ScreenStatus`, `PlayerEntry`, `ScreenLink` and `ScreenApi` types; socket id guard as in the phone link; `start("auto" | "new")` and `newRoom()` sending `screen-rejoin`, `close-room` or `screen-create`; `room` → `store.set` and `ready`; `players` → replace list and `forget` removed ids; `input` → `echo` first, then stats, then `onInput`; `event` → `onEvent`; `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`; sends dropped while not `ready`
     - _Requirements: 1.1, 4.3, 11.1, 11.4, 11.7, 11.16, 11.17, 11.18, 11.21, 13.1_
@@ -234,7 +234,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - One `openCurrent()` helper with `try`/`catch`: an `openSocket` throw is handled like a close; the next try sends `screen-rejoin` if a token is stored, else `screen-create`
     - _Requirements: 1.11, 5.8, 9.4, 9.5, 11.11, 11.19, 11.20, 11.21, 11.22, 11.23, 11.24_
 
-  - [ ] 7.3 Write example tests for the screen link in `kit/sync/screen-link.test.ts`
+  - [x] 7.3 Write example tests for the screen link in `kit/sync/screen-link.test.ts`
     - Echo sent before `onInput`; start modes with and without a stored token; old-socket `replaced` / `room-closed` / messages / closes change nothing; backoff without give-up
     - Silent dead socket while `ready` → ping at 3 s, close and reconnect at 4 s; healthy `ready` link with no input stays `ready`; `openSocket` throw → next try after the backoff wait
     - **Property 35: The screen link replaces a silent dead socket** (example test, not property-based)

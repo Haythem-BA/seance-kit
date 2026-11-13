@@ -545,6 +545,25 @@
         "chatSessionId": "sess_edcf5f54-bc78-40b8-aaf1-abe35a1efe47",
         "timestamp": 1794576864153
       }
+    ],
+    "7.3 Write example tests for the screen link in `kit/sync/screen-link.test.ts`": [
+      {
+        "executionId": "5003f5ea-beac-4e9a-991c-6405896ea9af",
+        "chatSessionId": "sess_3764ae78-7ad0-43f4-aecb-c0d2f0318836",
+        "timestamp": 1794576882484
+      },
+      {
+        "executionId": "5003f5ea-beac-4e9a-991c-6405896ea9af",
+        "chatSessionId": "sess_3764ae78-7ad0-43f4-aecb-c0d2f0318836",
+        "timestamp": 1794577026593
+      }
+    ],
+    "7. Screen-side link (`kit/sync/screen-link.ts`)": [
+      {
+        "executionId": "5003f5ea-beac-4e9a-991c-6405896ea9af",
+        "chatSessionId": "sess_3764ae78-7ad0-43f4-aecb-c0d2f0318836",
+        "timestamp": 1794577026624
+      }
     ]
   }
 }
