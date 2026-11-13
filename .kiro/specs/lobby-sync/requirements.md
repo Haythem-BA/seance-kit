@@ -36,6 +36,8 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 - **Screen_Token**: A secret string the Server gives the Screen_Client on Room creation, made from at least 128 bits of the random values passed in to the Lobby_Module. The Screen_Client stores it in sessionStorage, which survives a tab reload but is separate for each tab, so a second screen tab creates its own Room.
 - **Close_Room_Request**: A screen-only request that carries the Screen_Client's stored Screen_Token and asks the Server to delete that Screen_Token's Room and create a new Room.
 - **Grace_Period**: 120 s, starting when a connection drops. During the Grace_Period a valid token gives back the dropped Player's (or Screen's) place.
+- **Phone_Link**: The part of the Sync_Module that holds a phone's connection to the Server: joining, rejoining, reconnecting, the Send_Loop, Event_Messages and the wake ping. The Phone_Client and the Phantom both use the Phone_Link.
+- **Try_Time_Limit**: 5 s, counted from the moment the Phone_Link starts a join attempt, a page-load rejoin attempt, or a reconnect try. Within the Try_Time_Limit the attempt must get a "joined" reply (or, for a join or page-load rejoin, a rejection).
 - **Input_Message**: A phone → screen message that carries the latest input value, a `seq` number, and the sending device's `performance.now()` at send time.
 - **Event_Message**: A phone → screen message that carries one discrete event (for example a tap or a vote), a `seq` number, and the sending device's `performance.now()` at send time (`t`). The Sync_Module treats the event payload as opaque; `kit/inputs` defines its meaning.
 - **Private_Message**: A screen → one phone message, addressed by Player_Id.
@@ -117,6 +119,8 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 20. IF the Server rejects a join request, THEN THE Server SHALL leave the Room state unchanged, give out no Rejoin_Token, and keep the connection open.
 21. WHEN the Phone_Client receives a "no such room", "room locked" or "room full" rejection, THE Phone_Client SHALL show the reason, keep the entered Player_Name, and ask the player to check the room code or ask the host.
 22. IF a join request has a Player_Name that contains a lone (unpaired) UTF-16 surrogate, THEN THE Server SHALL reject the join with a "bad name" reason.
+23. IF the connection of a join request closes, or the Try_Time_Limit passes, before a "joined" reply or a rejection arrives, THEN THE Phone_Link SHALL close that connection and end with the reason "join failed".
+24. WHEN the Phone_Link ends with the reason "join failed", THE Phone_Client SHALL show the join form again with the room code and the Player_Name the player typed, and show a "could not reach the room, try again" message.
 
 ### Requirement 4: Player list
 
@@ -229,11 +233,11 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 2. WHEN a rejoin request carries a valid Rejoin_Token (issued for that Room, not cancelled, and less than 120 s since the Server detected the Drop) for a Player within the Grace_Period, THE Server SHALL link the new connection to that Player and send the Phone_Client the same Player_Id, Player_Name and Slot.
 3. WHILE the Room is in the Locked_State, THE Server SHALL accept rejoin requests that carry a valid Rejoin_Token.
 4. WHEN the Grace_Period of a dropped Player ends, THE Lobby_Module SHALL remove that Player, free that Player's Slot, and cancel that Player's Rejoin_Token.
-5. WHEN the Phone_Client page loads with a `room` value that matches, case-insensitively, the Room_Code of a stored Rejoin_Token, THE Phone_Client SHALL send a rejoin request with that Rejoin_Token after the start tap and keep the join form hidden unless the rejoin is rejected.
+5. WHEN the Phone_Client page loads with a `room` value that matches, case-insensitively, the Room_Code of a stored Rejoin_Token, THE Phone_Client SHALL send a rejoin request with that Rejoin_Token after the start tap and keep the join form hidden unless the rejoin is rejected or fails (Requirements 10.22 and 10.23).
 6. WHEN the Phone_Client's connection closes without a "kicked", "replaced" or "room closed" notice and without a leave request, THE Phone_Client SHALL try to reconnect and rejoin with the stored Rejoin_Token.
 7. WHILE the Phone_Client is trying to reconnect, THE Phone_Client SHALL wait 250 ms before the first try, then 500 ms, 1000 ms and 2000 ms, and then 2000 ms between all later tries.
-8. THE Phone_Client SHALL count a reconnect try as failed when the connection fails to open or closes before the Server accepts the rejoin.
-9. WHILE the Phone_Client is trying to reconnect, WHEN the page becomes visible (`visibilitychange`) or the browser fires the `online` event, THE Phone_Client SHALL start a reconnect try within 100 ms, without resetting the 120 s count.
+8. THE Phone_Client SHALL count a reconnect try as failed when the connection fails to open, closes before the Server accepts the rejoin, or gets no "joined" reply within the Try_Time_Limit (Requirement 10.21), and SHALL then schedule the next try with the wait of Requirement 10.7.
+9. WHILE the Phone_Client is trying to reconnect, WHEN the page becomes visible (`visibilitychange`) or the browser fires the `online` event, THE Phone_Client SHALL start a reconnect try within 100 ms, without resetting the 120 s count, and, if a try is in flight at that moment, first close that try's connection and count that try as failed so that the next wait of Requirement 10.7 is the one after it.
 10. IF 120 s, measured on the Phone, have passed since the Phone_Client's connection closed without a successful rejoin, THEN THE Phone_Client SHALL stop trying to reconnect and show the join form with the room code filled in.
 11. IF a rejoin is rejected with a "bad token" reason, THEN THE Phone_Client SHALL delete the stored Rejoin_Token, stop trying to reconnect, and show the join form.
 12. WHEN a Player rejoins, THE Sync_Module on that Phone_Client SHALL remove all pending `seq` entries so that Echoes from the previous connection create no Delay_Samples.
@@ -242,9 +246,17 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 15. IF a rejoin request carries a Rejoin_Token that was never issued or was issued for another Room, THEN THE Server SHALL reject the rejoin with a "bad token" reason and change no state.
 16. WHILE the Phone_Client is trying to reconnect, THE Phone_Client SHALL show "reconnecting" and send no Input_Messages or Event_Messages.
 17. WHEN a Player rejoins while the Screen is away, THE Server SHALL send that Phone_Client a "screen away" notice (Requirement 11.14).
-18. WHILE the Phone_Client is connected, WHEN the page becomes visible (`visibilitychange`) or the browser fires the `online` event, THE Phone_Client SHALL send a Ping_Message at once.
-19. IF no Pong_Message arrives within 1 s after the Ping_Message of Requirement 10.18, THEN THE Phone_Client SHALL close that connection and start the reconnect and rejoin of Requirements 10.6–10.9.
+18. WHILE the Phone_Client is connected or in the Screen_Away_State, WHEN the page becomes visible (`visibilitychange`) or the browser fires the `online` event, THE Phone_Client SHALL send a Ping_Message at once.
+19. IF no Pong_Message arrives within 1 s after the Ping_Message of Requirement 10.18, whether the Phone_Client is connected or in the Screen_Away_State, THEN THE Phone_Client SHALL close that connection and start the reconnect and rejoin of Requirements 10.6–10.9.
 20. THE Phone_Client SHALL act only on messages, close events and error events from its Current_Connection and ignore those events from every other connection, so that a notice on an old connection leaves the Phone_Client state unchanged.
+21. IF a reconnect try gets no "joined" reply within the Try_Time_Limit, whether the try's connection is still opening or is open without a reply, THEN THE Phone_Client SHALL close that try's connection and count the try as failed (Requirement 10.8).
+22. IF the connection of the page-load rejoin request (Requirement 10.5) closes, or the Try_Time_Limit passes, before a "joined" reply or a rejection arrives, THEN THE Phone_Link SHALL close that connection, end with the reason "rejoin failed", and keep the stored Rejoin_Token.
+23. WHEN the Phone_Link ends with the reason "rejoin failed", THE Phone_Client SHALL show the join form with the room code filled in.
+24. THE Phone_Link SHALL provide a dispose operation, which the Phone_Client uses when its page is torn down and the Phantom uses when the Phantom is torn down.
+25. WHEN the Phone_Link is disposed, THE Phone_Link SHALL stop listening for wake events (`visibilitychange` and `online`), cancel every pending timer (reconnect wait, 120 s give-up, Ping_Message timeout, and Try_Time_Limit), and stop the Send_Loop.
+26. WHEN the Phone_Link is disposed, THE Phone_Link SHALL close the Current_Connection without sending a leave request and keep the stored Rejoin_Token.
+27. WHEN the Phone_Link is disposed, THE Phone_Link SHALL report no status change and no end of the link to its listeners.
+28. WHILE the Phone_Link is disposed, THE Phone_Link SHALL treat every later call as a no-op that sends nothing, opens no connection and starts no timer, and SHALL return "not sent" for every request to send an Event_Message.
 
 ### Requirement 11: Screen rejoin
 

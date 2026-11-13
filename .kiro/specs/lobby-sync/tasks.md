@@ -153,7 +153,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 22: Rank statistics**, **Property 23: Stats window and rate** (example tests, not property-based); ranks for n = 1, 2, 20, 21
     - _Requirements: 13.9, 13.10, 13.12, 13.13_
 
-- [x] 6. Phone-side link (`kit/sync/phone-link.ts`)
+- [ ] 6. Phone-side link (`kit/sync/phone-link.ts`)
   - [x] 6.1 Write the core of `createPhoneLink(deps)`
     - `SocketLike`, `TokenStore`, `PhoneLinkDeps`, `LinkStatus`, `LinkEvent`, `PhoneLink` types; socket id counter with the current-socket guard in all four handlers and handler detach on replace; every received text through `checkMessage`
     - `join` / `rejoin(room)` sending on open, `reject` keeps the socket, `joined` stores the token and calls `resetPending()`; Send_Loop and DelayTracker wired in (`canSend`, `takeSamples`, `onSent`), `echo` → `DelayTracker.echo`; `private` / `broadcast` events
@@ -182,6 +182,25 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
   - [x] 6.7 Write example tests for reconnect, endings and wake in `kit/sync/phone-link.test.ts`
     - Backoff sequence; wake skips the wait; give-up at 120 s; kicked / replaced / room-closed / bad-token endings; token store set and delete; old-socket messages, errors and closes ignored; pong within 1 s → no change; no pong → reconnect; late pong on an old socket ignored
     - _Requirements: 5.5, 10.6, 10.7, 10.9, 10.10, 10.11, 10.14, 10.18, 10.19, 10.20, 12.5_
+
+  - [ ] 6.8 Add the per-try time limit to the phone link, and let a wake cancel a stuck try
+    - `TRY_TIMEOUT_MS = 5000`; arm one try timer per reconnect try, `join()` and page-load `rejoin()`; `joined` (and `reject` for join/rejoin) cancels it; on fire for a reconnect try: discard the socket, `failTry`, normal backoff
+    - `onWake` while reconnecting with a try in flight: discard the try, count it as failed, start a new try at once; `closedAt` not reset
+    - _Requirements: 10.8, 10.9, 10.21_
+
+  - [ ] 6.9 Add the wake ping in the Screen_Away_State, `dispose()` and the join/rejoin failure reasons to the phone link
+    - `onWake` in `connected` or `screen-away` sends the wake ping
+    - `dispose()`: calls the `onWake` Cancel, cancels all timers, stops the Send_Loop, discards the socket without `leave`, keeps the token, emits nothing; later calls are no-ops
+    - `join()` / page-load `rejoin()` socket close, error or try timer before a reply → `ended` with `"join-failed"` / `"rejoin-failed"` (token kept) instead of silent idle; add both to `EndReason`
+    - _Requirements: 3.23, 10.18, 10.19, 10.22, 10.24, 10.25, 10.26, 10.27, 10.28_
+
+  - [ ] 6.10 Write the remaining phone-link tests in `kit/sync/phone-link.test.ts`
+    - Fill the 2 `it.todo` tests: `sendEvent` returns `"not sent"` (writes nothing, queues nothing, uses no `seq`) in screen-away and while reconnecting
+    - screen-away / screen-back notices switch status; no Input_Message sent while reconnecting; exactly one Input_Message with the latest value at the first check after rejoin
+    - Try hangs (socket never opens), then wake starts a new try; try opens but no `joined` within 5 s → failed and next backoff; wake in screen-away sends a ping and no pong → reconnect
+    - `join-failed` and `rejoin-failed` endings; dispose is silent and final
+    - **Property 30: Every attempt ends within the Try_Time_Limit**, **Property 31: Dispose is silent and final** (example tests, not property-based)
+    - _Requirements: 3.23, 7.7, 7.8, 8.7, 10.9, 10.16, 10.18, 10.19, 10.21, 10.22, 10.24, 10.25, 10.26, 10.27, 10.28, 11.9, 11.12, 11.13_
 
 - [ ] 7. Screen-side link (`kit/sync/screen-link.ts`)
   - [ ] 7.1 Write the core of `createScreenLink(deps)`
@@ -279,16 +298,18 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
 
   - [ ] 10.4 Write `clients/phone/main.ts`: start tap, join or rejoin, and the joining and joined views
     - "Touch to start" view first; after the tap show both statuses, then rejoin from `localStorage` key `seance-tok-<ROOM>` or show the join form; `try`/`catch` token store; `onWake` from `visibilitychange` and `online`; joining and joined views
-    - _Requirements: 2.1, 2.4, 2.8, 3.15, 10.5, 10.9, 10.18_
+    - `pagehide` → `link.dispose()`
+    - _Requirements: 2.1, 2.4, 2.8, 3.15, 10.5, 10.9, 10.18, 10.24_
 
   - [ ] 10.5 Add the reconnecting, screen-away and ending views to `clients/phone/main.ts`
     - Reconnecting view; screen-away overlay that blocks `pointerdown` and `click`; kicked, replaced and room-closed views; join form with the room code after `gave-up` or `bad-token`
-    - _Requirements: 5.5, 10.10, 10.11, 10.14, 10.16, 11.9, 11.12, 11.13, 12.4_
+    - `join-failed`: join form with the typed room code and name plus "could not reach the room, try again"; `rejoin-failed`: join form with the room code filled in
+    - _Requirements: 3.24, 5.5, 10.10, 10.11, 10.14, 10.16, 10.23, 11.9, 11.12, 11.13, 12.4_
 
 - [ ] 11. Phantoms
   - [ ] 11.1 Write `phantoms/phantom.ts` with the `Phantom` class
-    - Thin wrapper around `createPhoneLink` with Node's global `WebSocket`, `setTimeout` / `setInterval`, a `Map` token store and an `onWake` triggered by `goOnline`; `goOffline` / `goOnline`; `waitFor(pred, timeoutMs = 2000)`; `close()`; read-only `status`, `id`, `name`, `slot`, `token`, `rejects`, `notices`, `privates`, `broadcasts`, `samples`; no Phantom marker field
-    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
+    - Thin wrapper around `createPhoneLink` with Node's global `WebSocket`, `setTimeout` / `setInterval`, a `Map` token store and an `onWake` triggered by `goOnline`; `goOffline` / `goOnline`; `waitFor(pred, timeoutMs = 2000)`; `close()` calls `link.dispose()`; read-only `status`, `id`, `name`, `slot`, `token`, `rejects`, `notices`, `privates`, `broadcasts`, `samples`; no Phantom marker field
+    - _Requirements: 10.24, 16.1, 16.2, 16.3, 16.4, 16.5_
 
 - [ ] 12. Integration tests (`tests/`)
   - [ ] 12.1 Write `tests/helpers/test-server.ts` and `tests/helpers/fake-screen.ts`
@@ -338,12 +359,12 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     { "id": 5, "tasks": ["4.4", "4.5", "6.3", "6.4", "7.3", "9.6"] },
     { "id": 6, "tasks": ["4.6", "6.5", "9.5", "10.3"] },
     { "id": 7, "tasks": ["4.7", "6.6"] },
-    { "id": 8, "tasks": ["4.8", "6.7", "10.4", "11.1"] },
-    { "id": 9, "tasks": ["4.9", "10.5"] },
-    { "id": 10, "tasks": ["4.10", "8.4"] },
-    { "id": 11, "tasks": ["4.11", "8.5"] },
-    { "id": 12, "tasks": ["4.12", "8.6"] },
-    { "id": 13, "tasks": ["4.13", "8.7", "8.9"] },
+    { "id": 8, "tasks": ["4.8", "6.7"] },
+    { "id": 9, "tasks": ["4.9", "6.8"] },
+    { "id": 10, "tasks": ["4.10", "6.9", "8.4"] },
+    { "id": 11, "tasks": ["4.11", "6.10", "8.5"] },
+    { "id": 12, "tasks": ["4.12", "8.6", "10.4", "11.1"] },
+    { "id": 13, "tasks": ["4.13", "8.7", "8.9", "10.5"] },
     { "id": 14, "tasks": ["8.8", "8.10", "12.1"] },
     { "id": 15, "tasks": ["12.2", "12.3", "12.4"] },
     { "id": 16, "tasks": ["13.1"] }
