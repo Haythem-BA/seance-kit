@@ -456,6 +456,18 @@
         "chatSessionId": "sess_41613e7e-e3b2-4b60-b2ab-67973322639f",
         "timestamp": 1794573519906
       }
+    ],
+    "6.9 Add the wake ping in the Screen_Away_State, `dispose()` and the join/rejoin failure reasons to the phone link": [
+      {
+        "executionId": "3d3f0e59-294c-43c0-a098-395966676a80",
+        "chatSessionId": "sess_494c63f6-0957-4c81-8638-d84cf53b795a",
+        "timestamp": 1794573693375
+      },
+      {
+        "executionId": "3d3f0e59-294c-43c0-a098-395966676a80",
+        "chatSessionId": "sess_494c63f6-0957-4c81-8638-d84cf53b795a",
+        "timestamp": 1794573802169
+      }
     ]
   }
 }

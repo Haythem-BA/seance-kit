@@ -188,7 +188,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `onWake` while reconnecting with a try in flight: discard the try, count it as failed, start a new try at once; `closedAt` not reset
     - _Requirements: 10.8, 10.9, 10.21_
 
-  - [ ] 6.9 Add the wake ping in the Screen_Away_State, `dispose()` and the join/rejoin failure reasons to the phone link
+  - [x] 6.9 Add the wake ping in the Screen_Away_State, `dispose()` and the join/rejoin failure reasons to the phone link
     - `onWake` in `connected` or `screen-away` sends the wake ping
     - `dispose()`: calls the `onWake` Cancel, cancels all timers, stops the Send_Loop, discards the socket without `leave`, keeps the token, emits nothing; later calls are no-ops
     - `join()` / page-load `rejoin()` socket close, error or try timer before a reply → `ended` with `"join-failed"` / `"rejoin-failed"` (token kept) instead of silent idle; add both to `EndReason`
