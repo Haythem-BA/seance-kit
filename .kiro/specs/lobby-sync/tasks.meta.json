@@ -617,6 +617,18 @@
         "chatSessionId": "sess_9ca35707-08c9-4e6b-a6dc-b11331b25d8f",
         "timestamp": 1794579489049
       }
+    ],
+    "7.8 Fix: set `lostReason` before the `\"room-lost\"` status change fires in `endLost()` (`kit/sync/screen-link.ts` ~261), so `onStatus` listeners can read it": [
+      {
+        "executionId": "361b029f-3130-42e2-8723-075c5db939b9",
+        "chatSessionId": "sess_a073b432-3ac4-471a-a6ea-12fb7d8630bc",
+        "timestamp": 1794580017136
+      },
+      {
+        "executionId": "361b029f-3130-42e2-8723-075c5db939b9",
+        "chatSessionId": "sess_a073b432-3ac4-471a-a6ea-12fb7d8630bc",
+        "timestamp": 1794580066609
+      }
     ]
   }
 }

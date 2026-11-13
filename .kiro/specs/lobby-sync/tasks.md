@@ -274,6 +274,10 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 36: Every screen try ends within the Try_Time_Limit**, **Property 37: The mode picks every try's request**, **Property 38: The give-up clock ends the tries**, **Property 39: Screen wakes**, **Property 40: Screen dispose is silent and final**, **Property 41: The player list follows the link**, **Property 42: Game API sends and deliveries**, **Property 43: End notices stop the screen link** (example tests, not property-based)
     - _Requirements: 4.3, 9.4, 9.5, 11.7, 11.11, 11.19, 11.20, 11.21, 11.23, 11.24, 11.25, 11.26, 11.27, 11.28, 11.29, 11.30, 11.31, 11.32, 11.35, 11.36, 11.37, 11.38, 11.39, 11.40, 11.41, 11.42, 11.43, 11.44, 11.45, 11.46, 11.47, 11.48, 11.49, 11.50, 11.51, 11.52_
 
+  - [x] 7.8 Fix: set `lostReason` before the `"room-lost"` status change fires in `endLost()` (`kit/sync/screen-link.ts` ~261), so `onStatus` listeners can read it
+    - Add tests where a status listener reads `link.lostReason` inside the callback, for both `"gave-up"` and `"unreachable"`
+    - _Requirements: 11.30, 11.31, 11.33, 11.34_
+
 - [ ] 8. Server (`server/`)
   - [ ] 8.1 Write `server/config.ts` with `parsePublicUrl(raw)`, and its tests in `server/config.test.ts`
     - Cases: unset, empty, `https://x/`, `https://x///`, `ftp://x`, `x.com`

@@ -259,9 +259,10 @@ export function createScreenLink(deps: ScreenLinkDeps): ScreenLink {
   }
 
   function endLost(reason: LostReason): void {
-    stopLink("room-lost");
-    // Set after `stopLink`, whose status change would clear it.
+    // Set before `stopLink`, so status listeners see it when the status
+    // changes to "room-lost". `setStatus` keeps it for "room-lost".
     lostReason = reason;
+    stopLink("room-lost");
   }
 
   // Close the current socket, if any; its events are ignored from now on.

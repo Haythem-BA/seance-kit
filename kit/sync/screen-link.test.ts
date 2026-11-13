@@ -1091,6 +1091,30 @@ describe("Property 38: The give-up clock ends the tries", () => {
     });
   }
 
+  // Requirements 11.30, 11.33: a status listener sees `lostReason` already set.
+  it("a status listener reads lostReason \"gave-up\" inside the room-lost callback", () => {
+    const t = reachGiveUp();
+    const seen: (string | null)[] = [];
+    t.link.onStatus((s) => {
+      if (s === "room-lost") seen.push(t.link.lostReason);
+    });
+    t.sockets.at(-1)!.onclose?.();
+    expect(seen).toEqual(["gave-up"]);
+  });
+
+  // Requirements 11.31, 11.34.
+  it("a status listener reads lostReason \"unreachable\" inside the room-lost callback", () => {
+    const t = setup();
+    const seen: (string | null)[] = [];
+    t.link.onStatus((s) => {
+      if (s === "room-lost") seen.push(t.link.lostReason);
+    });
+    t.failNextOpen(1000);
+    t.link.start("auto");
+    t.advance(GIVE_UP_MS);
+    expect(seen).toEqual(["unreachable"]);
+  });
+
   it("a give-up close-room whose openSocket throws gives room-lost gave-up with no socket", () => {
     const t = reachGiveUp(true);
     expect(t.link.status).toBe("room-lost");
