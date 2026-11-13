@@ -389,6 +389,18 @@
         "chatSessionId": "sess_e523e141-d410-43bb-99f1-708278e74305",
         "timestamp": 1794566679011
       }
+    ],
+    "6.4 Add notices and endings to the phone link": [
+      {
+        "executionId": "8b59b195-549b-4734-bae7-2c28d41cfedb",
+        "chatSessionId": "sess_738d3738-05b5-4c13-a7d4-9e906c8fc21f",
+        "timestamp": 1794567282776
+      },
+      {
+        "executionId": "8b59b195-549b-4734-bae7-2c28d41cfedb",
+        "chatSessionId": "sess_738d3738-05b5-4c13-a7d4-9e906c8fc21f",
+        "timestamp": 1794567341218
+      }
     ]
   }
 }

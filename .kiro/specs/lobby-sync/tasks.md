@@ -167,7 +167,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 21: Events are immediate, ordered and separate** (example test, not property-based), using a fake socket, scheduler and clock
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.7, 11.12_
 
-  - [ ] 6.4 Add notices and endings to the phone link
+  - [x] 6.4 Add notices and endings to the phone link
     - `kicked` and `room-closed` delete the token and end; `replaced` ends and keeps the token; `leave()` sends `leave`, deletes the token and ends; `screen-away` / `screen-back` switch status
     - _Requirements: 5.5, 5.10, 10.14, 10.17, 11.9, 11.13, 12.4, 12.5_
 

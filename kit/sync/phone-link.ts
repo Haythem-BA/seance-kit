@@ -2,9 +2,9 @@
 // The socket factory, clock, timers and scheduler are passed in, so the same
 // code runs in a browser, in Node, and in tests with fakes.
 //
-// Core only (task 6.1): join/rejoin, tokens, Send_Loop and DelayTracker wiring,
-// echo, private and broadcast. Task 6.2 adds `sendEvent`. Notices and endings,
-// reconnect and the wake ping come in tasks 6.3 to 6.6.
+// Core (task 6.1): join/rejoin, tokens, Send_Loop and DelayTracker wiring,
+// echo, private and broadcast. Task 6.2 adds `sendEvent`. Task 6.4 adds notices
+// and endings. Reconnect and the wake ping come in tasks 6.5 and 6.6.
 
 import { checkMessage } from "./check.ts";
 import { createDelayTracker } from "./delay.ts";
@@ -231,8 +231,60 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
         emit({ e: "broadcast", p: msg.p });
         return;
       }
+      case "notice": {
+        handleNotice(msg.n);
+        return;
+      }
       default:
-        // Notices, pong and every other type: later tasks, or unexpected.
+        // Pong and every other type: later tasks, or unexpected.
+        return;
+    }
+  }
+
+  function isLinked(): boolean {
+    return player !== null && (status === "connected" || status === "screen-away");
+  }
+
+  // Stop for good: no reconnect. `current` is set to null before the socket is
+  // closed, so the close event of that socket is ignored.
+  function endLink(why: EndReason, deleteToken: boolean): void {
+    if (deleteToken && player !== null) deps.tokens.delete(player.room);
+    sendLoop.stop();
+    if (current !== null) {
+      const old = current;
+      current = null;
+      discard(old);
+    }
+    setStatus("ended");
+    emit({ e: "ended", why });
+  }
+
+  function handleNotice(n: string): void {
+    // Notices only matter while linked to a Player.
+    if (!isLinked()) return;
+    switch (n) {
+      case "kicked":
+        notices.push(n);
+        endLink("kicked", true);
+        return;
+      case "room-closed":
+        notices.push(n);
+        endLink("room-closed", true);
+        return;
+      case "replaced":
+        // Another connection owns this Player now: keep the token.
+        notices.push(n);
+        endLink("replaced", false);
+        return;
+      case "screen-away":
+        notices.push(n);
+        setStatus("screen-away");
+        return;
+      case "screen-back":
+        notices.push(n);
+        setStatus("connected");
+        return;
+      default:
         return;
     }
   }
@@ -252,7 +304,9 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink {
       return true;
     },
     leave() {
-      // Task 6.4.
+      if (player === null || status === "ended") return;
+      writeToCurrent({ type: "leave" });
+      endLink("left", true);
     },
     setInput(v) {
       sendLoop.set(v);
