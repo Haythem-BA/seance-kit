@@ -331,7 +331,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Exported pure `joinUrl(base, origin, code)` and `warnings(base, location)`; Room_Code text; QR code from `uqr` `encode(joinUrl, { ecc: "M", border: 4 })` drawn on a canvas at an integer scale; localhost and HTTPS warnings; "server full" view with no code and no QR code
     - _Requirements: 1.4, 1.6, 1.7, 1.8, 1.11_
 
-  - [ ] 9.3 Write `clients/screen/player-list-view.ts`
+  - [x] 9.3 Write `clients/screen/player-list-view.ts`
     - `<ol>` sorted by Slot, names via `textContent` only, "reconnecting" marker for dropped Players, "No players yet" when empty
     - _Requirements: 4.3, 4.4, 4.5, 4.9, 4.10_
 
