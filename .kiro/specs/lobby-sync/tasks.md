@@ -278,7 +278,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Add tests where a status listener reads `link.lostReason` inside the callback, for both `"gave-up"` and `"unreachable"`
     - _Requirements: 11.30, 11.31, 11.33, 11.34_
 
-- [ ] 8. Server (`server/`)
+- [x] 8. Server (`server/`)
   - [x] 8.1 Write `server/config.ts` with `parsePublicUrl(raw)`, and its tests in `server/config.test.ts`
     - Cases: unset, empty, `https://x/`, `https://x///`, `ftp://x`, `x.com`
     - _Requirements: 1.5, 1.12_
@@ -318,7 +318,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `ServerOptions` and `RunningServer`; one `node:http` server, `WebSocketServer({ server, path: "/ws", maxPayload: 65_536 })`, static handler or 404; defaults `performance.now`, `crypto.getRandomValues`, `GRACE_MS`, 5000 ms ping, 1000 ms tick; `tickNow()`; `close()` clears timers, terminates sockets and closes http
     - _Requirements: 6.9, 6.11, 6.12, 12.3, 16.3, 16.8, 16.9_
 
-  - [ ] 8.10 Write `server/main.ts`
+  - [x] 8.10 Write `server/main.ts`
     - Read `PORT` (default 3000), `PUBLIC_URL` and `NODE_ENV`; on a bad `PUBLIC_URL` print the error and exit with code 1; `staticDir = "dist"` only in production
     - _Requirements: 1.5, 1.12, 6.9_
 
