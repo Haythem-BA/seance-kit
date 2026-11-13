@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { encode } from "./messages.ts";
-import type { Msg } from "./messages.ts";
+import type { Json, Msg } from "./messages.ts";
 import { createPhoneLink } from "./phone-link.ts";
 import type { LinkEvent, SocketLike } from "./phone-link.ts";
 
@@ -195,4 +195,193 @@ describe("phone-link core", () => {
     expect(t.events).toContainEqual({ e: "private", p: { role: "seer" } });
     expect(t.events).toContainEqual({ e: "broadcast", p: [1, 2] });
   });
+});
+
+// Feature: lobby-sync, Property 21 (example test)
+describe("phone-link events", () => {
+  function connected() {
+    const t = setup();
+    t.link.join("ABCD", "Ann");
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, JOINED);
+    expect(t.link.status).toBe("connected");
+    return t;
+  }
+
+  function eventsOf(s: FakeSocket): Record<string, unknown>[] {
+    return sentMsgs(s).filter((m) => m["type"] === "event");
+  }
+
+  function inputsOf(s: FakeSocket): Record<string, unknown>[] {
+    return sentMsgs(s).filter((m) => m["type"] === "input");
+  }
+
+  it("writes the event during the same call, with seq, t and p, and no timer tick", () => {
+    const t = connected();
+    const before = t.sockets[0]!.sent.length;
+    t.setClock(250);
+    expect(t.link.sendEvent({ tap: 1 })).toBe("sent");
+    expect(t.sockets[0]!.sent).toHaveLength(before + 1);
+    expect(JSON.parse(t.sockets[0]!.sent.at(-1)!)).toEqual({
+      type: "event",
+      seq: 1,
+      t: 250,
+      p: { tap: 1 },
+    });
+  });
+
+  it("takes t from the clock at each call", () => {
+    const t = connected();
+    t.setClock(10);
+    t.link.sendEvent("a");
+    t.setClock(75);
+    t.link.sendEvent("b");
+    expect(eventsOf(t.sockets[0]!).map((m) => m["t"])).toEqual([10, 75]);
+  });
+
+  it("counts event seq 1, 2, 3 apart from the input seq", () => {
+    const t = connected();
+    t.setClock(100);
+    t.link.setInput([1]);
+    t.tick(); // input seq 1
+    t.link.sendEvent("a");
+    t.link.sendEvent("b");
+    t.setClock(134);
+    t.link.setInput([2]);
+    t.tick(); // input seq 2
+    t.link.sendEvent("c");
+
+    expect(eventsOf(t.sockets[0]!).map((m) => m["seq"])).toEqual([1, 2, 3]);
+    expect(inputsOf(t.sockets[0]!).map((m) => m["seq"])).toEqual([1, 2]);
+  });
+
+  it("sends N events within one Send_Loop interval as N messages, in order, unmerged", () => {
+    const t = connected();
+    const payloads = ["a", "b", "c", "d", "e"];
+    for (const p of payloads) t.link.sendEvent(p);
+    const evs = eventsOf(t.sockets[0]!);
+    expect(evs).toHaveLength(payloads.length);
+    expect(evs.map((m) => m["p"])).toEqual(payloads);
+    expect(evs.map((m) => m["seq"])).toEqual([1, 2, 3, 4, 5]);
+    t.tick(); // the loop adds no event and does not merge them
+    expect(eventsOf(t.sockets[0]!)).toHaveLength(payloads.length);
+  });
+
+  it("sends equal payloads as separate events", () => {
+    const t = connected();
+    t.link.sendEvent({ vote: 2 });
+    t.link.sendEvent({ vote: 2 });
+    expect(eventsOf(t.sockets[0]!).map((m) => m["p"])).toEqual([{ vote: 2 }, { vote: 2 }]);
+  });
+
+  it("leaves the Send_Loop and the input seq unchanged", () => {
+    function run(withEvents: boolean): Record<string, unknown>[] {
+      const t = connected();
+      for (let i = 1; i <= 4; i++) {
+        t.setClock(i * 34);
+        t.link.setInput([i]);
+        if (withEvents) {
+          t.link.sendEvent({ n: i });
+          t.link.sendEvent({ n: -i });
+        }
+        t.tick();
+        if (withEvents) t.link.sendEvent("after-tick");
+      }
+      return inputsOf(t.sockets[0]!);
+    }
+    const plain = run(false);
+    expect(plain.map((m) => m["seq"])).toEqual([1, 2, 3, 4]);
+    expect(run(true)).toEqual(plain);
+  });
+
+  it("an event does not make the loop send a value it had nothing new for", () => {
+    const t = connected();
+    t.setClock(50);
+    t.link.setInput([1]);
+    t.tick();
+    const inputs = inputsOf(t.sockets[0]!).length;
+    t.link.sendEvent("x");
+    t.tick(); // no new input since the last send
+    expect(inputsOf(t.sockets[0]!)).toHaveLength(inputs);
+  });
+
+  it("passes the payload through unchanged", () => {
+    const t = connected();
+    const payloads: Json[] = [
+      null,
+      true,
+      0,
+      -1.5,
+      "",
+      "tap 👻",
+      [],
+      [1, "two", [3], { four: 4 }],
+      {},
+      { a: { b: { c: [null, false] } }, tap: 3 },
+    ];
+    for (const p of payloads) expect(t.link.sendEvent(p)).toBe("sent");
+    expect(eventsOf(t.sockets[0]!).map((m) => m["p"])).toEqual(payloads);
+  });
+
+  it("returns 'not sent' before joining, writes nothing and uses no event seq", () => {
+    const t = setup();
+    // idle: no socket at all
+    expect(t.link.sendEvent("early")).toBe("not sent");
+    expect(t.sockets).toHaveLength(0);
+
+    // joining, socket not yet open, then open and waiting for the reply
+    t.link.join("ABCD", "Ann");
+    expect(t.link.sendEvent("joining")).toBe("not sent");
+    t.open(t.sockets[0]!);
+    expect(t.link.sendEvent("joining, open")).toBe("not sent");
+    expect(eventsOf(t.sockets[0]!)).toEqual([]);
+    expect(t.sockets[0]!.sent).toHaveLength(1); // only the join request
+
+    // nothing was queued: the first event after joining has seq 1 and is the only one
+    t.receive(t.sockets[0]!, JOINED);
+    expect(eventsOf(t.sockets[0]!)).toEqual([]);
+    expect(t.link.sendEvent("first")).toBe("sent");
+    expect(eventsOf(t.sockets[0]!)).toEqual([{ type: "event", seq: 1, t: 0, p: "first" }]);
+  });
+
+  it("returns 'not sent' after a reject, writes nothing and uses no event seq", () => {
+    const t = setup();
+    t.link.join("ABCD", "Ann");
+    t.open(t.sockets[0]!);
+    t.receive(t.sockets[0]!, { type: "reject", r: "name-taken" });
+    expect(t.link.status).toBe("idle");
+    expect(t.link.sendEvent("rejected")).toBe("not sent");
+    expect(eventsOf(t.sockets[0]!)).toEqual([]);
+
+    t.link.join("ABCD", "Bea");
+    t.receive(t.sockets[0]!, JOINED);
+    expect(t.link.sendEvent("ok")).toBe("sent");
+    expect(eventsOf(t.sockets[0]!).map((m) => m["seq"])).toEqual([1]);
+  });
+
+  it("keeps event seq across a rejoin and starts again on a new join", () => {
+    const t = connected();
+    t.link.sendEvent("a");
+    t.link.sendEvent("b");
+
+    expect(t.link.rejoin("ABCD")).toBe(true);
+    expect(t.link.sendEvent("while rejoining")).toBe("not sent");
+    t.open(t.sockets[1]!);
+    t.receive(t.sockets[1]!, JOINED);
+    t.link.sendEvent("c");
+    expect(eventsOf(t.sockets[1]!).map((m) => m["seq"])).toEqual([3]);
+
+    t.link.join("ABCD", "Ann");
+    t.open(t.sockets[2]!);
+    t.receive(t.sockets[2]!, JOINED);
+    t.link.sendEvent("d");
+    expect(eventsOf(t.sockets[2]!).map((m) => m["seq"])).toEqual([1]);
+  });
+
+  // The Screen_Away_State and `reconnecting` are entered through notices and
+  // closes, which tasks 6.4 and 6.5 add. Until then the status cannot leave
+  // `connected` through the public API, so these cases are written when those
+  // tasks land (Requirements 8.7, 11.12).
+  it.todo("returns 'not sent' in the screen-away state, writes nothing, queues nothing, uses no seq");
+  it.todo("returns 'not sent' while reconnecting, writes nothing, queues nothing, uses no seq");
 });

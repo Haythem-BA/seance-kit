@@ -163,7 +163,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Writes during the call with its own `seq` counter (owned by the Player, reset on a new join), returns `"not sent"` without using a `seq` when not connected or in the Screen_Away_State
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.6, 8.7, 11.12_
 
-  - [ ]* 6.3 Write example tests for events in `kit/sync/phone-link.test.ts`
+  - [x] 6.3 Write example tests for events in `kit/sync/phone-link.test.ts`
     - **Property 21: Events are immediate, ordered and separate** (example test, not property-based), using a fake socket, scheduler and clock
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.7, 11.12_
 
