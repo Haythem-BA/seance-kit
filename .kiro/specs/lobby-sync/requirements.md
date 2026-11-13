@@ -47,11 +47,13 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 - **Delay_Stats**: The median and p95 of a Player's Delay_Samples received over the last 10 s, and the Player's Input_Message rate over the same window.
 - **Delay_Stats_Panel**: The part of the Screen_Client page that shows Delay_Stats. Hidden by default.
 - **Screen_Away_State**: The Phone_Client state that starts when the Phone_Client receives a "screen away" notice and ends when the Phone_Client receives a "screen back" notice.
-- **Ping_Message**: A client → server message of type `"ping"` that asks the Server for a Pong_Message. Separate from the WebSocket protocol ping in Requirement 6.11.
-- **Pong_Message**: A server → client message of type `"pong"`, sent in reply to a Ping_Message.
+- **Ping_Message**: A client → server message of type `"ping"` that asks the Server for a Pong_Message. Separate from the WebSocket protocol ping in Requirement 6.11. It carries a number `n`.
+- **Pong_Message**: A server → client message of type `"pong"`, sent in reply to a Ping_Message. It carries the same `n` as the Ping_Message it answers.
 - **Current_Connection**: The WebSocket connection a Phone_Client or Screen_Client opened most recently.
 - **Max_Message_Size**: 4096 bytes (4 KB) of message text.
 - **Drop**: The end of a WebSocket connection without a Leave, for example a closed tab, a lost network, or a sleeping iPhone. A connection that the Server counts as dead after missed pings is also a Drop.
+- **Silence_Limit**: 3 s with no message of any type arriving on the Current_Connection (no Echo, Pong_Message, notice or any other message).
+- **Wake_Event**: The page becoming visible (`visibilitychange`) or the browser `online` event; for the Phantom, `goOnline`.
 
 ## Requirements
 
@@ -177,6 +179,7 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 13. IF a join, rejoin, leave, Input_Message or Event_Message arrives from the Screen_Client connection, THEN THE Server SHALL drop the message.
 14. IF an Input_Message, Event_Message or leave request arrives from a connection that is not linked to a Player, THEN THE Server SHALL drop the message.
 15. WHEN the Server receives a Ping_Message from any connection, THE Server SHALL reply with a Pong_Message to that connection only, change no state, and count the Ping_Message toward no limit.
+16. WHEN the Server receives a Ping_Message, THE Server SHALL send the Pong_Message of Requirement 6.15, with the Ping_Message's `n`, in the same handling step, starting no timer, using no `await`, and doing no file or network work before the send.
 
 ### Requirement 7: Phone → screen input at 30 Hz
 
@@ -247,16 +250,24 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 16. WHILE the Phone_Client is trying to reconnect, THE Phone_Client SHALL show "reconnecting" and send no Input_Messages or Event_Messages.
 17. WHEN a Player rejoins while the Screen is away, THE Server SHALL send that Phone_Client a "screen away" notice (Requirement 11.14).
 18. WHILE the Phone_Client is connected or in the Screen_Away_State, WHEN the page becomes visible (`visibilitychange`) or the browser fires the `online` event, THE Phone_Client SHALL send a Ping_Message at once.
-19. IF no Pong_Message arrives within 1 s after the Ping_Message of Requirement 10.18, whether the Phone_Client is connected or in the Screen_Away_State, THEN THE Phone_Client SHALL close that connection and start the reconnect and rejoin of Requirements 10.6–10.9.
+19. IF no Pong_Message with the same `n` arrives within 1 s after the Ping_Message of Requirement 10.18, whether the Phone_Client is connected or in the Screen_Away_State, THEN THE Phone_Client SHALL close that connection and start the reconnect and rejoin of Requirements 10.6–10.9.
 20. THE Phone_Client SHALL act only on messages, close events and error events from its Current_Connection and ignore those events from every other connection, so that a notice on an old connection leaves the Phone_Client state unchanged.
 21. IF a reconnect try gets no "joined" reply within the Try_Time_Limit, whether the try's connection is still opening or is open without a reply, THEN THE Phone_Client SHALL close that try's connection and count the try as failed (Requirement 10.8).
 22. IF the connection of the page-load rejoin request (Requirement 10.5) closes, or the Try_Time_Limit passes, before a "joined" reply or a rejection arrives, THEN THE Phone_Link SHALL close that connection, end with the reason "rejoin failed", and keep the stored Rejoin_Token.
 23. WHEN the Phone_Link ends with the reason "rejoin failed", THE Phone_Client SHALL show the join form with the room code filled in.
 24. THE Phone_Link SHALL provide a dispose operation, which the Phone_Client uses when its page is torn down and the Phantom uses when the Phantom is torn down.
-25. WHEN the Phone_Link is disposed, THE Phone_Link SHALL stop listening for wake events (`visibilitychange` and `online`), cancel every pending timer (reconnect wait, 120 s give-up, Ping_Message timeout, and Try_Time_Limit), and stop the Send_Loop.
+25. WHEN the Phone_Link is disposed, THE Phone_Link SHALL stop listening for Wake_Events, cancel every pending timer (reconnect wait, 120 s give-up, Ping_Message timeout, Try_Time_Limit, and Silence_Limit), and stop the Send_Loop.
 26. WHEN the Phone_Link is disposed, THE Phone_Link SHALL close the Current_Connection without sending a leave request and keep the stored Rejoin_Token.
 27. WHEN the Phone_Link is disposed, THE Phone_Link SHALL report no status change and no end of the link to its listeners.
 28. WHILE the Phone_Link is disposed, THE Phone_Link SHALL treat every later call as a no-op that sends nothing, opens no connection and starts no timer, and SHALL return "not sent" for every request to send an Event_Message.
+29. WHILE the Phone_Link is connected or in the Screen_Away_State, IF the Silence_Limit passes on the Current_Connection, counted from the later of the "joined" reply and the last message of any type that arrived on the Current_Connection, and no Ping_Message is waiting for its Pong_Message, THEN THE Phone_Link SHALL send one Ping_Message.
+30. IF no Pong_Message with the same `n` as the waiting Ping_Message (Requirement 10.18 or 10.29) arrives on the Current_Connection within 1 s after that Ping_Message was sent, THEN THE Phone_Link SHALL close the Current_Connection and start the reconnect and rejoin of Requirements 10.6–10.9, and SHALL count no other message that arrives in that 1 s as a Pong_Message.
+31. THE Phone_Link SHALL keep at most one Ping_Message waiting for a Pong_Message, shared by the wake check (Requirement 10.18) and the silence check (Requirement 10.29); IF a Wake_Event arrives while a Ping_Message is waiting, THEN THE Phone_Link SHALL send no new Ping_Message and keep the 1 s deadline of the waiting Ping_Message.
+32. IF a Wake_Event arrives less than 500 ms after the last Wake_Event the Phone_Link acted on, THEN THE Phone_Link SHALL ignore that Wake_Event and SHALL not restart the 500 ms window from it, so that `visibilitychange` and `online` fired together on unlock count as one wake (one Ping_Message under Requirement 10.18, or one reconnect try under Requirement 10.9). A Wake_Event that is not ignored counts as acted on, also when Requirement 10.31 sends no new Ping_Message.
+33. IF opening the connection of a reconnect try throws (for example a bad or blocked URL), THEN THE Phone_Link SHALL count the try as failed and schedule the next try with the wait of Requirement 10.7, the same as a close (Requirement 10.8).
+34. IF opening the connection of a join request or of the page-load rejoin request throws, THEN THE Phone_Link SHALL end with the reason "join failed" (Requirement 3.23) or "rejoin failed" (Requirement 10.22), the same as a close.
+35. IF a reconnect try's rejoin is rejected with a reason other than "bad token", THEN THE Phone_Link SHALL close that try's connection, keep the stored Rejoin_Token, count the try as failed, and schedule the next try with the wait of Requirement 10.7, with the 120 s limit of Requirement 10.10 still in force.
+36. WHILE a reconnect try is in flight, WHEN 120 s have passed under Requirement 10.10, THE Phone_Link SHALL close that try's connection, start no later reconnect try, and end as in Requirement 10.10.
 
 ### Requirement 11: Screen rejoin
 
@@ -283,8 +294,11 @@ Out of scope: game rules, per-game player min/max, roles, saving and restoring g
 17. WHEN the Screen_Client requests a new Room while the sessionStorage of the current tab holds a Screen_Token, THE Screen_Client SHALL send a Close_Room_Request with that Screen_Token.
 18. WHEN the Screen_Client requests a new Room while the sessionStorage of the current tab holds no Screen_Token, THE Screen_Client SHALL connect without a Screen_Token (Requirement 1.1).
 19. WHEN the Screen_Client's connection closes without a "replaced" notice or a "room closed" notice, THE Screen_Client SHALL try to reconnect and send a screen rejoin request with the stored Screen_Token.
-20. WHILE the Screen_Client is trying to reconnect, THE Screen_Client SHALL wait between tries as in Requirement 10.7 (250 ms, 500 ms, 1000 ms, then 2000 ms between all later tries) and keep trying, with no time limit, until the Server answers a screen rejoin request.
+20. WHILE the Screen_Client is trying to reconnect, THE Screen_Client SHALL wait between tries as in Requirement 10.7 (250 ms, 500 ms, 1000 ms, then 2000 ms between all later tries) and keep trying, with no time limit, until the Server answers a screen rejoin request or a Room creation request.
 21. THE Screen_Client SHALL act only on messages, close events and error events from its Current_Connection and ignore those events from every other connection, so that a notice on an old connection leaves the Screen_Client state unchanged.
+22. WHILE the Screen_Client is linked to a Room (from the Room_Code reply until a "replaced" or "room closed" notice or a connection close), IF the Silence_Limit passes on the Current_Connection, counted from the later of that reply and the last message of any type that arrived on the Current_Connection, and no Ping_Message sent on the Current_Connection is waiting for its Pong_Message, THEN THE Screen_Client SHALL send one Ping_Message.
+23. IF no Pong_Message with the same `n` arrives on the Current_Connection within 1 s after the Ping_Message of Requirement 11.22, THEN THE Screen_Client SHALL close that connection and start one reconnect as in Requirements 11.19 and 11.20, and SHALL count no other message that arrives in that 1 s as a Pong_Message.
+24. IF opening any Screen_Client connection throws (Room creation, Close_Room_Request, screen rejoin, or reconnect try), THEN THE Screen_Client SHALL treat the throw as a connection close under Requirement 11.19 and schedule the next try with the wait of Requirement 11.20; the next try SHALL send a screen rejoin request if a Screen_Token is stored, and connect without a Screen_Token (Requirement 11.18) if none is stored.
 
 ### Requirement 12: Room cleanup
 

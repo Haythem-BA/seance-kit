@@ -207,7 +207,7 @@ The server drops a message, changes no state and keeps the connection open when:
 | `private` | `to: int`, `p: json` | Send `p` to one phone. |
 | `broadcast` | `p: json` | Send `p` to every connected phone in the Room. |
 | `echo` | `to: int`, `seq: int` | Echo an Input_Message's `seq` back to its phone. |
-| `ping` | `n: int` | Same as the phone `ping`. Allowed, not used by `screen-link` yet. |
+| `ping` | `n: int` | Same as the phone `ping`. Used by `screen-link` for the silence check (11.22). |
 
 ### Server → screen
 
@@ -442,12 +442,14 @@ export type SocketLike = {
 };
 export const PING_TIMEOUT_MS = 1000;
 export const TRY_TIMEOUT_MS = 5000;              // Try_Time_Limit: join, page-load rejoin, each reconnect try
+export const SILENCE_MS = 3000;                  // Silence_Limit (10.29); also used by screen-link.ts
+export const WAKE_DEBOUNCE_MS = 500;             // Wake_Events closer than this count once (10.32)
 export type TokenStore = { get(room: string): string | null; set(room: string, tok: string): void; delete(room: string): void };
 export type PhoneLinkDeps = {
   url: string;                                   // ".../ws"
   openSocket: (url: string) => SocketLike;       // browser and Node 25: (u) => new WebSocket(u)
   now: () => Ms;
-  setTimer: (ms: Ms, fn: () => void) => Cancel;  // backoff, 120 s give-up, 1 s ping timeout, 5 s try timer
+  setTimer: (ms: Ms, fn: () => void) => Cancel;  // backoff, 120 s give-up, 1 s ping timeout, 5 s try timer, 3 s silence timer
   scheduler: Scheduler;                          // for the Send_Loop
   onWake: (fn: () => void) => Cancel;            // browser: visibilitychange→visible + online; Phantom: goOnline; the Cancel is called by dispose()
   tokens: TokenStore;                            // browser: localStorage key "seance-tok-<ROOM>"; Phantom: Map
@@ -481,8 +483,13 @@ export function createPhoneLink(deps: PhoneLinkDeps): PhoneLink;
 type CurrentSocket = { id: number; sock: SocketLike } | null;   // id from a counter that only goes up
 type PendingPing = { n: number; sockId: number; cancel: Cancel } | null;
 type TryTimer = { sockId: number; cancel: Cancel } | null;      // the 5 s Try_Time_Limit of the attempt in flight
+let lastRx: Ms;                     // time the last text of any type arrived on the current socket
+let silence: Cancel | null = null;  // the one lazy Silence_Limit timer (connected / screen-away only)
+let lastWakeAt: Ms | null = null;   // time of the last Wake_Event the link acted on
 let disposed = false;
 ```
+
+`lastRx` counts any text that arrives on the current socket, before and whatever the result of `checkMessage`. An invalid or unexpected message still proves the socket is alive, which is all the silence check needs to know. Events from old sockets do not touch it (socket id guard).
 
 Socket ids:
 
@@ -496,22 +503,34 @@ Behaviour:
 - Every received text goes through `checkMessage`. Invalid messages and messages of an unexpected type are ignored.
 - `join` opens a socket if none is open and sends `join` on open. A `reject` keeps the socket open for the next try (3.20).
 - **Try_Time_Limit.** `join()`, page-load `rejoin()` and every reconnect try arm one `TryTimer` of `TRY_TIMEOUT_MS` (5 s), bound to the attempt's socket id, when the attempt starts. `joined` cancels it, and for `join()` and page-load `rejoin()` so does `reject`. At most one `TryTimer` exists; starting a new attempt cancels the old one. A timer callback whose socket id is no longer current does nothing.
+- **Opening a socket (10.33, 10.34).** All three call sites (`join()`, page-load `rejoin()`, each reconnect try) open their socket through one helper, `openCurrent(): SocketLike | null`. It closes and detaches the old socket as described under "Socket ids", then calls `deps.openSocket(url)` inside `try`/`catch`. On success it sets `current`, attaches the four handlers and returns the socket; the caller then arms the `TryTimer`. On a throw it leaves `current = null`, arms no `TryTimer` (and cancels any one still set), and returns `null`. The caller treats `null` exactly like that socket closing before a reply: a reconnect try goes through `failTry` and the normal backoff wait; `join()` ends with `"join-failed"`; page-load `rejoin()` ends with `"rejoin-failed"` and keeps the stored token.
 - **Join and page-load rejoin failure (3.23, 10.22).** If the attempt's socket closes or errors, or its `TryTimer` fires, before `joined` or `reject`, the link discards the socket (handlers detached, `current = null` before `close()`, so its close event is ignored), cancels the `TryTimer`, and ends: `ended` with `"join-failed"` after `join()` (token store untouched) or `"rejoin-failed"` after `rejoin()` (stored token kept). This replaces the old silent `joining → idle` on close. A `reject` behaves as before: status `idle`, socket kept; `bad-token` on a rejoin deletes the token and ends with `"bad-token"`.
 - `joined` → store the token under the Room_Code (3.15), `resetPending()`, status `connected`. A `screen-away` notice that follows moves the status to `screen-away` (10.17). `screen-back` moves it back (11.13).
 - `echo` → `DelayTracker.echo(seq, now())`.
 - `kicked` and `room-closed` → delete the token, status `ended`, no reconnect (5.5, 12.4, 12.5). `replaced` → status `ended`, keep the token, no reconnect (10.14). `leave()` → send `leave`, delete the token, status `ended` (5.10).
-- A close without one of those notices, while linked to a Player → status `reconnecting`, `closedAt = now()` (10.6). Delays before tries: 250, 500, 1000, 2000 ms, then 2000 ms (10.7). Each try opens a socket, arms its `TryTimer`, and sends `rejoin { room, tok }`. The try fails when the socket fails to open, closes or errors before `joined`, or its `TryTimer` fires first, whether the socket is still opening or open with no reply (10.8, 10.21). On a timeout the link discards the socket (handlers detached, `current = null` before `close()`) and takes the same `failTry` path: `tries += 1`, then the next try after the normal backoff wait.
+- A close without one of those notices, while linked to a Player → status `reconnecting`, `closedAt = now()` (10.6). This holds in `screen-away` exactly as in `connected`: an unexpected close in `screen-away` takes the same reconnect path, and the rejoin reply (followed by `screen-away` again if the Screen is still away) sets the status. Delays before tries: 250, 500, 1000, 2000 ms, then 2000 ms (10.7). Each try opens a socket, arms its `TryTimer`, and sends `rejoin { room, tok }`. The try fails when the socket fails to open (including `openSocket` throwing, see "Opening a socket"), closes or errors before `joined`, or its `TryTimer` fires first, whether the socket is still opening or open with no reply (10.8, 10.21, 10.33). On a timeout the link discards the socket (handlers detached, `current = null` before `close()`) and takes the same `failTry` path: `tries += 1`, then the next try after the normal backoff wait.
+- **Reject on a reconnect try (10.35).** A `reject` with any reason other than `"bad-token"` during a reconnect try (for example a future reason, or one the server sends by mistake) discards the try's socket (`current = null` before `close()`), cancels its `TryTimer`, keeps the stored token and takes `failTry`, then the normal backoff wait. The 120 s give-up still applies. `"bad-token"` keeps its own rule below.
+- **Wake filter (10.32).** The `onWake` handler starts with: if `lastWakeAt !== null && now() - lastWakeAt < WAKE_DEBOUNCE_MS`, return without doing anything and without changing `lastWakeAt`. Otherwise set `lastWakeAt = now()` and continue with the wake rules below. So `visibilitychange` and `online` fired together on unlock count as one wake. A wake that passes the filter counts as acted on even when it ends up sending nothing (pending ping, below).
 - `onWake` while reconnecting and no try is in flight → cancel the waiting timer and try now (10.9). `closedAt` is not reset.
 - `onWake` while reconnecting and a try is in flight → discard that try's socket, cancel its `TryTimer`, count it as failed (`tries += 1`, so the backoff index moves on), and start a new try at once instead of after the backoff wait (10.9). `closedAt` is not reset, and the 120 s check runs before the new try as usual.
-- `onWake` while status is `connected` or `screen-away` → wake check (10.18, 10.19). If no ping is pending, send `ping { n }` (`n` from its own counter) on the current socket at once, and start `setTimer(PING_TIMEOUT_MS)`. A `pong` with the pending `n` on the current socket cancels the timer and changes nothing else. A pong with another `n`, or from an old socket (id guard), is ignored. If the timer fires first, the link sets `current = null`, closes that socket, and takes the same path as an unexpected close: status `reconnecting`, `closedAt = now()`, then the normal backoff, rejoin and 120 s rules. This catches a socket that died while the phone slept but has not reported a close yet.
-- Before each try and on a timer at `closedAt + 120_000`: if `now() - closedAt >= 120_000`, stop and emit `ended` with `"gave-up"` (10.10). The Phone_Client then shows the join form with the room code filled in.
+- `onWake` while status is `connected` or `screen-away` → wake check (10.18, 10.19). If no ping is pending, send `ping { n }` (`n` from its own counter) on the current socket at once, and start `setTimer(PING_TIMEOUT_MS)`. A `pong` with the pending `n` on the current socket cancels the timer and changes nothing else. A pong with another `n`, or from an old socket (id guard), is ignored. If the timer fires first, the link sets `current = null`, closes that socket, and takes the same path as an unexpected close: status `reconnecting`, `closedAt = now()`, then the normal backoff, rejoin and 120 s rules. This catches a socket that died while the phone slept but has not reported a close yet. If a ping is already pending (from the wake check or the silence check), the wake sends no new ping and keeps the pending ping's 1 s deadline (10.31).
+- **Liveness while linked (10.29–10.31).** On `joined`, and on every text received on the current socket, the link sets `lastRx = now()`. It does not re-arm a timer per message, because Echoes arrive at 30 Hz. Instead it keeps one lazy timer:
+  - Entering `connected` or `screen-away` from any other status arms `silence = setTimer(SILENCE_MS, check)`. Moving between `connected` and `screen-away` keeps the running timer.
+  - `check`: if `now() - lastRx < SILENCE_MS`, re-arm for the remaining `SILENCE_MS - (now() - lastRx)`. Otherwise, if no ping is pending, send `ping { n }` on the current socket and start the pending ping's `PING_TIMEOUT_MS` timer, the same `PendingPing` the wake check uses (at most one ping is ever pending, 10.31). Then re-arm the silence timer for `SILENCE_MS`.
+  - Only a `pong` with the pending `n` on the current socket clears the pending ping. Any other message updates `lastRx` but does not clear it, and does not stop its 1 s deadline (10.30).
+  - Ping timeout → the same path as the wake-ping timeout: `current = null`, close that socket, status `reconnecting`, `closedAt = now()`, normal backoff, rejoin and 120 s rules.
+  - The silence timer runs only in `connected` and `screen-away`. It is cancelled on every change to `reconnecting` or `ended`, and by `dispose()`. In `idle`, `joining` and `reconnecting` the Try_Time_Limit covers a hanging socket instead.
+  - A healthy idle link (no input, no Echoes) therefore sends one `ping` every 3 s, gets its `pong` well within 1 s, and stays connected indefinitely.
+- Before each try and on a timer at `closedAt + 120_000`: if `now() - closedAt >= 120_000`, stop and emit `ended` with `"gave-up"` (10.10). If that timer fires while a try is in flight, the link first discards that try's socket (`current = null` before `close()`) and cancels its `TryTimer`, then emits `ended` with `"gave-up"`. No later try starts (10.36). The Phone_Client then shows the join form with the room code filled in.
 - `reject "bad-token"` on a rejoin → delete the token, `ended` with `"bad-token"` (10.11).
 - While `reconnecting`, `canSend()` is false and `sendEvent` returns `"not sent"` (10.16).
-- **`dispose()` (10.24–10.28).** Sets `disposed = true`, calls the `Cancel` returned by `deps.onWake` (kept from creation instead of ignored), cancels every timer (reconnect wait, 120 s give-up, ping timeout, `TryTimer`), stops the Send_Loop, and discards the current socket without sending `leave`. The stored token is kept, and no listener gets a `status` or `ended` event. After that, every method returns at once: `join`, `leave` and `setInput` do nothing, `rejoin` returns `false`, `sendEvent` returns `"not sent"`. Every timer callback and socket handler also checks `disposed` first, so a late callback sends nothing, opens no socket and starts no timer. A second `dispose()` does nothing. The Phone_Client calls `dispose()` on `pagehide`; the Phantom's `close()` calls it.
+- **`dispose()` (10.24–10.28).** Sets `disposed = true`, calls the `Cancel` returned by `deps.onWake` (kept from creation instead of ignored), cancels every timer (reconnect wait, 120 s give-up, ping timeout, `TryTimer`, silence timer), stops the Send_Loop, and discards the current socket without sending `leave`. The stored token is kept, and no listener gets a `status` or `ended` event. After that, every method returns at once: `join`, `leave` and `setInput` do nothing, `rejoin` returns `false`, `sendEvent` returns `"not sent"`. Every timer callback and socket handler also checks `disposed` first, so a late callback sends nothing, opens no socket and starts no timer. A second `dispose()` does nothing. The Phone_Client calls `dispose()` on `pagehide`; the Phantom's `close()` calls it.
 
 #### screen-link.ts
 
 Same `SocketLike`, `checkMessage` and `encode`, and the same socket id rule as `phone-link`: each socket gets an id from an incrementing counter, every handler (`onopen`, `onmessage`, `onclose`, `onerror`) ignores events from a socket that is not the current one, and the old socket is closed and its handlers detached before a new one opens. It sends `screen-create`, `screen-rejoin` or `close-room` on open, and answers every relayed `input` with one `echo { to: from, seq }` before handing the message to the game (13.1). The interface is in "clients/screen" below.
+
+`screen-link.ts` imports `SILENCE_MS` and `PING_TIMEOUT_MS` from `phone-link.ts`. Both files are in `kit/sync/`, so the dependency rules hold, and a separate constants file would hold only two numbers. It uses the same liveness rule as `phone-link` and the same `openCurrent()` pattern; both are described under "ScreenLink" below.
 
 ### kit/lobby
 
@@ -697,7 +716,7 @@ The server-side connection record is `{ out: Outlet; missed: number; closing: bo
 
 | `type` | Action |
 |---|---|
-| `ping` | `out.send(encode({ type: "pong", n }))` to the same connection. No lobby call, no state change, no relay, no rate-limit entry. |
+| `ping` | `out.send(encode({ type: "pong", n }))` to the same connection, synchronously in this step, with no timer and no `await` (6.15, 6.16). No lobby call, no state change, no relay, no rate-limit entry. |
 | `join`, `rejoin`, `leave`, `screen-create`, `screen-rejoin`, `close-room`, `lock`, `unlock`, `kick` | Call the lobby function with `now()` and, where needed, `random(RANDOM_BYTES)`. Store the new state. Apply the effects. |
 | `input`, `event` | `inputRoute`. If ok, `send(screen, encode({ ...msg, from }))`. Otherwise drop (6.2, 6.14, 11.8). |
 | `private` | `targetRoute`. If ok, forward the received `text`. On `no-such-player` or `player-away`, send `notice { n, id: to }` to the screen (9.3–9.5). |
@@ -715,6 +734,7 @@ There is no Origin check on `/ws`. The protocol has no cookies or other ambient 
 Each of these is one `setInterval` for the whole server, not one per connection:
 
 - **Ping**, every `pingMs`: for each record, if `missed >= 2`, call `terminate(conn)` (`ws.terminate()`). Its `close` event becomes a Drop. Otherwise do `missed += 1` and `ws.ping()`. A `pong` sets `missed = 0`. In the worst case, the last pong arrives just after a ping at time T. The pings at T+5 and T+10 go unanswered, and the check at T+15 terminates the connection, so the Drop comes no later than 15 s after the last pong (6.11, 6.12).
+  Protocol pings from `ws.ping()` are answered by the browser or by Node's WebSocket client itself and never reach page JS, and they come only every 5 s. So they do not feed the client silence check (10.29, 11.22). Clients keep an idle healthy link alive with app-level `ping`/`pong` instead: after 3 s of silence they send `ping`, and the relay answers it synchronously in `message()` (6.15, 6.16). The heartbeat (6.11, 6.12, task 8.6) therefore needs no change. Cost: at most one `ping` and one `pong` per idle connection every 3 s.
 - **Tick**, every `tickMs`: `tick(state, now())`, then apply the effects. This expires Players and Rooms and sends "room closed" within 1 s of the deadline (10.4, 12.1, 12.3).
 
 `close()` clears both intervals, terminates every socket, and closes the http server.
@@ -762,6 +782,9 @@ export function createScreenLink(deps: { url: string; openSocket: (u: string) =>
 
 // internal state, not exported
 type CurrentSocket = { id: number; sock: SocketLike } | null;   // same rule as phone-link
+type PendingPing = { n: number; sockId: number; cancel: Cancel } | null;   // at most one
+let lastRx: Ms;                     // any text received on the current socket, checked or not
+let silence: Cancel | null = null;  // lazy SILENCE_MS timer, runs only while status is "ready"
 ```
 
 Behaviour:
@@ -770,7 +793,9 @@ Behaviour:
 - `room` → `store.set({ tok, room })`, replacing any stored values, and status `ready` (11.1, 11.7). `players` → replace the list, call `forget` for removed ids, notify (4.3).
 - `input` → first `echo { to: from, seq }`, then `stats.input(from, now(), d)`, then `onInput` (13.1). `event` → `onEvent`.
 - `reject server-full` → status `server-full` (1.11). `replaced` → status `replaced`, no more rejoins (11.11). `room-closed` → `store.clear()`, status `room-closed`. In both cases the socket stays closed until the host acts.
-- Any other close → status `reconnecting`. Retry `screen-rejoin` with the same backoff as phones (250, 500, 1000, 2000, then 2000 ms). No give-up: after 120 s the server answers with a new Room (11.6). This covers a network blip without a reload.
+- Any other close → status `reconnecting`. Retry `screen-rejoin` with the same backoff as phones (250, 500, 1000, 2000, then 2000 ms). No give-up: retries continue until the server answers a `screen-rejoin` or a Room creation, and after 120 s the server answers with a new Room (11.6, 11.20). This covers a network blip without a reload.
+- **Liveness while `ready` (11.22, 11.23).** Same rule as `phone-link`: on `room` and on every text received on the current socket, set `lastRx = now()`. Entering `ready` arms one lazy `setTimer(SILENCE_MS)`. When it fires, if `now() - lastRx < SILENCE_MS`, re-arm for the remaining time; otherwise, if no ping is pending, send `ping { n }` and start the `PING_TIMEOUT_MS` timer of the one `PendingPing`, then re-arm the silence timer. Only a `pong` with the pending `n` on the current socket clears it; other messages update `lastRx` only. Timeout → `current = null`, close that socket, status `reconnecting`, existing backoff, no give-up. The silence timer and any pending ping are cancelled on `replaced`, `room-closed`, `server-full` and on entering `reconnecting`.
+- **Open throws (11.24).** Every `openSocket` call goes through one `openCurrent()` helper with `try`/`catch`, as in `phone-link`. A throw, whether for `screen-create`, `close-room`, `screen-rejoin` or a reconnect try, is treated as a close: status `reconnecting`, next try after the backoff wait. That try sends `screen-rejoin` if a token is stored, and `screen-create` if none is.
 - Sends while not `ready` are dropped. `sendPrivate`, `broadcast`, `lock`, `unlock` and `kick` encode and send at once.
 
 The game API is the subset `onInput`, `onEvent`, `onPlayers`, `players`, `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`. A game receives only this object (`type ScreenApi = Pick<ScreenLink, …>`).
@@ -1226,6 +1251,40 @@ Only Properties 1, 2, 3, 8, 13, 14, 19, 20 and 26 are fast-check property tests 
 
 **Validates: Requirements 10.24, 10.25, 10.26, 10.27, 10.28**
 
+### Link liveness and open failures
+
+### Property 32: A silent dead socket is replaced
+
+**Example test, not property-based.**
+
+*For any* phone link in `connected` or `screen-away` on whose current socket nothing arrives after the last message at time T, the link sends exactly one `ping` at T + 3 s and, with no matching `pong`, closes that socket and enters `reconnecting` at T + 4 s. *For any* healthy link that answers each `ping` with a `pong` of the same `n` and gets no other input, the link stays connected indefinitely. *For any* message other than a `pong` with the pending `n` that arrives while a ping is pending, the pending ping is not cleared and its 1 s deadline still applies. A Wake_Event while a ping is pending sends no second ping.
+
+**Validates: Requirements 10.29, 10.30, 10.31, 6.16**
+
+### Property 33: Wake bursts count once
+
+**Example test, not property-based.**
+
+*For any* sequence of Wake_Events, a Wake_Event less than 500 ms after the last acted-on Wake_Event does nothing and does not move the 500 ms window, and a Wake_Event 500 ms or more after it acts (one `ping` when connected or screen-away, one reconnect try when reconnecting).
+
+**Validates: Requirements 10.32**
+
+### Property 34: Every failed open or reject on a reconnect try leads to the next try
+
+**Example test, not property-based.**
+
+*For any* reconnect try whose `openSocket` throws, the try counts as failed and the next try starts after the next backoff wait. *For any* `join()` or page-load `rejoin()` whose `openSocket` throws, the link ends with `"join-failed"` or `"rejoin-failed"` (token kept). *For any* reject other than `"bad-token"` on a reconnect try, the link closes that try's socket, keeps the token and starts the next try after the backoff wait. *For any* reconnect in which the 120 s limit passes while a try is in flight, the link closes that try's socket, ends with `"gave-up"` and starts no later try. An unexpected close in `screen-away` starts the same reconnect as one in `connected`.
+
+**Validates: Requirements 10.33, 10.34, 10.35, 10.36, 10.6**
+
+### Property 35: The screen link replaces a silent dead socket
+
+**Example test, not property-based.**
+
+*For any* screen link in `ready` on whose current socket nothing arrives after time T, the link sends one `ping` at T + 3 s and, with no matching `pong`, closes that socket at T + 4 s and reconnects with the normal backoff. *For any* `openSocket` call that throws, the link treats it as a close and makes the next try after the backoff wait, sending `screen-rejoin` when a token is stored and `screen-create` when none is.
+
+**Validates: Requirements 11.22, 11.23, 11.24**
+
 ## Error Handling
 
 | Failure | Server does | Client shows |
@@ -1247,6 +1306,10 @@ Only Properties 1, 2, 3, 8, 13, 14, 19, 20 and 26 are fast-check property tests 
 | Two missed pongs | Terminates the socket; Drop within 15 s of last pong (6.12) | As phone Drop |
 | App-level `ping` from any connection | Replies `pong` with the same `n` at once; no state change | Nothing |
 | Wake check (connected or screen-away): no `pong` within 1 s | Sees a close, counted as a Drop | Phone closes the socket itself, shows "Reconnecting…", normal backoff and rejoin |
+| Silence_Limit (3 s) on a linked phone or screen link, then no `pong` within 1 s | Sees a close, counted as a Drop (if the socket was still open on the server side) | Link closes the socket itself and reconnects with the normal backoff (10.29, 10.30, 11.22, 11.23) |
+| `openSocket` throws (bad or blocked URL) | n/a | Phone: reconnect try counts as failed, next try after backoff; join → `join-failed`, page-load rejoin → `rejoin-failed`. Screen: treated as a close, reconnects (10.33, 10.34, 11.24) |
+| Reconnect try rejected with a reason other than `bad-token` | Sent the `reject` | Phone discards the try, keeps the token, next try after backoff (10.35) |
+| Several Wake_Events within 500 ms | n/a | Phone acts on the first only (10.32) |
 | Reconnect try hangs (socket opening, or open with no `joined`) for 5 s | Sees a close if the socket had opened | Phone discards the try, counts it as failed, next try after the backoff wait (10.21) |
 | Wake while a reconnect try is in flight | Sees a close if the socket had opened | Phone discards the try, counts it as failed, tries again at once (10.9) |
 | Join: socket closes, errors or no reply within 5 s | Sees a close if the socket had opened | Phone: join form with room code and name kept, "Could not reach the room, try again." (3.23, 3.24) |
@@ -1286,15 +1349,15 @@ PBT is used where it pays most: the Message_Checker (Properties 1–3), lobby st
 |---|---|---|
 | `kit/sync/check.test.ts` | 1, 2, 3 | Each rejection reason; 4096/4097 B with multibyte text; `__proto__` type; `ping`/`pong` accepted, `ping` without `n` rejected |
 | `kit/sync/send-loop.test.ts` | 19, 20 | Screen-away keeps sending (7.9) |
-| `kit/sync/phone-link.test.ts` | none | Properties 21, 30, 31; `sendEvent` returns "not sent" in `screen-away` and while `reconnecting`; `screen-away` / `screen-back` notices switch the status; no `input` written while `reconnecting`; exactly one `input` with the latest value at the first check after a rejoin; **try hangs then wake**: a try whose socket never opens is discarded by the wake, counted as failed, and a new try starts at once; **try opens but no `joined`**: discarded after 5 s, next try after the next backoff wait; **wake in screen-away** sends a `ping`, no `pong` in 1 s → reconnect; **join/rejoin failure**: close, error and 5 s timeout end with `join-failed` (token store untouched) or `rejoin-failed` (token kept), and a `reject` still keeps the socket; **dispose** in each status: no `leave`, token kept, no events, wake `Cancel` called, no timer left, later calls are no-ops; backoff 250/500/1000/2000/2000; wake skips the wait; give-up at 120 s; kicked / replaced / room-closed / bad-token endings; token store set and delete; **old socket**: a `replaced` notice, any message, an error or a close arriving on an old socket does not end or change the link; **wake check**: pong within 1 s → nothing happens; no pong within 1 s → the link closes that socket and starts the normal reconnect and rejoin; a late pong on an old socket is ignored |
-| `kit/sync/screen-link.test.ts` | none | **Old socket**: a `replaced` or `room-closed` notice, any message, or a close arriving on an old socket does not change the status, store or player list; echo sent before `onInput` |
+| `kit/sync/phone-link.test.ts` | none | Properties 21, 30, 31, 32, 33, 34; **silence**: in `connected` and in `screen-away`, nothing arrives → one `ping` at 3 s, close and `reconnecting` at 4 s; a link that answers each `ping` with a `pong` stays connected over 60 s of fake time; an Echo or other message while a ping is pending does not clear it; a wake while a ping is pending sends no second ping and keeps the deadline; no silence timer in `idle`, `joining` or `reconnecting`; **wake filter**: `visibilitychange` + `online` together → one ping / one try; a wake at 499 ms ignored, at 500 ms acted on; **open throws**: reconnect try → next try after backoff; `join()` → `join-failed`; page-load `rejoin()` → `rejoin-failed` with token kept; no `TryTimer` left after a throw; **non-bad-token reject on a reconnect try** → socket closed, token kept, next try after backoff; **give-up with a try in flight** → try socket closed, `ended "gave-up"`, no later try; **close in `screen-away`** → reconnect as from `connected`; dispose cancels the silence timer; `sendEvent` returns "not sent" in `screen-away` and while `reconnecting`; `screen-away` / `screen-back` notices switch the status; no `input` written while `reconnecting`; exactly one `input` with the latest value at the first check after a rejoin; **try hangs then wake**: a try whose socket never opens is discarded by the wake, counted as failed, and a new try starts at once; **try opens but no `joined`**: discarded after 5 s, next try after the next backoff wait; **wake in screen-away** sends a `ping`, no `pong` in 1 s → reconnect; **join/rejoin failure**: close, error and 5 s timeout end with `join-failed` (token store untouched) or `rejoin-failed` (token kept), and a `reject` still keeps the socket; **dispose** in each status: no `leave`, token kept, no events, wake `Cancel` called, no timer left, later calls are no-ops; backoff 250/500/1000/2000/2000; wake skips the wait; give-up at 120 s; kicked / replaced / room-closed / bad-token endings; token store set and delete; **old socket**: a `replaced` notice, any message, an error or a close arriving on an old socket does not end or change the link; **wake check**: pong within 1 s → nothing happens; no pong within 1 s → the link closes that socket and starts the normal reconnect and rejoin; a late pong on an old socket is ignored |
+| `kit/sync/screen-link.test.ts` | none | Property 35; **silence while `ready`**: nothing arrives → `ping` at 3 s, close and `reconnecting` at 4 s, then `screen-rejoin` after backoff; `pong` with the same `n` keeps it `ready`; another message does not clear a pending ping; silence timer cancelled on `replaced`, `room-closed`, `server-full` and `reconnecting`; **open throws** for create, close-room, rejoin and a reconnect try → next try after backoff, `screen-rejoin` with a stored token, else `screen-create`; retries continue past 120 s until a `room` reply; **Old socket**: a `replaced` or `room-closed` notice, any message, or a close arriving on an old socket does not change the status, store or player list; echo sent before `onInput` |
 | `kit/sync/delay.test.ts` | none | Properties 24, 25; `resetPending` keeps unreported samples |
 | `kit/sync/delay-stats.test.ts` | none | Properties 22, 23; n = 1, 2, 20, 21 ranks |
 | `kit/lobby/room-code.test.ts` | none | Property 4; wrap-around probe |
 | `kit/lobby/player-name.test.ts` | none | Property 6; "👨‍👩‍👧" = 1 grapheme; 16 emoji over 64 bytes; tab inside name; lone surrogate |
 | `kit/lobby/join-limit.test.ts` | none | Property 7; 11th join at 59.9 s rejected, at 60 s allowed |
 | `kit/lobby/lobby.test.ts` | 8, 13, 14 | Properties 5, 9, 10, 11, 12, 15, 16, 17, 18; each join reason; kick connected vs dropped; screen rejoin valid / expired / replaced; screen-away after phone rejoin; close-room from a duplicated tab |
-| `server/relay.test.ts` | 26 | Properties 27, 28, 29; heartbeat: terminate after 2 missed pongs; effects order (notice before close); `ping` from `none`, phone and screen connections gets `pong` with the same `n`, changes no state and adds no join-limit entry |
+| `server/relay.test.ts` | 26 | Properties 27, 28, 29; heartbeat: terminate after 2 missed pongs; effects order (notice before close); `ping` from `none`, phone and screen connections gets `pong` with the same `n`, changes no state and adds no join-limit entry; the `pong` is sent inside the same `message()` call, before it returns (6.16) |
 | `server/config.test.ts` | none | `PUBLIC_URL` table: unset, `https://x/`, `https://x///`, `ftp://x`, `x.com` |
 | `server/static-files.test.ts` | none | `/`, `/phone`, `/phone/`, `..`, `%00`, bad `%`, POST, MIME and cache headers |
 

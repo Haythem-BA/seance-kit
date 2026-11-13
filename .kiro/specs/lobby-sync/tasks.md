@@ -202,18 +202,43 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - **Property 30: Every attempt ends within the Try_Time_Limit**, **Property 31: Dispose is silent and final** (example tests, not property-based)
     - _Requirements: 3.23, 7.7, 7.8, 8.7, 10.9, 10.16, 10.18, 10.19, 10.21, 10.22, 10.24, 10.25, 10.26, 10.27, 10.28, 11.9, 11.12, 11.13_
 
+  - [ ] 6.11 Add the liveness check to the phone link
+    - `SILENCE_MS = 3000`; `lastRx` set on `joined` and on every text received on the current socket; one lazy silence timer while `connected` or `screen-away` (re-arm for the remaining time, no timer per message); after 3 s of silence send `ping { n }` through the shared `PendingPing` with the 1 s `PING_TIMEOUT_MS`; only a `pong` with the pending `n` clears it; timeout → same reconnect path as the wake ping; timer cancelled on `reconnecting`, `ended` and `dispose()`
+    - _Requirements: 10.19, 10.25, 10.29, 10.30, 10.31_
+
+  - [ ] 6.12 Add the wake burst filter and the `openSocket` throw handling to the phone link
+    - `WAKE_DEBOUNCE_MS = 500`, `lastWakeAt`: a wake less than 500 ms after the last acted-on wake returns at once; a wake while a ping is pending sends nothing and keeps its deadline
+    - One `openCurrent()` helper with `try`/`catch` for all `openSocket` calls: throw on a reconnect try → `failTry` and normal backoff; on `join()` → ended `"join-failed"`; on page-load `rejoin()` → ended `"rejoin-failed"`, token kept; no `TryTimer` left armed
+    - `reject` other than `"bad-token"` on a reconnect try → discard the socket, cancel the `TryTimer`, `failTry`, backoff, token kept; 120 s give-up while a try is in flight discards that try and emits `"gave-up"` with no later try
+    - _Requirements: 10.32, 10.33, 10.34, 10.35, 10.36_
+
+  - [ ] 6.13 Write the liveness, wake burst and open failure tests in `kit/sync/phone-link.test.ts`
+    - Silent dead socket while `connected` (and in `screen-away`): ping at 3 s, no pong → close and `reconnecting` at 4 s, then rejoin
+    - Healthy link with no input: pongs answered, stays `connected` over many silence periods; a non-pong message during a pending ping does not clear it
+    - Wake burst: `visibilitychange` + `online` within 500 ms → one ping when connected, one try when reconnecting; a wake 500 ms later acts again
+    - `openSocket` throws on a reconnect try → next try after the backoff wait; throws on `join()` / page-load `rejoin()` → `join-failed` / `rejoin-failed`
+    - Reject other than `"bad-token"` on a reconnect try → next try, token kept
+    - Socket close in `screen-away` → `reconnecting` and rejoin
+    - 120 s give-up while a try is in flight → that socket closed, `"gave-up"`, no later try
+    - **Property 32: A silent dead socket is replaced**, **Property 33: Wake bursts count once**, **Property 34: Every failed open or reject on a reconnect try leads to the next try** (example tests, not property-based)
+    - _Requirements: 6.16, 10.6, 10.19, 10.29, 10.30, 10.31, 10.32, 10.33, 10.34, 10.35, 10.36_
+
 - [ ] 7. Screen-side link (`kit/sync/screen-link.ts`)
   - [ ] 7.1 Write the core of `createScreenLink(deps)`
     - `ScreenStore`, `ScreenStatus`, `PlayerEntry`, `ScreenLink` and `ScreenApi` types; socket id guard as in the phone link; `start("auto" | "new")` and `newRoom()` sending `screen-rejoin`, `close-room` or `screen-create`; `room` → `store.set` and `ready`; `players` → replace list and `forget` removed ids; `input` → `echo` first, then stats, then `onInput`; `event` → `onEvent`; `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`; sends dropped while not `ready`
     - _Requirements: 1.1, 4.3, 11.1, 11.4, 11.7, 11.16, 11.17, 11.18, 11.21, 13.1_
 
   - [ ] 7.2 Add notices and reconnect to the screen link
-    - `reject server-full`, `replaced` (no more rejoins), `room-closed` (`store.clear()`), `no-such-player` / `player-away` to `onNotice`; other closes → `reconnecting` with the 250/500/1000/2000/2000 ms backoff and no give-up
-    - _Requirements: 1.11, 5.8, 9.4, 9.5, 11.11, 11.19, 11.20, 11.21_
+    - `reject server-full`, `replaced` (no more rejoins), `room-closed` (`store.clear()`), `no-such-player` / `player-away` to `onNotice`; other closes → `reconnecting` with the 250/500/1000/2000/2000 ms backoff and no give-up, until the server answers a `screen-rejoin` or a Room creation request
+    - Liveness while `ready`: `lastRx` set on `room` and on every text received on the current socket; one lazy `SILENCE_MS` timer; after 3 s of silence one `PendingPing` with `PING_TIMEOUT_MS` (both imported from `phone-link.ts`); only a `pong` with the same `n` clears it; timeout → `reconnecting` with the backoff; timer and pending ping cancelled on `replaced`, `room-closed`, `server-full` and `reconnecting`
+    - One `openCurrent()` helper with `try`/`catch`: an `openSocket` throw is handled like a close; the next try sends `screen-rejoin` if a token is stored, else `screen-create`
+    - _Requirements: 1.11, 5.8, 9.4, 9.5, 11.11, 11.19, 11.20, 11.21, 11.22, 11.23, 11.24_
 
   - [ ] 7.3 Write example tests for the screen link in `kit/sync/screen-link.test.ts`
     - Echo sent before `onInput`; start modes with and without a stored token; old-socket `replaced` / `room-closed` / messages / closes change nothing; backoff without give-up
-    - _Requirements: 11.4, 11.11, 11.17, 11.18, 11.19, 11.20, 11.21, 13.1_
+    - Silent dead socket while `ready` → ping at 3 s, close and reconnect at 4 s; healthy `ready` link with no input stays `ready`; `openSocket` throw → next try after the backoff wait
+    - **Property 35: The screen link replaces a silent dead socket** (example test, not property-based)
+    - _Requirements: 11.4, 11.11, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.23, 11.24, 13.1_
 
 - [ ] 8. Server (`server/`)
   - [ ] 8.1 Write `server/config.ts` with `parsePublicUrl(raw)`, and its tests in `server/config.test.ts`
@@ -363,9 +388,9 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     { "id": 9, "tasks": ["4.9", "6.8"] },
     { "id": 10, "tasks": ["4.10", "6.9", "8.4"] },
     { "id": 11, "tasks": ["4.11", "6.10", "8.5"] },
-    { "id": 12, "tasks": ["4.12", "8.6", "10.4", "11.1"] },
-    { "id": 13, "tasks": ["4.13", "8.7", "8.9", "10.5"] },
-    { "id": 14, "tasks": ["8.8", "8.10", "12.1"] },
+    { "id": 12, "tasks": ["4.12", "8.6", "10.4", "11.1", "6.11"] },
+    { "id": 13, "tasks": ["4.13", "8.7", "8.9", "10.5", "6.12"] },
+    { "id": 14, "tasks": ["8.8", "8.10", "12.1", "6.13"] },
     { "id": 15, "tasks": ["12.2", "12.3", "12.4"] },
     { "id": 16, "tasks": ["13.1"] }
   ]
