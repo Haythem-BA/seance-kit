@@ -323,7 +323,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - _Requirements: 1.5, 1.12, 6.9_
 
 - [ ] 9. Screen client (`clients/screen`)
-  - [ ] 9.1 Write `vite.config.ts` and the two page shells `clients/screen/index.html` and `clients/phone/index.html`
+  - [x] 9.1 Write `vite.config.ts` and the two page shells `clients/screen/index.html` and `clients/phone/index.html`
     - Root `clients`, `build.rolldownOptions.input` for both pages, `outDir: "../dist"`, `host: true`, `allowedHosts: [".trycloudflare.com"]`, `/ws` proxy to `ws://localhost:3000`, dev middleware serving the screen at `/` with the query string kept
     - _Requirements: 6.9, 6.10_
 
