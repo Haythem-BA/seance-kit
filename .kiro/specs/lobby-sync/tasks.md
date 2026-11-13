@@ -365,7 +365,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - Tilt via `deviceorientation` when motion is granted, else a drag pad mapped to `[-90..90, -90..90]`; "A" / "B" buttons calling `sendEvent({ k: "tap", b })`; latest local Delay_Sample shown
     - _Requirements: 7.1, 8.1_
 
-  - [ ] 10.4 Write `clients/phone/main.ts`: start tap, join or rejoin, and the joining and joined views
+  - [x] 10.4 Write `clients/phone/main.ts`: start tap, join or rejoin, and the joining and joined views
     - "Touch to start" view first; after the tap show both statuses, then rejoin from `localStorage` key `seance-tok-<ROOM>` or show the join form; `try`/`catch` token store; `onWake` from `visibilitychange` and `online`; joining and joined views
     - Read and write `localStorage` inside a `try`; if it throws (storage blocked), use an in-memory store so the page still works (rejoin after a reload is then not possible)
     - Disable the Join button from the tap until the reply (`joined`, a rejection or `ended`), so a double tap sends one `join`
