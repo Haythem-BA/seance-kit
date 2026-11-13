@@ -367,7 +367,9 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
 
   - [ ] 10.4 Write `clients/phone/main.ts`: start tap, join or rejoin, and the joining and joined views
     - "Touch to start" view first; after the tap show both statuses, then rejoin from `localStorage` key `seance-tok-<ROOM>` or show the join form; `try`/`catch` token store; `onWake` from `visibilitychange` and `online`; joining and joined views
-    - `pagehide` → `link.dispose()`
+    - Read and write `localStorage` inside a `try`; if it throws (storage blocked), use an in-memory store so the page still works (rejoin after a reload is then not possible)
+    - Disable the Join button from the tap until the reply (`joined`, a rejection or `ended`), so a double tap sends one `join`
+    - `pagehide` → `link.dispose()`; `pageshow` with `event.persisted` true → `location.reload()`, as on the screen (9.7), because `pagehide` disposed the link and a disposed link cannot restart
     - _Requirements: 2.1, 2.4, 2.8, 3.15, 10.5, 10.9, 10.18, 10.24_
 
   - [ ] 10.5 Add the reconnecting, screen-away and ending views to `clients/phone/main.ts`
