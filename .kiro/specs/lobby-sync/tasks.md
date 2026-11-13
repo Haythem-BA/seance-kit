@@ -224,7 +224,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - _Requirements: 6.16, 10.6, 10.19, 10.29, 10.30, 10.31, 10.32, 10.33, 10.34, 10.35, 10.36_
 
 - [ ] 7. Screen-side link (`kit/sync/screen-link.ts`)
-  - [ ] 7.1 Write the core of `createScreenLink(deps)`
+  - [x] 7.1 Write the core of `createScreenLink(deps)`
     - `ScreenStore`, `ScreenStatus`, `PlayerEntry`, `ScreenLink` and `ScreenApi` types; socket id guard as in the phone link; `start("auto" | "new")` and `newRoom()` sending `screen-rejoin`, `close-room` or `screen-create`; `room` → `store.set` and `ready`; `players` → replace list and `forget` removed ids; `input` → `echo` first, then stats, then `onInput`; `event` → `onEvent`; `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`; sends dropped while not `ready`
     - _Requirements: 1.1, 4.3, 11.1, 11.4, 11.7, 11.16, 11.17, 11.18, 11.21, 13.1_
 
