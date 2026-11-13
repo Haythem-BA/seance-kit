@@ -377,8 +377,8 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `join-failed`: join form with the typed room code and name plus "could not reach the room, try again"; `rejoin-failed`: join form with the room code filled in
     - _Requirements: 3.24, 5.5, 10.10, 10.11, 10.14, 10.16, 10.23, 11.9, 11.12, 11.13, 12.4_
 
-- [ ] 11. Phantoms
-  - [ ] 11.1 Write `phantoms/phantom.ts` with the `Phantom` class
+- [x] 11. Phantoms
+  - [x] 11.1 Write `phantoms/phantom.ts` with the `Phantom` class
     - Thin wrapper around `createPhoneLink` with Node's global `WebSocket`, `setTimeout` / `setInterval`, a `Map` token store and an `onWake` triggered by `goOnline`; `goOffline` / `goOnline`; `waitFor(pred, timeoutMs = 2000)`; `close()` calls `link.dispose()`; read-only `status`, `id`, `name`, `slot`, `token`, `rejects`, `notices`, `privates`, `broadcasts`, `samples`; no Phantom marker field
     - _Requirements: 10.24, 16.1, 16.2, 16.3, 16.4, 16.5_
 

@@ -909,6 +909,25 @@
         "chatSessionId": "sess_103193d7-01da-4539-a51c-d27107628826",
         "timestamp": 1794584562959
       }
+    ],
+    "11.1 Write `phantoms/phantom.ts` with the `Phantom` class": [
+      {
+        "executionId": "9e136b62-97c3-4109-b302-924e7828d94e",
+        "chatSessionId": "sess_330c953e-a0a2-4bc9-ac8a-9e598b7fc2f8",
+        "timestamp": 1794610606614
+      },
+      {
+        "executionId": "9e136b62-97c3-4109-b302-924e7828d94e",
+        "chatSessionId": "sess_330c953e-a0a2-4bc9-ac8a-9e598b7fc2f8",
+        "timestamp": 1794610652540
+      }
+    ],
+    "11. Phantoms": [
+      {
+        "executionId": "9e136b62-97c3-4109-b302-924e7828d94e",
+        "chatSessionId": "sess_330c953e-a0a2-4bc9-ac8a-9e598b7fc2f8",
+        "timestamp": 1794610652569
+      }
     ]
   }
 }
