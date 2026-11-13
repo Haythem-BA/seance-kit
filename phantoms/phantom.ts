@@ -7,12 +7,14 @@ import type { LinkEvent, LinkStatus, PhoneLink, SocketLike, TokenStore } from ".
 import type { Json, Ms, PlayerId } from "../kit/sync/messages.ts";
 
 const DEFAULT_WAIT_MS = 2000;
+const POLL_MS = 20;
 
 export class Phantom {
   readonly #link: PhoneLink;
   readonly #tokens = new Map<string, string>();
   readonly #wakeListeners = new Set<() => void>();
   readonly #watchers = new Set<() => void>();
+  readonly #aborts = new Set<(err: Error) => void>();
   readonly #privates: Json[] = [];
   readonly #broadcasts: Json[] = [];
   readonly #samples: number[] = [];
@@ -117,28 +119,54 @@ export class Phantom {
 
   waitFor(pred: (ph: Phantom) => boolean, timeoutMs: number = DEFAULT_WAIT_MS): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      if (pred(this)) {
+      let poll: ReturnType<typeof setInterval> | undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const finish = (): void => {
+        clearTimeout(timer);
+        clearInterval(poll);
+        this.#watchers.delete(check);
+        this.#aborts.delete(abort);
+      };
+      const abort = (err: Error): void => {
+        finish();
+        reject(err);
+      };
+      // Never throws: a throwing pred rejects the promise instead of
+      // escaping into the link's emit loop.
+      const check = (): void => {
+        let ok: boolean;
+        try {
+          ok = pred(this);
+        } catch (err) {
+          abort(err instanceof Error ? err : new Error(String(err)));
+          return;
+        }
+        if (!ok) return;
+        finish();
+        resolve();
+      };
+      let first: boolean;
+      try {
+        first = pred(this);
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error(String(err)));
+        return;
+      }
+      if (first) {
         resolve();
         return;
       }
-      const finish = (): void => {
-        clearTimeout(timer);
-        this.#watchers.delete(check);
-      };
-      const check = (): void => {
-        if (!pred(this)) return;
-        finish();
-        resolve();
-      };
-      const timer = setTimeout(() => {
-        finish();
-        reject(new Error(`Phantom.waitFor timed out after ${timeoutMs} ms (status: ${this.status})`));
+      timer = setTimeout(() => {
+        abort(new Error(`Phantom.waitFor timed out after ${timeoutMs} ms (status: ${this.status})`));
       }, timeoutMs);
+      // Some changes (a repeated notice) emit no link event, so poll too.
+      poll = setInterval(check, POLL_MS);
       this.#watchers.add(check);
+      this.#aborts.add(abort);
     });
   }
-
   close(): void {
+    for (const abort of [...this.#aborts]) abort(new Error("Phantom closed while waiting"));
     this.#link.dispose();
     this.#socket = null;
   }
