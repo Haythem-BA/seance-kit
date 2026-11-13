@@ -154,7 +154,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - _Requirements: 13.9, 13.10, 13.12, 13.13_
 
 - [ ] 6. Phone-side link (`kit/sync/phone-link.ts`)
-  - [ ] 6.1 Write the core of `createPhoneLink(deps)`
+  - [x] 6.1 Write the core of `createPhoneLink(deps)`
     - `SocketLike`, `TokenStore`, `PhoneLinkDeps`, `LinkStatus`, `LinkEvent`, `PhoneLink` types; socket id counter with the current-socket guard in all four handlers and handler detach on replace; every received text through `checkMessage`
     - `join` / `rejoin(room)` sending on open, `reject` keeps the socket, `joined` stores the token and calls `resetPending()`; Send_Loop and DelayTracker wired in (`canSend`, `takeSamples`, `onSent`), `echo` → `DelayTracker.echo`; `private` / `broadcast` events
     - _Requirements: 3.15, 3.20, 7.7, 10.2, 10.12, 10.20, 13.4, 13.5, 16.1_
