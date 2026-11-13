@@ -335,7 +335,7 @@ All code follows the steering: relative imports end in `.ts`, type-only imports 
     - `<ol>` sorted by Slot, names via `textContent` only, "reconnecting" marker for dropped Players, "No players yet" when empty
     - _Requirements: 4.3, 4.4, 4.5, 4.9, 4.10_
 
-  - [ ] 9.4 Write `clients/screen/delay-panel.ts`
+  - [x] 9.4 Write `clients/screen/delay-panel.ts`
     - Hidden unless `debug=1`; exported pure `isToggleKey(e)` for `d` / `D` without Ctrl, Alt, Meta or repeat; 500 ms refresh while shown with name, rate (one decimal), median and p95 in whole ms or "no data"; interval cleared when hidden
     - _Requirements: 13.11, 13.13, 13.14, 13.15, 13.16_
 
