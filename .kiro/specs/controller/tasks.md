@@ -94,7 +94,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 3. Outputs (`kit/outputs`)
+- [x] 3. Outputs (`kit/outputs`)
   - [ ] 3.1 Add the sound specs and AudioOut
     - `kit/outputs/sounds.ts` with `SoundSpec`, `SIGNAL_SOUND`, `TAP_SOUND`; `kit/outputs/audio.ts` with `AudioContextLike`, `AudioOut` and `createAudioOut(makeContext)` as in the design section "kit/outputs/audio.ts: AudioOut"
     - `kit/outputs/audio.test.ts` with a fake `AudioContextLike`: `unlock` calls `resume` synchronously and plays one 1-sample silent buffer; `play` builds new oscillator and gain nodes per call with the `SoundSpec` envelope; `supported` is false for a null factory and `resume()` rejects; a throwing factory makes `unlock` reject and the next call tries again; `isRunning` follows the context state
@@ -135,7 +135,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/outputs/tap-feedback.test.ts`: a settled resume with a running context sets "granted"; a settled resume while not running leaves the status; no resume when `audio.supported` is false; `withSound` false never plays; a throwing haptic or `play` does not stop the other steps
     - _Requirements: 3.3, 3.4, 3.6, 7.9, 7.10, 8.1, 8.4, 8.6_
 
-- [ ] 4. Checkpoint - outputs
+- [-] 4. Checkpoint - outputs
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
