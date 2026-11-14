@@ -115,7 +115,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/outputs/haptic.test.ts` with a fake `Document`: `vibrate(20)` and no switch click when `vibrate` exists; one switch click when not; a throwing `vibrate` or `clickSwitch` is caught; the switch label is appended to `body`, visually hidden, `aria-hidden="true"`, not `display: none`
     - _Requirements: 8.2, 8.3, 8.4, 8.7_
 
-  - [ ] 3.5 Add the Flash
+  - [x] 3.5 Add the Flash
     - `kit/outputs/flash.ts` with `FLASH_MS = 300`, `FLASH_COLOUR`, `FlashView`, `createFlash(view, setTimer)` and `mountFlash(doc)` as in the design section "kit/outputs/flash.ts: Flash"
     - `kit/outputs/flash.test.ts` examples with a fake timer: one signal shows the view and hides it at 300 ms; a second signal at 200 ms keeps it shown until 500 ms with no `hide()` between; `dispose()` cancels the pending hide
     - _Requirements: 7.3, 7.7_
