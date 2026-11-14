@@ -268,13 +268,13 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Stop here and wait for the user's results. Do not change any code in this task.
   - Change `SHAKE_THRESHOLD` or `SHAKE_COOLDOWN_MS` in `kit/inputs/shake.ts` only if the user reports a shake problem, and only to the values the user agrees to. Any other problem becomes a fix task agreed with the user before group 11.
 
-- [ ] 11. Phantoms (`phantoms/`)
+- [x] 11. Phantoms (`phantoms/`)
   - [x] 11.1 Add tilt, shake, tap and vote to the Phantom
     - `phantoms/phantom.ts`: `tilt(x, y)` → `setInput(tiltToValue(x, y))`; `shake()`, `tap()`, `vote(id, c)` → `sendEvent` with the Event_Builder payload, returning its result; `voteEvent` throws before any send; raw `setInput` / `sendEvent` unchanged; imports only `kit/inputs/tilt.ts` and `kit/inputs/events.ts` from `kit/inputs/`
     - `phantoms/phantom.test.ts` with a fake link: `tilt` passes the mapped value (including NaN → 0); `tap` / `shake` / `vote` send the exact payload once and return the link's result; `vote(−1, 0)` throws and sends nothing; raw `setInput` / `sendEvent` pass values unchanged
     - _Requirements: 5.6, 12.1, 12.2, 12.3, 12.8, 12.9, 12.11, 13.9_
 
-  - [ ] 11.2 Track signals and the Open_Vote in the Phantom
+  - [x] 11.2 Track signals and the Open_Vote in the Phantom
     - `phantoms/phantom.ts`: `signals` getter (starts at 0, never reset) and `openVote` getter; in `#onEvent`, `parseCommand` on `private` (a `signal` adds 1, vote commands go through `nextVoteState`), only vote commands on `broadcast`, `{ k: "joined" }` on "joined"; rejections ignored; `privates` and `broadcasts` arrays kept
     - `phantoms/phantom.test.ts`: a private signal counts, a broadcast signal does not; a rejected payload changes nothing and does not throw; `signals` survives "joined" while `openVote` is cleared; a Same_Vote keeps the Open_Vote; a matching close clears it
     - _Requirements: 12.4, 12.5, 12.6, 12.7, 12.10, 12.11, 13.9_

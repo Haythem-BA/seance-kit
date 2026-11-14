@@ -6,6 +6,9 @@ import { createPhoneLink } from "../kit/sync/phone-link.ts";
 import type { LinkEvent, LinkStatus, PhoneLink, SocketLike, TokenStore } from "../kit/sync/phone-link.ts";
 import { tiltToValue } from "../kit/inputs/tilt.ts";
 import { shakeEvent, tapEvent, voteEvent } from "../kit/inputs/events.ts";
+import { parseCommand } from "../kit/inputs/commands.ts";
+import { NO_VOTE, nextVoteState } from "../kit/inputs/open-vote.ts";
+import type { VoteState } from "../kit/inputs/open-vote.ts";
 import type { Json, Ms, PlayerId } from "../kit/sync/messages.ts";
 
 const DEFAULT_WAIT_MS = 2000;
@@ -20,6 +23,8 @@ export class Phantom {
   readonly #privates: Json[] = [];
   readonly #broadcasts: Json[] = [];
   readonly #samples: number[] = [];
+  #signals = 0;
+  #vote: VoteState = NO_VOTE;
   #offline = false;
   #room: string | null = null;
   #socket: SocketLike | null = null;
@@ -82,10 +87,21 @@ export class Phantom {
   }
 
   #onEvent(ev: LinkEvent): void {
-    if (ev.e === "joined") this.#room = ev.room;
-    else if (ev.e === "private") this.#privates.push(ev.p);
-    else if (ev.e === "broadcast") this.#broadcasts.push(ev.p);
-    else if (ev.e === "delay") this.#samples.push(ev.ms);
+    if (ev.e === "joined") {
+      this.#room = ev.room;
+      this.#vote = nextVoteState(this.#vote, { k: "joined" });
+    } else if (ev.e === "private") {
+      this.#privates.push(ev.p);
+      const cmd = parseCommand(ev.p);
+      if (cmd.ok) {
+        if (cmd.value.k === "signal") this.#signals += 1;
+        else this.#vote = nextVoteState(this.#vote, cmd.value);
+      }
+    } else if (ev.e === "broadcast") {
+      this.#broadcasts.push(ev.p);
+      const cmd = parseCommand(ev.p);
+      if (cmd.ok && cmd.value.k !== "signal") this.#vote = nextVoteState(this.#vote, cmd.value);
+    } else if (ev.e === "delay") this.#samples.push(ev.ms);
     for (const w of [...this.#watchers]) w();
   }
 
@@ -218,6 +234,14 @@ export class Phantom {
   }
   get broadcasts(): readonly Json[] {
     return this.#broadcasts;
+  }
+  /** Private signals received. Starts at 0 and is never reset. */
+  get signals(): number {
+    return this.#signals;
+  }
+  get openVote(): { id: number; ch: readonly string[] } | null {
+    const open = this.#vote.open;
+    return open === null ? null : { id: open.id, ch: [...open.ch] };
   }
   get samples(): readonly number[] {
     return this.#samples;
