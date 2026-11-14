@@ -203,7 +203,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Not yet used by `main.ts`; 7.4 wires it in
     - _Requirements: 4.9, 6.4, 7.2, 10.1, 10.2, 10.5, 10.10_
 
-  - [ ] 7.4 Replace the test pad with the Demo_Controller
+  - [x] 7.4 Replace the test pad with the Demo_Controller
     - `clients/phone/main.ts`: once per page, `mountFlash` + `createFlash`, `mountSwitchHaptic` + `createTapHaptic` (`navigator.vibrate` bound when it is a function, else null); after the start tap, `createSoundStatus(grants.sound)`, `createTapFeedback` and `createSignalOutput`
     - On "joined": `controller?.dispose()`, then a new Demo_Controller with the page's one set of Grants; on "delay": `controller?.showDelay`; on `private` / `broadcast`: `controller?.command(...)`, and for `"signal"` call `signalOutput.signal()` and apply `signal-not-running` when it returns `"not running"`; on `ended`, `joining` or `reconnecting`: `controller?.dispose(); controller = null`; `screen-away` does not dispose
     - Remove the `test-pad.ts` imports and delete `clients/phone/test-pad.ts` and `clients/phone/test-pad.test.ts`

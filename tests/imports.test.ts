@@ -400,6 +400,16 @@ describe("import rules: the repository", () => {
     expect(found).toEqual([]);
   });
 
+  it("the test pad is gone and nothing imports it (controller spec, Requirement 10.6)", () => {
+    expect(existsSync(path.join(ROOT, "clients/phone/test-pad.ts"))).toBe(false);
+    const importers = FILES.flatMap((f) =>
+      parseImports(read(f))
+        .filter((r) => r.spec.endsWith("test-pad.ts"))
+        .map((r) => `${f}:${r.line}: "${r.spec}"`),
+    );
+    expect(importers).toEqual([]);
+  });
+
   it("finds a reasonable set of files and imports", () => {
     expect(FILES.length).toBeGreaterThan(50);
     for (const area of ["kit/lobby/", "kit/sync/", "server/", "clients/screen/", "clients/phone/", "phantoms/", "tests/"]) {

@@ -3,12 +3,21 @@ import type { SocketLike, TokenStore } from "../../kit/sync/phone-link.ts";
 import { createAwayOverlay } from "./away-overlay.ts";
 import { createJoinForm, roomFromSearch } from "./join-form.ts";
 import { keepWakeLock, startTap } from "./start-tap.ts";
+import type { StartGrants } from "./start-tap.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import { createAudioOut } from "../../kit/outputs/audio.ts";
 import type { AudioContextLike } from "../../kit/outputs/audio.ts";
+import { createFlash, mountFlash } from "../../kit/outputs/flash.ts";
+import type { Timer } from "../../kit/outputs/flash.ts";
+import { createTapHaptic, mountSwitchHaptic } from "../../kit/outputs/haptic.ts";
+import { createSignalOutput } from "../../kit/outputs/signal-output.ts";
+import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
+import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
+import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
+import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import { createUprightNote } from "./upright-note.ts";
-import { createTestPad } from "./test-pad.ts";
-import type { TestPad } from "./test-pad.ts";
+import { createDemoController } from "./demo-controller.ts";
+import type { DemoController } from "./demo-controller.ts";
 
 export const TOKEN_PREFIX = "seance-tok-";
 export const START_TEXT = "Touch to start";
@@ -167,8 +176,32 @@ function main(): void {
     (window as unknown as { webkitAudioContext?: new () => AudioContextLike }).webkitAudioContext;
   const audio = createAudioOut(AudioCtor === undefined ? null : () => new AudioCtor());
 
-  let tilt: Grant = "not supported";
-  let pad: TestPad | null = null;
+  const setTimer: Timer = (ms, fn) => {
+    const id = setTimeout(fn, ms);
+    return () => clearTimeout(id);
+  };
+
+  // Once per page: the Flash layer and the hidden haptic switch (7.3, 8.7).
+  const flashLayer = mountFlash(document);
+  document.body.append(flashLayer.element);
+  const flash = createFlash(flashLayer.view, setTimer);
+  const switchHaptic = mountSwitchHaptic(document);
+  const tapHaptic = createTapHaptic({
+    vibrate: typeof navigator.vibrate === "function" ? navigator.vibrate.bind(navigator) : null,
+    clickSwitch: () => switchHaptic.clickSwitch(),
+  });
+
+  // Created after the start tap, from the page's one set of Grants.
+  let grants: StartGrants | null = null;
+  let soundStatus: SoundStatus | null = null;
+  let feedback: TapFeedback | null = null;
+  let signalOutput: ReturnType<typeof createSignalOutput> | null = null;
+  let controller: DemoController | null = null;
+
+  function disposeController(): void {
+    controller?.dispose();
+    controller = null;
+  }
 
   // Start view
   const startBtn = document.createElement("button");
@@ -208,23 +241,31 @@ function main(): void {
   }
 
   function showJoined(name: string, slot: number): void {
-    pad?.dispose();
-    pad = createTestPad(document, {
-      motion: tilt,
-      setInput: (v) => link.setInput(v),
-      sendEvent: (p) => link.sendEvent(p),
-    });
-    const who = document.createElement("p");
-    who.textContent = `${name} \u2014 slot ${slot + 1}`;
-    sections.joined.replaceChildren(who, pad.element);
+    controller?.dispose();
+    controller = null;
+    if (grants !== null && soundStatus !== null && feedback !== null) {
+      controller = createDemoController({
+        doc: document,
+        win: window,
+        player: { name, slot },
+        grants,
+        now: () => performance.now(),
+        setTimer,
+        link,
+        feedback,
+        soundStatus,
+      });
+      sections.joined.replaceChildren(controller.element);
+    } else {
+      sections.joined.replaceChildren();
+    }
     show("joined");
   }
 
   /** Final view for kicked, replaced and room-closed. The token is already handled by the link. */
   function showEnded(text: string, room: string | undefined): void {
     setAway(false);
-    pad?.dispose();
-    pad = null;
+    disposeController();
     const msg = document.createElement("p");
     msg.textContent = text;
     const again = document.createElement("button");
@@ -251,17 +292,27 @@ function main(): void {
         form.showReject(ev.r);
         return;
       case "delay":
-        pad?.showDelay(ev.ms);
+        controller?.showDelay(ev.ms);
+        return;
+      case "private":
+      case "broadcast":
+        if (controller?.command(ev.e, ev.p) === "signal" && signalOutput !== null) {
+          if (signalOutput.signal() === "not running") soundStatus?.apply({ k: "signal-not-running" });
+        }
         return;
       case "status":
-        if (ev.status === "joining") show("joining");
-        else if (ev.status === "reconnecting") {
+        if (ev.status === "joining") {
+          disposeController();
+          show("joining");
+        } else if (ev.status === "reconnecting") {
+          disposeController();
           setAway(false);
           show("reconnecting");
         } else if (ev.status === "screen-away") setAway(true);
         else if (ev.status === "connected") setAway(false);
         return;
       case "ended":
+        disposeController();
         if (ev.why === "kicked") showEnded(KICKED_TEXT, link.player?.room);
         else if (ev.why === "replaced") showEnded(REPLACED_TEXT, link.player?.room);
         else if (ev.why === "room-closed") showEnded(ROOM_CLOSED_TEXT, undefined);
@@ -286,7 +337,10 @@ function main(): void {
     startBtn.disabled = true;
     // startTap() starts all four requests before any await, inside this handler.
     void startTap(audio).then((g) => {
-      tilt = g.tilt;
+      grants = g;
+      soundStatus = createSoundStatus(g.sound);
+      feedback = createTapFeedback({ haptic: tapHaptic, audio, soundStatus });
+      signalOutput = createSignalOutput({ audio, flash });
       tiltEl.textContent = grantLine("Tilt", g.tilt);
       shakeEl.textContent = grantLine("Shake", g.shake);
       soundEl.textContent = grantLine("Sound", g.sound);
@@ -302,6 +356,8 @@ function main(): void {
 
   window.addEventListener("pagehide", () => {
     uprightNote.dispose();
+    disposeController();
+    flash.dispose();
     link.dispose();
   });
   // A page restored from the back/forward cache has a disposed link, which cannot restart.
