@@ -284,7 +284,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 13. End-to-end tests (`tests/`)
-  - [ ] 13.1 Add the end-to-end test for Phantom input events
+  - [x] 13.1 Add the end-to-end test for Phantom input events
     - `tests/controller.test.ts`: the test server, a fake screen and 2 Phantoms in one Room; for each of `tap()`, `shake()` and `vote(id, c)`, the same Phantom then sends a raw `sendEvent("marker")`; the test waits with `screen.waitFor` for that marker from that Player_Id and asserts exactly one non-marker `event` from that Player_Id came before it, and that `parseEvent` of its payload equals what the Phantom built; no sleeps; extend `tests/helpers/fake-screen.ts` only if it lacks a way to read received `event` messages
     - _Requirements: 12.3, 13.4_
 

@@ -454,6 +454,18 @@
         "chatSessionId": "sess_477979d1-cd56-414e-888d-1f35fb8c2080",
         "timestamp": 1794697957027
       }
+    ],
+    "13.1 Add the end-to-end test for Phantom input events": [
+      {
+        "executionId": "c94dbb69-08ff-4dd3-9273-7e2628c4ba2b",
+        "chatSessionId": "sess_477979d1-cd56-414e-888d-1f35fb8c2080",
+        "timestamp": 1794697998887
+      },
+      {
+        "executionId": "c94dbb69-08ff-4dd3-9273-7e2628c4ba2b",
+        "chatSessionId": "sess_477979d1-cd56-414e-888d-1f35fb8c2080",
+        "timestamp": 1794698064327
+      }
     ]
   }
 }
