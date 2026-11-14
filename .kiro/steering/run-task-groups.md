@@ -12,6 +12,8 @@ The user names a spec and the task groups to run (for example "controller 5-8"),
 
 - For each task, start a sub-agent that runs only that one task. Wait for it to finish before starting the next. Never run two at once.
 
+- Each sub-agent must mark its task done only with the task_status tool, never by editing tasks.md. The hook commit only fires on task_status. Say this in every sub-agent brief.
+
 - Keep your own context small: you only hand out tasks and check results. Do not read code yourself.
 
 - After each task, wait up to 30 s for the hook commit, then check that the task is ticked in tasks.md and that `git log` shows a commit with that task's name. If not, stop and tell the user.
