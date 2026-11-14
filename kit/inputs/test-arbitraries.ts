@@ -98,3 +98,97 @@ const choiceDouble: fc.Arbitrary<number> = fc.oneof(
 
 /** `(id, c)` pairs of any doubles, about half of them valid. */
 export const voteArgs: fc.Arbitrary<[number, number]> = fc.tuple(idDouble, choiceDouble);
+
+/** Any JSON value, plus objects with an own "__proto__" key as `JSON.parse` makes them. */
+export const anyJson: fc.Arbitrary<unknown> = fc.oneof(
+  { weight: 3, arbitrary: fc.jsonValue() },
+  {
+    weight: 1,
+    arbitrary: fc
+      .jsonValue()
+      .map((v) => JSON.parse(`{"__proto__":${JSON.stringify(v)}}`) as unknown),
+  },
+);
+
+/** Values of the wrong type or in the wrong range, to put into a field. */
+const retypedValue: fc.Arbitrary<unknown> = fc.oneof(
+  fc.constantFrom<unknown>(
+    null,
+    true,
+    false,
+    "",
+    "1",
+    "tap",
+    [],
+    [1],
+    {},
+    { k: "tap" },
+    -1,
+    0.5,
+    8,
+    Number.MAX_SAFE_INTEGER + 1,
+  ),
+  fc.jsonValue(),
+  fc.double({ noNaN: true }),
+);
+
+/** Spellings of `k`: wrong case, wrong word, empty, or another valid word. */
+const changedKind: fc.Arbitrary<unknown> = fc.constantFrom<unknown>(
+  "Tap",
+  "TAP",
+  "Shake",
+  "Vote",
+  "VOTE",
+  "tap ",
+  " vote",
+  "taps",
+  "",
+  "click",
+  "tap",
+  "shake",
+  "vote",
+);
+
+type Obj = Record<string, unknown>;
+
+function withField(o: Obj, key: string, value: unknown): Obj {
+  return Object.fromEntries([...Object.entries(o).filter(([name]) => name !== key), [key, value]]);
+}
+
+/**
+ * A valid Input_Event with at most one change: a field removed, added or
+ * retyped, `k` changed, or `id` or `c` replaced by any double. Some results
+ * are still valid, so a test needs its own reference predicate.
+ */
+export const mutatedInputEvent: fc.Arbitrary<unknown> = fc
+  .tuple(
+    validInputEvent,
+    fc.constantFrom("none", "remove", "add", "retype", "kind", "id", "c"),
+    fc.nat(2),
+    fc.constantFrom("x", "id", "c", "k", "K", "__proto__", "constructor", ""),
+    retypedValue,
+    changedKind,
+    idDouble,
+    choiceDouble,
+  )
+  .map(([event, change, pick, extraKey, value, kind, id, c]): unknown => {
+    const o: Obj = { ...event };
+    const keys = Object.keys(o);
+    const key = keys[pick % keys.length] as string;
+    switch (change) {
+      case "remove":
+        return Object.fromEntries(Object.entries(o).filter(([name]) => name !== key));
+      case "add":
+        return withField(o, extraKey, value);
+      case "retype":
+        return withField(o, key, value);
+      case "kind":
+        return withField(o, "k", kind);
+      case "id":
+        return withField(o, "id", id);
+      case "c":
+        return withField(o, "c", c);
+      default:
+        return o;
+    }
+  });

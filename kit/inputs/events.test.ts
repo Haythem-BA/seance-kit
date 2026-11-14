@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { validInputEvent, voteArgs } from "./test-arbitraries.ts";
+import { anyJson, mutatedInputEvent, validInputEvent, voteArgs } from "./test-arbitraries.ts";
 import {
   MAX_VOTE_ID,
   isChoiceIndex,
@@ -95,5 +95,55 @@ describe("Event_Builder properties", () => {
       }),
       { numRuns: 100 },
     );
+  });
+});
+
+/** Reference predicate: does the value alone make a valid Input_Event (Requirement 5.2)? */
+function referenceAccepts(v: unknown): boolean {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const entries = Object.entries(v);
+  const names = entries.map(([name]) => name).sort().join(",");
+  const get = (name: string): unknown => entries.find(([n]) => n === name)?.[1];
+  const k = get("k");
+  if (names === "k") return k === "tap" || k === "shake";
+  if (names === "c,id,k") {
+    const id = get("id");
+    const c = get("c");
+    return (
+      k === "vote" &&
+      typeof id === "number" &&
+      Number.isInteger(id) &&
+      id >= 0 &&
+      id <= 2 ** 53 - 1 &&
+      typeof c === "number" &&
+      Number.isInteger(c) &&
+      c >= 0 &&
+      c <= 7
+    );
+  }
+  return false;
+}
+
+describe("Event_Parser properties", () => {
+  const check = (v: unknown): void => {
+    const r = parseEvent(v);
+    expect(r.ok).toBe(referenceAccepts(v));
+    if (r.ok) {
+      // JSON turns -0 into 0, as voteEvent does.
+      expect(r.value).toEqual(JSON.parse(JSON.stringify(v)));
+      expect(r.value).not.toBe(v);
+    }
+  };
+
+  // Feature: controller, Property 7: Event_Parser is total and exact
+  // **Validates: Requirements 5.2, 5.3, 5.5, 5.7**
+  it("does not throw on any JSON value and accepts exactly what the reference accepts", () => {
+    fc.assert(fc.property(anyJson, check), { numRuns: 200 });
+  });
+
+  // Feature: controller, Property 7: Event_Parser is total and exact
+  // **Validates: Requirements 5.2, 5.3, 5.5, 5.7**
+  it("does not throw on a valid event with one change and accepts exactly what the reference accepts", () => {
+    fc.assert(fc.property(mutatedInputEvent, check), { numRuns: 300 });
   });
 });
