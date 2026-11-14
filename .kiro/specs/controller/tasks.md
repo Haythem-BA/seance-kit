@@ -125,7 +125,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 12: The Flash stays lit until 300 ms after the latest signal**
     - **Validates: Requirements 7.3, 7.7**
 
-  - [ ] 3.7 Add the Signal_Output
+  - [x] 3.7 Add the Signal_Output
     - `kit/outputs/signal-output.ts` with `SignalResult` and `createSignalOutput({ audio, flash })` as in the design section "kit/outputs/signal-output.ts: Signal_Output": Flash first, no haptic port
     - `kit/outputs/signal-output.test.ts`: running → Flash and one `SIGNAL_SOUND`, `"played"`; not running → Flash, no sound, `"not running"`; throwing `play` → Flash, `"failed"`; the deps type has no haptic or vibrate member
     - _Requirements: 7.1, 7.4, 7.5, 7.8, 7.11_
