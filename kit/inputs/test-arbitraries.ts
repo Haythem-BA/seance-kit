@@ -192,3 +192,51 @@ export const mutatedInputEvent: fc.Arbitrary<unknown> = fc
         return o;
     }
   });
+
+/** One UTF-16 code unit: plain, markup-like, or a lone surrogate (high or low). */
+const choiceUnit: fc.Arbitrary<string> = fc.oneof(
+  { weight: 4, arbitrary: fc.integer({ min: 0x20, max: 0x7e }).map((n) => String.fromCharCode(n)) },
+  { weight: 2, arbitrary: fc.constantFrom("<", "&", ">", '"', "'", "\n", "\\") },
+  { weight: 2, arbitrary: fc.integer({ min: 0xd800, max: 0xdfff }).map((n) => String.fromCharCode(n)) },
+  { weight: 1, arbitrary: fc.integer({ min: 0, max: 0xffff }).map((n) => String.fromCharCode(n)) },
+);
+
+/** A valid Choice: 1 to 40 UTF-16 code units, often with `<`, `&` and lone surrogates. */
+export const validChoice: fc.Arbitrary<string> = fc
+  .oneof(
+    { weight: 3, arbitrary: fc.array(choiceUnit, { minLength: 1, maxLength: 40 }) },
+    { weight: 1, arbitrary: fc.array(choiceUnit, { minLength: 40, maxLength: 40 }) },
+    { weight: 1, arbitrary: fc.array(choiceUnit, { minLength: 1, maxLength: 1 }) },
+  )
+  .map((units) => units.join(""));
+
+/** Strings of 0 to 45 code units, so some are empty or too long. */
+export const anyChoiceString: fc.Arbitrary<string> = fc
+  .array(choiceUnit, { maxLength: 45 })
+  .map((units) => units.join(""));
+
+/** 1 to 8 valid Choices. */
+export const validChoices: fc.Arbitrary<string[]> = fc.array(validChoice, { minLength: 1, maxLength: 8 });
+
+/** Any valid Screen_Command. No -0 in `id`, so JSON round-trips it unchanged. */
+export const validScreenCommand: fc.Arbitrary<
+  | { k: "signal" }
+  | { k: "vote-close"; id: number }
+  | { k: "vote-open"; id: number; ch: string[] }
+> = fc.oneof(
+  fc.constant({ k: "signal" as const }),
+  fc.record({ k: fc.constant("vote-close" as const), id: validVoteId }),
+  fc.record({ k: fc.constant("vote-open" as const), id: validVoteId, ch: validChoices }),
+);
+
+/** `(id, ch)` pairs for `voteOpenCommand`: any id double and 0 to 10 strings of 0 to 45 units. */
+export const voteOpenArgs: fc.Arbitrary<[number, string[]]> = fc.tuple(
+  idDouble,
+  fc.oneof(
+    { weight: 2, arbitrary: validChoices },
+    { weight: 2, arbitrary: fc.array(anyChoiceString, { maxLength: 10 }) },
+  ),
+);
+
+/** Any double for a vote `id`, for the `voteCloseCommand` bad-input check. */
+export const anyVoteIdDouble: fc.Arbitrary<number> = idDouble;

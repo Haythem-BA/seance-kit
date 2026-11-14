@@ -69,7 +69,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/inputs/commands.test.ts` examples: one rejected payload each for an unknown `k`, an extra field, a missing field, a negative and a non-whole `id`, an empty `ch`, 9 Choices, an empty label, a 41-unit label; one thrown error each for a negative, non-whole and too-large `id`, 0 Choices, 9 Choices, an empty label and a 41-unit label
     - _Requirements: 6.1, 6.2, 6.3, 6.7, 13.2, 13.3_
 
-  - [-] 1.11 Add property test for the Command_Builder round trip
+  - [x] 1.11 Add property test for the Command_Builder round trip
     - Add valid Screen_Command generators (Choice strings with `<`, `&` and lone surrogates) to `kit/inputs/test-arbitraries.ts`; test in `kit/inputs/commands.test.ts`
     - **Property 8: Command_Builder throws on bad input and otherwise round-trips**
     - **Validates: Requirements 6.1, 6.5, 6.7**
