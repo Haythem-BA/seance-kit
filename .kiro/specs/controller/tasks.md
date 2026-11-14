@@ -150,7 +150,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 3: Tilt_Input timeline matches the model**
     - **Validates: Requirements 1.2, 1.4, 1.5, 1.6, 1.7, 1.9, 1.10, 1.11, 1.13, 7.9, 8.5**
 
-  - [ ] 5.3 Add the Shake_Input core and Shake_Button view
+  - [x] 5.3 Add the Shake_Input core and Shake_Button view
     - `kit/inputs/shake-input.ts` with `ShakeInputDeps`, `createShakeInput(deps)` and `mountShakeInput(doc, win, opts)` as in the design section "kit/inputs/shake-input.ts: Shake_Input", with the same Sensor_Wait clamp as the Tilt_Input; the Shake_Button `click` handler is attached only while the core has the tap listener
     - `kit/inputs/shake-input.test.ts` examples: "denied" shows the button at start with no `devicemotion` listener; early timer at 999 ms → button shown and `mode` is `"fallback-listening"`; a late first Motion_Reading hides the button; a detected shake sends one Shake_Event and runs no haptic; Shake_Button taps send one Shake_Event each with no cooldown and call `controllerTap(false)`; a "not sent" result does not change the detector; nothing happens after `stop()`
     - _Requirements: 2.1, 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 5.6, 8.5_
