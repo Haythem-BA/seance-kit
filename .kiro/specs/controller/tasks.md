@@ -110,7 +110,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 13: Sound_Status follows the two rules**
     - **Validates: Requirements 7.4, 7.10**
 
-  - [ ] 3.4 Add the Tap_Haptic
+  - [x] 3.4 Add the Tap_Haptic
     - `kit/outputs/haptic.ts` with `TAP_HAPTIC_MS = 20`, `createTapHaptic(deps)` and `mountSwitchHaptic(doc)` as in the design section "kit/outputs/haptic.ts: Tap_Haptic"
     - `kit/outputs/haptic.test.ts` with a fake `Document`: `vibrate(20)` and no switch click when `vibrate` exists; one switch click when not; a throwing `vibrate` or `clickSwitch` is caught; the switch label is appended to `body`, visually hidden, `aria-hidden="true"`, not `display: none`
     - _Requirements: 8.2, 8.3, 8.4, 8.7_
