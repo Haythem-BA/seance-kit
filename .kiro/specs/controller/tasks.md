@@ -210,14 +210,14 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/imports.test.ts`: check that `clients/phone/test-pad.ts` does not exist and that no file imports a path ending in `test-pad.ts`
     - _Requirements: 4.9, 6.4, 7.1, 7.2, 7.3, 7.4, 7.11, 10.3, 10.4, 10.5, 10.6_
 
-- [ ] 8. Checkpoint - phone client
+- [x] 8. Checkpoint - phone client
   - [x] 8.1 Give the permission prompts a 30 s Permission_Timeout
     - `clients/phone/start-tap.ts`: add `export const PERMISSION_REQUEST_TIMEOUT_MS = 30000`; change the signature to `startTap(audio, startTimeoutMs = START_REQUEST_TIMEOUT_MS, permissionTimeoutMs = PERMISSION_REQUEST_TIMEOUT_MS)`; `requestTilt` and `requestShake` go through `withTimeout` with `permissionTimeoutMs`, `requestWakeLock` and `requestSound` go through it with `startTimeoutMs`; the call order (`audio.unlock()`, tilt permission, shake permission, wake lock) and "all four requests started before the first `await`" stay unchanged, as in the design section "clients/phone/start-tap.ts"
     - `clients/phone/start-tap.test.ts` (fake timers): update the existing hanging-request and late-settle tests that assume 3000 ms for a permission request so they use the Permission_Timeout; add: a tilt or shake permission request settling at 5000 ms → "granted"; one settling at 30000 ms, after the timer fired (late settle) → "denied"; a hanging wake lock or Audio_Unlock → "denied" at 3000 ms while a permission request is still open, with the other Grants unchanged; `startTap` with the default limits resolves at the latest at 30000 ms
     - `clients/phone/main.ts` needs no change: it calls `startTap(audio)`, which uses the default limits
     - _Requirements: 9.3, 9.7, 9.8, 9.10_
 
-  - [ ] 8.2 Hide the fallback on the first reading when the fallback is showing
+  - [x] 8.2 Hide the fallback on the first reading when the fallback is showing
     - `kit/inputs/tilt-input.ts` (`onOrientation`, first-reading block) and `kit/inputs/shake-input.ts` (`onMotion`, same block): on the first reading, hide the fallback (Drag_Pad or Shake_Button) and detach its listener when `mode === "fallback-listening"`, instead of using the result of `inputMode(grant, null, t)`; remove the local `m`, which is then unused
     - Reason: the Sensor_Wait timer can fire while the clock reads 999 ms (the elapsed time is clamped to the Sensor_Wait, so the fallback is shown); a first reading at 999.5 ms then makes `inputMode` return "sensor" and the fallback would stay visible
     - `kit/inputs/tilt-input.test.ts` and `kit/inputs/shake-input.test.ts`: the timer fires with the fake clock at 999 ms → the fallback is shown and `mode` is "fallback-listening"; then the first reading at 999.5 ms → the fallback is hidden, no fallback listener is left, and `mode` is "sensor"

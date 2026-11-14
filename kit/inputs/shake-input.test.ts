@@ -150,6 +150,18 @@ describe("createShakeInput", () => {
     expect(s.buttonListening).toBe(false);
   });
 
+  it("early timer at 999 ms then a first Motion_Reading at 999.5 ms hides the button and moves to sensor", () => {
+    const s = setup("granted");
+    s.clock.fireNextAt(999);
+    expect(s.log).toEqual(["show"]);
+    expect(s.input.mode).toBe("fallback-listening");
+    s.clock.set(999.5);
+    s.reading(CALM);
+    expect(s.log).toEqual(["show", "hide"]);
+    expect(s.buttonListening).toBe(false);
+    expect(s.input.mode).toBe("sensor");
+  });
+
   it("ignores events that are not Motion_Readings", () => {
     const s = setup("granted");
     s.clock.advanceTo(1000);

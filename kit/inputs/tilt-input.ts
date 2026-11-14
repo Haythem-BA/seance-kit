@@ -57,10 +57,10 @@ export function createTiltInput(deps: TiltInputDeps): TiltInput {
       return;
     }
     if (firstReadingAt === null) {
-      const t = now() - startedAt;
-      const m = inputMode(grant, null, t);
-      firstReadingAt = t;
-      if (m === "fallback-listening") {
+      firstReadingAt = now() - startedAt;
+      // Hide whenever the pad is showing. inputMode(grant, null, t) can say "sensor" for a first reading
+      // at 999.5 ms after the timer fired at 999 ms, and the pad would stay visible.
+      if (mode === "fallback-listening") {
         pad.hide();
         detachPad();
       }

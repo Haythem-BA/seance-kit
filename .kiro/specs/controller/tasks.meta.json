@@ -348,6 +348,11 @@
         "executionId": "fda7f403-9588-465f-b8bf-5dfff403d067",
         "chatSessionId": "sess_840f8d62-74ec-4320-a2e4-b4ca7452cd41",
         "timestamp": 1794688484356
+      },
+      {
+        "executionId": "675c50af-0b70-4fe0-9858-70946797d414",
+        "chatSessionId": "sess_e5c9d42b-cda1-4817-b456-604430e784f2",
+        "timestamp": 1794693050436
       }
     ],
     "8.1 Give the permission prompts a 30 s Permission_Timeout": [
@@ -360,6 +365,18 @@
         "executionId": "e47e7602-28da-408b-9fda-fd99b466c68a",
         "chatSessionId": "sess_e1273943-b82d-4315-8f37-c6c6a087359f",
         "timestamp": 1794692476094
+      }
+    ],
+    "8.2 Hide the fallback on the first reading when the fallback is showing": [
+      {
+        "executionId": "675c50af-0b70-4fe0-9858-70946797d414",
+        "chatSessionId": "sess_e5c9d42b-cda1-4817-b456-604430e784f2",
+        "timestamp": 1794693016310
+      },
+      {
+        "executionId": "675c50af-0b70-4fe0-9858-70946797d414",
+        "chatSessionId": "sess_e5c9d42b-cda1-4817-b456-604430e784f2",
+        "timestamp": 1794693050401
       }
     ]
   }

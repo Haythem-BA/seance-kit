@@ -144,6 +144,19 @@ describe("createTiltInput", () => {
     expect(s.inputs).toEqual([[7, -5]]);
   });
 
+  it("early timer at 999 ms then a first reading at 999.5 ms hides the pad and moves to sensor", () => {
+    const s = setup("granted");
+    s.clock.fireNextAt(999);
+    expect(s.log).toEqual(["show"]);
+    expect(s.input.mode).toBe("fallback-listening");
+    s.clock.set(999.5);
+    s.reading({ beta: 1, gamma: 2 });
+    expect(s.log).toEqual(["show", "hide"]);
+    expect(s.padListening).toBe(false);
+    expect(s.input.mode).toBe("sensor");
+    expect(s.inputs).toEqual([[2, 1]]);
+  });
+
   it("a first reading at exactly 1000 ms hides the pad", () => {
     const s = setup("granted");
     s.clock.advanceTo(1000);

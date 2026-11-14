@@ -68,9 +68,10 @@ export function createShakeInput(deps: ShakeInputDeps): ShakeInput {
     if (size === null) return; // not a Motion_Reading
     const t = now() - startedAt;
     if (firstReadingAt === null) {
-      const m = inputMode(grant, null, t);
       firstReadingAt = t;
-      if (m === "fallback-listening") {
+      // Hide whenever the button is showing. inputMode(grant, null, t) can say "sensor" for a first reading
+      // at 999.5 ms after the timer fired at 999 ms, and the button would stay visible.
+      if (mode === "fallback-listening") {
         button.hide();
         detachButton();
       }
