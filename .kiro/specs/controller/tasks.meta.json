@@ -466,6 +466,25 @@
         "chatSessionId": "sess_477979d1-cd56-414e-888d-1f35fb8c2080",
         "timestamp": 1794698064327
       }
+    ],
+    "13.2 Add the end-to-end tests for signals and vote open": [
+      {
+        "executionId": "c94dbb69-08ff-4dd3-9273-7e2628c4ba2b",
+        "chatSessionId": "sess_477979d1-cd56-414e-888d-1f35fb8c2080",
+        "timestamp": 1794698106016
+      },
+      {
+        "executionId": "c94dbb69-08ff-4dd3-9273-7e2628c4ba2b",
+        "chatSessionId": "sess_477979d1-cd56-414e-888d-1f35fb8c2080",
+        "timestamp": 1794698439035
+      }
+    ],
+    "13. End-to-end tests (`tests/`)": [
+      {
+        "executionId": "c94dbb69-08ff-4dd3-9273-7e2628c4ba2b",
+        "chatSessionId": "sess_477979d1-cd56-414e-888d-1f35fb8c2080",
+        "timestamp": 1794698439067
+      }
     ]
   }
 }

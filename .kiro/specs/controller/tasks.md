@@ -283,12 +283,12 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 13. End-to-end tests (`tests/`)
+- [x] 13. End-to-end tests (`tests/`)
   - [x] 13.1 Add the end-to-end test for Phantom input events
     - `tests/controller.test.ts`: the test server, a fake screen and 2 Phantoms in one Room; for each of `tap()`, `shake()` and `vote(id, c)`, the same Phantom then sends a raw `sendEvent("marker")`; the test waits with `screen.waitFor` for that marker from that Player_Id and asserts exactly one non-marker `event` from that Player_Id came before it, and that `parseEvent` of its payload equals what the Phantom built; no sleeps; extend `tests/helpers/fake-screen.ts` only if it lacks a way to read received `event` messages
     - _Requirements: 12.3, 13.4_
 
-  - [ ] 13.2 Add the end-to-end tests for signals and vote open
+  - [x] 13.2 Add the end-to-end tests for signals and vote open
     - `tests/controller.test.ts`: the fake screen sends a private `signal` to one of 2 Phantoms, then a broadcast; after both Phantoms got the broadcast, the signal counts are 1 and 0; a broadcast `vote-open` gives each Phantom's `openVote` the same id and Choices in order
     - _Requirements: 12.4, 12.6, 13.6, 13.7_
 

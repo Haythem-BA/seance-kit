@@ -4,6 +4,7 @@
 // proved with a marker sent over the same socket right after the call.
 
 import { describe, expect, it } from "vitest";
+import { signalCommand, voteOpenCommand } from "../kit/inputs/commands.ts";
 import { parseEvent, shakeEvent, tapEvent, voteEvent } from "../kit/inputs/events.ts";
 import type { InputEvent } from "../kit/inputs/events.ts";
 import type { Phantom } from "../phantoms/phantom.ts";
@@ -65,4 +66,26 @@ describe("Phantom input events", () => {
       }
     });
   }
+});
+
+describe("Screen commands reach Phantoms", () => {
+  it("a private signal counts for one Phantom only, a broadcast signal for none", TEST, async () => {
+    const { screen, phantoms } = await openRoomWithPhantoms();
+    const [a, b] = phantoms;
+    if (a.id === null) throw new Error("Phantom has no id");
+    screen.sendPrivate(a.id, signalCommand());
+    screen.broadcast(signalCommand());
+    for (const ph of phantoms) await ph.waitFor((p) => p.broadcasts.length === 1);
+    await a.waitFor((p) => p.privates.length === 1);
+    expect(a.signals).toBe(1);
+    expect(b.signals).toBe(0);
+  });
+
+  it("a broadcast vote-open gives every Phantom the same id and Choices in order", TEST, async () => {
+    const { screen, phantoms } = await openRoomWithPhantoms();
+    const choices = ["Ann", "Bob", "<b>&"];
+    screen.broadcast(voteOpenCommand(3, choices));
+    for (const ph of phantoms) await ph.waitFor((p) => p.openVote !== null);
+    for (const ph of phantoms) expect(ph.openVote).toEqual({ id: 3, ch: choices });
+  });
 });
