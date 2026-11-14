@@ -3,6 +3,8 @@ import type { ScreenStatus, ScreenStore } from "../../kit/sync/screen-link.ts";
 import type { SocketLike } from "../../kit/sync/phone-link.ts";
 import type { DelayStatsTable } from "../../kit/sync/delay-stats.ts";
 import { createDelayPanel, isDebugOn } from "./delay-panel.ts";
+import { mountDebugControls } from "./debug-controls.ts";
+import type { DebugControls } from "./debug-controls.ts";
 import { createPlayerListView } from "./player-list-view.ts";
 import { createRoomView } from "./room-view.ts";
 
@@ -126,7 +128,14 @@ function main(): void {
   });
 
   const roomView = createRoomView(roomEl);
-  const playerView = createPlayerListView(playersEl);
+  const debugOn = isDebugOn(location.search);
+  const debugEl = el("div", "debug-controls");
+  const debugControls: DebugControls | null = debugOn ? mountDebugControls(debugEl, link) : null;
+  if (debugOn) app.append(debugEl);
+  const playerView = createPlayerListView(
+    playersEl,
+    debugControls === null ? undefined : (p) => debugControls.extra(p),
+  );
   // The panel reads stats through the link, which owns the table.
   const statsTable: Pick<DelayStatsTable, "stats"> = {
     stats: (id) => link.stats(id),

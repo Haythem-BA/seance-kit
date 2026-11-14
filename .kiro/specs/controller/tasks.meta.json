@@ -385,6 +385,25 @@
         "chatSessionId": "sess_17e3d7ed-882d-4da5-8b77-805bb2e29598",
         "timestamp": 1794694026903
       }
+    ],
+    "9.4 Show the Debug_Controls on the screen with debug=1": [
+      {
+        "executionId": "b09fc1f1-0db5-470c-ba3c-b4c187eefa29",
+        "chatSessionId": "sess_17e3d7ed-882d-4da5-8b77-805bb2e29598",
+        "timestamp": 1794694702234
+      },
+      {
+        "executionId": "b09fc1f1-0db5-470c-ba3c-b4c187eefa29",
+        "chatSessionId": "sess_17e3d7ed-882d-4da5-8b77-805bb2e29598",
+        "timestamp": 1794694776865
+      }
+    ],
+    "9. Screen Debug_Controls (`clients/screen`)": [
+      {
+        "executionId": "b09fc1f1-0db5-470c-ba3c-b4c187eefa29",
+        "chatSessionId": "sess_17e3d7ed-882d-4da5-8b77-805bb2e29598",
+        "timestamp": 1794694776912
+      }
     ]
   }
 }

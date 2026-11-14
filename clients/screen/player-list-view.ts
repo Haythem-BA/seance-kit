@@ -7,7 +7,11 @@ export const AWAY_TEXT = "away";
 export type PlayerListView = { update(list: readonly PlayerEntry[]): void };
 
 /** Renders the player list into `container`, replacing the previous list on each call. Uses textContent only. */
-export function createPlayerListView(container: HTMLElement): PlayerListView {
+export function createPlayerListView(
+  container: HTMLElement,
+  /** Optional node appended to that Player's row (the debug "Signal" button). */
+  extra?: (player: PlayerEntry) => Node | null,
+): PlayerListView {
   const doc = container.ownerDocument;
   return {
     update(list) {
@@ -35,6 +39,8 @@ export function createPlayerListView(container: HTMLElement): PlayerListView {
           marker.textContent = player.st === "dropped" ? RECONNECTING_TEXT : AWAY_TEXT;
           li.append(" ", marker);
         }
+        const more = extra?.(player) ?? null;
+        if (more !== null) li.append(" ", more);
         ol.append(li);
       }
       container.append(ol);

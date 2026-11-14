@@ -226,7 +226,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 9. Screen Debug_Controls (`clients/screen`)
+- [x] 9. Screen Debug_Controls (`clients/screen`)
   - [x] 9.1 Add the debug vote and event log helpers
     - `clients/screen/debug-controls.ts` with `DebugVoteState`, `openTestVote`, `closeVote`, `EventLogEntry`, `EVENT_LOG_SIZE`, `addLogEntry` and `logText` as in the design section "clients/screen/debug-controls.ts: Debug_Controls" (pure helpers only)
     - `clients/screen/debug-controls.test.ts` examples: first open gives id 1 with connected names in Slot order; no connected Player gives null and keeps the state; close before any open gives null; close twice gives the same id; the 11th entry drops the oldest; `logText` for tap, shake and vote
@@ -242,7 +242,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 15: The Input_Event list keeps the 10 newest**
     - **Validates: Requirements 11.7**
 
-  - [ ] 9.4 Show the Debug_Controls on the screen with debug=1
+  - [x] 9.4 Show the Debug_Controls on the screen with debug=1
     - `clients/screen/player-list-view.ts`: optional `extra(player)` callback whose node is appended to that Player's row; existing callers unchanged
     - `clients/screen/debug-controls.ts`: `mountDebugControls(container, link)` with "Open test vote" and "Close vote" buttons (`link.broadcast`), the per-Player "Signal" button for `st === "connected"` (`link.sendPrivate(id, signalCommand())` once per press, nothing else on the Screen changes), and `link.onEvent` → `parseEvent` → `addLogEntry` with the name from `link.players`, drawn with `textContent` only
     - `clients/screen/main.ts`: mount the Debug_Controls and pass `extra` only when `isDebugOn(location.search)` is true
