@@ -180,7 +180,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 10: Open_Vote_Rule and Vote_Input match the model**
     - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.8, 4.9, 4.11, 12.5**
 
-- [ ] 6. Checkpoint - input cores
+- [x] 6. Checkpoint - input cores
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
