@@ -77,6 +77,13 @@
         "chatSessionId": "sess_8249b93b-450b-4c6a-bfed-c45ca78652fb",
         "timestamp": 1794658397118
       }
+    ],
+    "1.7 Add the Event_Builder and Event_Parser in kit/inputs/events.ts": [
+      {
+        "executionId": "508e7e90-31c3-4733-b1e7-1864a86b6afe",
+        "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
+        "timestamp": 1794658596423
+      }
     ]
   }
 }

@@ -49,7 +49,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 4: Shake detector matches the model**
     - **Validates: Requirements 2.1, 2.2, 2.3**
 
-  - [ ] 1.7 Add the Event_Builder and Event_Parser in kit/inputs/events.ts
+  - [x] 1.7 Add the Event_Builder and Event_Parser in kit/inputs/events.ts
     - `TapEvent`, `ShakeEvent`, `VoteEvent`, `InputEvent`, `MAX_VOTE_ID`, `MAX_CHOICE_INDEX`, `Parsed<T>`, `isVoteId`, `isChoiceIndex`, `tapEvent`, `shakeEvent`, `voteEvent`, `parseEvent` as in the design section "kit/inputs/events.ts (pure)": exact key set, `Object.hasOwn`, fresh result objects, `RangeError` from `voteEvent`
     - `kit/inputs/events.test.ts` examples: one rejected payload each for an unknown `k`, an extra field, a missing field, a negative and a non-whole `id`, a negative and a non-whole `c`, plus an own `"__proto__"` key; one thrown error each for a negative, non-whole and too-large `id` and for `c` = −1 and 8
     - _Requirements: 5.1, 5.2, 5.3, 5.7, 5.8, 13.2, 13.3_
