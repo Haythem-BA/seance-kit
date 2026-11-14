@@ -79,7 +79,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 9: Command_Parser is total and exact**
     - **Validates: Requirements 6.2, 6.3, 6.6**
 
-  - [-] 1.13 Add the Open_Vote_Rule in kit/inputs/open-vote.ts
+  - [x] 1.13 Add the Open_Vote_Rule in kit/inputs/open-vote.ts
     - `OpenVote`, `VoteState`, `VoteStep`, `NO_VOTE`, `isSameVote`, `nextVoteState`, `markChoice` as in the design section "kit/inputs/open-vote.ts (pure)", returning `state` itself when nothing changes
     - `kit/inputs/open-vote.test.ts` examples: open with no Open_Vote, a different id, an equal id with other Choices (mark cleared), a Same_Vote (same object, mark kept), a matching and a non-matching close, a close with no Open_Vote, "joined"; `markChoice` with no Open_Vote and with an out-of-range index
     - _Requirements: 4.1, 4.2, 4.7, 4.8, 4.9, 4.11, 13.2, 13.3_
