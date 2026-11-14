@@ -130,7 +130,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/outputs/signal-output.test.ts`: running → Flash and one `SIGNAL_SOUND`, `"played"`; not running → Flash, no sound, `"not running"`; throwing `play` → Flash, `"failed"`; the deps type has no haptic or vibrate member
     - _Requirements: 7.1, 7.4, 7.5, 7.8, 7.11_
 
-  - [ ] 3.8 Add the tap feedback
+  - [x] 3.8 Add the tap feedback
     - `kit/outputs/tap-feedback.ts` with `TapFeedback` and `createTapFeedback({ haptic, audio, soundStatus })` as in the design section "kit/outputs/tap-feedback.ts: tap feedback": haptic, then Audio_Resume, then the Tap_Sound only when `withSound` and the Sound_Status is "granted", each step in its own `try`
     - `kit/outputs/tap-feedback.test.ts`: a settled resume with a running context sets "granted"; a settled resume while not running leaves the status; no resume when `audio.supported` is false; `withSound` false never plays; a throwing haptic or `play` does not stop the other steps
     - _Requirements: 3.3, 3.4, 3.6, 7.9, 7.10, 8.1, 8.4, 8.6_
