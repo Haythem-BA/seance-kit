@@ -48,3 +48,53 @@ export const readingList: fc.Arbitrary<Reading[]> = fc
       return { t, size };
     });
   });
+
+/** Valid vote ids (whole, 0..2^53 - 1), biased toward the edges. No -0. */
+const validVoteId: fc.Arbitrary<number> = fc.oneof(
+  { weight: 2, arbitrary: fc.constantFrom(0, 1, Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER) },
+  { weight: 3, arbitrary: fc.integer({ min: 0, max: 1000 }) },
+  { weight: 3, arbitrary: fc.maxSafeNat() },
+);
+
+/** Valid choice indexes 0..7. */
+const validChoiceIndex: fc.Arbitrary<number> = fc.integer({ min: 0, max: 7 });
+
+/** Any valid Input_Event. No -0, so JSON round-trips the values unchanged. */
+export const validInputEvent: fc.Arbitrary<
+  { k: "tap" } | { k: "shake" } | { k: "vote"; id: number; c: number }
+> = fc.oneof(
+  fc.constant({ k: "tap" as const }),
+  fc.constant({ k: "shake" as const }),
+  fc.record({ k: fc.constant("vote" as const), id: validVoteId, c: validChoiceIndex }),
+);
+
+/** Doubles for `id`: valid ids, values next to the limits, fractions, negatives, NaN, ±Infinity, -0. */
+const idDouble: fc.Arbitrary<number> = fc.oneof(
+  { weight: 3, arbitrary: validVoteId },
+  { weight: 2, arbitrary: fc.double() },
+  {
+    weight: 2,
+    arbitrary: fc.constantFrom(
+      -1,
+      -0,
+      0.5,
+      1.5,
+      Number.MAX_SAFE_INTEGER + 1,
+      Number.MAX_SAFE_INTEGER + 2,
+      2 ** 60,
+      NaN,
+      Infinity,
+      -Infinity,
+    ),
+  },
+);
+
+/** Doubles for `c`: valid indexes, values next to 0 and 7, fractions, negatives, NaN, ±Infinity, -0. */
+const choiceDouble: fc.Arbitrary<number> = fc.oneof(
+  { weight: 3, arbitrary: validChoiceIndex },
+  { weight: 2, arbitrary: fc.double() },
+  { weight: 2, arbitrary: fc.constantFrom(-1, -0, 0.5, 6.5, 7.5, 8, 9, 100, NaN, Infinity, -Infinity) },
+);
+
+/** `(id, c)` pairs of any doubles, about half of them valid. */
+export const voteArgs: fc.Arbitrary<[number, number]> = fc.tuple(idDouble, choiceDouble);

@@ -54,7 +54,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/inputs/events.test.ts` examples: one rejected payload each for an unknown `k`, an extra field, a missing field, a negative and a non-whole `id`, a negative and a non-whole `c`, plus an own `"__proto__"` key; one thrown error each for a negative, non-whole and too-large `id` and for `c` = −1 and 8
     - _Requirements: 5.1, 5.2, 5.3, 5.7, 5.8, 13.2, 13.3_
 
-  - [ ] 1.8 Add property test for the Event_Builder round trip
+  - [x] 1.8 Add property test for the Event_Builder round trip
     - Add valid Input_Event and `(id, c)` double generators to `kit/inputs/test-arbitraries.ts` (no −0 where JSON must round-trip); test in `kit/inputs/events.test.ts`
     - **Property 6: Event_Builder throws on bad input and otherwise round-trips**
     - **Validates: Requirements 5.1, 5.4, 5.8**

@@ -1,4 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { validInputEvent, voteArgs } from "./test-arbitraries.ts";
 import {
   MAX_VOTE_ID,
   isChoiceIndex,
@@ -57,5 +59,41 @@ describe("voteEvent", () => {
     expect(isVoteId(MAX_VOTE_ID)).toBe(true);
     expect(isChoiceIndex(7)).toBe(true);
     expect(isChoiceIndex(8)).toBe(false);
+  });
+});
+
+describe("Event_Builder properties", () => {
+  // Feature: controller, Property 6: Event_Builder throws on bad input and otherwise round-trips
+  // **Validates: Requirements 5.1, 5.4, 5.8**
+  it("voteEvent throws exactly on a bad id or c, and otherwise round-trips through JSON", () => {
+    fc.assert(
+      fc.property(voteArgs, ([id, c]) => {
+        const idOk = Number.isInteger(id) && id >= 0 && id <= Number.MAX_SAFE_INTEGER;
+        const cOk = Number.isInteger(c) && c >= 0 && c <= 7;
+        if (!idOk || !cOk) {
+          expect(() => voteEvent(id, c)).toThrow(RangeError);
+          return;
+        }
+        const payload = voteEvent(id, c);
+        expect(Object.keys(payload).sort()).toEqual(["c", "id", "k"]);
+        const back = parseEvent(JSON.parse(JSON.stringify(payload)));
+        expect(back).toEqual({ ok: true, value: payload });
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  // Feature: controller, Property 6: Event_Builder throws on bad input and otherwise round-trips
+  // **Validates: Requirements 5.1, 5.4, 5.8**
+  it("every built Input_Event has exactly its fields and round-trips through JSON", () => {
+    fc.assert(
+      fc.property(validInputEvent, (e) => {
+        const payload = e.k === "tap" ? tapEvent() : e.k === "shake" ? shakeEvent() : voteEvent(e.id, e.c);
+        expect(payload).toEqual(e);
+        expect(Object.keys(payload).length).toBe(e.k === "vote" ? 3 : 1);
+        expect(parseEvent(JSON.parse(JSON.stringify(payload)))).toEqual({ ok: true, value: payload });
+      }),
+      { numRuns: 100 },
+    );
   });
 });

@@ -3,6 +3,10 @@
     "1.6 Add property test for the shake detector": {
       "status": "passed",
       "lastRunTimestamp": 1794658391710
+    },
+    "1.8 Add property test for the Event_Builder round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1794658715894
     }
   },
   "executionHistory": {
@@ -83,6 +87,13 @@
         "executionId": "508e7e90-31c3-4733-b1e7-1864a86b6afe",
         "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
         "timestamp": 1794658596423
+      }
+    ],
+    "1.8 Add property test for the Event_Builder round trip": [
+      {
+        "executionId": "508e7e90-31c3-4733-b1e7-1864a86b6afe",
+        "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
+        "timestamp": 1794658677260
       }
     ]
   }
