@@ -195,6 +195,19 @@ export function isTestSupportFile(repoPath: string): boolean {
   return base.endsWith(".test.ts") || base === "test-arbitraries.ts";
 }
 
+/**
+ * The pure files in kit/inputs/ (no DOM, network, timers or clock). Phantoms may import them
+ * (controller spec, Requirements 13.1, 13.9).
+ */
+export const PURE_CONTROLLER_FILES = [
+  "kit/inputs/input-mode.ts",
+  "kit/inputs/tilt.ts",
+  "kit/inputs/shake.ts",
+  "kit/inputs/events.ts",
+  "kit/inputs/commands.ts",
+  "kit/inputs/open-vote.ts",
+];
+
 /** Reason when a relative import from `from` to `to` (both repo-relative) breaks a rule, else null. */
 function checkRelative(from: string, to: string, typeOnly: boolean): string | null {
   const fromArea = areaOf(from);
@@ -223,7 +236,11 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
       if (toTop === "games" && path.posix.basename(to) !== "rules.ts") return null;
       return `clients/ imports only kit/, its own folder and game screen/phone files (got ${to})`;
     case "phantoms":
-      return toArea === "kit/sync" || toTop === "phantoms" ? null : `phantoms/ imports only kit/sync and itself (got ${toArea})`;
+      if (toArea === "kit/sync" || toTop === "phantoms" || PURE_CONTROLLER_FILES.includes(to)) return null;
+      if (toArea === "kit/inputs" || toArea === "kit/outputs") {
+        return `phantoms/ imports only the Pure_Controller_Files from ${toArea} (got ${to})`;
+      }
+      return `phantoms/ imports only kit/sync, the Pure_Controller_Files and itself (got ${toArea})`;
     case "games":
       if (toTop === "kit" || toArea === fromArea) return null;
       if (toTop === "games") return `games never import each other (${fromArea} -> ${toArea})`;
@@ -320,6 +337,20 @@ const PURE_SYNC_FILES = [
   "kit/sync/delay-stats.ts",
 ];
 
+/** APIs the Pure_Controller_Files must not use (controller spec, Requirement 13.1). */
+const CONTROLLER_FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
+  ["document", /\bdocument\b/g],
+  ["window", /\bwindow\b/g],
+  ["navigator", /\bnavigator\b/g],
+  ["WebSocket", /\bWebSocket\b/g],
+  ["fetch", /\bfetch\b/g],
+  ["setTimeout", /\bsetTimeout\b/g],
+  ["setInterval", /\bsetInterval\b/g],
+  ["requestAnimationFrame", /\brequestAnimationFrame\b/g],
+  ["Date.now", /\bDate\s*\.\s*now\b/g],
+  ["performance.now", /\bperformance\s*\.\s*now\b/g],
+];
+
 function findApis(source: string, list: ReadonlyArray<readonly [string, RegExp]>): string[] {
   const masked = maskSource(source);
   const found: string[] = [];
@@ -334,6 +365,7 @@ function findApis(source: string, list: ReadonlyArray<readonly [string, RegExp]>
 }
 
 export const findLobbyForbiddenApis = (source: string): string[] => findApis(source, LOBBY_FORBIDDEN);
+export const findControllerForbiddenApis = (source: string): string[] => findApis(source, CONTROLLER_FORBIDDEN);
 export const findDomApis = (source: string): string[] => findApis(source, DOM_ONLY);
 
 // ---------------------------------------------------------------------------
@@ -361,6 +393,13 @@ const FILES = listTsFiles(ROOT);
 const read = (file: string): string => readFileSync(path.join(ROOT, file), "utf8");
 
 describe("import rules: the repository", () => {
+  it("the Pure_Controller_Files exist and use no browser, network, timer or clock API", () => {
+    expect(PURE_CONTROLLER_FILES).toHaveLength(6);
+    for (const f of PURE_CONTROLLER_FILES) expect(existsSync(path.join(ROOT, f)), f).toBe(true);
+    const found = PURE_CONTROLLER_FILES.flatMap((f) => findControllerForbiddenApis(read(f)).map((x) => `${f}: ${x}`));
+    expect(found).toEqual([]);
+  });
+
   it("finds a reasonable set of files and imports", () => {
     expect(FILES.length).toBeGreaterThan(50);
     for (const area of ["kit/lobby/", "kit/sync/", "server/", "clients/screen/", "clients/phone/", "phantoms/", "tests/"]) {
@@ -514,7 +553,10 @@ describe("import rules: checkImports on fake imports", () => {
     expect(violationsOf("clients/phone/a.ts", ['import { p } from "../../games/spirit-board/phone.ts";'])).toEqual([]);
   });
 
-  it("limits phantoms/ to kit/sync", () => {
+  it("limits phantoms/ to kit/sync and the Pure_Controller_Files", () => {
+    expect(violationsOf("phantoms/a.ts", ['import { e } from "../kit/inputs/events.ts";'])).toEqual([]);
+    expect(violationsOf("phantoms/a.ts", ['import { t } from "../kit/inputs/tap-input.ts";'])).toHaveLength(1);
+    expect(violationsOf("phantoms/a.ts", ['import { a } from "../kit/outputs/audio.ts";'])).toHaveLength(1);
     expect(violationsOf("phantoms/a.ts", ['import { j } from "../kit/lobby/lobby.ts";'])).toHaveLength(1);
     expect(violationsOf("phantoms/a.ts", ['import { s } from "../server/relay.ts";'])).toHaveLength(1);
     expect(violationsOf("phantoms/a.ts", ['import { c } from "../clients/phone/main.ts";'])).toHaveLength(1);
