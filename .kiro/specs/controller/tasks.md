@@ -59,7 +59,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 6: Event_Builder throws on bad input and otherwise round-trips**
     - **Validates: Requirements 5.1, 5.4, 5.8**
 
-  - [ ] 1.9 Add property test for the Event_Parser
+  - [-] 1.9 Add property test for the Event_Parser
     - Add any-JSON and one-change mutation generators for Input_Events to `kit/inputs/test-arbitraries.ts`; test in `kit/inputs/events.test.ts` against a reference predicate written in the test
     - **Property 7: Event_Parser is total and exact**
     - **Validates: Requirements 5.2, 5.3, 5.5, 5.7**

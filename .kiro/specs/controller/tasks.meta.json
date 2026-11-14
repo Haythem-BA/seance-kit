@@ -95,6 +95,13 @@
         "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
         "timestamp": 1794658677260
       }
+    ],
+    "1.9 Add property test for the Event_Parser": [
+      {
+        "executionId": "508e7e90-31c3-4733-b1e7-1864a86b6afe",
+        "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
+        "timestamp": 1794658732159
+      }
     ]
   }
 }
