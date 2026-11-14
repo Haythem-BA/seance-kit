@@ -227,7 +227,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 9. Screen Debug_Controls (`clients/screen`)
-  - [ ] 9.1 Add the debug vote and event log helpers
+  - [x] 9.1 Add the debug vote and event log helpers
     - `clients/screen/debug-controls.ts` with `DebugVoteState`, `openTestVote`, `closeVote`, `EventLogEntry`, `EVENT_LOG_SIZE`, `addLogEntry` and `logText` as in the design section "clients/screen/debug-controls.ts: Debug_Controls" (pure helpers only)
     - `clients/screen/debug-controls.test.ts` examples: first open gives id 1 with connected names in Slot order; no connected Player gives null and keeps the state; close before any open gives null; close twice gives the same id; the 11th entry drops the oldest; `logText` for tap, shake and vote
     - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.9_
