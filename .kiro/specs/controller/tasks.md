@@ -90,7 +90,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Fake-import cases: `phantoms/a.ts` importing `../kit/inputs/events.ts` gives no violation; importing `../kit/inputs/tap-input.ts` gives one; update the existing "limits phantoms/ to kit/sync" case if its wording changes
     - _Requirements: 13.1, 13.8, 13.9, 13.10_
 
-- [ ] 2. Checkpoint - pure input rules
+- [x] 2. Checkpoint - pure input rules
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 

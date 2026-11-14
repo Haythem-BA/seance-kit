@@ -145,6 +145,18 @@
         "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
         "timestamp": 1794659687259
       }
+    ],
+    "2. Checkpoint - pure input rules": [
+      {
+        "executionId": "9e7d026b-82ba-4431-a5db-9ca6b846ad40",
+        "chatSessionId": "sess_48bfd288-4faa-4080-9664-6204e92897ed",
+        "timestamp": 1794674998062
+      },
+      {
+        "executionId": "9e7d026b-82ba-4431-a5db-9ca6b846ad40",
+        "chatSessionId": "sess_48bfd288-4faa-4080-9664-6204e92897ed",
+        "timestamp": 1794675017007
+      }
     ]
   }
 }
