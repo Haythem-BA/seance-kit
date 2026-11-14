@@ -23,7 +23,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/inputs/input-mode.test.ts`: the fallback-decision examples of Requirement 13.3, run once for the tilt use and once for the shake use: "denied" and "not supported" at 0, 1000 and later ms with and without a reading; first reading at 999 ms; no reading at 999 and 1000 ms; first reading at exactly 1000 ms; first reading at 5000 ms checked at 1000, 5000, 5001 and 60000 ms
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.13, 2.4, 2.5, 2.8, 2.10, 13.2, 13.3_
 
-  - [ ] 1.2 Add the tilt and Drag_Pad mapping in kit/inputs/tilt.ts
+  - [x] 1.2 Add the tilt and Drag_Pad mapping in kit/inputs/tilt.ts
     - `MAX_ANGLE`, `TiltValue`, `roundAngle`, `tiltToValue`, `dragToValue` as in the design section "kit/inputs/tilt.ts (pure)"
     - `kit/inputs/tilt.test.ts` examples: 45.5 → 46, −45.5 → −45, clamping at ±90, −0 → 0, non-finite → 0; Drag_Pad centre and four corners; a pad with width or height ≤ 0 gives `[0, 0]`
     - _Requirements: 1.1, 1.3, 1.8, 1.12, 13.2, 13.3_
