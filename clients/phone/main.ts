@@ -3,7 +3,7 @@ import type { SocketLike, TokenStore } from "../../kit/sync/phone-link.ts";
 import { createAwayOverlay } from "./away-overlay.ts";
 import { createJoinForm, roomFromSearch } from "./join-form.ts";
 import { keepWakeLock, startTap } from "./start-tap.ts";
-import type { Grant } from "./start-tap.ts";
+import type { Grant } from "../../kit/inputs/input-mode.ts";
 import { createTestPad } from "./test-pad.ts";
 import type { TestPad } from "./test-pad.ts";
 

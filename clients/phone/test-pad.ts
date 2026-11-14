@@ -1,6 +1,6 @@
 // Placeholder input view, used until `kit/inputs` exists. It feeds the Send_Loop
 // with the latest [x, y] angle pair and sends "A" / "B" taps as events.
-import type { Grant } from "./start-tap.ts";
+import type { Grant } from "../../kit/inputs/input-mode.ts";
 
 const MAX_ANGLE = 90;
 

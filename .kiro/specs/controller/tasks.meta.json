@@ -1,0 +1,17 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Move Grant to kit/inputs/input-mode.ts and add the fallback decision": [
+      {
+        "executionId": "74450b5d-3e14-4a48-b523-c1ce9c21d46b",
+        "chatSessionId": "sess_72c1ff84-4ea0-496d-85ea-aaa5f566d5a1",
+        "timestamp": 1794655897803
+      },
+      {
+        "executionId": "74450b5d-3e14-4a48-b523-c1ce9c21d46b",
+        "chatSessionId": "sess_72c1ff84-4ea0-496d-85ea-aaa5f566d5a1",
+        "timestamp": 1794655929677
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-export type Grant = "granted" | "denied" | "not supported";
+import type { Grant } from "../../kit/inputs/input-mode.ts";
 
 type PermissionEventCtor = { requestPermission?: () => Promise<string> };
 
