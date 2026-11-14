@@ -4,6 +4,8 @@
 
 import { createPhoneLink } from "../kit/sync/phone-link.ts";
 import type { LinkEvent, LinkStatus, PhoneLink, SocketLike, TokenStore } from "../kit/sync/phone-link.ts";
+import { tiltToValue } from "../kit/inputs/tilt.ts";
+import { shakeEvent, tapEvent, voteEvent } from "../kit/inputs/events.ts";
 import type { Json, Ms, PlayerId } from "../kit/sync/messages.ts";
 
 const DEFAULT_WAIT_MS = 2000;
@@ -22,7 +24,8 @@ export class Phantom {
   #room: string | null = null;
   #socket: SocketLike | null = null;
 
-  constructor(opts: { url: string; now?: () => Ms }) {
+  /** `link` replaces the real phone link; it is meant for unit tests. */
+  constructor(opts: { url: string; now?: () => Ms; link?: PhoneLink }) {
     const now = opts.now ?? (() => performance.now());
     const tokens: TokenStore = {
       get: (room) => this.#tokens.get(room) ?? null,
@@ -33,7 +36,7 @@ export class Phantom {
         this.#tokens.delete(room);
       },
     };
-    this.#link = createPhoneLink({
+    this.#link = opts.link ?? createPhoneLink({
       url: opts.url,
       openSocket: (u) => this.#open(u),
       now,
@@ -105,6 +108,23 @@ export class Phantom {
 
   sendEvent(p: Json): "sent" | "not sent" {
     return this.#link.sendEvent(p);
+  }
+
+  tilt(x: number, y: number): void {
+    this.#link.setInput(tiltToValue(x, y));
+  }
+
+  shake(): "sent" | "not sent" {
+    return this.#link.sendEvent(shakeEvent());
+  }
+
+  tap(): "sent" | "not sent" {
+    return this.#link.sendEvent(tapEvent());
+  }
+
+  /** Throws a RangeError for a bad id or c, before anything is sent. */
+  vote(id: number, c: number): "sent" | "not sent" {
+    return this.#link.sendEvent(voteEvent(id, c));
   }
 
   goOffline(): void {

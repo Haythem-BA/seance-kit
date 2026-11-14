@@ -269,7 +269,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Change `SHAKE_THRESHOLD` or `SHAKE_COOLDOWN_MS` in `kit/inputs/shake.ts` only if the user reports a shake problem, and only to the values the user agrees to. Any other problem becomes a fix task agreed with the user before group 11.
 
 - [ ] 11. Phantoms (`phantoms/`)
-  - [ ] 11.1 Add tilt, shake, tap and vote to the Phantom
+  - [x] 11.1 Add tilt, shake, tap and vote to the Phantom
     - `phantoms/phantom.ts`: `tilt(x, y)` → `setInput(tiltToValue(x, y))`; `shake()`, `tap()`, `vote(id, c)` → `sendEvent` with the Event_Builder payload, returning its result; `voteEvent` throws before any send; raw `setInput` / `sendEvent` unchanged; imports only `kit/inputs/tilt.ts` and `kit/inputs/events.ts` from `kit/inputs/`
     - `phantoms/phantom.test.ts` with a fake link: `tilt` passes the mapped value (including NaN → 0); `tap` / `shake` / `vote` send the exact payload once and return the link's result; `vote(−1, 0)` throws and sends nothing; raw `setInput` / `sendEvent` pass values unchanged
     - _Requirements: 5.6, 12.1, 12.2, 12.3, 12.8, 12.9, 12.11, 13.9_
