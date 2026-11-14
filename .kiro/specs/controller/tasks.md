@@ -185,7 +185,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 7. Phone client (`clients/phone`)
-  - [ ] 7.1 Request shake and sound in the start tap
+  - [x] 7.1 Request shake and sound in the start tap
     - `clients/phone/start-tap.ts`: `StartGrants`, `startTap(audio, timeoutMs?)`, `requestTilt` (renamed `requestMotion`), `requestShake`, `requestSound`, all through `withTimeout`; call order `audio.unlock()`, `DeviceOrientationEvent.requestPermission()`, `DeviceMotionEvent.requestPermission()`, wake lock, all before any `await`, as in the design section "clients/phone/start-tap.ts"
     - `clients/phone/start-tap.test.ts`: update the existing tests to the new signature; add four Grants; call order before the first `await`; no `DeviceMotionEvent` → "not supported"; no `requestPermission` → "granted"; a hanging request → "denied" at the timeout and a late settle ignored; no Web Audio → "not supported" for sound; `unlock` settling while not running → "denied"
     - `clients/phone/main.ts`: create one `AudioOut` with `window.AudioContext ?? window.webkitAudioContext`, pass it to `startTap`, show the four lines "Tilt", "Shake", "Wake lock", "Sound" in place of "Motion", and pass `grants.tilt` to the test pad

@@ -4,6 +4,8 @@ import { createAwayOverlay } from "./away-overlay.ts";
 import { createJoinForm, roomFromSearch } from "./join-form.ts";
 import { keepWakeLock, startTap } from "./start-tap.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
+import { createAudioOut } from "../../kit/outputs/audio.ts";
+import type { AudioContextLike } from "../../kit/outputs/audio.ts";
 import { createTestPad } from "./test-pad.ts";
 import type { TestPad } from "./test-pad.ts";
 
@@ -98,9 +100,11 @@ function main(): void {
   const grantsEl = document.createElement("div");
   grantsEl.className = "grants";
   grantsEl.hidden = true;
-  const motionEl = document.createElement("p");
+  const tiltEl = document.createElement("p");
+  const shakeEl = document.createElement("p");
   const wakeEl = document.createElement("p");
-  grantsEl.append(motionEl, wakeEl);
+  const soundEl = document.createElement("p");
+  grantsEl.append(tiltEl, shakeEl, wakeEl, soundEl);
   app.append(
     sections.start,
     sections.join,
@@ -152,7 +156,13 @@ function main(): void {
     tokens: createTokenStore(storage),
   });
 
-  let motion: Grant = "not supported";
+  // One AudioOut per page, created here so the start tap can unlock it.
+  const AudioCtor: (new () => AudioContextLike) | undefined =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: new () => AudioContextLike }).webkitAudioContext;
+  const audio = createAudioOut(AudioCtor === undefined ? null : () => new AudioCtor());
+
+  let tilt: Grant = "not supported";
   let pad: TestPad | null = null;
 
   // Start view
@@ -195,7 +205,7 @@ function main(): void {
   function showJoined(name: string, slot: number): void {
     pad?.dispose();
     pad = createTestPad(document, {
-      motion,
+      motion: tilt,
       setInput: (v) => link.setInput(v),
       sendEvent: (p) => link.sendEvent(p),
     });
@@ -269,10 +279,12 @@ function main(): void {
     if (started) return;
     started = true;
     startBtn.disabled = true;
-    // startTap() starts both requests before any await, inside this handler.
-    void startTap().then((g) => {
-      motion = g.motion;
-      motionEl.textContent = grantLine("Motion", g.motion);
+    // startTap() starts all four requests before any await, inside this handler.
+    void startTap(audio).then((g) => {
+      tilt = g.tilt;
+      tiltEl.textContent = grantLine("Tilt", g.tilt);
+      shakeEl.textContent = grantLine("Shake", g.shake);
+      soundEl.textContent = grantLine("Sound", g.sound);
       wakeEl.textContent = grantLine("Wake lock", g.wakeLock);
       grantsEl.hidden = false;
       keepWakeLock((w) => {

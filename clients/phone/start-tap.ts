@@ -1,21 +1,49 @@
 import type { Grant } from "../../kit/inputs/input-mode.ts";
+import type { AudioOut } from "../../kit/outputs/audio.ts";
+
+export type StartGrants = { tilt: Grant; shake: Grant; wakeLock: Grant; sound: Grant };
 
 type PermissionEventCtor = { requestPermission?: () => Promise<string> };
 
 // Set by startTap() when the wake lock was granted; read by keepWakeLock().
 let wakeLockGranted = false;
 
-function requestMotion(): Promise<Grant> {
-  if (typeof DeviceOrientationEvent === "undefined") {
-    return Promise.resolve("not supported");
-  }
-  const ctor = DeviceOrientationEvent as unknown as PermissionEventCtor;
-  if (typeof ctor.requestPermission !== "function") {
-    return Promise.resolve("granted");
-  }
+/** Shared by the tilt and shake requests: both sensors use the same permission shape. */
+function requestPermissionGrant(ctor: PermissionEventCtor | undefined): Promise<Grant> {
+  if (ctor === undefined) return Promise.resolve("not supported");
+  if (typeof ctor.requestPermission !== "function") return Promise.resolve("granted");
   try {
     return ctor.requestPermission().then(
       (result): Grant => (result === "granted" ? "granted" : "denied"),
+      (): Grant => "denied",
+    );
+  } catch {
+    return Promise.resolve("denied");
+  }
+}
+
+function requestTilt(): Promise<Grant> {
+  return requestPermissionGrant(
+    typeof DeviceOrientationEvent === "undefined"
+      ? undefined
+      : (DeviceOrientationEvent as unknown as PermissionEventCtor),
+  );
+}
+
+function requestShake(): Promise<Grant> {
+  return requestPermissionGrant(
+    typeof DeviceMotionEvent === "undefined"
+      ? undefined
+      : (DeviceMotionEvent as unknown as PermissionEventCtor),
+  );
+}
+
+/** "granted" only when the audio context is running once unlock settles. */
+function requestSound(audio: AudioOut): Promise<Grant> {
+  if (!audio.supported) return Promise.resolve("not supported");
+  try {
+    return audio.unlock().then(
+      (): Grant => (audio.isRunning() ? "granted" : "denied"),
       (): Grant => "denied",
     );
   } catch {
@@ -50,15 +78,19 @@ function withTimeout(p: Promise<Grant>, ms: number): Promise<Grant> {
   });
 }
 
-/** Call directly in the tap handler: both requests start before any await. */
+/** Call directly in the tap handler: all four requests start before any await. */
 export function startTap(
+  audio: AudioOut,
   timeoutMs: number = START_REQUEST_TIMEOUT_MS,
-): Promise<{ motion: Grant; wakeLock: Grant }> {
-  const motion = withTimeout(requestMotion(), timeoutMs);
+): Promise<StartGrants> {
+  // Order matters: audio first, then the two permission calls, then the wake lock.
+  const sound = withTimeout(requestSound(audio), timeoutMs);
+  const tilt = withTimeout(requestTilt(), timeoutMs);
+  const shake = withTimeout(requestShake(), timeoutMs);
   const wakeLock = withTimeout(requestWakeLock(), timeoutMs);
-  return Promise.all([motion, wakeLock]).then(([m, w]) => {
+  return Promise.all([tilt, shake, wakeLock, sound]).then(([t, sh, w, so]) => {
     wakeLockGranted = w === "granted";
-    return { motion: m, wakeLock: w };
+    return { tilt: t, shake: sh, wakeLock: w, sound: so };
   });
 }
 
