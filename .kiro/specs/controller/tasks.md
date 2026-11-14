@@ -39,7 +39,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 2: Drag_Pad mapping is linear and clamped**
     - **Validates: Requirements 1.8**
 
-  - [ ] 1.5 Add the shake detector in kit/inputs/shake.ts
+  - [x] 1.5 Add the shake detector in kit/inputs/shake.ts
     - `SHAKE_THRESHOLD = 20`, `SHAKE_COOLDOWN_MS = 1000`, `MotionLike`, `motionSize`, `ShakeState`, `INITIAL_SHAKE`, `detectShake` as in the design section "kit/inputs/shake.ts (pure)"
     - `kit/inputs/shake.test.ts` examples: one shake above the threshold; a reading inside the cooldown sends nothing and does not restart it; a reading at exactly the cooldown is a shake; `motionSize` with `accelerationIncludingGravity` null, with a null part, with only `acceleration` set, and with a normal reading
     - _Requirements: 2.1, 2.2, 2.9, 13.2, 13.3_

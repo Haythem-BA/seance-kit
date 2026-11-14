@@ -48,6 +48,18 @@
         "chatSessionId": "sess_0414c357-a82c-472b-a7f0-0ac0e38a1e8b",
         "timestamp": 1794657271967
       }
+    ],
+    "1.5 Add the shake detector in kit/inputs/shake.ts": [
+      {
+        "executionId": "0e37582d-38a7-41be-96fd-ac9b24ed9b85",
+        "chatSessionId": "sess_3967e7ea-2567-451e-a6d3-4b6a77af0345",
+        "timestamp": 1794657367701
+      },
+      {
+        "executionId": "0e37582d-38a7-41be-96fd-ac9b24ed9b85",
+        "chatSessionId": "sess_3967e7ea-2567-451e-a6d3-4b6a77af0345",
+        "timestamp": 1794657740574
+      }
     ]
   }
 }
