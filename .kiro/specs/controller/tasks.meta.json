@@ -131,6 +131,13 @@
         "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
         "timestamp": 1794659269104
       }
+    ],
+    "1.13 Add the Open_Vote_Rule in kit/inputs/open-vote.ts": [
+      {
+        "executionId": "508e7e90-31c3-4733-b1e7-1864a86b6afe",
+        "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
+        "timestamp": 1794659319779
+      }
     ]
   }
 }
