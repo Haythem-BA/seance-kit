@@ -160,7 +160,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 5: Shake_Input timeline matches the model**
     - **Validates: Requirements 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 8.5**
 
-  - [ ] 5.5 Add the Tap_Input
+  - [x] 5.5 Add the Tap_Input
     - `kit/inputs/tap-input.ts` with `TapInputDeps`, `createTapInput(deps)` and `mountTapInput(doc, deps)` as in the design section "kit/inputs/tap-input.ts: Tap_Input": `click` handler, `touch-action: manipulation`, never disabled, `sendEvent` inside a `try`
     - `kit/inputs/tap-input.test.ts` examples: one tap calls `sendEvent({ k: "tap" })` once, then `controllerTap(true)`; "not sent" still gives feedback and the next tap sends again; a throwing `sendEvent` still gives feedback; three taps 0 ms apart send three times
     - _Requirements: 3.1, 3.2, 3.5, 3.6, 5.6_
