@@ -251,7 +251,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
   - [ ]* 9.5 Do not advance the vote id when the broadcast is not sent (debug-controls.ts lines 70-75); add a test that a 'not sent' broadcast leaves the vote state unchanged
 
-- [ ] 10. Checkpoint - real-phone check (manual, nothing is coded in this task)
+- [x] 10. Checkpoint - real-phone check (manual, nothing is coded in this task)
   - First run `npx tsc --noEmit` and `npx vitest --run`; both must pass.
   - The user starts the server (`npm run dev:server`) and the Vite dev server (`npm run dev`), shares them through the cloudflared tunnel, opens the Screen with `?debug=1`, and joins with one iPhone and one Android phone (silent switch off on the iPhone, since iOS mutes Web Audio on silent).
   - Checklist, on both phones unless noted:
