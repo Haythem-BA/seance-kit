@@ -170,7 +170,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 11: Every tap sends once and gives feedback once**
     - **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 7.9, 8.1, 8.4, 8.6**
 
-  - [ ] 5.7 Add the Vote_Input
+  - [x] 5.7 Add the Vote_Input
     - `kit/inputs/vote-input.ts` with `VoteView`, `VoteInputDeps`, `VoteInput`, `createVoteInput(deps)` and `mountVoteInput(doc, deps)` as in the design section "kit/inputs/vote-input.ts: Vote_Input": `apply` through `nextVoteState`, redraw only when the state object changes, mark only after "sent"
     - `kit/inputs/vote-input.test.ts` examples with a fake `Document`: buttons in `ch` order; a label `<b>&` shows as typed and creates no element; buttons are never disabled; "sent" marks the Choice with `aria-pressed="true"`; "not sent" keeps the old mark; a Same_Vote causes no redraw; "joined" and a matching close remove all buttons
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 5.6_
