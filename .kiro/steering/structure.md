@@ -31,7 +31,7 @@ spike/               throwaway; will be deleted
 
 ## Where game state runs
 
-- Game state runs on the **screen**, like Jackbox. The screen is the host.
+- Game state runs on the **screen**, like party games where phones are controllers. The screen is the host.
 - The server only handles rooms and relays messages, including messages
   addressed to one phone (secret roles, clues).
 - Each game's `rules.ts` is pure functions: no DOM, no network, no timers.

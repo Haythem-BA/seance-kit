@@ -71,7 +71,7 @@ Left to design: the names of the three Input_Modes, which `devicemotion` vector 
 - **Tap_Sound**: A short sound made with the Web Audio API, played for the player's own tap on the Tap_Input.
 - **Flash**: The whole Phone_Client page lit in a bright colour for 300 ms.
 - **Audio_Unlock**: The Start_Tap step that creates or resumes the Web Audio context inside the tap handler so that later sounds can play on iPhone.
-- **Audio_Resume**: The Outputs_Module step that resumes the Web Audio context inside a tap on the Demo_Controller (Requirement 7.9), so that sound works again after the phone suspended the context.
+- **Audio_Resume**: The Outputs_Module step that resumes the Web Audio context inside a Controller_Button tap (Requirement 7.9), so that sound works again after the phone suspended the context.
 - **Audio_Running**: The state in which the Web Audio context exists and its `state` is `"running"`.
 - **Sound_Status**: The sound Grant the Phone_Client currently shows. It starts as the sound Grant shown after the Start_Tap (Requirement 9.3) and changes only as in Requirements 7.4 and 7.10.
 - **Tap_Haptic**: A short vibration feedback for the player's own tap: `navigator.vibrate` where it exists, else the iOS trick of clicking a `<label>` for a hidden `<input type="checkbox" switch>`, else nothing. The vibration duration is chosen in design.
@@ -195,7 +195,7 @@ Left to design: the names of the three Input_Modes, which `devicemotion` vector 
 6. WHEN the Screen_Client sends a Signal_Command, THE Screen_Client SHALL change nothing on the Screen outside the Debug_Controls, so that the Screen does not show which Player was signalled or when.
 7. WHEN 300 ms have passed since the latest Signal_Command received in a Private_Message, THE Signal_Output SHALL hide the Flash and leave the view under the Flash as it was before the Flash.
 8. IF starting the Signal_Sound throws, THEN THE Signal_Output SHALL catch the error and still show the Flash for that Signal_Command.
-9. WHERE the browser has the Web Audio API, WHEN the player taps a Controller_Button or puts a finger down on the Drag_Pad, THE Outputs_Module SHALL run the Audio_Resume inside that handler, before any `await`.
+9. WHERE the browser has the Web Audio API, WHEN the player taps a Controller_Button, THE Outputs_Module SHALL run the Audio_Resume inside that tap handler, before any `await`. A Drag_Pad finger-down, move or lift SHALL NOT run the Audio_Resume, because iOS does not count a finger-down as a user tap.
 10. WHEN an Audio_Resume settles and the Phone_Client is then in Audio_Running, THE Phone_Client SHALL set the Sound_Status to "granted".
 11. THE Signal_Output SHALL show the Flash for every Signal_Command received in a Private_Message, whatever the Sound_Status and whether or not the Signal_Sound starts.
 
