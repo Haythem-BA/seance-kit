@@ -197,7 +197,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `clients/phone/main.ts`: create one Upright_Note per page next to the away overlay, put it at the top of `#app`, dispose it on `pagehide` with `link.dispose()`
     - _Requirements: 10.7, 10.8, 10.9_
 
-  - [ ] 7.3 Add the Demo_Controller view
+  - [x] 7.3 Add the Demo_Controller view
     - `clients/phone/demo-controller.ts` with `DemoControllerDeps`, `DemoController`, `ParsedCommandUse` and `createDemoController(deps)` as in the design section "clients/phone/demo-controller.ts: Demo_Controller": player line, delay line ("Delay: –" until the first sample), Sound_Status line, Tilt_Input, Shake_Input, Tap_Input ("Heartbeat") and an empty Vote_Input in one scrollable column; `delayText` moved here from `test-pad.ts`; `command(where, p)` through `parseCommand`
     - `clients/phone/demo-controller.test.ts` with fake `Document` / `Window`: the `delayText` cases from `test-pad.test.ts`; a rejected payload changes nothing; a broadcast `signal` returns `"ignored"`; a private `signal` returns `"signal"`; vote commands reach the Vote_Input from both paths; the Sound_Status line follows `onChange`; `dispose()` removes the `deviceorientation` and `devicemotion` listeners, and two controllers in a row leave at most one of each
     - Not yet used by `main.ts`; 7.4 wires it in
