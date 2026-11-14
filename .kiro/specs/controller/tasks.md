@@ -191,7 +191,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `clients/phone/main.ts`: create one `AudioOut` with `window.AudioContext ?? window.webkitAudioContext`, pass it to `startTap`, show the four lines "Tilt", "Shake", "Wake lock", "Sound" in place of "Motion", and pass `grants.tilt` to the test pad
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10_
 
-  - [ ] 7.2 Add the Upright_Note
+  - [x] 7.2 Add the Upright_Note
     - `clients/phone/upright-note.ts` with `UPRIGHT_TEXT`, `isLandscape(width, height)` and `createUprightNote(doc, win)` as in the design section "clients/phone/upright-note.ts: Upright_Note": an in-flow line, updated on `resize` and `orientationchange`
     - `clients/phone/upright-note.test.ts`: `isLandscape` examples (wider, taller, square); the note toggles on a fake `resize`; `dispose()` removes both listeners
     - `clients/phone/main.ts`: create one Upright_Note per page next to the away overlay, put it at the top of `#app`, dispose it on `pagehide` with `link.dispose()`

@@ -6,6 +6,7 @@ import { keepWakeLock, startTap } from "./start-tap.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import { createAudioOut } from "../../kit/outputs/audio.ts";
 import type { AudioContextLike } from "../../kit/outputs/audio.ts";
+import { createUprightNote } from "./upright-note.ts";
 import { createTestPad } from "./test-pad.ts";
 import type { TestPad } from "./test-pad.ts";
 
@@ -118,6 +119,10 @@ function main(): void {
   // Screen-away overlay: covers the page and swallows taps (11.12).
   const awayOverlay = createAwayOverlay(document);
   document.body.append(awayOverlay.element);
+
+  // Upright_Note: one per page, an in-flow line at the top of #app (10.7, 10.8, 10.9).
+  const uprightNote = createUprightNote(document, window);
+  app.prepend(uprightNote.element);
 
   function setAway(away: boolean): void {
     awayOverlay.setAway(away);
@@ -295,7 +300,10 @@ function main(): void {
     });
   });
 
-  window.addEventListener("pagehide", () => link.dispose());
+  window.addEventListener("pagehide", () => {
+    uprightNote.dispose();
+    link.dispose();
+  });
   // A page restored from the back/forward cache has a disposed link, which cannot restart.
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) location.reload();
