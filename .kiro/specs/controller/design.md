@@ -611,18 +611,27 @@ Step 3 reads the Sound_Status before the resume of step 2 settles, so a tap's Ta
 
 ```ts
 export type StartGrants = { tilt: Grant; shake: Grant; wakeLock: Grant; sound: Grant };
+
+export const START_REQUEST_TIMEOUT_MS = 3000; // Start_Timeout: wake lock and Audio_Unlock
+export const PERMISSION_REQUEST_TIMEOUT_MS = 30000; // Permission_Timeout: the two requestPermission() calls
+
 /** Call directly in the tap handler: all four requests start before any await. */
-export function startTap(audio: AudioOut, timeoutMs?: number): Promise<StartGrants>;
+export function startTap(
+  audio: AudioOut,
+  startTimeoutMs: number = START_REQUEST_TIMEOUT_MS,
+  permissionTimeoutMs: number = PERMISSION_REQUEST_TIMEOUT_MS,
+): Promise<StartGrants>;
 ```
 
 - `requestTilt()` is today's `requestMotion()` (DeviceOrientationEvent), renamed.
 - `requestShake()` has the same shape for `DeviceMotionEvent`: no `DeviceMotionEvent` → "not supported" (Requirement 9.5); no `requestPermission` → "granted" (Requirement 9.4); otherwise call `DeviceMotionEvent.requestPermission()` and map `"granted"` to "granted" and any other result, a rejection or a throw to "denied" (Requirements 9.1, 9.7).
 - `requestSound()`: `audio.supported` false → "not supported" (Requirement 9.6). Otherwise call `audio.unlock()` inside a `try`; when it settles, return "granted" if `audio.isRunning()`, else "denied"; a rejection or a throw gives "denied" (Requirements 9.2, 9.9, 9.10).
-- All four go through the existing `withTimeout`, which resolves "denied" at the Start_Timeout and ignores a later settle (Requirements 9.3, 9.7, 9.10).
+- All four still go through the existing `withTimeout`, which resolves "denied" when its limit passes and ignores a later settle, but each request has its own limit: `requestTilt` and `requestShake` use the Permission_Timeout (30000 ms, `permissionTimeoutMs`), and `requestWakeLock` and `requestSound` use the Start_Timeout (3000 ms, `startTimeoutMs`). The iOS permission prompt waits for the player, and a first-time player who reads it for more than 3 s used to get "denied" for the whole session. `startTimeoutMs` was the old single `timeoutMs` argument, so existing calls `startTap(audio)` and `startTap(audio, ms)` still compile; the new second limit has a default, and tests can pass short limits for both (Requirements 9.3, 9.7, 9.10).
+- Timing: `Promise.all` therefore settles at the latest one Permission_Timeout after the tap. While a permission prompt is still open, the wake lock and sound Grants are already decided at 3000 ms ("denied" if unsettled), and the open prompt only delays the moment all four Grants are shown together (Requirement 9.3). The join form (lobby-sync Requirement 2.8, Requirement 9.8) can therefore wait up to 30 s, and "Touch to start" stays the only tap asked for.
 - Order inside the handler: `audio.unlock()` first, then `DeviceOrientationEvent.requestPermission()`, then `DeviceMotionEvent.requestPermission()`, then the wake lock request. Each is started by a plain call before the `Promise.all` and before any `await` (Requirements 9.1, 9.2). Audio goes first so it starts while the user activation is fresh; the permission calls are also activation-gated, so all of them run synchronously in the same handler.
 - `Grant` is no longer defined here. `start-tap.ts` imports it with `import type { Grant } from "../../kit/inputs/input-mode.ts"` and does not re-export it; every other user imports it from `input-mode.ts` directly.
 
-`main.ts` shows four lines, "Tilt: …", "Shake: …", "Wake lock: …", "Sound: …", replacing "Motion: …" (Requirement 9.3), and then goes on as today (Requirement 9.8). It creates the Sound_Status store with `grants.sound`.
+`main.ts` shows four lines, "Tilt: …", "Shake: …", "Wake lock: …", "Sound: …", replacing "Motion: …" (Requirement 9.3), and then goes on as today (Requirement 9.8). It creates the Sound_Status store with `grants.sound`. During a long wait `main.ts` shows nothing new: it keeps what it already shows after the tap (the "Touch to start" button is disabled by the existing `startBtn.disabled = true`, and the browser's own permission prompt is on screen). No waiting text or other UI is added.
 
 ### clients/phone/demo-controller.ts: Demo_Controller
 
@@ -913,7 +922,8 @@ The Phantom uses the same `nextVoteState`, so its Open_Vote follows the same mod
 | Sensor event with null or non-finite values | Not a Real_Reading / Motion_Reading: ignored and not counted as the first reading. | 1.11, 2.9 |
 | No sensor reading at all (desktop, still Android phone) | Fallback shown after the Sensor_Wait; the input keeps listening and switches to the sensor on the first reading. | 1.5, 1.13, 2.5, 2.10 |
 | Sensor_Wait timer fires early by the clock (real timers, coarse `performance.now()` reading 999.x ms) | The timer handler passes `Math.max(now() − startedAt, SENSOR_WAIT_MS)` to `inputMode`, so the firing always ends the wait and the fallback shows when no reading came first. | 1.5, 2.5 |
-| Permission request rejects, throws or hangs | "denied", at the latest after the 3000 ms Start_Timeout; a late settle is ignored. | 9.7, 9.10 |
+| Permission request (`deviceorientation` or `devicemotion`) rejects, throws or hangs | "denied", at the latest after the 30000 ms Permission_Timeout; a late settle is ignored. A first-time player who answers the prompt within 30 s gets the real result. | 9.3, 9.7 |
+| Wake lock request or Audio_Unlock hangs | "denied" after the 3000 ms Start_Timeout, even while a permission prompt is still open; a late settle is ignored and the other Grants are unchanged. | 9.3, 9.10 |
 | No Web Audio API | Sound "not supported"; `AudioOut.supported` is false; no resume, no sound; Flash still works. | 7.4, 9.6 |
 | `AudioContext` constructor throws | `unlock()` / `resume()` reject: sound "denied" at the Start_Tap; the next Controller_Button tap tries again. | 9.10 |
 | Context suspended later (sleep, call) | A Signal_Command shows the Flash, plays nothing and sets Sound_Status to "denied"; the next Controller_Button tap resumes and sets it back to "granted". | 7.4, 7.9, 7.10 |
@@ -958,7 +968,7 @@ The Phantom uses the same `nextVoteState`, so its Open_Vote follows the same mod
 | `kit/outputs/flash.test.ts` | Property 12. |
 | `kit/outputs/signal-output.test.ts` | Running: Flash + one Signal_Sound; not running: Flash, no sound, `"not running"`; throwing `play`: Flash, `"failed"`; the module has no haptic port. |
 | `kit/outputs/tap-feedback.test.ts` | Settled resume with a running context sets "granted"; `TapFeedback` has no Drag_Pad entry point, so only `controllerTap` starts an Audio_Resume. |
-| `clients/phone/start-tap.test.ts` | Four Grants; `audio.unlock` called first, then `DeviceOrientationEvent.requestPermission`, `DeviceMotionEvent.requestPermission` and the wake lock request, all before the first `await`; no `DeviceMotionEvent` → "not supported"; without `requestPermission` → "granted"; a hanging request → "denied" at 3000 ms and a late settle ignored; no Web Audio → "not supported". |
+| `clients/phone/start-tap.test.ts` | Four Grants; `audio.unlock` called first, then `DeviceOrientationEvent.requestPermission`, `DeviceMotionEvent.requestPermission` and the wake lock request, all before the first `await`; no `DeviceMotionEvent` → "not supported"; without `requestPermission` → "granted"; with fake timers: a hanging tilt or shake permission request → "denied" at 30000 ms and a late settle ignored; a permission request settling at 5000 ms → "granted"; one settling at 30000 ms (after the Permission_Timeout timer fired) → "denied"; a hanging wake lock or Audio_Unlock → "denied" at 3000 ms while a permission request is still open, and the other Grants are unchanged; no Web Audio → "not supported". |
 | `clients/phone/demo-controller.test.ts` | A bad payload changes nothing; a broadcast `signal` returns `"ignored"`; a private `signal` returns `"signal"`; `dispose()` removes the `deviceorientation` and `devicemotion` listeners, and two controllers in a row leave at most one of each. |
 | `clients/phone/upright-note.test.ts` | `isLandscape` examples; the note toggles on `resize`. |
 | `clients/screen/debug-controls.test.ts` | Properties 14, 15; a rejected payload adds no entry; "Signal" only for connected Players. |

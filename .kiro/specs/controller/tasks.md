@@ -210,7 +210,19 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/imports.test.ts`: check that `clients/phone/test-pad.ts` does not exist and that no file imports a path ending in `test-pad.ts`
     - _Requirements: 4.9, 6.4, 7.1, 7.2, 7.3, 7.4, 7.11, 10.3, 10.4, 10.5, 10.6_
 
-- [x] 8. Checkpoint - phone client
+- [ ] 8. Checkpoint - phone client
+  - [ ] 8.1 Give the permission prompts a 30 s Permission_Timeout
+    - `clients/phone/start-tap.ts`: add `export const PERMISSION_REQUEST_TIMEOUT_MS = 30000`; change the signature to `startTap(audio, startTimeoutMs = START_REQUEST_TIMEOUT_MS, permissionTimeoutMs = PERMISSION_REQUEST_TIMEOUT_MS)`; `requestTilt` and `requestShake` go through `withTimeout` with `permissionTimeoutMs`, `requestWakeLock` and `requestSound` go through it with `startTimeoutMs`; the call order (`audio.unlock()`, tilt permission, shake permission, wake lock) and "all four requests started before the first `await`" stay unchanged, as in the design section "clients/phone/start-tap.ts"
+    - `clients/phone/start-tap.test.ts` (fake timers): update the existing hanging-request and late-settle tests that assume 3000 ms for a permission request so they use the Permission_Timeout; add: a tilt or shake permission request settling at 5000 ms → "granted"; one settling at 30000 ms, after the timer fired (late settle) → "denied"; a hanging wake lock or Audio_Unlock → "denied" at 3000 ms while a permission request is still open, with the other Grants unchanged; `startTap` with the default limits resolves at the latest at 30000 ms
+    - `clients/phone/main.ts` needs no change: it calls `startTap(audio)`, which uses the default limits
+    - _Requirements: 9.3, 9.7, 9.8, 9.10_
+
+  - [ ] 8.2 Hide the fallback on the first reading when the fallback is showing
+    - `kit/inputs/tilt-input.ts` (`onOrientation`, first-reading block) and `kit/inputs/shake-input.ts` (`onMotion`, same block): on the first reading, hide the fallback (Drag_Pad or Shake_Button) and detach its listener when `mode === "fallback-listening"`, instead of using the result of `inputMode(grant, null, t)`; remove the local `m`, which is then unused
+    - Reason: the Sensor_Wait timer can fire while the clock reads 999 ms (the elapsed time is clamped to the Sensor_Wait, so the fallback is shown); a first reading at 999.5 ms then makes `inputMode` return "sensor" and the fallback would stay visible
+    - `kit/inputs/tilt-input.test.ts` and `kit/inputs/shake-input.test.ts`: the timer fires with the fake clock at 999 ms → the fallback is shown and `mode` is "fallback-listening"; then the first reading at 999.5 ms → the fallback is hidden, no fallback listener is left, and `mode` is "sensor"
+    - _Requirements: 1.5, 1.7, 1.13, 2.5, 2.10_
+
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
@@ -291,6 +303,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 - Task 10 is a stop point: the user tests on real phones and reports. No task after it starts until the user has replied.
 - `kit/inputs/test-arbitraries.ts` is created in 1.3 and extended by later property tasks. Property tests in `kit/outputs/` and `clients/screen/` build their small generators inline.
 - The manual group review in `.kiro/steering/review-task-group.md` is never run automatically; each checkpoint only mentions it.
+- Tasks 8.1 and 8.2 come from the group 5-8 review. They run one at a time, 8.1 first, and the work stops after 8.2.
 
 ## Task Dependency Graph
 
@@ -314,14 +327,16 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 14, "tasks": ["7.1"] },
     { "id": 15, "tasks": ["7.2", "7.3"] },
     { "id": 16, "tasks": ["7.4"] },
-    { "id": 17, "tasks": ["9.1"] },
-    { "id": 18, "tasks": ["9.2"] },
-    { "id": 19, "tasks": ["9.3"] },
-    { "id": 20, "tasks": ["9.4"] },
-    { "id": 21, "tasks": ["11.1"] },
-    { "id": 22, "tasks": ["11.2"] },
-    { "id": 23, "tasks": ["13.1"] },
-    { "id": 24, "tasks": ["13.2"] }
+    { "id": 17, "tasks": ["8.1"] },
+    { "id": 18, "tasks": ["8.2"] },
+    { "id": 19, "tasks": ["9.1"] },
+    { "id": 20, "tasks": ["9.2"] },
+    { "id": 21, "tasks": ["9.3"] },
+    { "id": 22, "tasks": ["9.4"] },
+    { "id": 23, "tasks": ["11.1"] },
+    { "id": 24, "tasks": ["11.2"] },
+    { "id": 25, "tasks": ["13.1"] },
+    { "id": 26, "tasks": ["13.2"] }
   ]
 }
 ```
