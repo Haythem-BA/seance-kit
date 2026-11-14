@@ -83,3 +83,45 @@ describe("Property 1: tilt mapping", () => {
     );
   });
 });
+
+// Feature: controller, Property 2: Drag_Pad mapping is linear and clamped
+describe("Property 2: Drag_Pad mapping", () => {
+  // Reference: clamp of p/size*180-90, then round halves toward +90, -0 to 0.
+  function expectedAxis(p: number, size: number): number {
+    const c = Math.min(90, Math.max(-90, (p / size) * 180 - 90));
+    const lo = Math.floor(c);
+    const r = c - lo >= 0.5 ? lo + 1 : lo;
+    return r === 0 ? 0 : r;
+  }
+
+  const size = fc.double({ min: 1, max: 5000, noNaN: true });
+  // Offset as a fraction of the size: below 0 and above 1 fall outside the pad.
+  const frac = fc.double({ min: -2, max: 3, noNaN: true });
+
+  it("is linear, clamps outside positions, and returns whole numbers in -90..90", () => {
+    /** **Validates: Requirements 1.8** */
+    fc.assert(
+      fc.property(size, size, frac, frac, (w, h, fx, fy) => {
+        const px = fx * w;
+        const py = fy * h;
+        const out = dragToValue(px, py, w, h);
+        expect(out).toEqual([expectedAxis(px, w), expectedAxis(py, h)]);
+        for (const v of out) {
+          expect(Number.isInteger(v)).toBe(true);
+          expect(v).toBeGreaterThanOrEqual(-90);
+          expect(v).toBeLessThanOrEqual(90);
+          expect(Object.is(v, -0)).toBe(false);
+        }
+        // Edges, centre, and clamping of outside positions.
+        expect(dragToValue(0, 0, w, h)).toEqual([-90, -90]);
+        expect(dragToValue(w, h, w, h)).toEqual([90, 90]);
+        expect(dragToValue(w / 2, h / 2, w, h)).toEqual([0, 0]);
+        if (fx < 0) expect(out[0]).toBe(-90);
+        if (fx > 1) expect(out[0]).toBe(90);
+        if (fy < 0) expect(out[1]).toBe(-90);
+        if (fy > 1) expect(out[1]).toBe(90);
+      }),
+      { numRuns: 200 },
+    );
+  });
+});

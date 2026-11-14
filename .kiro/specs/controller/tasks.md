@@ -34,7 +34,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 1: Tilt mapping is total, in range and rounds halves up**
     - **Validates: Requirements 1.1, 1.3, 1.12, 12.1**
 
-  - [ ]* 1.4 Add property test for the Drag_Pad mapping
+  - [x] 1.4 Add property test for the Drag_Pad mapping
     - Test in `kit/inputs/tilt.test.ts`, with positions inside and outside the pad generated inline
     - **Property 2: Drag_Pad mapping is linear and clamped**
     - **Validates: Requirements 1.8**

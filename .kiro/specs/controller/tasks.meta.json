@@ -36,6 +36,18 @@
         "chatSessionId": "sess_cfa00525-7dd6-48cd-aba8-25eb45e3c1c5",
         "timestamp": 1794656233552
       }
+    ],
+    "1.4 Add property test for the Drag_Pad mapping": [
+      {
+        "executionId": "e1532935-526a-4da9-9bcb-9e9cdd522bad",
+        "chatSessionId": "sess_0414c357-a82c-472b-a7f0-0ac0e38a1e8b",
+        "timestamp": 1794656940229
+      },
+      {
+        "executionId": "e1532935-526a-4da9-9bcb-9e9cdd522bad",
+        "chatSessionId": "sess_0414c357-a82c-472b-a7f0-0ac0e38a1e8b",
+        "timestamp": 1794657271967
+      }
     ]
   }
 }
