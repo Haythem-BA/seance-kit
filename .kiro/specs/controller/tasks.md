@@ -64,7 +64,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 7: Event_Parser is total and exact**
     - **Validates: Requirements 5.2, 5.3, 5.5, 5.7**
 
-  - [-] 1.10 Add the Command_Builder and Command_Parser in kit/inputs/commands.ts
+  - [x] 1.10 Add the Command_Builder and Command_Parser in kit/inputs/commands.ts
     - `SignalCommand`, `VoteOpenCommand`, `VoteCloseCommand`, `ScreenCommand`, `MAX_CHOICES`, `MAX_CHOICE_LENGTH`, `isChoice`, `signalCommand`, `voteOpenCommand`, `voteCloseCommand`, `parseCommand` as in the design section "kit/inputs/commands.ts (pure)"; reuse `Parsed` and `isVoteId` from `events.ts`; copy `ch` on build and on parse
     - `kit/inputs/commands.test.ts` examples: one rejected payload each for an unknown `k`, an extra field, a missing field, a negative and a non-whole `id`, an empty `ch`, 9 Choices, an empty label, a 41-unit label; one thrown error each for a negative, non-whole and too-large `id`, 0 Choices, 9 Choices, an empty label and a 41-unit label
     - _Requirements: 6.1, 6.2, 6.3, 6.7, 13.2, 13.3_
