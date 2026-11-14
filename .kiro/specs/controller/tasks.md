@@ -210,7 +210,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/imports.test.ts`: check that `clients/phone/test-pad.ts` does not exist and that no file imports a path ending in `test-pad.ts`
     - _Requirements: 4.9, 6.4, 7.1, 7.2, 7.3, 7.4, 7.11, 10.3, 10.4, 10.5, 10.6_
 
-- [ ] 8. Checkpoint - phone client
+- [x] 8. Checkpoint - phone client
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
