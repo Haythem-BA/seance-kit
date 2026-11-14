@@ -74,7 +74,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 8: Command_Builder throws on bad input and otherwise round-trips**
     - **Validates: Requirements 6.1, 6.5, 6.7**
 
-  - [ ] 1.12 Add property test for the Command_Parser
+  - [x] 1.12 Add property test for the Command_Parser
     - Add one-change mutation generators for Screen_Commands to `kit/inputs/test-arbitraries.ts`; test in `kit/inputs/commands.test.ts` against a reference predicate
     - **Property 9: Command_Parser is total and exact**
     - **Validates: Requirements 6.2, 6.3, 6.6**

@@ -240,3 +240,89 @@ export const voteOpenArgs: fc.Arbitrary<[number, string[]]> = fc.tuple(
 
 /** Any double for a vote `id`, for the `voteCloseCommand` bad-input check. */
 export const anyVoteIdDouble: fc.Arbitrary<number> = idDouble;
+
+/** Values for a `ch` field: valid lists, and lists that are empty, too long, or hold a bad label. */
+const changedChoices: fc.Arbitrary<unknown> = fc.oneof(
+  { weight: 2, arbitrary: validChoices },
+  {
+    weight: 4,
+    arbitrary: fc.constantFrom<unknown>(
+      [],
+      Array(8).fill("a"),
+      Array(9).fill("a"),
+      Array(20).fill("a"),
+      [""],
+      ["a", ""],
+      ["a".repeat(40)],
+      ["a".repeat(41)],
+      [1],
+      [null],
+      [["a"]],
+      [{}],
+      ["a", 1],
+      "a",
+      "",
+      null,
+      {},
+      { length: 1, 0: "a" },
+      7,
+    ),
+  },
+  { weight: 2, arbitrary: fc.array(fc.oneof(anyChoiceString, fc.jsonValue()), { maxLength: 10 }) },
+);
+
+/** Spellings of `k` for Screen_Commands: wrong case, wrong word, empty, or another valid word. */
+const changedCommandKind: fc.Arbitrary<unknown> = fc.constantFrom<unknown>(
+  "Signal",
+  "SIGNAL",
+  "Vote-Open",
+  "vote_open",
+  "voteopen",
+  "vote-open ",
+  " vote-close",
+  "vote",
+  "tap",
+  "",
+  "signal",
+  "vote-open",
+  "vote-close",
+);
+
+/**
+ * A valid Screen_Command with at most one change: a field removed, added or
+ * retyped, `k` changed, `id` replaced by any double, or `ch` replaced by a
+ * list that may be bad. Some results are still valid, so a test needs its
+ * own reference predicate.
+ */
+export const mutatedScreenCommand: fc.Arbitrary<unknown> = fc
+  .tuple(
+    validScreenCommand,
+    fc.constantFrom("none", "remove", "add", "retype", "kind", "id", "ch"),
+    fc.nat(2),
+    fc.constantFrom("x", "id", "ch", "k", "K", "__proto__", "constructor", ""),
+    retypedValue,
+    changedCommandKind,
+    idDouble,
+    changedChoices,
+  )
+  .map(([command, change, pick, extraKey, value, kind, id, ch]): unknown => {
+    const o: Obj = { ...command };
+    const keys = Object.keys(o);
+    const key = keys[pick % keys.length] as string;
+    switch (change) {
+      case "remove":
+        return Object.fromEntries(Object.entries(o).filter(([name]) => name !== key));
+      case "add":
+        return withField(o, extraKey, value);
+      case "retype":
+        return withField(o, key, value);
+      case "kind":
+        return withField(o, "k", kind);
+      case "id":
+        return withField(o, "id", id);
+      case "ch":
+        return withField(o, "ch", ch);
+      default:
+        return o;
+    }
+  });

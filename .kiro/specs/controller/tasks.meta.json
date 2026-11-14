@@ -11,6 +11,10 @@
     "1.11 Add property test for the Command_Builder round trip": {
       "status": "passed",
       "lastRunTimestamp": 1794659232843
+    },
+    "1.12 Add property test for the Command_Parser": {
+      "status": "passed",
+      "lastRunTimestamp": 1794659307119
     }
   },
   "executionHistory": {
@@ -119,6 +123,13 @@
         "executionId": "508e7e90-31c3-4733-b1e7-1864a86b6afe",
         "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
         "timestamp": 1794658855018
+      }
+    ],
+    "1.12 Add property test for the Command_Parser": [
+      {
+        "executionId": "508e7e90-31c3-4733-b1e7-1864a86b6afe",
+        "chatSessionId": "sess_0d7ee380-479b-418d-b0d2-48ed56a62c20",
+        "timestamp": 1794659269104
       }
     ]
   }

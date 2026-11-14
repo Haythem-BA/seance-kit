@@ -1,6 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { anyVoteIdDouble, validScreenCommand, voteOpenArgs } from "./test-arbitraries.ts";
+import {
+  anyJson,
+  anyVoteIdDouble,
+  mutatedScreenCommand,
+  validScreenCommand,
+  voteOpenArgs,
+} from "./test-arbitraries.ts";
 import {
   parseCommand,
   signalCommand,
@@ -32,6 +38,55 @@ describe("parseCommand", () => {
     ["a 41-unit label", { k: "vote-open", id: 1, ch: ["a".repeat(41)] }],
   ])("rejects %s", (_name, payload) => {
     expect(parseCommand(payload).ok).toBe(false);
+  });
+});
+
+/** Reference predicate: does the value alone make a valid Screen_Command (Requirements 6.2, 6.3)? */
+function referenceAccepts(v: unknown): boolean {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const entries = Object.entries(v);
+  const names = entries.map(([name]) => name).sort().join(",");
+  const get = (name: string): unknown => entries.find(([n]) => n === name)?.[1];
+  const k = get("k");
+  const idOk = (id: unknown): boolean =>
+    typeof id === "number" && Number.isInteger(id) && id >= 0 && id <= 2 ** 53 - 1;
+  if (names === "k") return k === "signal";
+  if (names === "id,k") return k === "vote-close" && idOk(get("id"));
+  if (names === "ch,id,k") {
+    const ch = get("ch");
+    return (
+      k === "vote-open" &&
+      idOk(get("id")) &&
+      Array.isArray(ch) &&
+      ch.length >= 1 &&
+      ch.length <= 8 &&
+      ch.every((s) => typeof s === "string" && s.length >= 1 && s.length <= 40)
+    );
+  }
+  return false;
+}
+
+describe("Command_Parser properties", () => {
+  const check = (v: unknown): void => {
+    const r = parseCommand(v);
+    expect(r.ok).toBe(referenceAccepts(v));
+    if (r.ok) {
+      // JSON turns -0 into 0, as the builders do.
+      expect(r.value).toEqual(JSON.parse(JSON.stringify(v)));
+      expect(r.value).not.toBe(v);
+    }
+  };
+
+  // Feature: controller, Property 9: Command_Parser is total and exact
+  // **Validates: Requirements 6.2, 6.3, 6.6**
+  it("does not throw on any JSON value and accepts exactly what the reference accepts", () => {
+    fc.assert(fc.property(anyJson, check), { numRuns: 200 });
+  });
+
+  // Feature: controller, Property 9: Command_Parser is total and exact
+  // **Validates: Requirements 6.2, 6.3, 6.6**
+  it("does not throw on a valid command with one change and accepts exactly what the reference accepts", () => {
+    fc.assert(fc.property(mutatedScreenCommand, check), { numRuns: 300 });
   });
 });
 
