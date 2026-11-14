@@ -292,7 +292,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/controller.test.ts`: the fake screen sends a private `signal` to one of 2 Phantoms, then a broadcast; after both Phantoms got the broadcast, the signal counts are 1 and 0; a broadcast `vote-open` gives each Phantom's `openVote` the same id and Choices in order
     - _Requirements: 12.4, 12.6, 13.6, 13.7_
 
-- [ ] 14. Final checkpoint
+- [x] 14. Final checkpoint
   - Run `npx tsc --noEmit` and `npx vitest --run` from the repository root: both exit with code 0 and no test is skipped or left as `todo` (Requirement 13.5).
   - Confirm that `clients/phone/test-pad.ts` and `clients/phone/test-pad.test.ts` are gone and no file imports `test-pad.ts`.
   - Confirm that `.kiro/hooks/check.sh` reports no trademarked names from `.kiro/trademarks.txt`.
