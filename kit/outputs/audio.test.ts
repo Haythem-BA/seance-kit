@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+import { createAudioOut } from "./audio.ts";
+import type { AudioContextLike } from "./audio.ts";
+import { SIGNAL_SOUND, TAP_SOUND } from "./sounds.ts";
+
+type Call = [string, ...unknown[]];
+
+function makeFake(initialState = "suspended") {
+  const calls: Call[] = [];
+  const oscillators: { type: string; frequency: { value: number }; onended: (() => void) | null }[] = [];
+  const gains: { gain: { setValueAtTime: unknown } }[] = [];
+  const state = { value: initialState, resume: (): Promise<void> => Promise.resolve() };
+  const destination = { id: "destination" };
+  const ctx = {
+    get state() {
+      return state.value;
+    },
+    currentTime: 2,
+    destination,
+    resume() {
+      calls.push(["resume"]);
+      return state.resume();
+    },
+    createBuffer(channels: number, length: number, rate: number) {
+      calls.push(["createBuffer", channels, length, rate]);
+      return { id: "buffer" };
+    },
+    createBufferSource() {
+      const source = {
+        buffer: null as unknown,
+        connect: (d: unknown) => calls.push(["source.connect", d]),
+        start: (when: number) => calls.push(["source.start", when, source.buffer]),
+      };
+      calls.push(["createBufferSource"]);
+      return source;
+    },
+    createOscillator() {
+      const osc = {
+        type: "",
+        frequency: { value: 0 },
+        onended: null as (() => void) | null,
+        connect: (n: unknown) => calls.push(["osc.connect", n]),
+        disconnect: () => calls.push(["osc.disconnect"]),
+        start: (t: number) => calls.push(["osc.start", t]),
+        stop: (t: number) => calls.push(["osc.stop", t]),
+      };
+      oscillators.push(osc);
+      return osc;
+    },
+    createGain() {
+      const gain = {
+        gain: {
+          setValueAtTime: (v: number, t: number) => calls.push(["gain.set", v, t]),
+          linearRampToValueAtTime: (v: number, t: number) => calls.push(["gain.linear", v, t]),
+          exponentialRampToValueAtTime: (v: number, t: number) => calls.push(["gain.exp", v, t]),
+        },
+        connect: (n: unknown) => calls.push(["gain.connect", n]),
+        disconnect: () => calls.push(["gain.disconnect"]),
+      };
+      gains.push(gain);
+      return gain;
+    },
+  };
+  return { ctx: ctx as unknown as AudioContextLike, calls, oscillators, gains, state, destination };
+}
+
+describe("createAudioOut", () => {
+  it("unlock calls resume synchronously and plays one 1-sample silent buffer", async () => {
+    const f = makeFake();
+    const audio = createAudioOut(() => f.ctx);
+    const p = audio.unlock();
+    expect(f.calls.filter((c) => c[0] === "resume")).toHaveLength(1);
+    await p;
+    expect(f.calls.filter((c) => c[0] === "createBuffer")).toEqual([["createBuffer", 1, 1, expect.any(Number)]]);
+    expect(f.calls.filter((c) => c[0] === "source.start")).toHaveLength(1);
+    expect(f.calls.filter((c) => c[0] === "source.connect")).toEqual([["source.connect", f.destination]]);
+  });
+
+  it("resume plays no silent buffer and rejects when unsupported", async () => {
+    const f = makeFake();
+    const audio = createAudioOut(() => f.ctx);
+    await audio.resume();
+    expect(f.calls).toEqual([["resume"]]);
+    const none = createAudioOut(null);
+    await expect(none.resume()).rejects.toThrow();
+    await expect(none.unlock()).rejects.toThrow();
+  });
+
+  it("uses one context for all calls", async () => {
+    let made = 0;
+    const f = makeFake();
+    const audio = createAudioOut(() => {
+      made++;
+      return f.ctx;
+    });
+    await audio.unlock();
+    await audio.resume();
+    expect(made).toBe(1);
+  });
+
+  it("play builds new nodes per call with the SoundSpec envelope", () => {
+    const f = makeFake("running");
+    const audio = createAudioOut(() => f.ctx);
+    void audio.unlock();
+    f.calls.length = 0;
+    audio.play(SIGNAL_SOUND);
+    audio.play(TAP_SOUND);
+    expect(f.oscillators).toHaveLength(2);
+    expect(f.gains).toHaveLength(2);
+    expect(f.oscillators[0]).toMatchObject({ type: "sine", frequency: { value: 660 } });
+    expect(f.oscillators[1]).toMatchObject({ type: "triangle", frequency: { value: 140 } });
+    const first = f.calls.slice(0, f.calls.findIndex((c) => c[0] === "osc.stop") + 1);
+    expect(first).toContainEqual(["gain.set", 0, 2]);
+    expect(first).toContainEqual(["gain.linear", 0.5, 2.005]);
+    const exp = first.find((c) => c[0] === "gain.exp") as Call;
+    expect(exp[1]).toBe(0.0001);
+    expect(exp[2] as number).toBeCloseTo(2.3, 10);
+    expect(first).toContainEqual(["osc.start", 2]);
+    const stop = first.find((c) => c[0] === "osc.stop") as Call;
+    expect(stop[1] as number).toBeCloseTo(2.3, 10);
+    f.oscillators[0]!.onended?.();
+    expect(f.calls).toContainEqual(["osc.disconnect"]);
+    expect(f.calls).toContainEqual(["gain.disconnect"]);
+  });
+
+  it("play throws when there is no context yet", () => {
+    const audio = createAudioOut(() => makeFake().ctx);
+    expect(() => audio.play(TAP_SOUND)).toThrow();
+  });
+
+  it("supported is false for a null factory", () => {
+    expect(createAudioOut(null).supported).toBe(false);
+    expect(createAudioOut(() => makeFake().ctx).supported).toBe(true);
+  });
+
+  it("unlock rejects when resume() rejects", async () => {
+    const f = makeFake();
+    f.state.resume = () => Promise.reject(new Error("no"));
+    const audio = createAudioOut(() => f.ctx);
+    await expect(audio.unlock()).rejects.toThrow("no");
+  });
+
+  it("a throwing factory rejects unlock and the next call tries again", async () => {
+    const f = makeFake();
+    let n = 0;
+    const audio = createAudioOut(() => {
+      n++;
+      if (n === 1) throw new Error("boom");
+      return f.ctx;
+    });
+    await expect(audio.unlock()).rejects.toThrow("boom");
+    expect(audio.isRunning()).toBe(false);
+    await audio.unlock();
+    expect(n).toBe(2);
+  });
+
+  it("isRunning follows the context state", async () => {
+    const f = makeFake();
+    const audio = createAudioOut(() => f.ctx);
+    expect(audio.isRunning()).toBe(false);
+    await audio.unlock();
+    expect(audio.isRunning()).toBe(false);
+    f.state.value = "running";
+    expect(audio.isRunning()).toBe(true);
+    f.state.value = "interrupted";
+    expect(audio.isRunning()).toBe(false);
+  });
+});

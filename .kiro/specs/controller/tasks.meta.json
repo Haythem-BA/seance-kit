@@ -164,6 +164,18 @@
         "chatSessionId": "sess_48bfd288-4faa-4080-9664-6204e92897ed",
         "timestamp": 1794675130250
       }
+    ],
+    "3.1 Add the sound specs and AudioOut": [
+      {
+        "executionId": "ae615bd2-3514-432b-9d87-ef743977c0ac",
+        "chatSessionId": "sess_48bfd288-4faa-4080-9664-6204e92897ed",
+        "timestamp": 1794675149028
+      },
+      {
+        "executionId": "ae615bd2-3514-432b-9d87-ef743977c0ac",
+        "chatSessionId": "sess_48bfd288-4faa-4080-9664-6204e92897ed",
+        "timestamp": 1794675814194
+      }
     ]
   }
 }
