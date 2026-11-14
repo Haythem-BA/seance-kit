@@ -65,7 +65,11 @@ function requestWakeLock(): Promise<Grant> {
   }
 }
 
+/** Limit for the wake lock request and the Audio_Unlock (Start_Timeout). */
 export const START_REQUEST_TIMEOUT_MS = 3000;
+
+/** Limit for the two permission prompts, which wait for the player to answer (Permission_Timeout). */
+export const PERMISSION_REQUEST_TIMEOUT_MS = 30000;
 
 /** A request that has not settled after `ms` counts as "denied", so the join form is never blocked (Req 2.8). */
 function withTimeout(p: Promise<Grant>, ms: number): Promise<Grant> {
@@ -81,13 +85,14 @@ function withTimeout(p: Promise<Grant>, ms: number): Promise<Grant> {
 /** Call directly in the tap handler: all four requests start before any await. */
 export function startTap(
   audio: AudioOut,
-  timeoutMs: number = START_REQUEST_TIMEOUT_MS,
+  startTimeoutMs: number = START_REQUEST_TIMEOUT_MS,
+  permissionTimeoutMs: number = PERMISSION_REQUEST_TIMEOUT_MS,
 ): Promise<StartGrants> {
   // Order matters: audio first, then the two permission calls, then the wake lock.
-  const sound = withTimeout(requestSound(audio), timeoutMs);
-  const tilt = withTimeout(requestTilt(), timeoutMs);
-  const shake = withTimeout(requestShake(), timeoutMs);
-  const wakeLock = withTimeout(requestWakeLock(), timeoutMs);
+  const sound = withTimeout(requestSound(audio), startTimeoutMs);
+  const tilt = withTimeout(requestTilt(), permissionTimeoutMs);
+  const shake = withTimeout(requestShake(), permissionTimeoutMs);
+  const wakeLock = withTimeout(requestWakeLock(), startTimeoutMs);
   return Promise.all([tilt, shake, wakeLock, sound]).then(([t, sh, w, so]) => {
     wakeLockGranted = w === "granted";
     return { tilt: t, shake: sh, wakeLock: w, sound: so };
