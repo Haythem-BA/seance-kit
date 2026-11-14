@@ -135,7 +135,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/outputs/tap-feedback.test.ts`: a settled resume with a running context sets "granted"; a settled resume while not running leaves the status; no resume when `audio.supported` is false; `withSound` false never plays; a throwing haptic or `play` does not stop the other steps
     - _Requirements: 3.3, 3.4, 3.6, 7.9, 7.10, 8.1, 8.4, 8.6_
 
-- [-] 4. Checkpoint - outputs
+- [x] 4. Checkpoint - outputs
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
