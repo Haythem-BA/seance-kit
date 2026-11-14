@@ -28,7 +28,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/inputs/tilt.test.ts` examples: 45.5 → 46, −45.5 → −45, clamping at ±90, −0 → 0, non-finite → 0; Drag_Pad centre and four corners; a pad with width or height ≤ 0 gives `[0, 0]`
     - _Requirements: 1.1, 1.3, 1.8, 1.12, 13.2, 13.3_
 
-  - [ ] 1.3 Add property test for the tilt mapping
+  - [x] 1.3 Add property test for the tilt mapping
     - Create `kit/inputs/test-arbitraries.ts` with angle doubles that include halves, edges, NaN, ±Infinity and −0
     - Test in `kit/inputs/tilt.test.ts`
     - **Property 1: Tilt mapping is total, in range and rounds halves up**

@@ -24,6 +24,18 @@
         "chatSessionId": "sess_ef3596bc-3163-42e6-a0a8-bc869db13752",
         "timestamp": 1794656123243
       }
+    ],
+    "1.3 Add property test for the tilt mapping": [
+      {
+        "executionId": "738533e4-3bb7-4dcd-9ece-0c8deb97d0ba",
+        "chatSessionId": "sess_cfa00525-7dd6-48cd-aba8-25eb45e3c1c5",
+        "timestamp": 1794656177680
+      },
+      {
+        "executionId": "738533e4-3bb7-4dcd-9ece-0c8deb97d0ba",
+        "chatSessionId": "sess_cfa00525-7dd6-48cd-aba8-25eb45e3c1c5",
+        "timestamp": 1794656233552
+      }
     ]
   }
 }
