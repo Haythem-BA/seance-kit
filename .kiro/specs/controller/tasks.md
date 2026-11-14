@@ -44,7 +44,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/inputs/shake.test.ts` examples: one shake above the threshold; a reading inside the cooldown sends nothing and does not restart it; a reading at exactly the cooldown is a shake; `motionSize` with `accelerationIncludingGravity` null, with a null part, with only `acceleration` set, and with a normal reading
     - _Requirements: 2.1, 2.2, 2.9, 13.2, 13.3_
 
-  - [ ] 1.6 Add property test for the shake detector
+  - [x] 1.6 Add property test for the shake detector
     - Add a `(t, size)` reading-list generator with non-decreasing times to `kit/inputs/test-arbitraries.ts`; test in `kit/inputs/shake.test.ts`
     - **Property 4: Shake detector matches the model**
     - **Validates: Requirements 2.1, 2.2, 2.3**

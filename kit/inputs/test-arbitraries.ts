@@ -20,3 +20,31 @@ export const angleDouble: fc.Arbitrary<number> = fc.oneof(
   { weight: 2, arbitrary: edgeAngles },
   { weight: 2, arbitrary: specialAngles },
 );
+
+export type Reading = { t: number; size: number };
+
+/** Sizes around the shake threshold (20), plus ordinary and large values. */
+const readingSize: fc.Arbitrary<number> = fc.oneof(
+  { weight: 2, arbitrary: fc.constantFrom(0, 19.999, 20, 20.001, 20.5, 21, 40) },
+  { weight: 3, arbitrary: fc.double({ min: 0, max: 60, noNaN: true }) },
+);
+
+/** Time steps biased toward the 1000 ms cooldown boundary. */
+const timeStep: fc.Arbitrary<number> = fc.oneof(
+  { weight: 3, arbitrary: fc.constantFrom(0, 1, 999, 1000, 1001) },
+  { weight: 2, arbitrary: fc.integer({ min: 0, max: 3000 }) },
+);
+
+/** Reading lists with non-decreasing times. */
+export const readingList: fc.Arbitrary<Reading[]> = fc
+  .tuple(
+    fc.integer({ min: 0, max: 100000 }),
+    fc.array(fc.tuple(timeStep, readingSize), { maxLength: 60 }),
+  )
+  .map(([start, steps]) => {
+    let t = start;
+    return steps.map(([dt, size]) => {
+      t += dt;
+      return { t, size };
+    });
+  });

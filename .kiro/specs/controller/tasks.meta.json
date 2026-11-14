@@ -1,5 +1,10 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "1.6 Add property test for the shake detector": {
+      "status": "passed",
+      "lastRunTimestamp": 1794658391710
+    }
+  },
   "executionHistory": {
     "1.1 Move Grant to kit/inputs/input-mode.ts and add the fallback decision": [
       {
@@ -59,6 +64,18 @@
         "executionId": "0e37582d-38a7-41be-96fd-ac9b24ed9b85",
         "chatSessionId": "sess_3967e7ea-2567-451e-a6d3-4b6a77af0345",
         "timestamp": 1794657740574
+      }
+    ],
+    "1.6 Add property test for the shake detector": [
+      {
+        "executionId": "502202f3-6180-4883-be7e-e406948fe662",
+        "chatSessionId": "sess_8249b93b-450b-4c6a-bfed-c45ca78652fb",
+        "timestamp": 1794658060400
+      },
+      {
+        "executionId": "502202f3-6180-4883-be7e-e406948fe662",
+        "chatSessionId": "sess_8249b93b-450b-4c6a-bfed-c45ca78652fb",
+        "timestamp": 1794658397118
       }
     ]
   }
