@@ -279,7 +279,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phantoms/phantom.test.ts`: a private signal counts, a broadcast signal does not; a rejected payload changes nothing and does not throw; `signals` survives "joined" while `openVote` is cleared; a Same_Vote keeps the Open_Vote; a matching close clears it
     - _Requirements: 12.4, 12.5, 12.6, 12.7, 12.10, 12.11, 13.9_
 
-- [ ] 12. Checkpoint - Phantoms
+- [x] 12. Checkpoint - Phantoms
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
