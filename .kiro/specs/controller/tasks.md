@@ -140,7 +140,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 5. Input cores (`kit/inputs`)
-  - [ ] 5.1 Add the Tilt_Input core and Drag_Pad view
+  - [x] 5.1 Add the Tilt_Input core and Drag_Pad view
     - `kit/inputs/tilt-input.ts` with `Timer`, `SensorSource`, `FallbackView`, `OrientationLike`, `PadTouch`, `createTiltInput(deps)` and `mountTiltInput(doc, win, opts)` as in the design section "kit/inputs/tilt-input.ts: Tilt_Input", including the `Math.max(now() − startedAt, SENSOR_WAIT_MS)` clamp at the Sensor_Wait end and the `stopped` check in every handler
     - `kit/inputs/tilt-input.test.ts` examples with fake ports and a fake `Document` / `Window`: "denied" shows the pad at start with no orientation listener; "granted" with a reading before 1000 ms never shows the pad; early timer: no Real_Reading and the fake clock reads 999 ms when the Sensor_Wait timer fires → pad shown and `mode` is `"fallback-listening"`; a late first reading hides the pad and moves to `"sensor"`; a non-Real_Reading is ignored; nothing happens after `stop()`; the DOM view reports `move` only between `down` and `up`, and `pointercancel` ends the drag
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 7.9, 8.5_
