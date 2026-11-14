@@ -84,7 +84,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/inputs/open-vote.test.ts` examples: open with no Open_Vote, a different id, an equal id with other Choices (mark cleared), a Same_Vote (same object, mark kept), a matching and a non-matching close, a close with no Open_Vote, "joined"; `markChoice` with no Open_Vote and with an out-of-range index
     - _Requirements: 4.1, 4.2, 4.7, 4.8, 4.9, 4.11, 13.2, 13.3_
 
-  - [ ] 1.14 Add the Pure_Controller_File and phantoms import rules
+  - [-] 1.14 Add the Pure_Controller_File and phantoms import rules
     - `tests/imports.test.ts`: `PURE_CONTROLLER_FILES` with the six files of 1.1, 1.2, 1.5, 1.7, 1.10 and 1.13; `CONTROLLER_FORBIDDEN` (`document`, `window`, `navigator`, `WebSocket`, `fetch`, `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now`); a test that each listed file exists and `findApis` finds none of them
     - `phantoms` case of `checkRelative`: accept `kit/sync`, `phantoms` or a target in `PURE_CONTROLLER_FILES`; report every other `kit/inputs/` or `kit/outputs/` target
     - Fake-import cases: `phantoms/a.ts` importing `../kit/inputs/events.ts` gives no violation; importing `../kit/inputs/tap-input.ts` gives one; update the existing "limits phantoms/ to kit/sync" case if its wording changes
