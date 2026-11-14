@@ -249,6 +249,8 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `clients/screen/debug-controls.test.ts` with a fake link and `Document`: a rejected payload adds no entry; "Signal" only for connected Players; one press sends one private message; no Debug_Controls without `debug=1`
     - _Requirements: 7.6, 11.1, 11.2, 11.3, 11.7, 11.8, 11.10_
 
+  - [ ]* 9.5 Do not advance the vote id when the broadcast is not sent (debug-controls.ts lines 70-75); add a test that a 'not sent' broadcast leaves the vote state unchanged
+
 - [ ] 10. Checkpoint - real-phone check (manual, nothing is coded in this task)
   - First run `npx tsc --noEmit` and `npx vitest --run`; both must pass.
   - The user starts the server (`npm run dev:server`) and the Vite dev server (`npm run dev`), shares them through the cloudflared tunnel, opens the Screen with `?debug=1`, and joins with one iPhone and one Android phone (silent switch off on the iPhone, since iOS mutes Web Audio on silent).
