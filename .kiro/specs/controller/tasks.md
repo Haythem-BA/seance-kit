@@ -15,7 +15,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
 ## Tasks
 
-- [ ] 1. Pure input rules (`kit/inputs`)
+- [x] 1. Pure input rules (`kit/inputs`)
   - [x] 1.1 Move Grant to kit/inputs/input-mode.ts and add the fallback decision
     - Create `kit/inputs/input-mode.ts` with `Grant`, `InputMode`, `SENSOR_WAIT_MS = 1000` and `inputMode(grant, firstReadingAt, now)` as in the design section "Shared port types"
     - `clients/phone/start-tap.ts`: remove the `Grant` definition, add `import type { Grant } from "../../kit/inputs/input-mode.ts"`, no re-export

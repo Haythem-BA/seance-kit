@@ -157,6 +157,13 @@
         "chatSessionId": "sess_48bfd288-4faa-4080-9664-6204e92897ed",
         "timestamp": 1794675017007
       }
+    ],
+    "1. Pure input rules (`kit/inputs`)": [
+      {
+        "executionId": "ae615bd2-3514-432b-9d87-ef743977c0ac",
+        "chatSessionId": "sess_48bfd288-4faa-4080-9664-6204e92897ed",
+        "timestamp": 1794675130250
+      }
     ]
   }
 }
