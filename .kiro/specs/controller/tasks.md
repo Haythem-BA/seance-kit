@@ -95,7 +95,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [x] 3. Outputs (`kit/outputs`)
-  - [ ] 3.1 Add the sound specs and AudioOut
+  - [x] 3.1 Add the sound specs and AudioOut
     - `kit/outputs/sounds.ts` with `SoundSpec`, `SIGNAL_SOUND`, `TAP_SOUND`; `kit/outputs/audio.ts` with `AudioContextLike`, `AudioOut` and `createAudioOut(makeContext)` as in the design section "kit/outputs/audio.ts: AudioOut"
     - `kit/outputs/audio.test.ts` with a fake `AudioContextLike`: `unlock` calls `resume` synchronously and plays one 1-sample silent buffer; `play` builds new oscillator and gain nodes per call with the `SoundSpec` envelope; `supported` is false for a null factory and `resume()` rejects; a throwing factory makes `unlock` reject and the next call tries again; `isRunning` follows the context state
     - _Requirements: 3.3, 7.1, 7.4, 7.9, 9.2, 9.6, 9.10_
