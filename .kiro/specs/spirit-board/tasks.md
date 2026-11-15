@@ -85,7 +85,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/clues.test.ts`: `matchSet` examples for every zone of both rows, `"beside the A"`, `"beside the M"`, `"beside the N"`, `"beside the G"`, and unknown texts give null; the longest text has at most 40 characters; `makeFakeClue` never returns the Real_Clue's text
     - _Requirements: 6.6, 6.7_
 
-  - [ ] 5.4 Add property test for well-formed Clues
+  - [x] 5.4 Add property test for well-formed Clues
     - Create `games/spirit-board/test-arbitraries.ts` with seed, Ghost_Name and Spelled_Letters generators; test in `games/spirit-board/rules.test.ts` (created here; the design keeps all Requirement 13.3 titles in this file) with an `it` or `describe` title that contains "6.6"
     - **Property 8: Every Clue is well formed**
     - **Validates: Requirements 6.6**
