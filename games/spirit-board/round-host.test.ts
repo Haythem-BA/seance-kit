@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
 import { FIELDS } from "./board.ts";
-import { CANDLE_START_MS, HOST_TICK_MS, MAX_STEP_MS, MISS_COST_MS } from "./constants.ts";
+import { CANDLE_START_MS, HOST_TICK_MS, MAX_STEP_MS, MISS_COST_MS, PHANTOM_JOIN_LIMIT_MS } from "./constants.ts";
 import { createRoundHost } from "./round-host.ts";
-import type { HostLink, RoundHost } from "./round-host.ts";
+import type { HostLink, PhantomSeat, RoundHost } from "./round-host.ts";
 import { ROLES, clueSet, letterNumber, rolesOf, startRound, step } from "./rules.ts";
 import type { Report, RoundState } from "./rules.ts";
 import { cluesMsg, parseHostMsg, rolesMsg } from "./wire.ts";
@@ -12,6 +12,7 @@ import { cluesMsg, parseHostMsg, rolesMsg } from "./wire.ts";
 type Call =
   | { op: "lock"; at: Ms }
   | { op: "unlock"; at: Ms }
+  | { op: "kick"; at: Ms; id: PlayerId }
   | { op: "private"; at: Ms; to: PlayerId; p: Json }
   | { op: "broadcast"; at: Ms; p: Json };
 
@@ -23,10 +24,29 @@ function player(id: number, st: PlayerEntry["st"] = "connected", slot: number = 
 
 const FOUR = (): PlayerEntry[] => [1, 2, 3, 4].map((id) => player(id));
 
+/** A fake Phantom seat: records what the Round_Host asks of it. It joins only when the test says so. */
+type FakeSeat = PhantomSeat & {
+  index: number;
+  joins: { room: string; name: string }[];
+  closed: boolean;
+  shakes: number;
+  taps: number;
+  privates: Json[];
+  fakeId: PlayerId | null;
+};
+
 /** A fake HostLink, a manual scheduler and a manual clock. */
 function makeEnv(
-  o: { players?: PlayerEntry[]; random?: () => number; t0?: Ms; readyAtCreate?: boolean } = {},
+  o: {
+    players?: PlayerEntry[];
+    random?: () => number;
+    t0?: Ms;
+    readyAtCreate?: boolean;
+    /** Creation indexes of Phantom seats whose join is rejected: they never become Players. */
+    rejected?: number[];
+  } = {},
 ) {
+  const seats: FakeSeat[] = [];
   const calls: Call[] = [];
   const clock = { t: o.t0 ?? 1000 };
   const ticks: { ms: Ms; fn: () => void; cancelled: boolean }[] = [];
@@ -81,7 +101,10 @@ function makeEnv(
       calls.push({ op: "unlock", at: clock.t });
       return env.sendResult;
     },
-    kick: () => env.sendResult,
+    kick: (id) => {
+      calls.push({ op: "kick", at: clock.t, id });
+      return env.sendResult;
+    },
   };
   const host: RoundHost = createRoundHost({
     link,
@@ -94,14 +117,62 @@ function makeEnv(
       };
     },
     random: o.random ?? (() => 0),
+    newPhantom: () => {
+      const seat: FakeSeat = {
+        index: seats.length,
+        joins: [],
+        closed: false,
+        shakes: 0,
+        taps: 0,
+        privates: [],
+        fakeId: null,
+        join(room, name) {
+          seat.joins.push({ room, name });
+        },
+        close() {
+          seat.closed = true;
+        },
+        get id() {
+          return seat.fakeId;
+        },
+        shake() {
+          seat.shakes += 1;
+          return "sent";
+        },
+        tap() {
+          seat.taps += 1;
+          return "sent";
+        },
+      };
+      seats.push(seat);
+      return seat;
+    },
   });
   link.status = "ready";
+  /** The server accepts a Phantom: it becomes a connected Player with the next free id and slot. */
+  const joinSeat = (seat: FakeSeat): void => {
+    if (seat.fakeId !== null) return;
+    seat.fakeId = 100 + seat.index;
+    const name = seat.joins[0]?.name ?? "?";
+    const slot = Math.max(0, ...link.players.map((p) => p.slot)) + 1;
+    link.players = [...link.players, { id: seat.fakeId, name, slot, st: "connected" }];
+  };
   const fire = () => {
     for (const t of ticks) if (!t.cancelled) t.fn();
   };
   return {
     host,
     link,
+    seats,
+    joinSeat,
+    /** Every Phantom that was not set to be rejected joins. */
+    joinAll() {
+      for (const seat of seats) if (!(o.rejected ?? []).includes(seat.index)) joinSeat(seat);
+    },
+    /** Mark a joined Phantom as dropped in the Player list. */
+    dropSeat(seat: FakeSeat) {
+      link.players = link.players.map((p) => (p.id === seat.fakeId ? { ...p, st: "dropped" as const } : p));
+    },
     calls,
     clock,
     ticks,
@@ -141,6 +212,7 @@ function makeEnv(
     privates: (to?: PlayerId) =>
       calls.filter((c): c is Extract<Call, { op: "private" }> => c.op === "private" && (to === undefined || c.to === to)),
     broadcasts: () => calls.filter((c): c is Extract<Call, { op: "broadcast" }> => c.op === "broadcast"),
+    kicks: () => calls.filter((c): c is Extract<Call, { op: "kick" }> => c.op === "kick").map((c) => c.id),
     count: (op: Call["op"]) => calls.filter((c) => c.op === op).length,
     state(): RoundState {
       const s = host.view.state;
@@ -191,7 +263,7 @@ describe("Round_Host core", () => {
     expect(e.count("lock")).toBe(1);
   });
 
-  it("ignores Start when the link is not ready, has no room, or Phantom seats are needed", () => {
+  it("ignores Start when the link is not ready or has no room; Phantom seats are needed only for fewer than 4 sharing humans", () => {
     const notReady = makeEnv();
     notReady.link.status = "reconnecting";
     expect(notReady.host.start("share")).toBe("ignored");
@@ -200,11 +272,17 @@ describe("Round_Host core", () => {
     noRoom.link.room = null;
     expect(noRoom.host.start("share")).toBe("ignored");
 
+    for (const e of [notReady, noRoom]) {
+      expect(e.calls).toEqual([]);
+      expect(e.seats).toEqual([]);
+      expect(e.host.view.phase).toBe("lobby");
+    }
+    // Phantom seats: the Round_Host waits for them instead of dealing.
     const solo = makeEnv({ players: [player(1)] });
-    expect(solo.host.start("share")).toBe("ignored");
+    expect(solo.host.start("share")).toBe("waiting");
     const twoFill = makeEnv({ players: [player(1), player(2)] });
-    expect(twoFill.host.start("fill")).toBe("ignored");
-    for (const e of [notReady, noRoom, solo, twoFill]) {
+    expect(twoFill.host.start("fill")).toBe("waiting");
+    for (const e of [solo, twoFill]) {
       expect(e.calls).toEqual([]);
       expect(e.host.view.phase).toBe("lobby");
     }
@@ -810,5 +888,218 @@ describe("Round_Host link events", () => {
     e.setStatus("ready");
     e.event(1, { k: "sync" });
     expect(e.calls).toEqual([]);
+  });
+});
+
+describe("Round_Host Phantom seats", () => {
+  // 0.9: no bot miss draw, and a whole seed for the deal.
+  const steady = () => 0.9;
+
+  it("2.3, 12.1: 1 human with \"share\" creates 2 Phantoms with distinct names and deals only after both are connected", () => {
+    const e = makeEnv({ players: [player(1)], random: steady });
+    expect(e.host.start("share")).toBe("waiting");
+    expect(e.seats).toHaveLength(2);
+    const names = e.seats.map((s) => s.joins[0]?.name);
+    expect(names).toEqual(["Phantom 1", "Phantom 2"]);
+    expect(new Set(names).size).toBe(2);
+    expect(e.seats.every((s) => s.joins.length === 1 && s.joins[0]?.room === "ABCD")).toBe(true);
+    expect(e.host.view).toMatchObject({ phase: "lobby", waiting: true, joinFailed: false, state: null });
+
+    // No deal before every Phantom is connected, even though one has joined.
+    e.run(200);
+    e.joinSeat(e.seats[0] as FakeSeat);
+    e.run(200);
+    expect(e.count("lock")).toBe(0);
+    expect(e.host.view.phase).toBe("lobby");
+
+    e.joinSeat(e.seats[1] as FakeSeat);
+    e.run(HOST_TICK_MS);
+    expect(e.count("lock")).toBe(1);
+    expect(e.host.view).toMatchObject({ phase: "playing", waiting: false, joinFailed: false });
+    const h = e.state().holders;
+    expect(h.guide).toBe(1);
+    expect(h.seer).toBe(1);
+    expect([h.medium, h.keeper].sort()).toEqual([100, 101]);
+    // The Phantoms get their roles messages like any phone; the human is the only Seer.
+    for (const id of [100, 101]) {
+      expect(e.privates(id)[0]?.p).toEqual(expect.objectContaining({ k: "roles" }));
+    }
+    expect(e.seats.every((s) => !s.closed)).toBe(true);
+    expect(e.host.humans().map((p) => p.id)).toEqual([1]);
+  });
+
+  it("3.5: 3 humans with \"fill\" create 1 Phantom, and with \"share\" none", () => {
+    const three = () => [player(1), player(2), player(3)];
+    const fill = makeEnv({ players: three(), random: steady });
+    expect(fill.host.start("fill")).toBe("waiting");
+    expect(fill.seats).toHaveLength(1);
+    expect(fill.seats[0]?.joins[0]?.name).toBe("Phantom 1");
+    fill.joinAll();
+    fill.run(HOST_TICK_MS);
+    expect(fill.host.view.phase).toBe("playing");
+    expect(fill.count("lock")).toBe(1);
+    const h = fill.state().holders;
+    expect([h.medium, h.keeper]).toContain(100);
+    expect(h.guide).not.toBe(100);
+    expect(h.seer).not.toBe(100);
+
+    const share = makeEnv({ players: three(), random: steady });
+    expect(share.host.start("share")).toBe("started");
+    expect(share.seats).toEqual([]);
+  });
+
+  it("3.12: the deal uses the Players of the press; one who left during the wait still holds Roles, one who joined is a Watcher", () => {
+    const e = makeEnv({ players: [player(1), player(2), player(3)], random: steady });
+    e.host.start("fill");
+    e.setPlayers([player(1), player(3, "dropped"), player(2), player(9)]);
+    e.joinAll();
+    e.run(HOST_TICK_MS);
+    const h = e.state().holders;
+    expect([h.guide, h.seer, h.medium, h.keeper].filter((id) => id === 3).length).toBeGreaterThan(0);
+    expect(e.privates(9).map((c) => c.p)).toEqual([{ k: "watch" }]);
+  });
+
+  it("2.8, 12.7: Start while Waiting creates nothing and sends nothing", () => {
+    const e = makeEnv({ players: [player(1)], random: steady });
+    expect(e.host.start("share")).toBe("waiting");
+    e.run(100);
+    expect(e.host.start("share")).toBe("ignored");
+    expect(e.host.start("fill")).toBe("ignored");
+    expect(e.seats).toHaveLength(2);
+    expect(e.seats.every((s) => s.joins.length === 1)).toBe(true);
+    expect(e.calls).toEqual([]);
+
+    // The one press still deals once, and a press while Playing is ignored too.
+    e.joinAll();
+    e.run(HOST_TICK_MS);
+    expect(e.count("lock")).toBe(1);
+    expect(e.host.start("share")).toBe("ignored");
+    expect(e.seats).toHaveLength(2);
+    expect(e.count("lock")).toBe(1);
+  });
+
+  it("12.2: after 5000 ms with a Phantom not joined: no deal, joined ones kicked, all closed, message set, Lobby", () => {
+    const e = makeEnv({ players: [player(1)], random: steady });
+    e.host.start("share");
+    const [a, b] = e.seats as [FakeSeat, FakeSeat];
+    e.joinSeat(a);
+    e.run(PHANTOM_JOIN_LIMIT_MS - HOST_TICK_MS);
+    expect(e.host.view).toMatchObject({ waiting: true, joinFailed: false });
+    expect(e.kicks()).toEqual([]);
+
+    e.run(HOST_TICK_MS);
+    expect(e.host.view).toMatchObject({ phase: "lobby", waiting: false, joinFailed: true, state: null });
+    expect(e.kicks()).toEqual([a.fakeId]);
+    expect(a.closed && b.closed).toBe(true);
+    expect(e.count("lock")).toBe(0);
+    expect(e.privates()).toEqual([]);
+
+    // The message stays until the next Start press; own Phantoms stay out of humans().
+    e.run(2000);
+    expect(e.host.view.joinFailed).toBe(true);
+    expect(e.host.humans().map((p) => p.id)).toEqual([1]);
+
+    // A new press tries again with 2 new Phantoms and clears the message.
+    expect(e.host.start("share")).toBe("waiting");
+    expect(e.seats).toHaveLength(4);
+    expect(e.host.view).toMatchObject({ waiting: true, joinFailed: false });
+    // The first two Phantoms are never dealt Roles in this new attempt.
+    e.joinAll();
+    e.run(HOST_TICK_MS);
+    expect(e.host.view.phase).toBe("playing");
+    expect(e.count("lock")).toBe(1);
+  });
+
+  it("12.2: a rejected join counts as not joined and the wait lasts the full 5000 ms", () => {
+    const e = makeEnv({ players: [player(1)], random: steady, rejected: [1] });
+    e.host.start("share");
+    e.joinAll(); // Phantom 0 joins; Phantom 1 is rejected
+    const [a, b] = e.seats as [FakeSeat, FakeSeat];
+    expect(a.fakeId).not.toBeNull();
+    expect(b.fakeId).toBeNull();
+
+    e.run(PHANTOM_JOIN_LIMIT_MS - HOST_TICK_MS);
+    expect(e.host.view).toMatchObject({ phase: "lobby", waiting: true, joinFailed: false });
+    expect(e.count("lock")).toBe(0);
+    expect(e.kicks()).toEqual([]);
+
+    e.run(HOST_TICK_MS);
+    expect(e.host.view).toMatchObject({ phase: "lobby", waiting: false, joinFailed: true });
+    expect(e.kicks()).toEqual([a.fakeId]);
+    expect(a.closed && b.closed).toBe(true);
+    expect(e.count("lock")).toBe(0);
+  });
+
+  it("12.2: when no Phantom joins, nothing is kicked and every Phantom is closed", () => {
+    const e = makeEnv({ players: [player(1)], random: steady });
+    e.host.start("share");
+    e.run(PHANTOM_JOIN_LIMIT_MS);
+    expect(e.host.view).toMatchObject({ waiting: false, joinFailed: true });
+    expect(e.kicks()).toEqual([]);
+    expect(e.seats.every((s) => s.closed)).toBe(true);
+  });
+
+  it("12.3, 12.9: each own Phantom gets a bot driver that is polled every tick and sends no State_Request", () => {
+    const e = makeEnv({ players: [player(1)], random: steady });
+    e.host.start("share");
+    e.joinAll();
+    e.run(HOST_TICK_MS);
+    const [a] = e.seats as [FakeSeat, FakeSeat];
+    a.privates.push(rolesMsg(["keeper"]), { k: "beat" });
+    e.run(400);
+    expect(a.taps).toBe(1);
+    expect(a.shakes).toBe(0);
+  });
+
+  it("9.7: Play again kicks and closes every own Phantom of the Round, connected or dropped", () => {
+    const e = makeEnv({ players: [player(1)], random: steady });
+    e.host.start("share");
+    e.joinAll();
+    e.run(HOST_TICK_MS);
+    const [a, b] = e.seats as [FakeSeat, FakeSeat];
+    e.dropSeat(b);
+    e.jump(200_000);
+    expect(e.host.view.phase).toBe("lost");
+    expect(e.kicks()).toEqual([]);
+
+    e.host.playAgain();
+    expect(e.kicks().sort()).toEqual([a.fakeId, b.fakeId].sort());
+    expect(a.closed && b.closed).toBe(true);
+    expect(e.host.view).toEqual({ phase: "lobby", waiting: false, joinFailed: false, state: null });
+    expect(e.count("unlock")).toBe(1);
+
+    // A kicked Phantom that is still listed never counts as a human.
+    expect(e.host.humans().map((p) => p.id)).toEqual([1]);
+    const callsBefore = e.calls.length;
+    e.host.playAgain();
+    e.run(1000);
+    expect(e.calls).toHaveLength(callsBefore);
+  });
+
+  it("2.2: a Player list holding own Phantoms counts only humans", () => {
+    const e = makeEnv({ players: [player(1), player(2)], random: steady });
+    expect(e.host.start("fill")).toBe("waiting");
+    e.joinAll();
+    // While Waiting, joined Phantoms are in the list but are not humans.
+    expect(e.link.players).toHaveLength(4);
+    expect(e.host.humans().map((p) => p.id)).toEqual([1, 2]);
+    e.run(HOST_TICK_MS);
+    expect(e.host.view.phase).toBe("playing");
+    expect(e.link.players.filter((p) => p.st === "connected")).toHaveLength(4);
+    expect(e.host.humans().map((p) => p.id)).toEqual([1, 2]);
+  });
+
+  it("dispose() closes the Phantoms that are still joining or playing", () => {
+    const waitingEnv = makeEnv({ players: [player(1)], random: steady });
+    waitingEnv.host.start("share");
+    waitingEnv.host.dispose();
+    expect(waitingEnv.seats.every((s) => s.closed)).toBe(true);
+
+    const playing = makeEnv({ players: [player(1)], random: steady });
+    playing.host.start("share");
+    playing.joinAll();
+    playing.run(HOST_TICK_MS);
+    playing.host.dispose();
+    expect(playing.seats.every((s) => s.closed)).toBe(true);
   });
 });

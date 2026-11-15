@@ -2,6 +2,7 @@
 // animation-frame loop. The page entry passes in the Screen_Shell parts. This file
 // shows no Clue text and nothing that ties a Player to a Role.
 import type { AudioOut } from "../../kit/outputs/audio.ts";
+import { Phantom } from "../../kit/phantoms/phantom.ts";
 import type { Ms } from "../../kit/sync/messages.ts";
 import { drawBoard } from "./board-draw.ts";
 import type { Ctx2D } from "./board-draw.ts";
@@ -45,6 +46,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       return () => win.clearInterval(id);
     },
     random: Math.random,
+    newPhantom: () => new Phantom({ url: parts.wsUrl }),
   });
 
   // ---- DOM ----

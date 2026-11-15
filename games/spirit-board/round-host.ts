@@ -3,9 +3,12 @@
 // whole Round in Node with a test clock. It holds no socket, timer or DOM code.
 import { signalCommand } from "../../kit/inputs/commands.ts";
 import { parseEvent } from "../../kit/inputs/events.ts";
+import type { Phantom } from "../../kit/phantoms/phantom.ts";
 import type { Cancel, Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenLink, ScreenStatus } from "../../kit/sync/screen-link.ts";
-import { HOST_TICK_MS, MAX_STEP_MS } from "./constants.ts";
+import { HOST_TICK_MS, MAX_STEP_MS, PHANTOM_JOIN_LIMIT_MS } from "./constants.ts";
+import { createBotDriver } from "./phantom-bot.ts";
+import { phantomNames } from "./phantom-names.ts";
 import {
   applyEvent,
   applyTilt,
@@ -38,11 +41,14 @@ export type HostLink = Pick<
   | "kick"
 >;
 
+export type PhantomSeat = Pick<Phantom, "join" | "close" | "id" | "privates" | "shake" | "tap">;
+
 export type RoundHostDeps = {
   link: HostLink;
   now: () => Ms;
   every: (ms: Ms, fn: () => void) => Cancel; // the kit Scheduler shape
   random: () => number; // [0, 1)
+  newPhantom: () => PhantomSeat;
 };
 
 export type HostView = {
@@ -105,15 +111,41 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   let state: RoundState | null = null; // null: the Phase is Lobby
   let lastStep: Ms = 0;
   let disposed = false;
+  let joinFailed = false;
+  // Player_Ids of every Phantom this page created. Ids are never reused, so this tells
+  // own Phantoms from humans for the life of the page.
+  const ownIds = new Set<PlayerId>();
+  // The Phantoms of a Start press that are still joining (Waiting), or null.
+  let waiting: { pressedAt: Ms; mode: SeatMode; snapshot: Seat[]; seats: PhantomSeat[] } | null = null;
+  // The Phantoms of the current Round and their bot drivers.
+  let roundSeats: PhantomSeat[] = [];
+  let drivers: { poll(now: Ms): void }[] = [];
 
   /** The Seer's part of a roles message: the Clue_Set and the Letter_Number of the same Round_State. */
   function seerPart(s: RoundState): { clues: ReturnType<typeof clueSet>; ln: ReturnType<typeof letterNumber> } {
     return { clues: clueSet(s), ln: letterNumber(s) };
   }
 
-  /** Connected Players (every Player is a human until Phantom seats exist). */
+  /** Remember the ids of the Phantoms that have joined so far. */
+  function noteOwnIds(): void {
+    for (const seat of [...(waiting?.seats ?? []), ...roundSeats]) {
+      if (seat.id !== null) ownIds.add(seat.id);
+    }
+  }
+
+  /** Connected Players that are not own Phantoms. */
   function humans(): readonly PlayerEntry[] {
-    return link.players.filter((p) => p.st === "connected");
+    noteOwnIds();
+    return link.players.filter((p) => p.st === "connected" && !ownIds.has(p.id));
+  }
+
+  /** Kick the Phantoms that have an id (connected or dropped), then close all of them. */
+  function releasePhantoms(seats: readonly PhantomSeat[]): void {
+    noteOwnIds();
+    for (const seat of seats) {
+      if (seat.id !== null) link.kick(seat.id);
+    }
+    for (const seat of seats) seat.close();
   }
 
   // Results of the send calls are ignored on purpose: a "not sent" is never retried.
@@ -122,14 +154,17 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     link.sendPrivate(to, msg as Json);
   }
 
-  function deal(mode: SeatMode): "started" | "ignored" {
-    const seats: Seat[] = humans().map((p) => ({ id: p.id, slot: p.slot }));
-    if (seats.length === 0) return "ignored";
-    if (phantomsNeeded(seats.length, mode) > 0) return "ignored"; // Phantom seats come with a later task
+  /** Deal for the humans of a Start press and the Phantoms (if any) that joined for it. */
+  function deal(mode: SeatMode, snapshot: readonly Seat[], phantoms: readonly PhantomSeat[]): "started" | "ignored" {
+    noteOwnIds();
+    const phantomIds: PlayerId[] = [];
+    for (const ph of phantoms) {
+      if (ph.id !== null) phantomIds.push(ph.id);
+    }
 
     const now = deps.now();
     const seed = Math.floor(deps.random() * 2 ** 32);
-    const started = startRound({ humans: seats, phantoms: [], mode, seed, now });
+    const started = startRound({ humans: snapshot, phantoms: phantomIds, mode, seed, now });
     if (!started.ok) return "ignored";
 
     link.lock();
@@ -149,10 +184,38 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       if (p.st === "connected" && !holders.includes(p.id)) sendTo(p.id, { k: "watch" });
     }
 
+    // One bot driver per own Phantom of this Round.
+    roundSeats = [...phantoms];
+    drivers = phantoms.map((ph) => createBotDriver(ph, deps.random));
+
     // A snapshot human may have left since the press.
     s = playersChanged(s, link.players);
     state = s;
     return "started";
+  }
+
+  /** The Phantoms did not all join in time: back to Lobby with a message. */
+  function failJoin(w: NonNullable<typeof waiting>): void {
+    releasePhantoms(w.seats);
+    waiting = null;
+    joinFailed = true;
+  }
+
+  function phantomConnected(seat: PhantomSeat): boolean {
+    const id = seat.id;
+    return id !== null && link.players.some((p) => p.id === id && p.st === "connected");
+  }
+
+  /** While Waiting: deal once every Phantom is connected, or give up after the join limit. */
+  function tickWaiting(w: NonNullable<typeof waiting>): void {
+    noteOwnIds();
+    if (w.seats.every(phantomConnected)) {
+      waiting = null;
+      if (deal(w.mode, w.snapshot, w.seats) === "ignored") failJoin(w);
+      return;
+    }
+    const at = deps.now();
+    if (Number.isFinite(at) && at - w.pressedAt >= PHANTOM_JOIN_LIMIT_MS) failJoin(w);
   }
 
   /** Send what a merged report asks for. An ended report sends only the end broadcast. */
@@ -167,7 +230,12 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   }
 
   function tick(): void {
-    if (disposed || state === null || state.phase !== "playing") return;
+    if (disposed) return;
+    if (waiting !== null) {
+      tickWaiting(waiting);
+      return;
+    }
+    if (state === null || state.phase !== "playing") return;
     const at = deps.now();
     if (!Number.isFinite(at)) return;
 
@@ -185,6 +253,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     state = s;
     lastStep = at;
     emit(merged, s, at);
+    for (const d of drivers) d.poll(at);
   }
 
   /** Act on a report and pass a non-empty one to the listeners. */
@@ -260,19 +329,42 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
 
   return {
     start(mode) {
-      if (disposed || state !== null) return "ignored";
+      if (disposed || state !== null || waiting !== null) return "ignored";
       if (link.status !== "ready" || link.room === null) return "ignored";
-      return deal(mode);
+      const snapshot: Seat[] = humans().map((p) => ({ id: p.id, slot: p.slot }));
+      if (snapshot.length === 0) return "ignored";
+      const need = phantomsNeeded(snapshot.length, mode);
+      if (need === 0) {
+        joinFailed = false;
+        return deal(mode, snapshot, []);
+      }
+      joinFailed = false;
+      const seats: PhantomSeat[] = [];
+      const names = phantomNames(link.players, need);
+      for (const name of names) {
+        const seat = deps.newPhantom();
+        seats.push(seat);
+        try {
+          seat.join(link.room.code, name);
+        } catch {
+          // A join that fails counts as not joined; the wait still runs the full limit.
+        }
+      }
+      waiting = { pressedAt: deps.now(), mode, snapshot, seats };
+      return "waiting";
     },
     playAgain() {
       if (disposed || state === null || state.phase === "playing") return;
+      releasePhantoms(roundSeats);
+      roundSeats = [];
+      drivers = [];
       state = null;
       link.unlock();
       link.broadcast({ k: "phase", ph: "lobby" });
     },
     humans,
     get view(): HostView {
-      return { phase: state === null ? "lobby" : state.phase, waiting: false, joinFailed: false, state };
+      return { phase: state === null ? "lobby" : state.phase, waiting: waiting !== null, joinFailed, state };
     },
     onReport(fn) {
       reportListeners.add(fn);
@@ -284,6 +376,10 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       if (disposed) return;
       disposed = true;
       cancelTick();
+      for (const seat of [...(waiting?.seats ?? []), ...roundSeats]) seat.close();
+      waiting = null;
+      roundSeats = [];
+      drivers = [];
       for (const cancel of cancels) cancel();
       reportListeners.clear();
     },

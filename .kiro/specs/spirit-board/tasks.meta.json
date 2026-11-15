@@ -594,6 +594,18 @@
         "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
         "timestamp": 1794775531432
       }
+    ],
+    "16.5 Add Phantom seats to the Round_Host and the Game_Screen": [
+      {
+        "executionId": "e4c96fe2-e7b4-4f70-8e36-99190c0a1b31",
+        "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
+        "timestamp": 1794775573153
+      },
+      {
+        "executionId": "e4c96fe2-e7b4-4f70-8e36-99190c0a1b31",
+        "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
+        "timestamp": 1794775746263
+      }
     ]
   }
 }

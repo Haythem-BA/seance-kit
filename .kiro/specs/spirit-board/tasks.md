@@ -370,7 +370,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 19: Phantom_Bots answer only signals and Beats, in time**
     - **Validates: Requirements 12.4, 12.5, 12.6, 12.8**
 
-  - [ ] 16.5 Add Phantom seats to the Round_Host and the Game_Screen
+  - [x] 16.5 Add Phantom seats to the Round_Host and the Game_Screen
     - `round-host.ts`: `newPhantom` in `RoundHostDeps` and `PhantomSeat`; the set of own Phantom ids for the page, excluded from `humans()`; `start` with `phantomsNeeded > 0` creates that many Phantoms named by `phantomNames(link.players, need)`, calls `join(room.code, name)`, and returns `"waiting"`; while Waiting each tick deals once every Phantom shows `"connected"` (from the Start press snapshot, Requirement 3.12), or after 5000 ms kicks the joined ones, closes all, sets `joinFailed` and stays in Lobby; Start while Waiting is ignored; a rejected join counts as not joined; on deal one bot driver per own Phantom, polled each tick; `playAgain` kicks and closes every own Phantom of the Round, connected or dropped
     - `screen.ts`: pass `() => new Phantom({ url: parts.wsUrl })` (from `kit/phantoms/phantom.ts`), and show "The Phantoms could not join. Press Start to try again." while `joinFailed`
     - `round-host.test.ts` with fake Phantom seats: 1 human with "share" creates 2 Phantoms with distinct names and deals only after both are connected (2.3, 12.1); 3 humans with "fill" creates 1 Phantom; Start while Waiting creates nothing (2.8, 12.7); join timeout and a rejected join after the full 5000 ms (12.2); Play again kicks connected and dropped own Phantoms (9.7); a Player list holding own Phantoms counts only humans (2.2)
