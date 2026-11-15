@@ -357,6 +357,18 @@
         "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
         "timestamp": 1794758310326
       }
+    ],
+    "9.4 Add the Round_Host link events and State_Request replies": [
+      {
+        "executionId": "ecbe19ad-26d2-490f-86ef-7407d01b5608",
+        "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
+        "timestamp": 1794758348927
+      },
+      {
+        "executionId": "ecbe19ad-26d2-490f-86ef-7407d01b5608",
+        "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
+        "timestamp": 1794758492881
+      }
     ]
   }
 }

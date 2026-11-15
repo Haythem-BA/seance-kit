@@ -6,7 +6,7 @@ import { createRoundHost } from "./round-host.ts";
 import type { HostLink, RoundHost } from "./round-host.ts";
 import { ROLES, clueSet, rolesOf, startRound, step } from "./rules.ts";
 import type { Report, RoundState } from "./rules.ts";
-import { cluesMsg, parseHostMsg } from "./wire.ts";
+import { cluesMsg, parseHostMsg, rolesMsg } from "./wire.ts";
 
 type Call =
   | { op: "lock"; at: Ms }
@@ -28,14 +28,38 @@ function makeEnv(o: { players?: PlayerEntry[]; random?: () => number; t0?: Ms } 
   const clock = { t: o.t0 ?? 1000 };
   const ticks: { ms: Ms; fn: () => void; cancelled: boolean }[] = [];
   const env = { sendResult: "sent" as SendResult };
+  const inputFns = new Set<(from: PlayerId, v: readonly number[], t: Ms) => void>();
+  const eventFns = new Set<(from: PlayerId, p: Json, seq: number) => void>();
+  const playersFns = new Set<(list: readonly PlayerEntry[]) => void>();
+  const statusFns = new Set<(s: ScreenStatus) => void>();
   const link: FakeLink = {
     status: "ready" as ScreenStatus,
     room: { code: "ABCD", base: null, lost: false },
     players: o.players ?? FOUR(),
-    onInput: () => () => {},
-    onEvent: () => () => {},
-    onPlayers: () => () => {},
-    onStatus: () => () => {},
+    onInput: (fn) => {
+      inputFns.add(fn);
+      return () => {
+        inputFns.delete(fn);
+      };
+    },
+    onEvent: (fn) => {
+      eventFns.add(fn);
+      return () => {
+        eventFns.delete(fn);
+      };
+    },
+    onPlayers: (fn) => {
+      playersFns.add(fn);
+      return () => {
+        playersFns.delete(fn);
+      };
+    },
+    onStatus: (fn) => {
+      statusFns.add(fn);
+      return () => {
+        statusFns.delete(fn);
+      };
+    },
     sendPrivate: (to, p) => {
       calls.push({ op: "private", at: clock.t, to, p });
       return env.sendResult;
@@ -77,6 +101,25 @@ function makeEnv(o: { players?: PlayerEntry[]; random?: () => number; t0?: Ms } 
     ticks,
     env,
     fire,
+    /** Emit a tilt input from a Player. */
+    input(from: PlayerId, v: readonly number[]) {
+      for (const fn of [...inputFns]) fn(from, v, clock.t);
+    },
+    /** Emit an event message from a Player. */
+    event(from: PlayerId, p: Json) {
+      for (const fn of [...eventFns]) fn(from, p, 0);
+    },
+    /** Replace the Player list and emit it. */
+    setPlayers(list: PlayerEntry[]) {
+      link.players = list;
+      for (const fn of [...playersFns]) fn(list);
+    },
+    /** Set the link status and emit it. */
+    setStatus(s: ScreenStatus) {
+      link.status = s;
+      for (const fn of [...statusFns]) fn(s);
+    },
+    listeners: () => inputFns.size + eventFns.size + playersFns.size + statusFns.size,
     /** Advance the clock in 20 ms ticks. */
     run(ms: Ms) {
       for (let done = 0; done < ms; done += HOST_TICK_MS) {
@@ -406,5 +449,242 @@ describe("Round_Host core", () => {
     expect(e.host.start("share")).toBe("started");
     expect(e.count("lock")).toBe(2);
     expect(e.state().startedAt).toBe(e.clock.t);
+  });
+});
+
+describe("Round_Host link events", () => {
+  const phaseLobby = { k: "phase", ph: "lobby" };
+
+  it("2.6, 11.7: unlock and a Lobby broadcast on each \"ready\" in Lobby, including the first", () => {
+    const e = makeEnv();
+    expect(e.calls).toEqual([]);
+    e.setStatus("ready"); // the first "ready" after page load
+    expect(e.calls.map((c) => c.op)).toEqual(["unlock", "broadcast"]);
+    expect(e.broadcasts()[0]?.p).toEqual(phaseLobby);
+
+    e.setStatus("reconnecting");
+    expect(e.calls).toHaveLength(2);
+    e.setStatus("ready");
+    expect(e.calls.map((c) => c.op)).toEqual(["unlock", "broadcast", "unlock", "broadcast"]);
+  });
+
+  it("2.6: after Play again, \"ready\" in Lobby sends them again; \"ready\" while Playing sends nothing", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const before = e.calls.length;
+    e.setStatus("reconnecting");
+    e.setStatus("ready");
+    expect(e.calls).toHaveLength(before);
+    expect(e.count("unlock")).toBe(0);
+
+    e.jump(200_000);
+    e.setStatus("reconnecting");
+    e.setStatus("ready"); // Lost: not Lobby
+    expect(e.count("unlock")).toBe(0);
+    e.host.playAgain();
+    expect(e.count("unlock")).toBe(1);
+    e.setStatus("reconnecting");
+    e.setStatus("ready");
+    expect(e.count("unlock")).toBe(2);
+    expect(e.broadcasts().filter((c) => JSON.stringify(c.p) === JSON.stringify(phaseLobby))).toHaveLength(2);
+  });
+
+  it("11.4: a State_Request in Lobby gets exactly one Lobby phase message", () => {
+    const e = makeEnv();
+    e.event(3, { k: "sync" });
+    expect(e.calls).toEqual([{ op: "private", at: e.clock.t, to: 3, p: phaseLobby }]);
+  });
+
+  it("11.2: a Playing Role_Holder gets exactly one roles message; only the Seer's carries the Clue_Set", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    e.run(20_000); // a Fake_Clue may have been added by now
+    const s = e.state();
+    for (const id of [1, 2, 3, 4]) {
+      const before = e.calls.length;
+      e.event(id, { k: "sync" });
+      expect(e.calls).toHaveLength(before + 1);
+      const sent = e.calls[before] as Extract<Call, { op: "private" }>;
+      expect(sent.to).toBe(id);
+      expect(sent.p).toEqual(rolesMsg(rolesOf(s, id), s.holders.seer === id ? clueSet(s) : undefined));
+      expect(Object.keys(sent.p as object).includes("c")).toBe(s.holders.seer === id);
+    }
+  });
+
+  it("11.2: two Roles in one holder give one message listing both, and a reply repeats no Beat_Cue", () => {
+    const e = makeEnv({ players: [player(1), player(2)], random: randomFor(0) });
+    e.host.start("share");
+    e.run(3000);
+    const before = e.calls.length;
+    e.event(1, { k: "sync" });
+    expect(e.calls).toHaveLength(before + 1);
+    const msg = parseHostMsg((e.calls[before] as Extract<Call, { op: "private" }>).p);
+    expect(msg).toEqual(rolesMsg(rolesOf(e.state(), 1), e.state().holders.seer === 1 ? clueSet(e.state()) : undefined));
+    expect(msg?.k).toBe("roles");
+  });
+
+  it("11.3: a Playing Player with no Role gets exactly one watch message", () => {
+    const e = makeEnv({ players: [1, 2, 3, 4, 5].map((id) => player(id)), random: randomFor(0) });
+    e.host.start("share");
+    const before = e.calls.length;
+    e.event(5, { k: "sync" });
+    expect(e.calls).toHaveLength(before + 1);
+    expect(e.calls[before]).toEqual({ op: "private", at: e.clock.t, to: 5, p: { k: "watch" } });
+    // A Player who joined after the press is a Watcher too.
+    e.setPlayers([...e.link.players, player(9)]);
+    e.event(9, { k: "sync" });
+    expect(e.privates(9).map((c) => c.p)).toEqual([{ k: "watch" }]);
+  });
+
+  it("11.4: a State_Request in Lost gets exactly one phase message with the Ghost_Name", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    e.jump(200_000);
+    expect(e.host.view.phase).toBe("lost");
+    const before = e.calls.length;
+    e.event(2, { k: "sync" });
+    expect(e.calls).toHaveLength(before + 1);
+    expect(e.calls[before]).toEqual({
+      op: "private",
+      at: e.clock.t,
+      to: 2,
+      p: { k: "phase", ph: "lost", name: e.state().name },
+    });
+    // A tap after the end changes nothing and sends nothing.
+    const keeper = e.state().holders.keeper as PlayerId;
+    e.event(keeper, { k: "tap" });
+    expect(e.calls).toHaveLength(before + 1);
+  });
+
+  it("11.2: a State_Request sends nothing else, and an unreadable event is ignored", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const s0 = e.state();
+    const before = e.calls.length;
+    e.event(1, { k: "nope" });
+    e.event(1, "sync");
+    e.event(1, null);
+    e.event(1, { k: "sync", extra: 1 });
+    expect(e.calls).toHaveLength(before);
+    expect(e.state()).toBe(s0);
+  });
+
+  it("4.1: tilt input moves the Guide's tilt while Playing; others and Lobby input change nothing", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.input(1, [10, 5]); // Lobby: ignored, no Round
+    e.host.start("share");
+    const { guide, seer } = e.state().holders;
+    e.input(seer as PlayerId, [20, 20]);
+    expect(e.state().tilt).toEqual([0, 0]);
+    e.input(guide as PlayerId, [10, 5]);
+    expect(e.state().tilt).toEqual([10, 5]);
+    e.input(guide as PlayerId, [100, 0]); // out of range: ignored by the Rules
+    expect(e.state().tilt).toEqual([10, 5]);
+  });
+
+  it("4.10, 8.13: the Guide tilt resets on link loss and the Candle keeps burning while not \"ready\"", () => {
+    for (const lost of ["reconnecting", "connecting", "room-lost"] as const) {
+      const e = makeEnv({ random: randomFor(0) });
+      e.host.start("share");
+      const guide = e.state().holders.guide as PlayerId;
+      e.input(guide, [12, -7]);
+      expect(e.state().tilt).toEqual([12, -7]);
+      e.setStatus(lost);
+      expect(e.state().tilt).toEqual([0, 0]);
+
+      const candle = e.state().candle;
+      e.run(500);
+      expect(e.host.view.phase).toBe("playing");
+      expect(e.state().candle).toBeLessThanOrEqual(candle - 500);
+      expect(e.state().tilt).toEqual([0, 0]);
+
+      // After "ready" the Guide's next tilt counts again, and the Round never stopped.
+      e.setStatus("ready");
+      e.input(guide, [3, 3]);
+      expect(e.state().tilt).toEqual([3, 3]);
+      expect(e.count("unlock")).toBe(0);
+    }
+  });
+
+  it("4.10: the Guide tilt also resets when the Guide's holder drops", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const guide = e.state().holders.guide as PlayerId;
+    e.input(guide, [8, 8]);
+    e.setPlayers(e.link.players.map((p) => (p.id === guide ? { ...p, st: "dropped" as const } : p)));
+    expect(e.state().tilt).toEqual([0, 0]);
+    expect(e.state().holders.guide).toBe(guide);
+  });
+
+  it("11.5: a dropped holder keeps its Roles under the same Player_Id and its later taps count", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const keeper = e.state().holders.keeper as PlayerId;
+    const holders = e.state().holders;
+
+    e.setPlayers(e.link.players.map((p) => (p.id === keeper ? { ...p, st: "dropped" as const } : p)));
+    expect(e.state().holders).toEqual(holders);
+    e.run(1000); // the Round runs on: Beat 1 is cued at 1000 ms
+    expect(e.host.view.phase).toBe("playing");
+
+    // The same Player rejoins and taps on Beat 1: it is kept, so no Missed_Beat is charged.
+    e.setPlayers(e.link.players.map((p) => (p.id === keeper ? { ...p, st: "connected" as const } : p)));
+    e.event(keeper, { k: "tap" });
+    expect(e.state().beats.kept).toEqual([1]);
+    e.run(400);
+    expect(e.state().beats.judged).toBe(1);
+    expect(e.state().beats.missed).toBe(0);
+    expect(e.state().candle).toBe(CANDLE_START_MS - 1400);
+
+    // A later off-beat tap is charged and reported.
+    const reports: Report[] = [];
+    e.host.onReport((r) => reports.push(r));
+    e.event(keeper, { k: "tap" }); // 1400 ms: between Beat 1's window and Beat 2's
+    expect(reports.map((r) => r.offBeat)).toEqual([1]);
+    expect(e.state().candle).toBe(CANDLE_START_MS - 1400 - 1000);
+  });
+
+  it("11.5: a dropped Medium still gets the signal messages", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const medium = e.state().holders.medium as PlayerId;
+    e.setPlayers(e.link.players.map((p) => (p.id === medium ? { ...p, st: "dropped" as const } : p)));
+    e.run(20_000);
+    expect(e.privates(medium).some((c) => kinds([c])[0] === "signal")).toBe(true);
+  });
+
+  it("11.10: an unheld Role gets no messages and no events count for it", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const { keeper, medium, seer } = e.state().holders as { keeper: PlayerId; medium: PlayerId; seer: PlayerId };
+    e.setPlayers(e.link.players.filter((p) => p.id !== keeper && p.id !== medium));
+    expect(e.state().holders.keeper).toBeNull();
+    expect(e.state().holders.medium).toBeNull();
+
+    const before = e.calls.length;
+    e.run(20_000);
+    const after = e.calls.slice(before);
+    expect(after.some((c) => c.op === "private" && (c.to === keeper || c.to === medium))).toBe(false);
+    expect(after.filter((c) => c.op === "private" && kinds([c])[0] === "beat")).toEqual([]);
+    expect(after.filter((c) => c.op === "private" && kinds([c])[0] === "signal")).toEqual([]);
+    // The Round goes on: the Seer still gets Clue_Sets, and Beats are still judged.
+    expect(after.some((c) => c.op === "private" && c.to === seer)).toBe(true);
+    expect(e.state().beats.missed).toBeGreaterThan(0);
+
+    // The leaver's old id counts for nothing, even with a tap or a shake.
+    const candle = e.state().candle;
+    e.event(keeper, { k: "tap" });
+    e.event(medium, { k: "shake" });
+    expect(e.state().candle).toBe(candle);
+  });
+
+  it("dispose() stops listening to the link", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    expect(e.listeners()).toBe(4);
+    e.host.dispose();
+    expect(e.listeners()).toBe(0);
+    e.setStatus("ready");
+    e.event(1, { k: "sync" });
+    expect(e.calls).toEqual([]);
   });
 });

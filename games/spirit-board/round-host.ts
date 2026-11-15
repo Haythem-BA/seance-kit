@@ -2,12 +2,23 @@
 // the scheduler and the random source come in from the caller, so a test can run a
 // whole Round in Node with a test clock. It holds no socket, timer or DOM code.
 import { signalCommand } from "../../kit/inputs/commands.ts";
+import { parseEvent } from "../../kit/inputs/events.ts";
 import type { Cancel, Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
-import type { PlayerEntry, ScreenLink } from "../../kit/sync/screen-link.ts";
+import type { PlayerEntry, ScreenLink, ScreenStatus } from "../../kit/sync/screen-link.ts";
 import { HOST_TICK_MS, MAX_STEP_MS } from "./constants.ts";
-import { clueSet, phantomsNeeded, playersChanged, rolesOf, startRound, step } from "./rules.ts";
+import {
+  applyEvent,
+  applyTilt,
+  clueSet,
+  linkDown,
+  phantomsNeeded,
+  playersChanged,
+  rolesOf,
+  startRound,
+  step,
+} from "./rules.ts";
 import type { Phase, Report, RoundState, Seat, SeatMode } from "./rules.ts";
-import { cluesMsg, rolesMsg } from "./wire.ts";
+import { cluesMsg, isStateRequest, rolesMsg } from "./wire.ts";
 import type { HostMsg } from "./wire.ts";
 
 export type HostLink = Pick<
@@ -167,13 +178,74 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     }
     state = s;
     lastStep = at;
+    emit(merged, s, at);
+  }
 
-    route(merged, s);
-    if (!isEmptyReport(merged)) {
-      for (const fn of [...reportListeners]) fn(merged, at);
+  /** Act on a report and pass a non-empty one to the listeners. */
+  function emit(r: Report, s: RoundState, at: Ms): void {
+    route(r, s);
+    if (!isEmptyReport(r)) {
+      for (const fn of [...reportListeners]) fn(r, at);
     }
   }
 
+  /** The one private reply to a State_Request, by Phase and by what the Player holds. */
+  function replyState(to: PlayerId): void {
+    if (state === null) {
+      sendTo(to, { k: "phase", ph: "lobby" });
+    } else if (state.phase === "playing") {
+      const roles = rolesOf(state, to);
+      if (roles.length === 0) sendTo(to, { k: "watch" });
+      else sendTo(to, rolesMsg(roles, state.holders.seer === to ? clueSet(state) : undefined));
+    } else {
+      sendTo(to, { k: "phase", ph: state.phase, name: state.name });
+    }
+  }
+
+  function onInput(from: PlayerId, v: readonly number[]): void {
+    if (disposed || state === null || state.phase !== "playing") return;
+    state = applyTilt(state, from, v);
+  }
+
+  function onEvent(from: PlayerId, p: Json): void {
+    if (disposed) return;
+    if (isStateRequest(p)) {
+      replyState(from);
+      return;
+    }
+    if (state === null || state.phase !== "playing") return;
+    const ev = parseEvent(p);
+    if (!ev.ok) return;
+    const at = deps.now();
+    if (!Number.isFinite(at)) return;
+    const result = applyEvent(state, from, ev.value, at);
+    state = result.state;
+    emit(result.report, result.state, at);
+  }
+
+  function onPlayers(list: readonly PlayerEntry[]): void {
+    if (disposed || state === null || state.phase !== "playing") return;
+    state = playersChanged(state, list);
+  }
+
+  function onStatus(status: ScreenStatus): void {
+    if (disposed) return;
+    if (state === null) {
+      if (status === "ready") {
+        link.unlock();
+        link.broadcast({ k: "phase", ph: "lobby" });
+      }
+    } else if (state.phase === "playing" && status !== "ready") {
+      state = linkDown(state); // the tick keeps stepping: the Candle keeps burning
+    }
+  }
+
+  const cancels: Cancel[] = [
+    link.onInput(onInput),
+    link.onEvent(onEvent),
+    link.onPlayers(onPlayers),
+    link.onStatus(onStatus),
+  ];
   const cancelTick = deps.every(HOST_TICK_MS, tick);
 
   return {
@@ -202,6 +274,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       if (disposed) return;
       disposed = true;
       cancelTick();
+      for (const cancel of cancels) cancel();
       reportListeners.clear();
     },
   };
