@@ -259,7 +259,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - A test with a fake `Document` / `Window`, a fake link and fake audio: Start is disabled with 0 humans and ignores presses (2.2); `audio.unlock` is called before `host.start` in the same handler, and a throwing unlock still starts (2.4, 2.11); the Seat_Mode choice keeps its selection when hidden and shown again (2.3); the lobby shows no Role, no Clue and no locked letter (2.7, 3.8); Start and the Seat_Mode choice are hidden while Playing (2.9)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.7, 2.9, 2.10, 2.11, 3.8, 4.6, 4.8, 6.5, 7.11, 8.12, 9.10_
 
-  - [ ] 11.3 Add the Game_Screen Page_Entry
+  - [x] 11.3 Add the Game_Screen Page_Entry
     - `clients/screen/spirit-board.ts`: create the kit `AudioOut` for the page, call `startScreenShell({ doc, win, phonePath: "/spirit-board/phone/" })`, and pass the shell parts to `mountSpiritBoardScreen`; no "New room", no Delay_Stats_Panel, no D-key toggle, no Debug_Controls, no Role name
     - `clients/spirit-board/index.html`: add `<script type="module" src="/screen/spirit-board.ts">` (if 1.1 did not already); root path, not a relative path such as `./spirit-board.ts` (see 65a0a85)
     - `tests/imports.test.ts`: `clients/screen/spirit-board.ts` imports no `main.ts`, `debug-controls.ts` or `delay-panel.ts` (1.8, 1.10)

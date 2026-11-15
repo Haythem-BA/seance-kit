@@ -646,6 +646,30 @@ describe("import rules: checkImports on fake imports", () => {
   });
 });
 
+describe("import rules: the Game_Screen Page_Entry (Requirements 1.8, 1.10)", () => {
+  const ENTRY = "clients/screen/spirit-board.ts";
+
+  it("exists and loads the game's screen.ts and the Screen_Shell", () => {
+    expect(existsSync(path.join(ROOT, ENTRY))).toBe(true);
+    const specs = parseImports(read(ENTRY)).map((r) => r.spec);
+    expect(specs).toContain("../../games/spirit-board/screen.ts");
+    expect(specs).toContain("./shell.ts");
+  });
+
+  it("imports no main.ts, debug-controls.ts or delay-panel.ts", () => {
+    const banned = ["main.ts", "debug-controls.ts", "delay-panel.ts"];
+    const bad = parseImports(read(ENTRY))
+      .filter((r) => banned.includes(path.posix.basename(r.spec)))
+      .map((r) => `${ENTRY}:${r.line}: "${r.spec}"`);
+    expect(bad).toEqual([]);
+  });
+
+  it("is loaded by the game page with a root path", () => {
+    const html = read("clients/spirit-board/index.html");
+    expect(html).toContain('<script type="module" src="/screen/spirit-board.ts"></script>');
+  });
+});
+
 describe("import rules: forbidden APIs", () => {
   it("finds each forbidden API used in kit/lobby code", () => {
     const code = [
