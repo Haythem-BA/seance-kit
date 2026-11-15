@@ -350,7 +350,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 16. Solo mode and game tests
-  - [ ] 16.1 Add the Phantom_Names
+  - [x] 16.1 Add the Phantom_Names
     - `games/spirit-board/phantom-names.ts` with `phantomNames(list, count)` as in the design section "phantom-names.ts (pure)"
     - `games/spirit-board/phantom-names.test.ts` examples: an empty list gives "Phantom 1", "Phantom 2"; "phantom 1" taken in lower case gives "Phantom 2"; "Phantom 2" taken gives "Phantom 1", "Phantom 3"
     - _Requirements: 12.1_
