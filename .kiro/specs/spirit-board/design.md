@@ -479,7 +479,9 @@ Turns reports and frame times into what to draw and play, so the timing rules ar
 
 ```ts
 export type Fx = { wrong: { letter: string; until: Ms } | null; flickerUntil: Ms; scareUntil: Ms;
-                   pulsedBeat: number; pending: readonly Report[] };
+                   pulsedBeat: number; pending: readonly Report[];
+                   roundAt: Ms | null };                   // `startedAt` of the Round the last frame saw
+export function initialFx(): Fx;                           // nothing running, no Round seen (roundAt null)
 export function fxReport(fx: Fx, r: Report): Fx;          // queue; drained by the next frame
 export function fxFrame(fx: Fx, now: Ms, state: RoundState | null):
   { fx: Fx; sounds: ("heart" | "wrong" | "scare")[]; heartPulse: boolean; resetPointer: boolean };
@@ -488,7 +490,7 @@ export function showSeatChoice(humans: number): boolean;           // true only 
 export function playAgainShown(phase: Phase, fx: Fx, now: Ms): boolean;   // Won, or Lost after the scare
 ```
 
-`resetPointer` is true on the first frame of a new Round (a new `startedAt`), so the drawn Pointer jumps to the start position once instead of being smoothed from the last Round (Requirement 4.8).
+`resetPointer` is true on the first frame of a new Round (a `startedAt` different from `fx.roundAt`; the frame then stores it in `roundAt` and sets `pulsedBeat` to 0), so the drawn Pointer jumps to the start position once instead of being smoothed from the last Round (Requirement 4.8).
 
 `fxFrame` drains the queue at the frame's time: a wrong Lock sets the red flash for 500 ms, one Candle_Flicker and the `"wrong"` sound; any `offBeat` or `missed` sets one Candle_Flicker with no sound; `ended: "lost"` sets `scareUntil = now + 2000` and the `"scare"` sound and drops the other feedback of that report (Requirements 5.13, 8.15, 9.5). While Playing, a frame whose `floor((now − startedAt) / 1000)` is above `pulsedBeat` sets `heartPulse` and the `"heart"` sound once (Requirement 8.12). It never reads `report.signal`, `shake` or `offFlash` (Requirements 7.11, 7.12).
 
