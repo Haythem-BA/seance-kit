@@ -539,6 +539,25 @@
         "chatSessionId": "sess_6a60db04-c69b-4140-81a6-9ee097ce5f94",
         "timestamp": 1794774264236
       }
+    ],
+    "14.7 Show \"Letter N of M\" and the Clue_Blink on the phone": [
+      {
+        "executionId": "333116ea-1149-4a73-bf9d-bdb3901115b1",
+        "chatSessionId": "sess_6a60db04-c69b-4140-81a6-9ee097ce5f94",
+        "timestamp": 1794774306164
+      },
+      {
+        "executionId": "333116ea-1149-4a73-bf9d-bdb3901115b1",
+        "chatSessionId": "sess_6a60db04-c69b-4140-81a6-9ee097ce5f94",
+        "timestamp": 1794774398239
+      }
+    ],
+    "14. Fixes from the play test (role pairs and the Seer's letter number)": [
+      {
+        "executionId": "333116ea-1149-4a73-bf9d-bdb3901115b1",
+        "chatSessionId": "sess_6a60db04-c69b-4140-81a6-9ee097ce5f94",
+        "timestamp": 1794774398288
+      }
     ]
   }
 }

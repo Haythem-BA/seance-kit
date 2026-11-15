@@ -10,9 +10,10 @@ import type { Timer } from "../../kit/outputs/flash.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import type { PhoneLink } from "../../kit/sync/phone-link.ts";
-import { FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PAGE_CSS } from "./look.ts";
+import { CLUE_BLINK_MS } from "./constants.ts";
+import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PAGE_CSS } from "./look.ts";
 import { nextPhoneView } from "./phone-view.ts";
-import type { PhoneEvent, PhoneView } from "./phone-view.ts";
+import type { PhoneEvent, PhoneView, SeerSet } from "./phone-view.ts";
 import { ROLES } from "./rules.ts";
 import type { Role } from "./rules.ts";
 import type { WireClue } from "./wire.ts";
@@ -59,7 +60,9 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   let tilt: TiltInput | null = null;
   let shake: ShakeInput | null = null;
   let clueList: HTMLElement | null = null;
+  let letterLine: HTMLElement | null = null;
   let heart: HTMLElement | null = null;
+  let cancelBlink: Cancel | null = null; // the Clue_Blink timer; null while no blink runs
   let cancelPulse: Cancel | null = null;
   let awaySeen = false;
   let disposed = false;
@@ -83,7 +86,30 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     cancelPulse?.();
     cancelPulse = null;
     clueList = null;
+    letterLine = null;
     heart = null;
+  }
+  const letterText = (set: SeerSet | null): string => (set === null ? "" : `Letter ${set.n} of ${set.m}`);
+  function stopBlink(): void {
+    cancelBlink?.();
+    cancelBlink = null;
+  }
+  function setBlinkClass(on: boolean): void {
+    if (clueList !== null) clueList.className = on ? `clue-list ${CLUE_BLINK_CLASS}` : "clue-list";
+  }
+  // One Clue_Blink on the whole Clue list. A running blink restarts: the class goes off, a reflow
+  // lets the CSS animation start from its first frame, and the class goes on again.
+  function startBlink(): void {
+    const list = clueList;
+    if (list === null) return;
+    stopBlink();
+    setBlinkClass(false);
+    void list.offsetWidth;
+    setBlinkClass(true);
+    cancelBlink = setTimer(CLUE_BLINK_MS, () => {
+      cancelBlink = null;
+      setBlinkClass(false);
+    });
   }
 
   function fillClues(list: HTMLElement, clues: readonly WireClue[]): void {
@@ -95,7 +121,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     list.replaceChildren(...items);
   }
 
-  function roleBlock(role: Role, clues: readonly WireClue[]): HTMLElement {
+  function roleBlock(role: Role, seer: SeerSet | null): HTMLElement {
     const block = el("div", "role-block");
     block.append(text("h2", ROLE_NAMES[role]), text("p", ROLE_SENTENCES[role]));
     if (role === "guide") {
@@ -108,10 +134,14 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       tilt = m.input;
       block.append(m.element);
     } else if (role === "seer") {
+      const line = text("p", letterText(seer), "letter-line");
       const list = el("ul", "clue-list");
-      fillClues(list, clues);
+      fillClues(list, seer?.clues ?? []);
+      letterLine = line;
       clueList = list;
-      block.append(list);
+      // A rebuild that keeps a running blink puts the class back on the new list (6.17).
+      setBlinkClass(cancelBlink !== null);
+      block.append(line, list);
     } else if (role === "medium") {
       const m = mountShakeInput(doc, win, {
         grant: grants.shake,
@@ -147,7 +177,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
         nodes.push(text("p", endText(v.res, v.name), "end-view"));
         break;
       case "roles":
-        for (const role of ROLES) if (v.roles.includes(role)) nodes.push(roleBlock(role, v.seer?.clues ?? []));
+        for (const role of ROLES) if (v.roles.includes(role)) nodes.push(roleBlock(role, v.seer));
         break;
     }
     root.replaceChildren(...nodes);
@@ -181,8 +211,14 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     const step = nextPhoneView(current, ev);
     current = step.view;
     if (step.rebuild) rebuild(step.view);
-    if (step.blink && !step.rebuild && clueList !== null && step.view.v === "roles" && step.view.seer !== null) {
-      fillClues(clueList, step.view.seer.clues);
+    if (clueList === null) stopBlink(); // no Clue list on the page: nothing to blink
+    if (step.blink && step.view.v === "roles" && step.view.seer !== null) {
+      if (!step.rebuild && clueList !== null) {
+        // Replace the line and every item in place; no Clue of the earlier Clue_Set stays (10.10).
+        fillClues(clueList, step.view.seer.clues);
+        if (letterLine !== null) letterLine.textContent = letterText(step.view.seer);
+      }
+      startBlink();
     }
     if (step.signal) parts.signal();
     if (step.pulse) pulse();
@@ -220,6 +256,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       disposed = true;
       cancelLink();
       stopInputs();
+      stopBlink();
       root.replaceChildren();
     },
   };

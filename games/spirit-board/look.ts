@@ -1,12 +1,15 @@
 // The look of both Spirit Board pages: the background colour and the CSS text.
 // Each page module injects PAGE_CSS as one <style> element. The pages load no
 // other stylesheet (the kit demo pages' styles are not used).
+import { CLUE_BLINK_MS } from "./constants.ts";
 
 /** Page background. Relative luminance about 0.002 (limit 0.05). */
 export const BACKGROUND = "#07060a";
 
 /** Class of a Fake_Clue's text on the Seer's phone: the Fake_Tell. */
 export const FAKE_TELL_CLASS = "fake-tell";
+/** Class on the whole Clue list while a Clue_Blink runs. Not the Fake_Tell: other class, other element, other effect. */
+export const CLUE_BLINK_CLASS = "clue-blink";
 /** Class added to the heart button for HEART_PULSE_MS after a Beat_Cue. */
 export const HEART_PULSE_CLASS = "heart-pulse";
 /** How long the phone keeps HEART_PULSE_CLASS. Shorter than the Beat interval. */
@@ -90,6 +93,15 @@ canvas.board {
   75% { opacity: 1; }
 }
 
+/* Clue_Blink: one brightening of the whole Clue list for ${CLUE_BLINK_MS} ms; the text only gets brighter */
+.${CLUE_BLINK_CLASS} {
+  animation: clue-blink-flash ${CLUE_BLINK_MS}ms ease-in-out 1;
+}
+@keyframes clue-blink-flash {
+  0% { filter: brightness(1); }
+  50% { filter: brightness(1.8); }
+  100% { filter: brightness(1); }
+}
 /* Heart button: scale 1.25 and brighter for ${HEART_PULSE_MS} ms */
 .heart-button {
   transition: transform 100ms ease-out, filter 100ms ease-out;

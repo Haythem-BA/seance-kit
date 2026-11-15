@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
-import { FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS } from "./look.ts";
+import { CLUE_BLINK_MS } from "./constants.ts";
+import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS } from "./look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
 import type { Role } from "./rules.ts";
@@ -142,7 +143,8 @@ describe("Role_View", () => {
       ROLE_SENTENCES.keeper,
     ]);
     expect(blocks[0]!.children[2]!.hasClass("drag-pad")).toBe(true);
-    expect(blocks[1]!.children[2]!.hasClass("clue-list")).toBe(true);
+    expect(blocks[1]!.children[2]!.hasClass("letter-line")).toBe(true);
+    expect(blocks[1]!.children[3]!.hasClass("clue-list")).toBe(true);
     expect(blocks[2]!.children[2]!.hasClass("shake-button")).toBe(true);
     expect(blocks[3]!.children[2]!.hasClass("tap-button")).toBe(true);
     expect(blocks[3]!.children[2]!.textContent).toBe(HEART_TEXT);
@@ -283,6 +285,120 @@ describe("Clue_Set", () => {
   });
 });
 
+describe("Letter_Line and Clue_Blink", () => {
+  const seerRoles = (n: number, m: number, c: { t: string; f?: 1 }[]): Json => ({ k: "roles", r: ["seer"], c, n, m });
+  const cluesMsg = (n: number, m: number, c: { t: string; f?: 1 }[]): Json => ({ k: "clues", c, n, m });
+  const list = (t: ReturnType<typeof setup>) => t.byClass("clue-list")[0]!;
+  const line = (t: ReturnType<typeof setup>) => t.byClass("letter-line")[0]!;
+  const blinkTimers = (t: ReturnType<typeof setup>) => t.timers.filter((x) => x.ms === CLUE_BLINK_MS);
+  const live = (t: ReturnType<typeof setup>) => blinkTimers(t).filter((x) => x.live);
+
+  it("shows 'Letter N of M' above the Clue items (6.4)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(2, 5, [{ t: "a" }, { t: "b", f: 1 }]));
+    expect(line(t).textContent).toBe("Letter 2 of 5");
+    const block = t.byClass("role-block")[0]!;
+    expect(block.children.indexOf(line(t))).toBeLessThan(block.children.indexOf(list(t)));
+    expect(list(t).children.map((c) => c.textContent)).toEqual(["a", "b"]);
+  });
+
+  it("another n with the same texts blinks the list and changes the line (6.15)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "same" }]));
+    t.firePending();
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(false);
+    t.priv(cluesMsg(2, 5, [{ t: "same" }]));
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(true);
+    expect(line(t).textContent).toBe("Letter 2 of 5");
+    expect(line(t).hasClass(CLUE_BLINK_CLASS)).toBe(false);
+  });
+
+  it("the first Clue_Set after the Roles blinks, and the class is removed after CLUE_BLINK_MS (6.15, 6.16)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "a" }]));
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(true);
+    expect(live(t).map((x) => x.ms)).toEqual([CLUE_BLINK_MS]);
+    t.firePending();
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(false);
+    expect(list(t).hasClass("clue-list")).toBe(true);
+  });
+
+  it("a second differing Clue_Set during the blink restarts the timer (6.16)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "a" }]));
+    const first = blinkTimers(t)[0]!;
+    t.priv(cluesMsg(2, 5, [{ t: "b" }]));
+    expect(first.live).toBe(false);
+    expect(live(t)).toHaveLength(1);
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(true);
+    first.fn(); // a cancelled timer must not end the new blink: the phone never calls it
+    t.firePending();
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(false);
+  });
+
+  it("an identical repeat sets no class and leaves a running blink and its timer unchanged (6.17)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "a" }]));
+    t.firePending();
+    t.priv(seerRoles(1, 5, [{ t: "a" }])); // State_Request reply
+    t.priv(cluesMsg(1, 5, [{ t: "a" }]));
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(false);
+    expect(live(t)).toHaveLength(0);
+    // during a running blink
+    t.priv(cluesMsg(2, 5, [{ t: "b" }]));
+    const running = live(t);
+    expect(running).toHaveLength(1);
+    t.priv(cluesMsg(2, 5, [{ t: "b" }]));
+    t.priv(seerRoles(2, 5, [{ t: "b" }]));
+    expect(live(t)).toEqual(running);
+    expect(blinkTimers(t)).toHaveLength(1); // no new timer was set
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(true);
+  });
+
+  it("the Fake_Tell stays on Fake_Clue items only and the blink adds or removes none (6.16)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "real" }, { t: "fake", f: 1 }]));
+    const tells = () => list(t).children.map((c) => c.hasClass(FAKE_TELL_CLASS));
+    expect(tells()).toEqual([false, true]);
+    expect(list(t).hasClass(FAKE_TELL_CLASS)).toBe(false);
+    expect(list(t).children.some((c) => c.hasClass(CLUE_BLINK_CLASS))).toBe(false);
+    t.firePending();
+    expect(tells()).toEqual([false, true]);
+    expect(list(t).children.some((c) => c.hasClass(CLUE_BLINK_CLASS))).toBe(false);
+  });
+
+  it("a new Clue_Set replaces every item and the line (10.10)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "one" }, { t: "two" }, { t: "three", f: 1 }]));
+    t.priv(cluesMsg(2, 5, [{ t: "four" }]));
+    expect(list(t).children.map((c) => c.textContent)).toEqual(["four"]);
+    expect(t.byClass("letter-line")).toHaveLength(1);
+    expect(t.text().join("\n")).not.toContain("three");
+    expect(t.text()).toContain("Letter 2 of 5");
+    expect(t.text()).not.toContain("Letter 1 of 5");
+  });
+
+  it("a phone without the Seer Role shows no Letter_Line (10.2)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide", "keeper"]));
+    t.priv(cluesMsg(1, 5, [{ t: "late" }]));
+    expect(t.byClass("letter-line")).toHaveLength(0);
+    expect(t.text().join("\n")).not.toMatch(/Letter \d/);
+    t.priv(seerRoles(3, 5, [{ t: "x" }]));
+    expect(line(t).textContent).toBe("Letter 3 of 5");
+    t.priv(roles(["guide", "keeper"]));
+    expect(t.byClass("letter-line")).toHaveLength(0);
+    expect(live(t)).toHaveLength(0);
+  });
+});
 describe("other views", () => {
   it("the Waiting_View shows its text and holds no input (10.1, 10.7)", () => {
     const t = setup();
