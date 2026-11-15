@@ -132,6 +132,19 @@ export function showSeatChoice(humans: number): boolean {
   return humans === 2 || humans === 3;
 }
 
+export const WON_TEXT_PREFIX = "You found the spirit: ";
+export const LOST_TEXT = "The candle died";
+
+/**
+ * The end text line: the Won text while Won, the Lost text while Lost and the jump
+ * scare is over (`now ≥ scareUntil`), and null at every other time (Requirements 9.4, 9.5).
+ */
+export function endText(phase: Phase, name: string, fx: Pick<Fx, "scareUntil">, now: Ms): string | null {
+  if (phase === "won") return WON_TEXT_PREFIX + name;
+  if (phase === "lost" && now >= fx.scareUntil) return LOST_TEXT;
+  return null;
+}
+
 /** Play again shows in Won, and in Lost once the jump scare is over. */
 export function playAgainShown(phase: Phase, fx: Fx, now: Ms): boolean {
   if (phase === "won") return true;

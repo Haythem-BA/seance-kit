@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { POINTER_START } from "./board.ts";
 import { CANDLE_FLICKER_MS, COST_TEXT_MS, JUMP_SCARE_MS, WRONG_FLASH_MS } from "./constants.ts";
 import {
+  LOST_TEXT,
+  WON_TEXT_PREFIX,
   costTextOf,
+  endText,
   fxFrame,
   fxReport,
   initialFx,
@@ -279,5 +282,29 @@ describe("Cost_Text", () => {
   it("a new Round clears a shown Cost_Text", () => {
     const shown = frameWith(primed(), { missed: 1 });
     expect(fxFrame(shown.fx, T + 50, round(12_000, 9)).fx.costText).toBeNull();
+  });
+});
+
+describe("endText (9.4, 9.5)", () => {
+  const fx: Fx = { ...initialFx(), scareUntil: 3000 };
+
+  it("is the Won text while Won, at any time", () => {
+    expect(WON_TEXT_PREFIX).toBe("You found the spirit: ");
+    expect(endText("won", "EDITH", fx, 0)).toBe("You found the spirit: EDITH");
+    expect(endText("won", "EDITH", fx, 5000)).toBe("You found the spirit: EDITH");
+  });
+
+  it("is null in Lost during the jump scare and the Lost text from scareUntil on", () => {
+    expect(LOST_TEXT).toBe("The candle died");
+    expect(endText("lost", "EDITH", fx, 2999)).toBeNull();
+    expect(endText("lost", "EDITH", fx, 3000)).toBe("The candle died");
+    expect(endText("lost", "EDITH", fx, 9000)).toBe("The candle died");
+  });
+
+  it("is null in Lobby and Playing", () => {
+    for (const now of [0, 3000, 9000]) {
+      expect(endText("lobby", "EDITH", fx, now)).toBeNull();
+      expect(endText("playing", "EDITH", fx, now)).toBeNull();
+    }
   });
 });

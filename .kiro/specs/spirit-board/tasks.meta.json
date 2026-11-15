@@ -728,6 +728,18 @@
         "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
         "timestamp": 1794778011933
       }
+    ],
+    "20.5 Add the ghost reveal on Won": [
+      {
+        "executionId": "1c295289-20a5-49ef-a8ac-37c1a4e8eb27",
+        "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
+        "timestamp": 1794778055144
+      },
+      {
+        "executionId": "1c295289-20a5-49ef-a8ac-37c1a4e8eb27",
+        "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
+        "timestamp": 1794778201700
+      }
     ]
   }
 }

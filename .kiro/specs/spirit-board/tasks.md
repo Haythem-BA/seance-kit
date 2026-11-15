@@ -433,7 +433,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Fake-context test: the Cost_Text is drawn only while it is shown, is gone after `until`, and is not drawn during the jump scare (8.17, 8.18)
     - _Requirements: 2.11, 5.13, 8.12, 8.15, 8.17, 8.18_
 
-  - [ ] 20.5 Add the ghost reveal on Won
+  - [x] 20.5 Add the ghost reveal on Won
     - `board-draw.ts`: a ghost figure appearing over the Board together with every letter of the Ghost_Name, kept while the Phase is Won
     - `screen-fx.ts`: add `WON_TEXT_PREFIX = "You found the spirit: "`, `LOST_TEXT = "The candle died"` and `endText(phase, name, fx, now)` as in the design section "screen-fx.ts (pure)" (the Won text while Won; the Lost text only from `scareUntil` on; null otherwise); `board-draw.ts`: draw the `endText` line, when not null, as one centred line of text under the blanks row
     - A fake-context test: in Won the ghost, all name letters and the text "You found the spirit: NAME" (NAME = the Ghost_Name) are drawn on every frame; `endText` examples for all four Phases (9.4, 9.5)

@@ -7,6 +7,9 @@ import {
   FLAME_BRIGHT_COLOUR,
   FLAME_COLOUR,
   FLAME_DIM_COLOUR,
+  END_TEXT_COLOUR,
+  GHOST_COLOUR,
+  GHOST_EYE_COLOUR,
   WRONG_FIELD_COLOUR,
   HOLD_FILL,
   HOLD_STROKE,
@@ -309,5 +312,47 @@ describe("Cost_Text (8.17, 8.18)", () => {
     const [, x, y] = op?.args as [string, number, number];
     expect(x).toBeLessThan(890); // left of the Candle
     expect(y).toBeGreaterThan(250); // below the letter rows
+  });
+});
+
+describe("ghost reveal on Won (9.4)", () => {
+  const won = (name: string): RoundState => ({ ...round(), phase: "won", name, spelled: name });
+  const ghost = (c: FakeCtx) => c.of("fill").filter((o) => o.fill === GHOST_COLOUR);
+  const eyes = (c: FakeCtx) => c.of("fill").filter((o) => o.fill === GHOST_EYE_COLOUR);
+  const nameTexts = (c: FakeCtx) => c.of("fillText").filter((o) => o.fill === NAME_COLOUR).map((o) => o.args[0]);
+  const endTexts = (c: FakeCtx) => c.of("fillText").filter((o) => o.fill === END_TEXT_COLOUR).map((o) => o.args[0]);
+
+  it("draws the ghost, the whole name and the Won text on every frame", () => {
+    for (const name of ["EDITH", "OTTO", "HELENA"]) {
+      for (const now of [0, 1000, 5000, 123_456]) {
+        const ctx = draw(won(name), { now, pointer: { x: now % 1000, y: now % 600 } });
+        expect(ghost(ctx)).toHaveLength(1);
+        expect(eyes(ctx)).toHaveLength(2);
+        expect(nameTexts(ctx)).toEqual([name]);
+        expect(endTexts(ctx)).toEqual([`You found the spirit: ${name}`]);
+      }
+    }
+  });
+
+  it("draws the Won text as one centred line under the name", () => {
+    const ctx = draw(won("EDITH"));
+    const name = ctx.of("fillText").find((o) => o.fill === NAME_COLOUR);
+    const line = ctx.of("fillText").find((o) => o.fill === END_TEXT_COLOUR);
+    expect(line?.args[1]).toBe(500);
+    expect(line?.args[2] as number).toBeGreaterThan(name?.args[2] as number);
+  });
+
+  it("draws no ghost and no Won text in Playing or Lost", () => {
+    expect(ghost(draw(round()))).toEqual([]);
+    expect(endTexts(draw(round()))).toEqual([]);
+    const lost = draw({ ...round(), phase: "lost", name: "EDITH" });
+    expect(ghost(lost)).toEqual([]);
+    expect(endTexts(lost)).toEqual(["The candle died"]);
+  });
+
+  it("draws the Lost text only from scareUntil on", () => {
+    const s: RoundState = { ...round(), phase: "lost", name: "EDITH" };
+    expect(endTexts(draw(s, { now: 1000, fx: { scareUntil: 3000 } }))).toEqual([]);
+    expect(endTexts(draw(s, { now: 3000, fx: { scareUntil: 3000 } }))).toEqual(["The candle died"]);
   });
 });

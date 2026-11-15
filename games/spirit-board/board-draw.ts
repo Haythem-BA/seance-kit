@@ -7,6 +7,7 @@ import { BOARD_H, BOARD_W, FIELDS, letterAt } from "./board.ts";
 import { CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
 import { BACKGROUND } from "./look.ts";
 import type { RoundState, Vec } from "./rules.ts";
+import { endText } from "./screen-fx.ts";
 import type { Fx } from "./screen-fx.ts";
 
 /** The part of a 2D canvas context the drawing uses (a fake can implement it). */
@@ -60,6 +61,9 @@ export const WRONG_FIELD_COLOUR = "#c01818"; // the locked Letter_Field during t
 export const COST_TEXT_COLOUR = "#ff6a5a";
 export const HEART_COLOUR = "#a01830";
 export const POINTER_COLOUR = "#7fd8ff";
+export const GHOST_COLOUR = "rgba(235, 240, 255, 0.35)"; // see-through, so the letters under it stay readable
+export const GHOST_EYE_COLOUR = "#07060a";
+export const END_TEXT_COLOUR = "#d8d0f0";
 
 // Layout of the parts that are not fields, in Board units.
 const BLANK_Y = 410; // baseline of the blanks, between row 2 (ends 250) and YES / NO (start 480)
@@ -71,6 +75,7 @@ const CANDLE_TOP = 290;
 const CANDLE_BASE = 460;
 export const CANDLE_H = CANDLE_BASE - CANDLE_TOP;
 const HEART = { x: 110, y: 390, r: 34 };
+const END_TEXT_Y = BLANK_Y + 62; // baseline of the end text, under the name row, clear of YES / NO and the Candle
 const POINTER_R = 14;
 const FLICKER_STEP_MS = 50; // the flame switches between dim and bright this often
 
@@ -178,6 +183,37 @@ function drawName(ctx: Ctx2D, s: RoundState): void {
   ctx.fillText(s.name, BOARD_W / 2, BLANK_Y);
 }
 
+/** The end text line, when there is one, as one centred line under the blanks row. */
+function drawEndText(ctx: Ctx2D, s: RoundState, fx: DrawView["fx"], now: Ms): void {
+  const text = endText(s.phase, s.name, fx, now);
+  if (text === null) return;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = END_TEXT_COLOUR;
+  ctx.font = "36px Georgia, serif";
+  ctx.fillText(text, BOARD_W / 2, END_TEXT_Y);
+}
+
+/** The ghost figure of the Won Phase: a see-through sheet shape with two eyes, over the middle of the Board. */
+function drawGhost(ctx: Ctx2D): void {
+  ctx.fillStyle = GHOST_COLOUR;
+  ctx.beginPath();
+  ctx.moveTo(410, 340);
+  ctx.bezierCurveTo(400, 130, 600, 130, 590, 340); // dome and sides
+  ctx.bezierCurveTo(575, 365, 560, 365, 545, 340); // wavy hem, right to left
+  ctx.bezierCurveTo(530, 365, 515, 365, 500, 340);
+  ctx.bezierCurveTo(485, 365, 470, 365, 455, 340);
+  ctx.bezierCurveTo(440, 365, 425, 365, 410, 340);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = GHOST_EYE_COLOUR;
+  for (const x of [465, 535]) {
+    ctx.beginPath();
+    ctx.arc(x, 230, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawCandle(ctx: Ctx2D, candle: number, now: Ms, flickerUntil: Ms): void {
   ctx.strokeStyle = CANDLE_HOLDER;
   ctx.lineWidth = 2;
@@ -254,8 +290,10 @@ export function drawBoard(ctx: Ctx2D, width: number, height: number, v: DrawView
       drawBlanks(ctx, s);
       drawHeart(ctx, v.heartPulse);
     } else {
+      if (s.phase === "won") drawGhost(ctx);
       drawName(ctx, s);
     }
+    drawEndText(ctx, s, v.fx, v.now);
     drawPointer(ctx, v.pointer);
   }
   ctx.restore();
