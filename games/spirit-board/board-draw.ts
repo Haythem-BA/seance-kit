@@ -1,0 +1,223 @@
+// Plain canvas drawing of the Game_Screen's Board. It draws the letters, YES and
+// NO, the hold mark, the blanks, the Candle, the heart and the Pointer, and in
+// Won and Lost the Ghost_Name. It never draws Clue text or anything tied to a
+// Player's Role: it reads only the fields of the Round_State named here.
+import type { Ms } from "../../kit/sync/messages.ts";
+import { BOARD_H, BOARD_W, FIELDS, letterAt } from "./board.ts";
+import { CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
+import { BACKGROUND } from "./look.ts";
+import type { RoundState, Vec } from "./rules.ts";
+
+/** The part of a 2D canvas context the drawing uses (a fake can implement it). */
+export type Ctx2D = Pick<
+  CanvasRenderingContext2D,
+  | "fillStyle"
+  | "strokeStyle"
+  | "lineWidth"
+  | "font"
+  | "textAlign"
+  | "textBaseline"
+  | "save"
+  | "restore"
+  | "setTransform"
+  | "fillRect"
+  | "strokeRect"
+  | "fillText"
+  | "beginPath"
+  | "moveTo"
+  | "bezierCurveTo"
+  | "arc"
+  | "closePath"
+  | "fill"
+  | "stroke"
+>;
+
+export type DrawView = {
+  state: RoundState | null; // null: nothing to draw (Lobby)
+  now: Ms; // Screen time
+  pointer: Vec; // the smoothed Pointer, in Board units
+  heartPulse: boolean; // draw the heart enlarged and brighter
+};
+
+// Colours. Distinct values so a test can tell the parts apart.
+export const LETTER_COLOUR = "#e8e0d0";
+export const DARK_LETTER_COLOUR = "#7a7380"; // dimmer than LETTER_COLOUR, still readable on BACKGROUND
+export const FIELD_COLOUR = "#2a2430";
+export const HOLD_STROKE = "#f0c060";
+export const HOLD_FILL = "#a87820";
+export const BLANK_COLOUR = "#8a7f6a";
+export const SPELLED_COLOUR = "#fff4d0";
+export const NAME_COLOUR = "#ffe9a0";
+export const CANDLE_HOLDER = "#3a3342";
+export const WAX_COLOUR = "#efe6cf";
+export const FLAME_COLOUR = "#ffb347";
+export const HEART_COLOUR = "#a01830";
+export const POINTER_COLOUR = "#7fd8ff";
+
+// Layout of the parts that are not fields, in Board units.
+const BLANK_Y = 410; // baseline of the blanks, between row 2 (ends 250) and YES / NO (start 480)
+const BLANK_W = 60;
+const BLANK_PITCH = 90;
+const CANDLE_X = 890;
+const CANDLE_W = 40;
+const CANDLE_TOP = 290;
+const CANDLE_BASE = 460;
+export const CANDLE_H = CANDLE_BASE - CANDLE_TOP;
+const HEART = { x: 110, y: 390, r: 34 };
+const POINTER_R = 14;
+
+/** Share of the Candle left, from 0 (fully burned) to 1. Anything not a positive number counts as 0. */
+export function candleFraction(candle: number): number {
+  if (!Number.isFinite(candle) || candle <= 0) return 0;
+  return Math.min(1, candle / CANDLE_START_MS);
+}
+
+/** Dark_Letters are lit while the Screen time is before Lit_Until. */
+function isLit(s: RoundState, now: Ms): boolean {
+  return now < s.litUntil;
+}
+
+/** A Lockable_Letter: not a Dark_Letter, or a Dark_Letter while lit. */
+export function isLockable(s: RoundState, letter: string, now: Ms): boolean {
+  return !s.dark.includes(letter) || isLit(s, now);
+}
+
+/**
+ * The hold mark to show: the Letter_Field the Rules' Pointer is in, if its letter is a
+ * Lockable_Letter that the last Lock does not block, with how full the mark is (0 to 1).
+ * Null at every other time.
+ */
+export function holdMark(s: RoundState, now: Ms): { letter: string; fill: number } | null {
+  if (s.phase !== "playing") return null;
+  const letter = letterAt(s.pointer);
+  if (letter === null || letter === s.blocked || !isLockable(s, letter, now)) return null;
+  const ms = s.hold.letter === letter && Number.isFinite(s.hold.ms) ? s.hold.ms : 0;
+  return { letter, fill: Math.min(1, Math.max(0, ms / LOCK_HOLD_MS)) };
+}
+
+function drawFields(ctx: Ctx2D, s: RoundState, now: Ms): void {
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 2;
+  for (const f of FIELDS) {
+    const r = f.rect;
+    const w = r.x1 - r.x0;
+    const h = r.y1 - r.y0;
+    ctx.strokeStyle = FIELD_COLOUR;
+    ctx.strokeRect(r.x0, r.y0, w, h);
+    const dim = f.row !== null && s.dark.includes(f.id) && !isLit(s, now);
+    ctx.fillStyle = dim ? DARK_LETTER_COLOUR : LETTER_COLOUR;
+    ctx.font = f.row === null ? "28px Georgia, serif" : "48px Georgia, serif";
+    ctx.fillText(f.id, r.x0 + w / 2, r.y0 + h / 2);
+  }
+}
+
+function drawHoldMark(ctx: Ctx2D, s: RoundState, now: Ms): void {
+  const mark = holdMark(s, now);
+  if (mark === null) return;
+  const field = FIELDS.find((f) => f.id === mark.letter);
+  if (field === undefined) return;
+  const r = field.rect;
+  const w = r.x1 - r.x0;
+  const h = r.y1 - r.y0;
+  if (mark.fill > 0) {
+    ctx.fillStyle = HOLD_FILL;
+    ctx.fillRect(r.x0, r.y1 - h * mark.fill, w, h * mark.fill); // fills from the bottom up
+  }
+  ctx.strokeStyle = HOLD_STROKE;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(r.x0, r.y0, w, h);
+}
+
+function drawBlanks(ctx: Ctx2D, s: RoundState): void {
+  const n = s.name.length;
+  const x0 = BOARD_W / 2 - ((n - 1) * BLANK_PITCH) / 2;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  for (let i = 0; i < n; i += 1) {
+    const cx = x0 + i * BLANK_PITCH;
+    ctx.fillStyle = BLANK_COLOUR;
+    ctx.fillRect(cx - BLANK_W / 2, BLANK_Y + 8, BLANK_W, 4);
+    if (i < s.spelled.length) {
+      ctx.fillStyle = SPELLED_COLOUR;
+      ctx.font = "56px Georgia, serif";
+      ctx.fillText(s.spelled.charAt(i), cx, BLANK_Y);
+    }
+  }
+}
+
+function drawName(ctx: Ctx2D, s: RoundState): void {
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = NAME_COLOUR;
+  ctx.font = "64px Georgia, serif";
+  ctx.fillText(s.name, BOARD_W / 2, BLANK_Y);
+}
+
+function drawCandle(ctx: Ctx2D, candle: number): void {
+  ctx.strokeStyle = CANDLE_HOLDER;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(CANDLE_X, CANDLE_TOP, CANDLE_W, CANDLE_H);
+  const f = candleFraction(candle);
+  if (f <= 0) return; // fully burned: no wax, no flame
+  const wax = CANDLE_H * f;
+  ctx.fillStyle = WAX_COLOUR;
+  ctx.fillRect(CANDLE_X, CANDLE_BASE - wax, CANDLE_W, wax);
+  ctx.fillStyle = FLAME_COLOUR;
+  ctx.beginPath();
+  ctx.arc(CANDLE_X + CANDLE_W / 2, CANDLE_BASE - wax - 14, 10, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawHeart(ctx: Ctx2D, pulse: boolean): void {
+  const k = pulse ? 1.25 : 1;
+  const r = HEART.r * k;
+  const { x, y } = HEART;
+  ctx.fillStyle = HEART_COLOUR;
+  ctx.beginPath();
+  ctx.moveTo(x, y + r * 0.9);
+  ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.7, y - r * 1.3, x, y - r * 0.5);
+  ctx.bezierCurveTo(x + r * 0.7, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r * 0.9);
+  ctx.closePath();
+  ctx.fill();
+  if (pulse) {
+    ctx.strokeStyle = "#ff8090";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+}
+
+function drawPointer(ctx: Ctx2D, p: Vec): void {
+  ctx.strokeStyle = POINTER_COLOUR;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, POINTER_R, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+/**
+ * Draw one frame on a canvas of `width` × `height` pixels. The Board is scaled to fit
+ * and centred. With no Round (null state) only the background is drawn.
+ */
+export function drawBoard(ctx: Ctx2D, width: number, height: number, v: DrawView): void {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = BACKGROUND;
+  ctx.fillRect(0, 0, width, height);
+  const s = v.state;
+  if (s !== null && width > 0 && height > 0) {
+    const scale = Math.min(width / BOARD_W, height / BOARD_H);
+    ctx.setTransform(scale, 0, 0, scale, (width - BOARD_W * scale) / 2, (height - BOARD_H * scale) / 2);
+    drawFields(ctx, s, v.now);
+    drawCandle(ctx, s.candle);
+    if (s.phase === "playing") {
+      drawHoldMark(ctx, s, v.now);
+      drawBlanks(ctx, s);
+      drawHeart(ctx, v.heartPulse);
+    } else {
+      drawName(ctx, s);
+    }
+    drawPointer(ctx, v.pointer);
+  }
+  ctx.restore();
+}

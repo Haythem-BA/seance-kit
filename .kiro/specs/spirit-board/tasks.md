@@ -248,7 +248,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 11. Playable game pages
-  - [ ] 11.1 Add the page look and the plain Board drawing
+  - [x] 11.1 Add the page look and the plain Board drawing
     - `games/spirit-board/look.ts` with `BACKGROUND = "#07060a"` and the CSS text for both pages (including the Fake_Tell flicker class and the heart pulse class: scale 1.25 and brighter for 250 ms)
     - `games/spirit-board/board-draw.ts`: canvas drawing scaled to fit of the Board fields and letters, Dark_Letters dimmer but readable unless `now < litUntil`, YES and NO, the Pointer, the hold mark on `hold.letter` filled to `hold.ms / LOCK_HOLD_MS`, the blanks with the Spelled_Letters, the Candle with length `max(0, candle) / CANDLE_START_MS`, a heart that can pulse, and in Won and Lost the Ghost_Name in plain text; no Clue text and nothing tied to a Player's Role
     - A small test with a fake 2D context: the hold mark is drawn only on a Lockable_Letter not blocked and is empty at hold 0 (5.7); blanks equal the name length with the Spelled_Letters left to right (5.8); a Candle of 0 or less is drawn fully burned (8.8)
