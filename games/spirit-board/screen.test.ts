@@ -8,7 +8,14 @@ import { HEART_PULSE_MS } from "./look.ts";
 import type { HostLink } from "./round-host.ts";
 import { JOIN_FAILED_TEXT, PLAY_AGAIN_TEXT, START_TEXT, TASK_TEXT, mountSpiritBoardScreen } from "./screen.ts";
 import { HEART_SOUND, SCARE_SOUNDS } from "./screen-sounds.ts";
-import { FLAME_BRIGHT_COLOUR, FLAME_DIM_COLOUR } from "./board-draw.ts";
+import {
+  FLAME_BRIGHT_COLOUR,
+  FLAME_DIM_COLOUR,
+  NAME_COLOUR,
+  SCARE_BACKGROUND,
+  SCARE_FACE_COLOUR,
+} from "./board-draw.ts";
+import { LOST_TEXT } from "./screen-fx.ts";
 
 // ---- a small fake DOM ----
 
@@ -75,15 +82,15 @@ const asEl = (e: FakeEl) => e as unknown as HTMLElement;
 
 /** Records every draw call of a canvas with the fill and stroke colours at that moment. */
 function recordingCtx() {
-  const ops: { op: string; fill: unknown; stroke: unknown }[] = [];
+  const ops: { op: string; fill: unknown; stroke: unknown; args: unknown[] }[] = [];
   const props: Record<string, unknown> = {};
   const ctx = new Proxy(
     {},
     {
       get(_t, key: string) {
         if (key in props) return props[key];
-        return (..._args: unknown[]) => {
-          ops.push({ op: key, fill: props.fillStyle, stroke: props.strokeStyle });
+        return (...args: unknown[]) => {
+          ops.push({ op: key, fill: props.fillStyle, stroke: props.strokeStyle, args });
         };
       },
       set(_t, key: string, value) {
@@ -108,6 +115,8 @@ function setup(
     players?: PlayerEntry[];
     unlock?: () => Promise<void>;
     canvasCtx?: object | null;
+    /** Context of the second canvas made by the page, the jump scare canvas. */
+    scareCtx?: object | null;
     status?: ScreenStatus;
     running?: boolean;
     playThrows?: boolean;
@@ -194,14 +203,17 @@ function setup(
       cancelledRafs.push(id);
     },
   };
+  let canvasesMade = 0;
   const doc = {
     head: new FakeEl("head"),
     createElement(tag: string) {
       const e = new FakeEl(tag);
       if (tag === "canvas") {
+        canvasesMade += 1;
         e.clientWidth = 800;
         e.clientHeight = 500;
-        if (o.canvasCtx !== undefined) e.ctx = o.canvasCtx;
+        if (canvasesMade === 2 && o.scareCtx !== undefined) e.ctx = o.scareCtx;
+        else if (o.canvasCtx !== undefined) e.ctx = o.canvasCtx;
       }
       return e;
     },
@@ -250,6 +262,7 @@ function setup(
     start: () => find("start"),
     seatChoice: () => find("seat-choice"),
     canvas: () => find("board"),
+    scareCanvas: () => find("scare"),
     playAgain: () => find("play-again"),
     setPlayers(list: PlayerEntry[]) {
       link.players = list;
@@ -566,5 +579,69 @@ describe("Game_Screen sounds", () => {
     t.frame();
     expect(t.played).toEqual([HEART_SOUND]); // nothing new
     expect(flickerFills(rec.ops)).toBe(1);
+  });
+});
+
+describe("Game_Screen jump scare on Lost", () => {
+  it("9.5, 9.10: the scare covers the page for 2000 ms with no Lost text, then the name, the text and Play again show", () => {
+    const board = recordingCtx();
+    const scare = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: board.ctx, scareCtx: scare.ctx, running: true });
+    const texts = (ops: typeof board.ops, from: number) =>
+      ops.slice(from).filter((o) => o.op === "fillText");
+    const lostTexts = (from: number) => texts(board.ops, from).filter((o) => o.args[0] === LOST_TEXT);
+    const nameTexts = (from: number) => texts(board.ops, from).filter((o) => o.fill === NAME_COLOUR);
+
+    t.start().fire("click");
+    t.frame();
+    expect(t.scareCanvas().hidden).toBe(true); // Playing: no scare
+    expect(scare.ops).toEqual([]);
+
+    t.tick(CANDLE_START_MS + 1000); // the Candle burns out: Lost
+    const lostAt = t.clock.t;
+    const mark = board.ops.length;
+    t.frame(); // the frame of the Lost report
+
+    // The scare image and the scare sound start in this same frame.
+    expect(t.played).toEqual([...SCARE_SOUNDS]);
+    expect(t.scareCanvas().hidden).toBe(false);
+    expect(t.scareCanvas().width).toBe(800);
+    expect(t.scareCanvas().height).toBe(500);
+    const cover = scare.ops.find((o) => o.op === "fillRect");
+    expect(cover?.args).toEqual([0, 0, 800, 500]);
+    expect(cover?.fill).toBe(SCARE_BACKGROUND);
+    expect(scare.ops.some((o) => o.op === "fill" && o.fill === SCARE_FACE_COLOUR)).toBe(true);
+    expect(scare.ops.some((o) => o.op === "fillText")).toBe(false);
+    expect(t.playAgain().hidden).toBe(true);
+
+    // It stays for the whole of 2000 ms, and no Lost text and no name is drawn meanwhile.
+    for (const dt of [500, 1000, JUMP_SCARE_MS - 1]) {
+      t.clock.t = lostAt + dt;
+      t.frame();
+      expect(t.scareCanvas().hidden).toBe(false);
+      expect(t.playAgain().hidden).toBe(true);
+    }
+    expect(lostTexts(mark)).toEqual([]);
+    expect(nameTexts(mark)).toEqual([]);
+    expect(t.played).toEqual([...SCARE_SOUNDS]); // the sound was not started again
+
+    // At 2000 ms the scare is gone and the end screen shows.
+    t.clock.t = lostAt + JUMP_SCARE_MS;
+    const after = board.ops.length;
+    t.frame();
+    expect(t.scareCanvas().hidden).toBe(true);
+    expect(lostTexts(after)).toHaveLength(1);
+    const names = nameTexts(after);
+    expect(names).toHaveLength(1);
+    expect(String(names[0]?.args[0])).toMatch(/^[A-Z]{4,6}$/);
+    expect(t.playAgain().hidden).toBe(false);
+    expect(t.playAgain().textContent).toBe(PLAY_AGAIN_TEXT);
+  });
+
+  it("9.5: dispose removes the scare canvas", () => {
+    const t = setup({ players: FOUR });
+    expect(t.app.all()).toContain(t.scareCanvas());
+    t.screen.dispose();
+    expect(t.app.all().some((e) => e.className === "scare")).toBe(false);
   });
 });

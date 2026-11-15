@@ -439,7 +439,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - A fake-context test: in Won the ghost, all name letters and the text "You found the spirit: NAME" (NAME = the Ghost_Name) are drawn on every frame; `endText` examples for all four Phases (9.4, 9.5)
     - _Requirements: 9.4_
 
-  - [ ] 20.6 Add the jump scare on Lost
+  - [x] 20.6 Add the jump scare on Lost
     - `board-draw.ts` / `screen.ts`: a full-page canvas with the drawn pale face over the whole Game_Screen page while `now < scareUntil`, started in the same frame as the `"scare"` sound; after it, every letter of the Ghost_Name and the "Play again" button
     - After the scare ends while Lost, also draw the text "The candle died" (from `endText`), never during the scare
     - A fake-DOM test: the scare covers the page for 2000 ms and no "The candle died" text is drawn during it, then the name, "The candle died" and "Play again" show (9.5, 9.10)

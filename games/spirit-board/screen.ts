@@ -4,7 +4,7 @@
 import type { AudioOut } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import type { Ms } from "../../kit/sync/messages.ts";
-import { drawBoard } from "./board-draw.ts";
+import { drawBoard, drawScare, scareRunning } from "./board-draw.ts";
 import type { Ctx2D } from "./board-draw.ts";
 import { POINTER_START } from "./board.ts";
 import { PAGE_CSS, HEART_PULSE_MS } from "./look.ts";
@@ -103,7 +103,12 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   playAgainBtn.type = "button";
   playAgainBtn.textContent = PLAY_AGAIN_TEXT;
 
-  const own: HTMLElement[] = [title, task, seatChoice, startBtn, joinFailed, canvas, playAgainBtn];
+  // The jump scare canvas covers the whole page (CSS: fixed, full viewport) and is shown
+  // only while the jump scare runs.
+  const scareCanvas = el("canvas", "scare");
+  scareCanvas.hidden = true;
+
+  const own: HTMLElement[] = [title, task, seatChoice, startBtn, joinFailed, canvas, playAgainBtn, scareCanvas];
   // Order on the page: status, title, task, room, Seat_Mode choice, Start, Player list, Board.
   app.append(
     lobby.status,
@@ -116,6 +121,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     lobby.players,
     canvas,
     playAgainBtn,
+    scareCanvas,
   );
   (doc.head ?? app).append(style);
 
@@ -173,14 +179,27 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   const cancelStatus = link.onStatus(() => render(win.performance.now()));
 
   /** Fit the canvas to its CSS size (in device pixels). */
-  function fitCanvas(): void {
+  function fitCanvas(c: HTMLCanvasElement): void {
     const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
-    const w = Math.round(canvas.clientWidth * dpr);
-    const h = Math.round(canvas.clientHeight * dpr);
-    if (w > 0 && h > 0 && (canvas.width !== w || canvas.height !== h)) {
-      canvas.width = w;
-      canvas.height = h;
+    const w = Math.round(c.clientWidth * dpr);
+    const h = Math.round(c.clientHeight * dpr);
+    if (w > 0 && h > 0 && (c.width !== w || c.height !== h)) {
+      c.width = w;
+      c.height = h;
     }
+  }
+
+  /**
+   * The jump scare: while the Phase is Lost and `now < scareUntil`, the page-sized canvas
+   * is shown with the pale face. It is drawn in the frame that started the "scare" sound.
+   */
+  function drawScareCanvas(on: boolean): void {
+    scareCanvas.hidden = !on; // shown first, so its CSS size can be measured
+    if (!on) return;
+    const ctx = scareCanvas.getContext("2d");
+    if (ctx === null) return;
+    fitCanvas(scareCanvas);
+    drawScare(ctx as Ctx2D, scareCanvas.width, scareCanvas.height);
   }
 
   /**
@@ -226,7 +245,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     if (state !== null) {
       const ctx = canvas.getContext("2d");
       if (ctx !== null) {
-        fitCanvas();
+        fitCanvas(canvas);
         drawBoard(ctx as Ctx2D, canvas.width, canvas.height, {
           state,
           now,
@@ -236,6 +255,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
         });
       }
     }
+    drawScareCanvas(state !== null && state.phase === "lost" && scareRunning(fx, now));
   }
 
   function loop(): void {

@@ -57,6 +57,20 @@ canvas.board {
   background: ${BACKGROUND};
 }
 
+/* Jump scare: a canvas over the whole page, above everything else */
+canvas.scare {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 100;
+  background: #000;
+}
+canvas.scare[hidden] {
+  display: none;
+}
+
 /* Phone: one block per held Role */
 .role-block {
   margin: 0 0 20px;

@@ -64,6 +64,9 @@ export const POINTER_COLOUR = "#7fd8ff";
 export const GHOST_COLOUR = "rgba(235, 240, 255, 0.35)"; // see-through, so the letters under it stay readable
 export const GHOST_EYE_COLOUR = "#07060a";
 export const END_TEXT_COLOUR = "#d8d0f0";
+export const SCARE_BACKGROUND = "#000000"; // fills the whole scare canvas
+export const SCARE_FACE_COLOUR = "#e9e9f2"; // the pale face of the jump scare
+export const SCARE_DARK_COLOUR = "#000000"; // its eyes and open mouth
 
 // Layout of the parts that are not fields, in Board units.
 const BLANK_Y = 410; // baseline of the blanks, between row 2 (ends 250) and YES / NO (start 480)
@@ -214,6 +217,38 @@ function drawGhost(ctx: Ctx2D): void {
   }
 }
 
+/**
+ * The jump scare image on a canvas of `width` × `height` pixels: the whole canvas is
+ * filled, then a pale face with two black eyes and an open mouth is drawn in the middle.
+ * It draws no text.
+ */
+export function drawScare(ctx: Ctx2D, width: number, height: number): void {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = SCARE_BACKGROUND;
+  ctx.fillRect(0, 0, width, height);
+  if (width > 0 && height > 0) {
+    const s = Math.min(width, height) / 100;
+    ctx.setTransform(s * 0.85, 0, 0, s, width / 2, height / 2); // a face a little taller than wide
+    ctx.fillStyle = SCARE_FACE_COLOUR;
+    ctx.beginPath();
+    ctx.arc(0, 0, 48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = SCARE_DARK_COLOUR;
+    for (const x of [-17, 17]) {
+      ctx.beginPath();
+      ctx.arc(x, -12, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(-12, 14);
+    ctx.bezierCurveTo(-16, 46, 16, 46, 12, 14); // open mouth
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawCandle(ctx: Ctx2D, candle: number, now: Ms, flickerUntil: Ms): void {
   ctx.strokeStyle = CANDLE_HOLDER;
   ctx.lineWidth = 2;
@@ -291,7 +326,7 @@ export function drawBoard(ctx: Ctx2D, width: number, height: number, v: DrawView
       drawHeart(ctx, v.heartPulse);
     } else {
       if (s.phase === "won") drawGhost(ctx);
-      drawName(ctx, s);
+      if (s.phase === "won" || !scareRunning(v.fx, v.now)) drawName(ctx, s); // in Lost the name shows after the jump scare
     }
     drawEndText(ctx, s, v.fx, v.now);
     drawPointer(ctx, v.pointer);
