@@ -368,7 +368,7 @@ Guide and Seer are in different Role_Pairs, so they only share a holder with 1 h
 
 **`applyEvent(s, from, ev, now)`.** `ev` comes from the kit `parseEvent`. Votes change nothing.
 
-- Tap from `holders.keeper` (others change nothing, Requirement 8.7): with `rel = now − startedAt` and `k = floor((rel + 150) / 1000)`, the tap is an On_Beat_Tap when `k ≥ 1`, `rel ≤ 1000k + 350`, `k > beats.judged` and `k` is not in `beats.kept`; then `k` is added to `kept`. Otherwise it is an Off_Beat_Tap: `offBeat += 1`, `candle -= OFF_BEAT_COST_MS`, `report.offBeat = 1`. The windows are 500 ms long every 1000 ms, so `k` is the only Beat whose window can hold `rel`.
+- Tap from `holders.keeper` (others change nothing, Requirement 8.7): with `rel = now − startedAt` and `k = floor((rel + 150) / 1000)`, the tap falls in Beat k's window when `k ≥ 1`, `rel ≤ 1000k + 350` and `k > beats.judged`. In that window, if `k` is not in `beats.kept`, the tap is an On_Beat_Tap and `k` is added to `kept`; if `k` is already in `kept`, the tap is an Extra_Tap: the state is returned unchanged, nothing is subtracted and `report.offBeat` stays 0 (Requirement 8.16). Only a tap outside every window (including `rel < 850`) is an Off_Beat_Tap: `offBeat += 1`, `candle -= OFF_BEAT_COST_MS`, `report.offBeat = 1`. The windows are 500 ms long every 1000 ms, so `k` is the only Beat whose window can hold `rel`.
 - Shake from `holders.medium` (others change nothing, Requirement 7.7): if a window is open and `now ≤ open.end`, set `litUntil = now + LIGHT_TIME_MS`, close the window and set `shake.nextAt = now + gap`. Else, if `now < litUntil`, nothing changes (Requirement 7.10). Else it is an Off_Flash_Shake: `candle -= OFF_FLASH_COST_MS`, `report.offFlash = 1`.
 - Then the End check of step 9 (a cost can end the Round, Requirement 9.2).
 
@@ -643,7 +643,7 @@ export type RoundState = {
 ```ts
 export type Report = {
   wrongLock: string | null;   // the letter of a wrong Lock in this call
-  offBeat: number;            // Off_Beat_Taps judged in this call (0 or 1 for applyEvent)
+  offBeat: number;            // Off_Beat_Taps judged in this call (0 or 1 for applyEvent; Extra_Taps not counted)
   missed: number;             // Missed_Beats counted in this call
   offFlash: number;           // Off_Flash_Shakes in this call
   beat: number | null;        // latest newly reached Beat → one Beat_Cue
@@ -761,9 +761,9 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 12: Beat accounting is exact
 
-*For any* Round_State with every letter dark and unlit (so that no Lock happens), no Shake_Events, and any time-ordered mix of steps and Keeper Tap_Events lasting at most 60 s with at most 40 taps, each Beat is kept at most once, each Beat_Window that ended with no On_Beat_Tap is one Missed_Beat, every other tap is an Off_Beat_Tap (including a second tap in one window and taps before 850 ms), taps exactly at `Beat − 150` and `Beat + 350` are on the beat, and the Candle_Time drops by exactly `elapsed + 1000 · missed + 1000 · offBeat`, compared with a reference model of the Beat_Windows.
+*For any* Round_State with every letter dark and unlit (so that no Lock happens), no Shake_Events, and any time-ordered mix of steps and Keeper Tap_Events lasting at most 60 s with at most 40 taps, each Beat is kept at most once, each Beat_Window that ended with no On_Beat_Tap is one Missed_Beat, every tap outside every Beat_Window is an Off_Beat_Tap (including taps before 850 ms), a second or later tap in a window that is already kept is an Extra_Tap that changes nothing and is not counted in `offBeat`, taps exactly at `Beat − 150` and `Beat + 350` are on the beat, and the Candle_Time drops by exactly `elapsed + 1000 · missed + 1000 · offBeat` (Extra_Taps add nothing), compared with a reference model of the Beat_Windows.
 
-**Validates: Requirements 8.2, 8.3, 8.4, 8.5, 8.6, 8.10**
+**Validates: Requirements 8.2, 8.3, 8.4, 8.5, 8.6, 8.10, 8.16**
 
 ### Property 13: The Candle never rises, and every drop is reported
 
@@ -871,7 +871,7 @@ The game tests need many Screen seconds in a few real seconds, and real sockets 
 
 | File | What it covers |
 |---|---|
-| `games/spirit-board/rules.test.ts` | Properties 1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 14, 15, 16; Properties 8 and 9 for the 6.6 / 6.7 titles; examples: 0 humans (3.11), each Beat_Window edge (8.4), a tap at 849 and 850 ms, two taps in one window, a step that passes 3 windows (3 misses, 1 cue), shake inside, at the end of, and after a window (7.3, 7.4, 7.5), shake while lit with no window (7.10), wrong Lock (5.3), OTTO's double T (5.4), the last letter and the Candle reaching 0 in one call (9.3), tilt reset on drop, leave and `linkDown` (4.10), unheld Roles (11.10). |
+| `games/spirit-board/rules.test.ts` | Properties 1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 14, 15, 16; Properties 8 and 9 for the 6.6 / 6.7 titles; examples: 0 humans (3.11), each Beat_Window edge (8.4), a tap at 849 and 850 ms, a second tap in a kept window that changes nothing and reports nothing (8.16), a step that passes 3 windows (3 misses, 1 cue), shake inside, at the end of, and after a window (7.3, 7.4, 7.5), shake while lit with no window (7.10), wrong Lock (5.3), OTTO's double T (5.4), the last letter and the Candle reaching 0 in one call (9.3), tilt reset on drop, leave and `linkDown` (4.10), unheld Roles (11.10). |
 | `games/spirit-board/board.test.ts` | Fields never overlap or touch; centre in no field; `fieldAt` edges included. |
 | `games/spirit-board/clues.test.ts` | `matchSet` examples for every zone and the row ends; the longest text is at most 40 characters. |
 | `games/spirit-board/random.test.ts` | Same seed gives the same sequence; values in [0, 1); `shuffle` keeps the elements. |
