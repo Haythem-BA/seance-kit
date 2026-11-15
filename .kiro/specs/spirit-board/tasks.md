@@ -100,7 +100,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 7. Rules (`games/spirit-board/rules.ts`)
-  - [ ] 7.1 Add the Round_State types, dealing and startRound
+  - [x] 7.1 Add the Round_State types, dealing and startRound
     - `games/spirit-board/rules.ts` with `Role`, `ROLES`, `Phase`, `SeatMode`, `Seat`, `Holders`, `Vec`, `ShownClue`, `RoundState`, `Report`, `CallResult` (design sections "rules.ts (pure)" and "Data Models"), `phantomsNeeded`, `dealRoles` (the seat table), `startRound`, `rolesOf`, `clueSet`, `nextLetter`; a `step` that returns its input unchanged with an empty report for now, so the type is usable by later tasks
     - `startRound` seeds the generator, deals, draws the Ghost_Name, the 6 Dark_Letters (one letter of the name, then 5 of the other 25), sets `litUntil = now`, `candle = CANDLE_START_MS`, the Pointer at `POINTER_START`, `tilt = [0, 0]`, the first Drift and Medium_Signal times, and the first Clue_Set (one Real_Clue, the Fake_Clue chance and time drawn as in the design table)
     - `games/spirit-board/rules.test.ts` examples: 0 humans gives `{ ok: false, why: "no-players" }` (3.11); a wrong Phantom count gives `"phantom-count"`; one example per row of the seat table (3.2–3.5); Guide and Seer differ with 2 or more humans (3.13); no Phantom gets Guide or Seer (3.6); `rolesOf` returns Roles in `ROLES` order; the Round starts with an empty `spelled`, `candle = 180000`, the Pointer at the centre, no open Shake_Window and `litUntil ≤ now` (4.8, 7.9, 8.1)
