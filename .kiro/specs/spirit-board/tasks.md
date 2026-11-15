@@ -63,7 +63,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - The kit demo Phone_Client behaves as before; all existing tests pass and `npm run build` succeeds
     - _Requirements: 1.9, 14.7_
 
-- [ ] 4. Checkpoint - kit and shell groundwork
+- [x] 4. Checkpoint - kit and shell groundwork
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
