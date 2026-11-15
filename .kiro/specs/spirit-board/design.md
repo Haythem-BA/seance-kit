@@ -43,6 +43,8 @@ The requirements leave these values to design. All are named constants in `games
 | Page background | `#07060a` | Relative luminance about 0.002 (limit 0.05, [WCAG 2.1 definition](https://www.w3.org/TR/WCAG21/#dfn-relative-luminance)). |
 | Phone heart pulse | Scale 1.25 and brighter for 250 ms, CSS transition | Ends well before the next Beat (Requirement 10.4). |
 | Candle_Flicker, wrong flash, jump scare | 300 ms, 500 ms, 2000 ms (the Tunable_Constants) | As the requirements give them. |
+| Clue_Blink | `CLUE_BLINK_MS` = 600 ms, one CSS animation iteration on the whole Clue list: brightness 1 → 1.8 → 1 | One brightness change, applied alike to every Clue, so the text stays readable (it gets brighter, never dimmer). Different from the Fake_Tell, which is a per-line flicker on Fake_Clues only (Requirements 6.15, 6.16). |
+| Cost_Text | `COST_TEXT_MS` = 1200 ms, drawn above the Candle | Long enough to read "−10 s" at a glance, shorter than the 2000 ms jump scare (Requirements 8.17, 8.18). |
 | Screen sounds | `HEART_SOUND` (triangle 55 Hz, 5 ms attack, 180 ms release), `WRONG_SOUND` (triangle 110 Hz, 5 ms, 250 ms), `SCARE_SOUNDS` (sine 90 Hz and triangle 233 Hz together, 2 ms attack, 1500 ms release) | Built from the kit `SoundSpec`, played through the kit `AudioOut`. Art and sound polish is out of scope. |
 | Jump scare image | A pale face drawn on a full-page canvas (two black eyes, open mouth) | No asset pipeline needed now. Replaced by real art in polish. |
 
@@ -145,18 +147,22 @@ games/spirit-board/
   names.ts       (pure)  NAME_LIST
   clues.ts       (pure)  Clue_Phrase_List, makeRealClue(), makeFakeClue(), matchSet()
   rules.ts       (pure)  Round_State, dealRoles(), startRound(), step(), applyTilt(),
-                         applyEvent(), playersChanged(), linkDown(), rolesOf(), clueSet()
+                         applyEvent(), playersChanged(), linkDown(), rolesOf(), clueSet(),
+                         letterNumber()
   wire.ts        (pure)  payload builders and parsers for Round_Host ↔ Game_Phone
+                         (the Seer's Clue_Set carries the Letter_Number)
   phantom-names.ts (pure) phantomNames()
   round-host.ts  (pure)  createRoundHost(): Rules ↔ Screen_Link, Phantom seats
   phantom-bot.ts (pure)  botReceive(), botDue(), createBotDriver()
-  screen-fx.ts   (pure)  feedback timers for the Game_Screen (flash, flicker, scare, pulse)
-  phone-view.ts  (pure)  nextPhoneView(): which Phone_View to show
-  look.ts                colours and CSS text for both pages
+  screen-fx.ts   (pure)  feedback timers for the Game_Screen (flash, flicker, scare, pulse,
+                         Cost_Text) and the end texts
+  phone-view.ts  (pure)  nextPhoneView(): which Phone_View to show, and whether a Clue_Blink starts
+  look.ts                colours and CSS text for both pages (Fake_Tell and Clue_Blink classes)
   screen-sounds.ts       HEART_SOUND, WRONG_SOUND, SCARE_SOUNDS (SoundSpec data)
-  board-draw.ts          canvas drawing of Board, Pointer, hold mark, Candle, blanks, ghost, scare
+  board-draw.ts          canvas drawing of Board, Pointer, hold mark, Candle, Cost_Text, blanks,
+                         end text, ghost, scare
   screen.ts              mountSpiritBoardScreen(): Round_Host + DOM + rAF + audio
-  phone.ts               mountSpiritBoardPhone(): Phone_Views + kit inputs
+  phone.ts               mountSpiritBoardPhone(): Phone_Views + kit inputs, Letter_Line, Clue_Blink
   test-arbitraries.ts    fast-check generators (test support)
   *.test.ts              unit and property tests next to each file
 kit/phantoms/
@@ -233,6 +239,8 @@ export const CLUE_MAX_LENGTH = 40;
 export const JUMP_SCARE_MS = 2000;
 export const WRONG_FLASH_MS = 500;
 export const CANDLE_FLICKER_MS = 300;
+export const CLUE_BLINK_MS = 600;
+export const COST_TEXT_MS = 1200;
 // Design values (table above)
 export const TILT_DEAD_ZONE = 4;
 export const TILT_FULL_SPEED = 30;
@@ -325,6 +333,8 @@ export function playersChanged(s: RoundState, list: readonly { id: PlayerId; st:
 export function linkDown(s: RoundState): RoundState;            // Guide tilt → [0, 0] (Requirement 4.10)
 export function rolesOf(s: RoundState, id: PlayerId): Role[];   // in ROLES order
 export function clueSet(s: RoundState): readonly ShownClue[];   // the current Clue_Set in order
+export type LetterNumber = { n: number; m: number };
+export function letterNumber(s: RoundState): LetterNumber;      // { n: spelled.length + 1, m: name.length }
 export function guideVelocity(tilt: readonly [number, number]): { x: number; y: number };   // units/ms
 export function nextLetter(s: RoundState): string | null;
 ```
@@ -337,15 +347,17 @@ Every function returns a new object when something changes, the same object when
 |---|---|---|
 | 0 | any | `null` → `startRound` returns `{ ok: false, why: "no-players" }` (Requirement 3.11) |
 | 1 | any | human: Guide + Seer; `phantoms[0]`: Medium; `phantoms[1]`: Keeper |
-| 2 | share | shuffle humans; h0: Guide + Keeper; h1: Seer + Medium |
+| 2 | share | shuffle humans; h0: Guide + Seer; h1: Medium + Keeper |
 | 2 | fill | shuffle humans; h0: Guide; h1: Seer; Phantoms: Medium, Keeper |
-| 3 | share | draw which Role_Pair stays whole; shuffle humans; h0 holds that pair; h1 and h2 hold one Role each of the other pair |
+| 3 | share | shuffle humans; h0: Medium + Keeper; h1: Guide; h2: Seer (no draw of the pair: Medium and Keeper always stay together) |
 | 3 | fill | shuffle humans; h0: Guide; h1: Seer; h2: Medium or Keeper (drawn); the one Phantom: the other |
 | 4–8 | any | the 4 lowest Slots; shuffle them; one Role each in `ROLES` order; others hold nothing |
 
-Guide and Seer are in different Role_Pairs, so they only share a holder with 1 human (Requirement 3.13).
+The Role_Pairs are Guide + Seer and Medium + Keeper. Guide and Seer share a holder only with 1 human, or with 2 humans in "share" (Requirement 3.13); in every other row they have different holders. The shuffle of the humans is the only random draw of a "share" deal.
 
 **`startRound`.** Seeds the generator, deals, draws the Ghost_Name from `NAME_LIST`, draws the Dark_Letters (one random letter of the Ghost_Name, then 5 more from the other 25 letters), sets `litUntil = now`, `candle = CANDLE_START_MS`, `pointer = POINTER_START`, `tilt = [0, 0]`, draws the first Drift direction and the first Medium_Signal time (`now + gap`), and makes the first Clue_Set.
+
+**`letterNumber(s)`** returns `{ n: s.spelled.length + 1, m: s.name.length }` (Requirement 6.12). It reads two existing Round_State fields, so the Round_State and the `Report` get no new field. While the Phase is Playing, `spelled` is shorter than `name`, so `1 ≤ n ≤ m` and `4 ≤ m ≤ 6` (the Name_List holds only 4–6 letter names). It changes exactly when `spelled` grows, which is also when a new Clue_Set is made (Requirement 6.8), so a Clue_Set and its Letter_Number never get out of step.
 
 **`step(s, now, stepMs)`** runs these parts in this order, all in one call:
 
@@ -384,20 +396,23 @@ Payload builders and one parser per direction. Parsers never throw and accept on
 ```ts
 export type WireClue = { t: string; f?: 1 };        // f: 1 marks a Fake_Clue (Requirement 6.3)
 export type HostMsg =
-  | { k: "roles"; r: Role[]; c?: WireClue[] }       // c only for a Seer
+  | { k: "roles"; r: Role[]; c?: WireClue[]; n?: number; m?: number }   // c, n and m together, only for a Seer
   | { k: "watch" }
-  | { k: "clues"; c: WireClue[] }
+  | { k: "clues"; c: WireClue[]; n: number; m: number }                 // n, m: the Letter_Number
   | { k: "beat" }                                    // Beat_Cue
   | { k: "signal" }                                  // Medium_Signal = kit signalCommand()
   | { k: "phase"; ph: "lobby" }
   | { k: "phase"; ph: "won" | "lost"; name: string };
 export type PhoneMsg = { k: "sync" };                // State_Request
 
-export function rolesMsg(r: readonly Role[], c?: readonly ShownClue[]): HostMsg;
-export function cluesMsg(c: readonly ShownClue[]): HostMsg;
+export function rolesMsg(r: readonly Role[], seer?: { clues: readonly ShownClue[]; ln: LetterNumber }): HostMsg;
+export function cluesMsg(clues: readonly ShownClue[], ln: LetterNumber): HostMsg;
 export function parseHostMsg(p: unknown): HostMsg | null;
 export function isStateRequest(p: unknown): boolean;
 ```
+
+- `rolesMsg` adds `c`, `n` and `m` only when `seer` is given. `cluesMsg` always carries `n` and `m`. `n` is `ln.n` and `m` is `ln.m`.
+- `parseHostMsg` keeps its exact-shape style: a `roles` message has exactly the keys `k, r` or exactly `k, r, c, n, m`, and a `clues` message exactly `k, c, n, m`. For `roles`, the second shape is accepted exactly when `r` holds `"seer"`, so a Seer's message never lacks a Clue_Set and no other Player's message carries one. `n` and `m` must be whole numbers with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m` (the Name_List and Requirement 6.12); a missing, fractional, non-numeric or out-of-range value makes the whole message unreadable (`null`), and the phone then ignores it (Requirement 10.11).
 
 Role and Phase values are short strings rather than numbers. They go out a few times per Round, so readability wins over the few bytes `realtime.md` asks to save on high-rate messages.
 
@@ -448,10 +463,10 @@ Behaviour:
   - `missed`, `offBeat` and `offFlash` are added up, and `wrongLock` is the last letter set, so every Missed_Beat is still charged and counted (Requirement 8.6);
   - `ended` stops the loop: no further sub-step runs after the Phase leaves Playing.
 - **`start(mode)`.** Ignored unless the Phase is Lobby, not Waiting, `link.status === "ready"` and `link.room` is set. It takes a snapshot of `humans()` as Seats, sets `joinFailed = false`, and either deals at once or creates `phantomsNeeded(n, mode)` Phantoms with `phantomNames(link.players, need)` and calls `join(room.code, name)` on each.
-- **Deal.** `startRound({ humans: snapshot, phantoms: ids, mode, seed: Math.floor(random() * 2**32), now })`. `random()` is in [0, 1), so the seed is always a whole number from 0 to 2³² − 1; a fraction is never passed to the seeded generator. On success: `lock()` once; Phase Playing; `lastStep = now`; one `sendPrivate(id, rolesMsg(rolesOf(id), seer ? clueSet : undefined))` per Role_Holder; one `sendPrivate(id, { k: "watch" })` per other connected Player; one bot driver per own Phantom; then `playersChanged` with the current list, in case a snapshot human already left.
-- **Acting on a Call_Result.** `beat` → `{ k: "beat" }` to the Keeper's holder; `signal` → `signalCommand()` to the Medium's holder; `cluesChanged` → `cluesMsg` to the Seer's holder; `ended` → one broadcast `{ k: "phase", ph, name }`. When a report has `ended` set, the Round_Host sends no beat, signal or clues message from that report, only the one end broadcast (Requirement 9.9). An unheld Role gets nothing. Every non-empty report goes to `onReport` listeners with the time. `sendPrivate` results are ignored: "not sent" and later "player-away" notices are never retried (Requirements 8.13, 11.6).
+- **Deal.** `startRound({ humans: snapshot, phantoms: ids, mode, seed: Math.floor(random() * 2**32), now })`. `random()` is in [0, 1), so the seed is always a whole number from 0 to 2³² − 1; a fraction is never passed to the seeded generator. On success: `lock()` once; Phase Playing; `lastStep = now`; one `sendPrivate(id, rolesMsg(rolesOf(id), seer ? { clues: clueSet(state), ln: letterNumber(state) } : undefined))` per Role_Holder, where `seer` is true only for the holder of the Seer Role (Requirements 6.13, 6.14); one `sendPrivate(id, { k: "watch" })` per other connected Player; one bot driver per own Phantom; then `playersChanged` with the current list, in case a snapshot human already left.
+- **Acting on a Call_Result.** `beat` → `{ k: "beat" }` to the Keeper's holder; `signal` → `signalCommand()` to the Medium's holder; `cluesChanged` → `cluesMsg(clueSet(state), letterNumber(state))` to the Seer's holder, built from the Round_State after the tick's last sub-step, so the Clue_Set and its Letter_Number come from the same state (Requirement 6.3); `ended` → one broadcast `{ k: "phase", ph, name }`. When a report has `ended` set, the Round_Host sends no beat, signal or clues message from that report, only the one end broadcast (Requirement 9.9). An unheld Role gets nothing. The Letter_Number is sent only in these private messages to the Seer's holder and never in a broadcast (Requirement 6.14); the `phase` broadcasts carry none. Every non-empty report goes to `onReport` listeners with the time. `sendPrivate` results are ignored: "not sent" and later "player-away" notices are never retried (Requirements 8.13, 11.6).
 - **`onInput`.** While Playing: `state = applyTilt(state, from, v)`.
-- **`onEvent`.** A State_Request is answered at once with exactly one private message: Playing and holder → `rolesMsg` (with the current Clue_Set for a Seer); Playing and no Role → `{ k: "watch" }`; Lobby (also while Waiting) → `{ k: "phase", ph: "lobby" }`; Won or Lost → `{ k: "phase", ph, name }` (Requirements 11.2–11.4). Otherwise `parseEvent(p)` and, while Playing, `applyEvent(state, from, ev, now())`, then act on the result.
+- **`onEvent`.** A State_Request is answered at once with exactly one private message: Playing and holder → `rolesMsg` (with the current Clue_Set and Letter_Number for a Seer, built as in "Deal"; a holder without the Seer Role gets neither); Playing and no Role → `{ k: "watch" }`; Lobby (also while Waiting) → `{ k: "phase", ph: "lobby" }`; Won or Lost → `{ k: "phase", ph, name }` (Requirements 11.2–11.4). Otherwise `parseEvent(p)` and, while Playing, `applyEvent(state, from, ev, now())`, then act on the result.
 - **`onPlayers`.** While Playing: `state = playersChanged(state, list)`.
 - **`onStatus`.** `"ready"` while the Phase is Lobby → `unlock()` and broadcast `{ k: "phase", ph: "lobby" }` (Requirements 2.6, 11.7). Any other status while Playing → `state = linkDown(state)`.
 - **`playAgain()`.** Only in Won or Lost: `kick(id)` for each own Phantom of the Round, `close()` each, drop the drivers, Phase Lobby, `state = null`, then `unlock()` and the Lobby broadcast.
@@ -480,19 +495,36 @@ Turns reports and frame times into what to draw and play, so the timing rules ar
 ```ts
 export type Fx = { wrong: { letter: string; until: Ms } | null; flickerUntil: Ms; scareUntil: Ms;
                    pulsedBeat: number; pending: readonly Report[];
+                   costText: { text: string; until: Ms } | null;   // the Cost_Text shown now, if any
                    roundAt: Ms | null };                   // `startedAt` of the Round the last frame saw
 export function initialFx(): Fx;                           // nothing running, no Round seen (roundAt null)
+export function costTextOf(r: Report): string | null;      // "−N s" for one Call_Result, or null
 export function fxReport(fx: Fx, r: Report): Fx;          // queue; drained by the next frame
 export function fxFrame(fx: Fx, now: Ms, state: RoundState | null):
   { fx: Fx; sounds: ("heart" | "wrong" | "scare")[]; heartPulse: boolean; resetPointer: boolean };
 export function smoothToward(drawn: Vec, target: Vec): Vec;        // drawn + 0.3 · (target − drawn)
 export function showSeatChoice(humans: number): boolean;           // true only for 2 or 3 (Requirement 2.10)
 export function playAgainShown(phase: Phase, fx: Fx, now: Ms): boolean;   // Won, or Lost after the scare
+export const WON_TEXT_PREFIX = "You found the spirit: ";
+export const LOST_TEXT = "The candle died";
+export function endText(phase: Phase, name: string, fx: Fx, now: Ms): string | null;
 ```
 
 `resetPointer` is true on the first frame of a new Round (a `startedAt` different from `fx.roundAt`; the frame then stores it in `roundAt` and sets `pulsedBeat` to 0), so the drawn Pointer jumps to the start position once instead of being smoothed from the last Round (Requirement 4.8).
 
-`fxFrame` drains the queue at the frame's time: a wrong Lock sets the red flash for 500 ms, one Candle_Flicker and the `"wrong"` sound; any `offBeat` or `missed` sets one Candle_Flicker with no sound; `ended: "lost"` sets `scareUntil = now + 2000` and the `"scare"` sound and drops the other feedback of that report (Requirements 5.13, 8.15, 9.5). While Playing, a frame whose `floor((now − startedAt) / 1000)` is above `pulsedBeat` sets `heartPulse` and the `"heart"` sound once (Requirement 8.12). It never reads `report.signal`, `shake` or `offFlash` (Requirements 7.11, 7.12).
+`fxFrame` drains the queue at the frame's time: a wrong Lock sets the red flash for 500 ms, one Candle_Flicker and the `"wrong"` sound; any `offBeat` or `missed` sets one Candle_Flicker with no sound; `ended: "lost"` sets `scareUntil = now + 2000` and the `"scare"` sound and drops the other feedback of that report (Requirements 5.13, 8.15, 9.5). While Playing, a frame whose `floor((now − startedAt) / 1000)` is above `pulsedBeat` sets `heartPulse` and the `"heart"` sound once (Requirement 8.12). It never reads `report.signal`, `shake` or `offFlash` (Requirements 7.11, 7.12, 7.13).
+
+**Cost_Text.** `costTextOf(r)` is the one place that builds the text, from one report only: `total = (r.wrongLock !== null ? WRONG_LOCK_COST_MS : 0) + r.offBeat · OFF_BEAT_COST_MS + r.missed · MISS_COST_MS`. It returns `null` when `r.ended === "lost"` or `total` is 0, and otherwise `"−" + Math.round(total / 1000) + " s"`, with the real minus sign U+2212 (for example `"−10 s"`, `"−2 s"`; Requirements 8.17, 8.19). `offFlash`, `signal` and `beat` do not enter it, so an Off_Flash_Shake gives no Cost_Text (Requirement 7.13). Because the Rules already put the counts of each Call_Result into its `Report`, neither the Rules nor `Report` change. `fxFrame` handles each queued report like this, in order:
+
+| Report | Effect on `fx.costText` |
+|---|---|
+| `costTextOf(r)` is a text | `{ text, until: now + COST_TEXT_MS }`. It replaces a Cost_Text that is still shown and restarts the time (Requirement 8.18). With several reports queued in one frame, the last one wins. |
+| `ended: "lost"` | `null`. The jump scare covers the page and no Cost_Text shows for that call (Requirements 5.13, 8.15, 8.19). |
+| any other report (total 0) | unchanged |
+
+A frame clears `costText` once `now ≥ until`, and on the first frame of a new Round (`resetPointer`). `board-draw.ts` draws `fx.costText.text` above the Candle while it is not `null`. The Candle_Flicker and the "wrong" sound stay as listed above; the Cost_Text adds no sound.
+
+**End texts.** `endText(phase, name, fx, now)` returns `WON_TEXT_PREFIX + name` while the Phase is Won, `LOST_TEXT` while the Phase is Lost and `now ≥ fx.scareUntil`, and `null` in every other case, so the text of a lost Round never shows during the jump scare (Requirements 9.4, 9.5). `board-draw.ts` draws the returned string, when not `null`, as one line of canvas text centred under the blanks row that shows the letters of the Ghost_Name (`fillText` with `textAlign = "center"`), and draws no other end text.
 
 ### screen.ts, board-draw.ts, look.ts, screen-sounds.ts
 
@@ -510,29 +542,34 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void };
 - Creates the Round_Host with `now: () => performance.now()`, `every` over `setInterval`, `random: Math.random` and the Phantom factory.
 - **Lobby layer (DOM).** Title, task text "A spirit is here. Find its name before the candle dies.", the shell's room and Player list elements, the Seat_Mode radios (shown only with 2 or 3 humans; selection kept in a page variable, "share roles" first), the Start button (disabled with 0 humans), and the "The Phantoms could not join. Press Start to try again." line. The shell's status line stays at the top in every Phase.
 - **Start handler.** Calls `parts.audio.unlock()` first, in a `try`, and ignores its promise (Requirements 2.4, 2.11). Then `host.start(selectedMode)`.
-- **Game layer (canvas).** One `requestAnimationFrame` loop reads `host.view` and runs `fxFrame`. It draws the Board scaled to fit, Dark_Letters dimmed unless `now < litUntil`, the hold mark on `hold.letter` filled to `hold.ms / 2000`, the wrong flash, the blanks with the Spelled_Letters, the Candle with length `max(0, candle) / 180000` and flicker brightness, the heart pulse, the smoothed Pointer (snapped to the start position on the first frame of a new Round, Requirement 4.8), and the ghost and name in Won, the scare canvas over the whole page, then the name in Lost. It never draws Clue text or anything tied to a Player's Role, and hides the Player list while Playing.
+- **Game layer (canvas).** One `requestAnimationFrame` loop reads `host.view` and runs `fxFrame`. It draws the Board scaled to fit, Dark_Letters dimmed unless `now < litUntil`, the hold mark on `hold.letter` filled to `hold.ms / 2000`, the wrong flash, the blanks with the Spelled_Letters, the Candle with length `max(0, candle) / 180000` and flicker brightness, the Cost_Text above the Candle while `fx.costText` is set, the heart pulse, the smoothed Pointer (snapped to the start position on the first frame of a new Round, Requirement 4.8), and the ghost, the letters of the name and the `endText` line in Won, the scare canvas over the whole page, then the letters of the name and the `endText` line in Lost (the line only after the scare, as `endText` decides). It never draws Clue text or anything tied to a Player's Role, and hides the Player list while Playing.
 - **Play again** button: shown in Won, and in Lost once `now ≥ scareUntil` (Requirement 9.10).
 - Sounds: `audio.play(spec)` only when `audio.isRunning()`, in a `try`.
-- `look.ts` holds `BACKGROUND = "#07060a"` and the CSS text, injected as one `<style>` element by each page module.
+- `look.ts` holds `BACKGROUND = "#07060a"` and the CSS text, injected as one `<style>` element by each page module. The phone CSS has two separate classes for the Seer's clues: the Fake_Tell class on a single Fake_Clue item (a flicker of that line only), and `clue-blink` on the whole clue list, a keyframe animation of `filter: brightness(1)` → `brightness(1.8)` → `brightness(1)` that runs once for `CLUE_BLINK_MS` (the CSS text is built from the constant, so the two cannot disagree). The blink only brightens, so every Clue stays readable, and it has a different name, element and effect than the Fake_Tell (Requirement 6.16).
 
 ### phone-view.ts (pure) and phone.ts
 
 ```ts
 export type PhoneView =
   | { v: "waiting" }
-  | { v: "roles"; roles: readonly Role[]; clues: readonly WireClue[] }
+  | { v: "roles"; roles: readonly Role[]; seer: SeerSet | null }   // seer: the shown Clue_Set, only while roles holds "seer"
   | { v: "watch" }
   | { v: "end"; res: "won" | "lost"; name: string };
-export type PhoneStep = { view: PhoneView; rebuild: boolean; signal: boolean; pulse: boolean; cluesChanged: boolean };
+export type SeerSet = { n: number; m: number; clues: readonly WireClue[] };   // Letter_Number and Clue_Set
+export type PhoneStep = { view: PhoneView; rebuild: boolean; signal: boolean; pulse: boolean; blink: boolean };
 export function nextPhoneView(view: PhoneView, ev: { e: "joined" } | { e: "private" | "broadcast"; p: Json }): PhoneStep;
+export function clueSetsDiffer(shown: SeerSet | null, received: SeerSet): boolean;
 ```
+
+`clueSetsDiffer` is the one decision of Requirements 6.15 and 6.17. It is `true` when nothing is shown (`shown === null`), when `n` or `m` differs, when the lists differ in length, or when any position differs in `t` or in the Fake mark (`f === 1` against no `f`); otherwise `false`. The Clue_Sets are compared by value, never by object identity. `blink` is `true` exactly when a Clue_Set arrives for a view that holds the Seer Role and `clueSetsDiffer(shown, received)` is true, where `shown` is the Clue_Set of the current view if it is a Role_View holding Seer, and `null` for every other view (Waiting_View, Watcher_View, End_View, or a Role_View without Seer). `blink` replaces the earlier `cluesChanged` flag: a Clue_Set that does not differ needs no new drawing, so "the Clue_Set changed" and "start a Clue_Blink" are the same event.
 
 | Input | Result |
 |---|---|
-| `joined` | `waiting`, `rebuild` (Requirement 10.1) |
-| private `roles` | `roles` with those Roles and `c ?? []`, `rebuild` (10.2) |
+| `joined` | `waiting`, `rebuild`; the shown Clue_Set is gone, so the next Clue_Set blinks (Requirements 10.1, 6.15) |
+| private `roles` while the view is a Role_View with the same Roles list | view kept, no `rebuild` (inputs and a running Clue_Blink stay as they are); a Seer's shown Clue_Set becomes the received one; `blink` = `clueSetsDiffer(shown, received)`, so a repeat of the same Roles and Clue_Set (State_Request reply, "screen back") gives no `blink` (10.9, 6.17) |
+| any other private `roles` | `roles` with those Roles and the received Clue_Set (`seer: null` without the Seer Role), `rebuild`; `blink` when the Roles hold Seer and `clueSetsDiffer(shown of the old view, received)` (10.2, 6.15) |
 | private `watch` | `watch`, `rebuild` (10.5) |
-| private `clues` while `roles` holds Seer | same Roles, new clues, `cluesChanged` (10.10) |
+| private `clues` while `roles` holds Seer | same Roles, shown Clue_Set replaced by the received `n`, `m` and `c`, no `rebuild`; `blink` = `clueSetsDiffer(shown, received)`; an identical Clue_Set returns the same view with all flags false (10.10, 6.15, 6.17) |
 | private `signal` while `roles` holds Medium | unchanged, `signal` (10.3) |
 | private `beat` while `roles` holds Keeper | unchanged, `pulse` (10.4) |
 | `phase` lobby (private or broadcast) | `waiting`, `rebuild` (10.7) |
@@ -553,8 +590,9 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void };
 ```
 
 - Subscribes to `link.on`. On `joined` it sends one `{ k: "sync" }` (Requirement 11.1). On a `status` event `"connected"` that follows `"screen-away"` it sends one more (Requirement 11.9). Every other event goes through `nextPhoneView`.
-- `rebuild` stops every running input first (`tilt.input.stop()`, `shake.input.stop()`, and the views' elements removed, which drops the heart button's listener), then renders the new view into `parts.view`. So at most one of each input runs (Requirements 10.9, 11.8).
-- The Role_View holds one block per held Role in `ROLES` order: the name, one sentence ("Tilt your phone to move the pointer.", "Say the clues out loud.", "Shake your phone when it flashes.", "Tap the heart with the heartbeat."), and the part: `mountTiltInput`, the clue list, `mountShakeInput`, `mountTapInput` relabelled "♥". Clue texts are set with `textContent`; a Fake_Clue gets the flicker class (the Fake_Tell).
+- `rebuild` stops every running input first (`tilt.input.stop()`, `shake.input.stop()`, and the views' elements removed, which drops the heart button's listener), then renders the new view into `parts.view`. So at most one of each input runs (Requirements 10.9, 11.8). A step without `rebuild` leaves the inputs and the page alone, except for the Seer's Clue_Set when `blink` is set (below).
+- The Role_View holds one block per held Role in `ROLES` order: the name, one sentence ("Tilt your phone to move the pointer.", "Say the clues out loud.", "Shake your phone when it flashes.", "Tap the heart with the heartbeat."), and the part: `mountTiltInput`; for the Seer the Letter_Line and the clue list; `mountShakeInput`; `mountTapInput` relabelled "♥". Clue texts are set with `textContent`; a Fake_Clue gets the flicker class (the Fake_Tell).
+- **Letter_Line and Clue_Blink (Seer).** The Letter_Line is its own element above the clue list, with `textContent` set to `"Letter " + n + " of " + m` from the shown `SeerSet` (Requirements 6.4, 10.2). When `blink` is set without `rebuild`, `phone.ts` replaces the Letter_Line text and the clue items in place (removing every item of the earlier Clue_Set, Requirement 10.10). Whenever `blink` is set, it starts one Clue_Blink: it cancels the running blink timer if there is one, removes the `clue-blink` class from the clue list element, forces a reflow, adds the class again so the CSS animation restarts, and sets a timer for `CLUE_BLINK_MS` that removes the class (Requirement 6.16). The class is on the list element only, never on the Letter_Line and never on a single item, so every Clue blinks alike, and it adds or removes no Fake_Tell class. The blink timer and the "blink running" flag live in the phone's state, not in the DOM: a `rebuild` that keeps the Seer Role without `blink` puts the class back on the new list for the rest of the running blink, so a Clue_Set that does not differ leaves a running blink unchanged (Requirement 6.17).
 - `signal` → `parts.signal()` in the handler (sound plus Flash, no vibration). `pulse` → adds the pulse class to the heart button for 250 ms (no sound, Flash or haptic).
 - The phone's Role, clue and phase texts live here, so `clients/` holds no Role name (Requirement 14.3).
 
@@ -644,7 +682,7 @@ export type RoundState = {
 };
 ```
 
-`clueSet(s)` is `[real]` until the Fake_Clue shows, then `[fake, real]` or `[real, fake]`. The totals `missed`, `offBeat` and `offFlash` are kept for tests and for nothing else.
+`clueSet(s)` is `[real]` until the Fake_Clue shows, then `[fake, real]` or `[real, fake]`. `letterNumber(s)` is `{ n: spelled.length + 1, m: name.length }`, computed on demand: the Round_State stores no Letter_Number. The totals `missed`, `offBeat` and `offFlash` are kept for tests and for nothing else.
 
 ### Call_Result
 
@@ -666,9 +704,9 @@ export type CallResult = { state: RoundState; report: Report };
 
 | Direction | Payload | When |
 |---|---|---|
-| Screen → one phone | `{ k: "roles", r: ["guide","seer"] }`, Seer adds `c: [{ t: "top row, far left" }, { t: "beside the G", f: 1 }]` | deal; State_Request while Playing |
+| Screen → one phone | `{ k: "roles", r: ["guide","seer"] }`; a Seer's message adds `c: [{ t: "top row, far left" }, { t: "beside the G", f: 1 }], n: 2, m: 5` (Letter_Number: the 2nd letter of a 5-letter name) | deal; State_Request while Playing |
 | Screen → one phone | `{ k: "watch" }` | deal; State_Request from a Player with no Role |
-| Screen → Seer | `{ k: "clues", c: [...] }` | Clue_Set replaced or Fake_Clue added |
+| Screen → Seer | `{ k: "clues", c: [...], n: 3, m: 5 }` | Clue_Set replaced or Fake_Clue added |
 | Screen → Keeper | `{ k: "beat" }` | Beat_Cue |
 | Screen → Medium | `{ k: "signal" }` (kit Signal_Command) | Medium_Signal |
 | Screen → one phone or all | `{ k: "phase", ph: "lobby" }` | Lobby broadcast; State_Request in Lobby |
@@ -677,7 +715,7 @@ export type CallResult = { state: RoundState; report: Report };
 | Phone → Screen (event) | `{ k: "tap" }`, `{ k: "shake" }` (kit) | Keeper, Medium |
 | Phone → Screen (input) | `v: [x, y]` (kit Tilt_Value) | Guide, 30 Hz |
 
-The largest payload, a Seer's `roles` with two clues, is under 150 bytes (limit 4096).
+The largest payload, a Seer's `roles` with two clues and the Letter_Number, is under 150 bytes (limit 4096). The Letter_Number appears only in the two Seer rows; no broadcast and no message to another Player carries it (Requirement 6.14).
 
 ### Round_Host state
 
@@ -693,7 +731,7 @@ The largest payload, a Seer's `roles` with two clues, is under 150 bytes (limit 
 
 ### Phone state
 
-The current `PhoneView`, the running inputs (`{ tilt?, shake?, heart? }`), the last link status (to spot "screen back"), and the pulse timer.
+The current `PhoneView` (a Seer's view holds the shown `SeerSet`: `n`, `m` and the clues), the running inputs (`{ tilt?, shake?, heart? }`), the last link status (to spot "screen back"), the pulse timer, and the Clue_Blink timer with its running flag.
 
 ## Correctness Properties
 
@@ -703,7 +741,7 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 1: Dealing follows the seat table
 
-*For any* list of 1 to 8 Seats with distinct Slots, either Seat_Mode, the matching number of Phantom ids and any seed, `dealRoles` gives every Role exactly one holder; with 5–8 humans the holders are exactly the 4 lowest Slots, one Role each; with 4 humans each human holds one Role; with 2 or 3 humans in "share" every Role goes to a human along the Role_Pairs as Requirement 3.4 states; with 1 human, or 2–3 in "fill", the human Roles and Phantom Roles are as Requirement 3.5 states; no Phantom holds Guide or Seer; Guide and Seer have different holders whenever there are 2 or more humans; and the same arguments give a deep-equal result.
+*For any* list of 1 to 8 Seats with distinct Slots, either Seat_Mode, the matching number of Phantom ids and any seed, `dealRoles` gives every Role exactly one holder; with 5–8 humans the holders are exactly the 4 lowest Slots, one Role each; with 4 humans each human holds one Role; with 2 or 3 humans in "share" every Role goes to a human along the Role_Pairs (Guide and Seer; Medium and Keeper) as Requirement 3.4 states, and with 3 humans Medium and Keeper always go to the same human; with 1 human, or 2–3 in "fill", the human Roles and Phantom Roles are as Requirement 3.5 states; no Phantom holds Guide or Seer; Guide and Seer have the same holder exactly when there is 1 human or there are 2 humans in "share", and different holders in every other case; and the same arguments give a deep-equal result.
 
 **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.9, 3.13**
 
@@ -799,15 +837,15 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 17: Host payloads round-trip and the parser is exact
 
-*For any* valid `HostMsg` (Role lists of 1–4 distinct Roles in `ROLES` order, Clue lists with and without the Fake mark, every Phase), `parseHostMsg(JSON.parse(JSON.stringify(msg)))` deep-equals `msg`; and *for any* JSON value and any valid payload with one change (field added, removed or retyped, unknown `k`, unknown Role, `f` other than 1), `parseHostMsg` does not throw and returns `null` exactly when a reference predicate rejects the value.
+*For any* valid `HostMsg` (Role lists of 1–4 distinct Roles in `ROLES` order, Clue lists with and without the Fake mark, `n` and `m` with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m` in every Seer `roles` and every `clues` message, every Phase), `parseHostMsg(JSON.parse(JSON.stringify(msg)))` deep-equals `msg`; and *for any* JSON value and any valid payload with one change (field added, removed or retyped, unknown `k`, unknown Role, `f` other than 1, `c`, `n` or `m` missing, present without Seer in `r`, fractional, or out of range), `parseHostMsg` does not throw and returns `null` exactly when a reference predicate rejects the value.
 
-**Validates: Requirements 6.3, 10.11**
+**Validates: Requirements 6.3, 6.12, 6.13, 10.11**
 
 ### Property 18: Phone views show only what the Roles allow
 
-*For any* sequence of phone events (`joined`, and private or broadcast payloads from a pool of valid, wrong-view and broken messages), after each `nextPhoneView` step: `joined` gives the Waiting_View with `rebuild`; a Role_View lists exactly the Roles of the latest private `roles` message; clues are non-empty only in a Role_View holding Seer; `signal` is set only for a private `signal` while the view holds Medium; `pulse` is set only for a private `beat` while the view holds Keeper; and a message that is broken, broadcast where only private is allowed, or for a Role the view does not hold, leaves the view unchanged with every flag false.
+*For any* sequence of phone events (`joined`, and private or broadcast payloads from a pool of valid, wrong-view and broken messages), after each `nextPhoneView` step: `joined` gives the Waiting_View with `rebuild`; a Role_View lists exactly the Roles of the latest private `roles` message; the view holds a Clue_Set (`seer`) only in a Role_View holding Seer; `signal` is set only for a private `signal` while the view holds Medium; `pulse` is set only for a private `beat` while the view holds Keeper; and a message that is broken, broadcast where only private is allowed, or for a Role the view does not hold, leaves the view unchanged with every flag false.
 
-**Validates: Requirements 10.1, 10.3, 10.4, 10.5, 10.11**
+**Validates: Requirements 10.1, 10.2, 10.3, 10.4, 10.5, 10.11**
 
 ### Property 19: Phantom_Bots answer only signals and Beats, in time
 
@@ -823,9 +861,27 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 21: Screen feedback does not show Medium_Signals
 
-*For any* Screen feedback state, list of reports and frame times, the output of `fxFrame` (sounds, flashes, flicker, scare, heart pulse) is the same when every report's `signal` and `offFlash` values are changed and when the state's `shake` field is replaced.
+*For any* Screen feedback state, list of reports and frame times, the output of `fxFrame` (sounds, flashes, flicker, scare, heart pulse, Cost_Text) is the same when every report's `signal` and `offFlash` values are changed and when the state's `shake` field is replaced.
 
-**Validates: Requirements 7.11, 7.12**
+**Validates: Requirements 7.11, 7.12, 7.13**
+
+### Property 22: The Letter_Number follows the Spelled_Letters
+
+*For any* Ghost_Name in `NAME_LIST` and any Spelled_Letters that are a proper prefix of it, `letterNumber` gives `n = spelled.length + 1` and `m = name.length` with `1 ≤ n ≤ m` and `4 ≤ m ≤ 6`; and *for any* Round_State and any sequence of Rules calls, `n` grows by exactly 1 in a call that adds a letter to the Spelled_Letters (while the name is not complete), stays the same in every other call, and `m` never changes during the Round.
+
+**Validates: Requirements 6.12**
+
+### Property 23: A Clue_Blink starts exactly when the Clue_Set differs
+
+*For any* shown Clue_Set (or none) and any received Clue_Set, including received sets with the same texts as the shown one but another `n`, `m`, Fake mark or order, `clueSetsDiffer(shown, received)` equals a reference predicate (true when none is shown, or `n`, `m`, the length, or any `t` or Fake mark at any position differs); and *for any* sequence of phone events, `nextPhoneView` sets `blink` for a `roles` or `clues` message that holds a Clue_Set for a Seer exactly when that predicate is true for the Clue_Set the view showed before the message (none after `joined`, `watch`, `phase` or in a view without Seer), and never sets `blink` for any other event.
+
+**Validates: Requirements 6.15, 6.17, 6.18, 10.10**
+
+### Property 24: Cost_Text matches the report
+
+*For any* Report, `costTextOf` returns `null` when `ended` is `"lost"` or when `wrongLock` is `null`, `offBeat` is 0 and `missed` is 0; and otherwise returns `"−" + Math.round(total / 1000) + " s"` with `total = (wrongLock !== null ? WRONG_LOCK_COST_MS : 0) + offBeat · OFF_BEAT_COST_MS + missed · MISS_COST_MS`, whatever the values of `offFlash`, `signal`, `beat` and `cluesChanged`.
+
+**Validates: Requirements 5.13, 7.13, 8.15, 8.17, 8.19**
 
 ## Error Handling
 
@@ -849,13 +905,18 @@ Several criteria are merged into one property where one check covers them all. "
 | `audio.play` throws | Caught; the visual feedback still shows. | 5.13 |
 | Unreadable or wrong-view message on a phone | `nextPhoneView` returns the view unchanged; nothing runs. | 10.11 |
 | Medium_Signal arrives while the phone is not a Medium view | Ignored, no sound and no Flash. | 10.11 |
+| Seer message with a missing, fractional or out-of-range `n` or `m`, or `c`, `n`, `m` on a `roles` message without Seer | `parseHostMsg` returns `null`; the phone keeps its view and starts no Clue_Blink. | 6.12, 10.11 |
+| Clue_Set arrives that is identical to the shown one (State_Request reply, "screen back", repeated `clues`) | `clueSetsDiffer` is false: no redraw, no Clue_Blink, a running blink continues. | 6.17 |
+| `clues` message while the phone's view does not hold Seer | Ignored; the view stays unchanged. | 10.11 |
+| Report with only `offFlash`, `signal`, `beat` or `cluesChanged` set | `costTextOf` gives `null`: no Cost_Text, no change to a Cost_Text that is shown. | 7.13 |
+| Report that ends the Round as Lost | No Cost_Text; a shown one is cleared; the jump scare covers the page. | 5.13, 8.15, 8.19 |
 | Screen page reload during a Round | The new page starts in Lobby, unlocks and broadcasts Lobby; old Phantoms stay dropped until their Grace_Period ends. | 11.7 |
 
 ## Testing Strategy
 
 ### Approach
 
-- **Property tests** cover Properties 1–21 with fast-check, which the project already pins (`"fast-check": "4.10.2"`). Each property is one `it(...)` that runs `fc.assert(fc.property(...), { numRuns: 100 })` or more, with the comment tag `Feature: spirit-board, Property N: <property title>`. Generators live in `games/spirit-board/test-arbitraries.ts`: Seat lists, seeds, Tilt_Values (valid and broken), step lengths (including 0, negative, NaN, Infinity), time-ordered call sequences, Round_States with crafted Pointer, Dark_Letters and `litUntil`, host payloads and one-change mutations, phone event sequences.
+- **Property tests** cover Properties 1–24 with fast-check, which the project already pins (`"fast-check": "4.10.2"`). Each property is one `it(...)` that runs `fc.assert(fc.property(...), { numRuns: 100 })` or more, with the comment tag `Feature: spirit-board, Property N: <property title>`. Generators live in `games/spirit-board/test-arbitraries.ts`: Seat lists, seeds, Tilt_Values (valid and broken), step lengths (including 0, negative, NaN, Infinity), time-ordered call sequences, Round_States with crafted Pointer, Dark_Letters and `litUntil`, host payloads and one-change mutations, phone event sequences.
 - **Unit tests** cover the examples and edge cases of the prework: the exact Beat_Window edges, a double letter, Won and Lost in one call, the Phantom join timeout, State_Request replies, and so on. All criteria that Requirement 13.3 lists have a `describe` or `it` title with the criterion number in `games/spirit-board/rules.test.ts`, including the clue properties for 6.6 and 6.7.
 - **Round_Host tests** run `createRoundHost` against a fake `HostLink` (records every call; the test fires `onInput`, `onEvent`, `onPlayers` and `onStatus` by hand), a manual scheduler, a manual clock and fake Phantom seats.
 - **Integration tests** in `tests/` start the real Server and run the Round_Host in Node against a real Screen_Link, with Phantoms as players (Requirements 13.4–13.6).
@@ -879,23 +940,23 @@ The game tests need many Screen seconds in a few real seconds, and real sockets 
 
 | File | What it covers |
 |---|---|
-| `games/spirit-board/rules.test.ts` | Properties 1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 14, 15, 16; Properties 8 and 9 for the 6.6 / 6.7 titles; examples: 0 humans (3.11), each Beat_Window edge (8.4), a tap at 849 and 850 ms, a second tap in a kept window that changes nothing and reports nothing (8.16), a step that passes 3 windows (3 misses, 1 cue), shake inside, at the end of, and after a window (7.3, 7.4, 7.5), shake while lit with no window (7.10), wrong Lock (5.3), OTTO's double T (5.4), the last letter and the Candle reaching 0 in one call (9.3), tilt reset on drop, leave and `linkDown` (4.10), unheld Roles (11.10). |
+| `games/spirit-board/rules.test.ts` | Properties 1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 14, 15, 16, 22; Properties 8 and 9 for the 6.6 / 6.7 titles; examples: the deal of 2 and of 3 humans in "share" with the new Role_Pairs for several seeds (3.4, 3.13), 0 humans (3.11), `letterNumber` for a 5-letter name after 0, 1 and 4 Spelled_Letters and unchanged after a wrong Lock (6.12), each Beat_Window edge (8.4), a tap at 849 and 850 ms, a second tap in a kept window that changes nothing and reports nothing (8.16), a step that passes 3 windows (3 misses, 1 cue), shake inside, at the end of, and after a window (7.3, 7.4, 7.5), shake while lit with no window (7.10), wrong Lock (5.3), OTTO's double T (5.4), the last letter and the Candle reaching 0 in one call (9.3), tilt reset on drop, leave and `linkDown` (4.10), unheld Roles (11.10). |
 | `games/spirit-board/board.test.ts` | Fields never overlap or touch; centre in no field; `fieldAt` edges included. |
 | `games/spirit-board/clues.test.ts` | `matchSet` examples for every zone and the row ends; the longest text is at most 40 characters. |
 | `games/spirit-board/random.test.ts` | Same seed gives the same sequence; values in [0, 1); `shuffle` keeps the elements. |
-| `games/spirit-board/wire.test.ts` | Property 17. |
+| `games/spirit-board/wire.test.ts` | Property 17; examples: a Seer's `roles` and a `clues` message carry `n` and `m`, a `roles` message for a non-Seer carries none, `n` 0, `n > m`, `m` 3 or 7, and fractional values are rejected (6.3, 6.12). |
 | `games/spirit-board/phantom-names.test.ts` | Property 20; "phantom 1" taken in lower case gives "Phantom 2". |
 | `games/spirit-board/phantom-bot.test.ts` | Property 19; the driver reads each private once and never sends a State_Request (12.9). |
-| `games/spirit-board/round-host.test.ts` | `humans()` (2.2); 1 human with "share" creates 2 Phantoms with distinct names and deals only after both are connected (2.3, 12.1); exactly one lock and `startedAt` = deal time (2.5); unlock and Lobby broadcast on "ready" (2.6, 11.7); second Start ignored (2.8, 12.7); roles first, one per holder and Watcher, no foreign ids (3.7); every broadcast is a phase message (3.10, 6.10, 7.8); late joiner gets `watch` (3.12); Beat_Cue, Medium_Signal and Clue_Set go to the right holder only (6.3, 7.1, 8.9); "not sent" is not retried and the tick keeps stepping while not "ready" (8.13, 11.6); one end broadcast (9.6); Play again kicks connected and dropped own Phantoms and returns to Lobby (9.7); every State_Request reply (11.2–11.4); join timeout and rejected join (12.2); one 2200 ms gap in which the Pointer moves off a letter does not lock it (5.1, 8.6); no beat, signal or clues message from an ended report, only the end broadcast (9.9); two Rounds started with different `random()` values get different names or Dark_Letters (5.9). |
-| `games/spirit-board/screen-fx.test.ts` | Property 6 (`smoothToward`); Property 21; wrong-Lock feedback once (5.13); one flicker for several misses, no sound (8.15); heart pulse once per new Beat and none after the end (8.12, 9.9); scare starts in the frame of the Lost report and lasts 2000 ms, then Play again shows (9.5, 9.10); `showSeatChoice` for 0–8 humans (2.10). |
-| `games/spirit-board/phone-view.test.ts` | Property 18; examples for each row of the view table (10.5–10.7, 10.10). |
-| `games/spirit-board/phone.test.ts` | With a fake `Document` and `Window`, as in `clients/phone/demo-controller.test.ts`: Roles in `ROLES` order with name, sentence and part (10.2); the same Roles twice leave one `deviceorientation` and one `devicemotion` listener (10.9, 11.8); one `sync` per `joined` and one after screen back (11.1, 11.9); a Medium_Signal calls `parts.signal` once and never `vibrate` (10.3); a Beat_Cue toggles the pulse class and plays nothing (10.4). |
+| `games/spirit-board/round-host.test.ts` | `humans()` (2.2); 1 human with "share" creates 2 Phantoms with distinct names and deals only after both are connected (2.3, 12.1); exactly one lock and `startedAt` = deal time (2.5); unlock and Lobby broadcast on "ready" (2.6, 11.7); second Start ignored (2.8, 12.7); roles first, one per holder and Watcher, no foreign ids (3.7); every broadcast is a phase message (3.10, 6.10, 7.8); late joiner gets `watch` (3.12); Beat_Cue, Medium_Signal and Clue_Set go to the right holder only (6.3, 7.1, 8.9); the Seer's first `roles` message, each `clues` message and the State_Request reply carry the Letter_Number of the current state, and no other message, broadcast or Player gets one (6.3, 6.13, 6.14, 11.2); "not sent" is not retried and the tick keeps stepping while not "ready" (8.13, 11.6); one end broadcast (9.6); Play again kicks connected and dropped own Phantoms and returns to Lobby (9.7); every State_Request reply (11.2–11.4); join timeout and rejected join (12.2); one 2200 ms gap in which the Pointer moves off a letter does not lock it (5.1, 8.6); no beat, signal or clues message from an ended report, only the end broadcast (9.9); two Rounds started with different `random()` values get different names or Dark_Letters (5.9). |
+| `games/spirit-board/screen-fx.test.ts` | Property 6 (`smoothToward`); Property 21; Property 24; Cost_Text examples: "−10 s" for a wrong Lock, "−2 s" for two Missed_Beats, one total for a report with a wrong Lock and a Missed_Beat, a second Cost_Text replaces the first and restarts the 1200 ms, it expires at `until`, an Off_Flash_Shake gives none, a Lost report gives none and clears one (8.17–8.19, 7.13); `endText` is "You found the spirit: NAME" when Won, `null` in Lost before `scareUntil`, "The candle died" from `scareUntil` on, and `null` in Lobby and Playing (9.4, 9.5); wrong-Lock feedback once (5.13); one flicker for several misses, no sound (8.15); heart pulse once per new Beat and none after the end (8.12, 9.9); scare starts in the frame of the Lost report and lasts 2000 ms, then Play again shows (9.5, 9.10); `showSeatChoice` for 0–8 humans (2.10). |
+| `games/spirit-board/phone-view.test.ts` | Properties 18 and 23; examples for each row of the view table (10.5–10.7, 10.10): the first Clue_Set after `joined` blinks, the same `roles` message sent again does not and does not rebuild, a `clues` message with the same texts but another `n` blinks, one with a swapped order or a changed Fake mark blinks (6.15, 6.17). |
+| `games/spirit-board/phone.test.ts` | With a fake `Document` and `Window`, as in `clients/phone/demo-controller.test.ts`: Roles in `ROLES` order with name, sentence and part (10.2); the same Roles twice leave one `deviceorientation` and one `devicemotion` listener (10.9, 11.8); one `sync` per `joined` and one after screen back (11.1, 11.9); a Medium_Signal calls `parts.signal` once and never `vibrate` (10.3); a Beat_Cue toggles the pulse class and plays nothing (10.4); the Seer's block shows "Letter N of M" (set with `textContent`) above the clue items, and a new Clue_Set replaces the line and every item (6.4, 10.10); a differing Clue_Set puts `clue-blink` on the clue list element only and removes it after `CLUE_BLINK_MS` with the fake timer, a second differing Clue_Set during the blink restarts it, an identical one changes neither the class nor the timer, and the Fake_Tell class stays on Fake_Clue items and on no Real_Clue item (6.15–6.17). |
 | `kit/phantoms/phantom.test.ts` | Moved test, unchanged. |
 | `clients/screen/room-view.test.ts` | `joinUrl` with `"/spirit-board/phone/"` (1.3). |
 | `server/static-files.test.ts` | `/spirit-board/` and `/spirit-board/phone/` serve their `index.html`; `/spirit-board` and `/spirit-board/phone` redirect with 301, query kept, for GET and HEAD (1.1, 1.6). |
-| `tests/spirit-board-win.test.ts` | Requirement 13.4: 4 test Phantoms, Start, steering, Won, the right Clue_Sets to the Seer only, every Phantom gets the won result. |
+| `tests/spirit-board-win.test.ts` | Requirement 13.4: 4 test Phantoms, Start, steering, Won, the right Clue_Sets to the Seer only, each with `n` equal to the number of Spelled_Letters + 1 at that time and `m` equal to the Ghost_Name length, every Phantom gets the won result. |
 | `tests/spirit-board-lose.test.ts` | Requirement 13.5: no taps, no tilt, Lost, each ended Beat_Window counted as one Missed_Beat. |
-| `tests/spirit-board-rejoin.test.ts` | Requirement 13.6: the Seer's Phantom goes offline until dropped, comes back, sends `{ k: "sync" }`, and within 2000 ms gets its Roles and the current Clue_Set with the same Player_Id. |
+| `tests/spirit-board-rejoin.test.ts` | Requirement 13.6: the Seer's Phantom goes offline until dropped, comes back, sends `{ k: "sync" }`, and within 2000 ms gets its Roles and the current Clue_Set and Letter_Number with the same Player_Id. |
 | `tests/spirit-board-files.test.ts` | Page titles (1.4); background luminance and no `<link rel="stylesheet">` (1.7); the banned words in `rules.ts`, `round-host.ts`, `phantom-bot.ts` and the other pure files (13.2); no Role names in `clients/` and `server/` (14.3); `game.yaml` keys as column-1 lines, `id` and `title`, and the contents of 14.8; no name from `.kiro/trademarks.txt` in the Game_Folder or page texts (14.5); no `phantoms/` folder (14.9). |
 | `tests/imports.test.ts` | The changed dependency rules (14.1, 14.2, 14.6, 14.9) and that the game Page_Entries import no demo or debug module (1.8, 1.10). |
 
@@ -904,12 +965,12 @@ The game tests need many Screen seconds in a few real seconds, and real sockets 
 Run with a laptop as Screen and one iPhone and one Android phone over the cloudflared tunnel:
 
 1. `/spirit-board/` shows the dark page, title, task text, code and QR; the QR opens `/spirit-board/phone/?room=…`; `/` and `/phone/` still show the kit demo.
-2. With 1 phone: Start creates 2 Phantoms, the phone shows Guide and Seer, the Candle burns, the heart pulses with a sound.
-3. Tilt moves the Pointer smoothly; Drift is felt but can be fought; holding 2 s locks a letter; a wrong letter flashes red, flickers the Candle and plays the wrong sound.
-4. With 2 phones and "share roles": one phone flashes and beeps for the Medium, the other pulses the heart without sound or vibration.
+2. With 1 phone: Start creates 2 Phantoms, the phone shows Guide and Seer, the Candle burns, the heart pulses with a sound. The Seer part shows "Letter 1 of M" above the clues.
+3. Tilt moves the Pointer smoothly; Drift is felt but can be fought; holding 2 s locks a letter; a wrong letter flashes red, flickers the Candle, shows "−10 s" near the Candle for about a second and plays the wrong sound. A missed Beat shows "−1 s" and a flicker, with no sound. After a correct Lock the phone's line reads "Letter 2 of M", the clue list brightens once and stays readable, and the Fake_Tell flicker is still only on a Fake_Clue.
+4. With 2 phones and "share roles": one phone holds Guide and Seer (tilt and clues), the other holds Medium and Keeper. The second phone flashes and beeps for the Medium_Signal and pulses its heart on each Beat with no sound or vibration for the pulse. With 3 phones the Medium and Keeper phone is the same one in every Round.
 5. A counted shake lights the dark letters for 5 s; a missed signal shows nothing anywhere.
 6. Lock the phone and unlock it mid-Round: it comes back to the same Role_View.
-7. Win shows the ghost and the name; losing shows the jump scare for 2 s, then the name and "Play again"; Play again removes the Phantoms and returns every phone to "Waiting".
+7. Win shows the ghost, the name and "You found the spirit: NAME"; losing shows the jump scare for 2 s with no other text, then the name, "The candle died" and "Play again"; Play again removes the Phantoms and returns every phone to "Waiting".
 
 ## Risks
 

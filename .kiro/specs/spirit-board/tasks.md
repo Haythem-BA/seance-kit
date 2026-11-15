@@ -2,14 +2,14 @@
 
 ## Overview
 
-The plan builds Spirit Board in TypeScript, one small commit per task. Task 1 checks that the two new page paths load in dev and production mode before any other work. Then come the kit and shell groundwork (the Phantom move with its import rules, the server redirects, the configurable phone path, the Screen_Shell and Phone_Shell split), the pure game modules with their tests, the Round_Host and the phone view logic, and the two game pages with plain drawing. That reaches a playable Round on a real Screen and phones with the "share roles" Seat_Mode (task 13, a manual check by the user). Solo mode with Phantoms and the `tests/` game tests follow right after, then the Game_Spec_File and the file checks, and polish (feedback effects, sounds, ghost reveal, jump scare, art) comes last.
+The plan builds Spirit Board in TypeScript, one small commit per task. Task 1 checks that the two new page paths load in dev and production mode before any other work. Then come the kit and shell groundwork (the Phantom move with its import rules, the server redirects, the configurable phone path, the Screen_Shell and Phone_Shell split), the pure game modules with their tests, the Round_Host and the phone view logic, and the two game pages with plain drawing. That reaches a playable Round on a real Screen and phones with the "share roles" Seat_Mode (task 13, a manual check by the user). Group 14 holds the fixes from the play test of task 13: the new Role_Pairs, and the Seer's Letter_Number with its Clue_Blink. Solo mode with Phantoms and the `tests/` game tests follow right after, then the Game_Spec_File and the file checks, and polish (feedback effects, sounds, ghost reveal, jump scare, art) comes last.
 
 After each task the PostTaskExec hook (`.kiro/hooks/auto-commit.sh`) runs `.kiro/hooks/check.sh` (exact dependency versions, `kit/` does not import `games/`, no trademarked names, `tsc --noEmit`, `vitest --run`) and commits only if every check passes. Each task is run by its own sub-agent (`run-task-groups.md`). So every task is self-contained and leaves the repo compiling with all tests green:
 
 - The Phantom move (3.1) updates every importer, `tsconfig.json` and `tests/imports.test.ts` in the same task.
 - The shell splits (3.4, 3.5) keep the kit demo pages working in the same task.
-- Until task 14.5, `start()` of the Round_Host returns `"ignored"` when Phantoms would be needed (1 Human_Player, or 2–3 with "fill with Phantoms"). Task 14.5 adds the Phantom seats.
-- Until task 18.1, the screen feedback state has no jump scare, so "Play again" shows at once in the Lost Phase. Task 18.1 adds the scare timer and its tests.
+- Until task 16.5, `start()` of the Round_Host returns `"ignored"` when Phantoms would be needed (1 Human_Player, or 2–3 with "fill with Phantoms"). Task 16.5 adds the Phantom seats.
+- Until task 20.1, the screen feedback state has no jump scare, so "Play again" shows at once in the Lost Phase. Task 20.1 adds the scare timer and its tests.
 - The game page HTML files get their `<script>` tags only in the tasks that create the start scripts (11.3, 11.5).
 
 All code follows the steering and the design: no enums, namespaces or parameter properties; `import type` for types; relative imports end in `.ts`; unit tests sit next to the code. The pure files of the design's file layout (`constants.ts`, `random.ts`, `board.ts`, `names.ts`, `clues.ts`, `rules.ts`, `wire.ts`, `phantom-names.ts`, `round-host.ts`, `phantom-bot.ts`, `screen-fx.ts`, `phone-view.ts`) contain none of the banned words of Requirement 13.2 in code, including property names (the Shake_Window is `shake.open`). Every property test uses fast-check with `{ numRuns: 100 }` or more and a `// Feature: spirit-board, Property N: <title>` comment. The changes in `clients/` and `server/` stay inside the list of Requirement 14.7, and `clients/` and `server/` never contain a Role name (Requirement 14.3).
@@ -103,11 +103,12 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - [x] 7.1 Add the Round_State types, dealing and startRound
     - `games/spirit-board/rules.ts` with `Role`, `ROLES`, `Phase`, `SeatMode`, `Seat`, `Holders`, `Vec`, `ShownClue`, `RoundState`, `Report`, `CallResult` (design sections "rules.ts (pure)" and "Data Models"), `phantomsNeeded`, `dealRoles` (the seat table), `startRound`, `rolesOf`, `clueSet`, `nextLetter`; a `step` that returns its input unchanged with an empty report for now, so the type is usable by later tasks
     - `startRound` seeds the generator, deals, draws the Ghost_Name, the 6 Dark_Letters (one letter of the name, then 5 of the other 25), sets `litUntil = now`, `candle = CANDLE_START_MS`, the Pointer at `POINTER_START`, `tilt = [0, 0]`, the first Drift and Medium_Signal times, and the first Clue_Set (one Real_Clue, the Fake_Clue chance and time drawn as in the design table)
-    - `games/spirit-board/rules.test.ts` examples: 0 humans gives `{ ok: false, why: "no-players" }` (3.11); a wrong Phantom count gives `"phantom-count"`; one example per row of the seat table (3.2–3.5); Guide and Seer differ with 2 or more humans (3.13); no Phantom gets Guide or Seer (3.6); `rolesOf` returns Roles in `ROLES` order; the Round starts with an empty `spelled`, `candle = 180000`, the Pointer at the centre, no open Shake_Window and `litUntil ≤ now` (4.8, 7.9, 8.1)
+    - `games/spirit-board/rules.test.ts` examples: 0 humans gives `{ ok: false, why: "no-players" }` (3.11); a wrong Phantom count gives `"phantom-count"`; one example per row of the seat table (3.2–3.5; the "share" rows are changed by 14.1, the new Role_Pairs); Guide and Seer differ except with 1 human, or 2 humans in "share" (3.13); no Phantom gets Guide or Seer (3.6); `rolesOf` returns Roles in `ROLES` order; the Round starts with an empty `spelled`, `candle = 180000`, the Pointer at the centre, no open Shake_Window and `litUntil ≤ now` (4.8, 7.9, 8.1)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.11, 3.13, 4.8, 5.9, 6.1, 7.9, 8.1_
 
   - [x] 7.2 Add property test for dealing
     - Add Seat list (1–8 distinct Slots), Seat_Mode and Phantom id generators to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/rules.test.ts` with a title that contains "3.9"
+    - (updated by 14.1: the assertions follow the new Role_Pairs, Guide and Seer, and Medium and Keeper, and the Guide and Seer rule of 3.13)
     - **Property 1: Dealing follows the seat table**
     - **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.9, 3.13**
 
@@ -214,7 +215,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
   - [x] 9.3 Add the Round_Host core without Phantom seats
     - `games/spirit-board/constants.ts`: add `MAX_STEP_MS = 100` (longest gap the Round_Host passes to one `step` call), as in the design section "constants.ts (pure)"
-    - `games/spirit-board/round-host.ts` with `HostLink`, `RoundHostDeps` (`link`, `now`, `every`, `random`; no `newPhantom` yet), `HostView`, `RoundHost` and `createRoundHost` as in the design section "round-host.ts (pure)": the 20 ms tick from creation to `dispose()`; `humans()`; `start(mode)` (ignored unless Lobby, `"ready"` and a room; snapshot of the connected humans; deal at once with `seed = Math.floor(random() * 2**32)`, always a whole number, never a fraction; returns `"ignored"` while `phantomsNeeded > 0`, until task 14.5); on deal: one `lock()`, Phase Playing, `lastStep = now`, one roles message per Role_Holder (with the Clue_Set for the Seer) and one `watch` per other connected Player, then `playersChanged`; each tick splits the gap `now − lastStep` into sub-steps of at most `MAX_STEP_MS` (100 ms), each `step(state, t, len)` with its own advancing `t`, so a letter can only lock if the Pointer really held it; a gap of 0 or less runs no sub-step; the sub-step reports of one tick are merged into one (latest `beat`, `signal` and `cluesChanged` if any sub-step set them, `missed`, `offBeat` and `offFlash` added up, last `wrongLock`; `ended` stops the loop), so there is one Beat_Cue per tick; then `lastStep = now`; Call_Result routing of the merged report (`beat` → Keeper, `signal` → `signalCommand()` to the Medium, `cluesChanged` → Seer, `ended` → one broadcast `{ k: "phase", ph, name }`, nothing for unheld Roles, non-empty reports to `onReport`); when a report has `ended` set, the Round_Host sends only that one end broadcast and no beat, signal or clues message from that report (9.9); `playAgain()` in Won or Lost → Phase Lobby, `unlock()` and the Lobby broadcast
+    - `games/spirit-board/round-host.ts` with `HostLink`, `RoundHostDeps` (`link`, `now`, `every`, `random`; no `newPhantom` yet), `HostView`, `RoundHost` and `createRoundHost` as in the design section "round-host.ts (pure)": the 20 ms tick from creation to `dispose()`; `humans()`; `start(mode)` (ignored unless Lobby, `"ready"` and a room; snapshot of the connected humans; deal at once with `seed = Math.floor(random() * 2**32)`, always a whole number, never a fraction; returns `"ignored"` while `phantomsNeeded > 0`, until task 16.5); on deal: one `lock()`, Phase Playing, `lastStep = now`, one roles message per Role_Holder (with the Clue_Set for the Seer) and one `watch` per other connected Player, then `playersChanged`; each tick splits the gap `now − lastStep` into sub-steps of at most `MAX_STEP_MS` (100 ms), each `step(state, t, len)` with its own advancing `t`, so a letter can only lock if the Pointer really held it; a gap of 0 or less runs no sub-step; the sub-step reports of one tick are merged into one (latest `beat`, `signal` and `cluesChanged` if any sub-step set them, `missed`, `offBeat` and `offFlash` added up, last `wrongLock`; `ended` stops the loop), so there is one Beat_Cue per tick; then `lastStep = now`; Call_Result routing of the merged report (`beat` → Keeper, `signal` → `signalCommand()` to the Medium, `cluesChanged` → Seer, `ended` → one broadcast `{ k: "phase", ph, name }`, nothing for unheld Roles, non-empty reports to `onReport`); when a report has `ended` set, the Round_Host sends only that one end broadcast and no beat, signal or clues message from that report (9.9); `playAgain()` in Won or Lost → Phase Lobby, `unlock()` and the Lobby broadcast
     - `games/spirit-board/round-host.test.ts` with a fake `HostLink`, a manual scheduler and clock: `humans()` counts only connected Players (2.2); exactly one lock and `startedAt` = deal time (2.5); second Start while Playing is ignored (2.8); roles first, one per holder and Watcher, no foreign ids (3.7); late joiner is not dealt (3.12); every broadcast is a phase message and no Clue text or Role goes out by broadcast (3.10, 6.10, 7.8); Beat_Cue, Medium_Signal and Clue_Set go to the right holder only (6.3, 7.1, 8.9); one end broadcast (9.6); no Beat_Cue or signal after the end (9.9); an ended report sends no beat, signal or clues message, only the end broadcast (9.9); one 2200 ms gap in which the Pointer moves off a letter does not lock it (5.1, 8.6); two Rounds started with different `random()` values get different names or Dark_Letters (5.9); "not sent" results are not retried (8.13, 11.6); Play again returns to Lobby with unlock and broadcast and the same room (9.7)
     - _Requirements: 2.2, 2.5, 2.8, 3.7, 3.10, 3.12, 5.1, 5.9, 6.3, 6.10, 7.1, 7.8, 8.6, 8.9, 8.13, 9.6, 9.7, 9.9, 11.6, 13.8_
 
@@ -282,7 +283,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 13. Manual check - playable Round (needs the user; nothing is coded in this task)
+- [x] 13. Manual check - playable Round (needs the user; nothing is coded in this task)
   - First run `npx tsc --noEmit` and `npx vitest --run`; both must pass.
   - The user starts the Server (`npm run dev:server`) and the Vite dev server (`npm run dev`) in their own terminals, shares the Vite port through the cloudflared tunnel (`cloudflared tunnel --url http://localhost:5173`), and opens `<tunnel>/spirit-board/` on a laptop as the Screen. Solo play does not work yet: use 2 phones with "share roles", or 4 phones.
   - Checklist:
@@ -295,117 +296,179 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     7. The Keeper's heart pulses each second with no sound or vibration; taps keep the Candle from shrinking faster.
     8. Spelling the name shows "won" and the name on the Screen and every phone; letting the Candle die shows "lost"; "Play again" brings every phone back to "Waiting".
     9. `/` and `/phone/` still run the kit demo.
-  - Stop here and wait for the user's results. Any problem becomes a fix task agreed with the user before group 14.
+  - Stop here and wait for the user's results. The play test passed; the fixes it led to are in group 14.
 
-- [ ] 14. Solo mode and game tests
-  - [ ] 14.1 Add the Phantom_Names
+- [ ] 14. Fixes from the play test (role pairs and the Seer's letter number)
+  - [ ] 14.1 Change the dealing to the new Role_Pairs
+    - `games/spirit-board/rules.ts` `dealRoles`: change the two "share" rows of the seat table as in the design section "rules.ts (pure)": with 2 humans, shuffle them; the first holds Guide + Seer and the second holds Medium + Keeper; with 3 humans, shuffle them; the first holds Medium + Keeper, the second the Guide and the third the Seer (no draw of a pair: Medium and Keeper always stay together); every other row (1 human, the "fill" rows, 4–8 humans) stays as it is
+    - `rules.test.ts` examples, for several seeds: 2 humans in "share" give one human Guide + Seer and the other Medium + Keeper; 3 humans in "share" give Medium + Keeper to one human and Guide and Seer to the other two (3.4); Guide and Seer differ except with 1 human, or 2 humans in "share" (3.13)
+    - Update the Property 1 test in `rules.test.ts` (generators and assertions follow the new seat table and 3.13)
+    - Update every other test in the repo that assumed the old pairs (`round-host.test.ts`, `screen.test.ts`, the files in `tests/`, and any other file a grep for `share` finds), so that `tsc --noEmit` and `vitest --run` pass after this task
+    - This task is not optional: it changes the Property 1 test of task 7.2
+    - **Property 1: Dealing follows the seat table**
+    - **Validates: Requirements 3.4, 3.9, 3.13**
+    - _Requirements: 3.4, 3.9, 3.13_
+
+  - [ ] 14.2 Add letterNumber to the Rules
+    - `games/spirit-board/rules.ts`: the `LetterNumber` type and `letterNumber(s)`, which returns `{ n: s.spelled.length + 1, m: s.name.length }`, as in the design section "rules.ts (pure)"; no new field in the Round_State or the `Report`
+    - `rules.test.ts` examples, each with the criterion number in its title: for a 5-letter name `letterNumber` is `{ n: 1, m: 5 }` at the start, `{ n: 2, m: 5 }` after the first correct Lock and `{ n: 5, m: 5 }` after the fourth (6.12); `n` stays the same after a wrong Lock (6.12); `m` equals the name length and `4 ≤ m ≤ 6` for every name in `NAME_LIST` (6.12)
+    - _Requirements: 6.12_
+
+  - [ ]* 14.3 Add property test for the letter number
+    - Test in `games/spirit-board/rules.test.ts`, with Round_States and call sequences from `test-arbitraries.ts`
+    - **Property 22: The Letter_Number follows the Spelled_Letters**
+    - **Validates: Requirements 6.12**
+
+  - [ ] 14.4 Add the Letter_Number to the Seer's messages and make the Round_Host send it
+    - `games/spirit-board/wire.ts`, as in the design section "wire.ts (pure)": the `roles` message gets optional `c`, `n` and `m` (all three together, only for a Seer) and the `clues` message gets `n` and `m`; `rolesMsg(r, seer?: { clues, ln })` and `cluesMsg(clues, ln)`; `parseHostMsg` accepts a `roles` message with exactly the keys `k, r` or exactly `k, r, c, n, m` (the second only when `r` holds "seer") and a `clues` message with exactly `k, c, n, m`, where `n` and `m` are whole numbers with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m`; anything else gives null
+    - `wire.test.ts` cases: a valid Seer roles message and a valid clues message parse (6.3, 6.12); a clues message without `n` or without `m`, with `n` > `m`, `n` 0, `m` 3 or 7, or a fractional value gives null; `c`, `n` and `m` on a roles message without "seer" in `r` give null; a Seer roles message without `c`, `n` or `m` gives null; an extra field gives null (10.11)
+    - `round-host.ts`: send the Letter_Number (`letterNumber(state)`, built from the same Round_State as the Clue_Set) in the Seer's first roles message at the deal, in each `cluesChanged` message and in the State_Request reply for a Seer, and nowhere else
+    - Update every caller and every existing test that builds or reads a Seer message, so that `tsc --noEmit` and `vitest --run` pass after this task: `phone-view.test.ts`, `phone.test.ts`, `round-host.test.ts`, `phantom-bot.test.ts` if it builds one, and the files in `tests/`; `phone-view.ts` and `phone.ts` ignore `n` and `m` until tasks 14.5 and 14.7; the optional property test of task 9.2 (not yet done) uses the new shapes when it is done
+    - `round-host.test.ts`: the Letter_Number goes only to the Seer's holder, never in a broadcast or to another Player (6.14); the first roles message carries n = 1 and m = the name length (6.13); after a correct Lock the `clues` message carries n + 1 with the new Clue_Set, and after a wrong Lock the Letter_Number stays the same (6.12); the State_Request reply for the Seer carries the current Letter_Number (11.2)
+    - _Requirements: 6.3, 6.12, 6.13, 6.14, 10.11, 11.2_
+
+  - [ ] 14.5 Add the Seer state and the blink decision to the phone view reducer
+    - `games/spirit-board/phone-view.ts`, as in the design section "phone-view.ts (pure) and phone.ts": `SeerSet`, the shown Clue_Set (`seer`) in the Role_View, `clueSetsDiffer`, and `blink` in `PhoneStep` (replacing the earlier flag for a changed Clue_Set, if the reducer has one), with the table rows for `joined`, `roles` and `clues`; the Letter_Number and the Clue_Set come from the message
+    - `phone-view.test.ts` examples: the first Clue_Set after the Roles arrive blinks (6.15); a Clue_Set with the same clue texts but another `n` blinks (6.15); a changed list (length, text, Fake mark or order) blinks (6.15); the identical Clue_Set again, as a repeated `clues` or as a `roles` reply to a State_Request, returns the same view with `blink` and `rebuild` false (6.17, 10.9); after `joined` the next Clue_Set blinks again (6.15); a Clue_Set replaces the shown one and keeps no earlier Clue (10.10); `clues` in a view without the Seer Role is ignored (10.11)
+    - Update the existing reducer tests to the new `PhoneStep` shape
+    - _Requirements: 6.15, 6.17, 10.9, 10.10, 10.11_
+
+  - [ ]* 14.6 Add property test for the blink decision
+    - Test in `games/spirit-board/phone-view.test.ts`, with shown and received Clue_Sets (including the same texts with another `n`, `m`, Fake mark or order) and event sequences generated inline or from `test-arbitraries.ts`
+    - **Property 23: A Clue_Blink starts exactly when the Clue_Set differs**
+    - **Validates: Requirements 6.15, 6.17, 6.18**
+
+  - [ ] 14.7 Show "Letter N of M" and the Clue_Blink on the phone
+    - `games/spirit-board/constants.ts`: add `CLUE_BLINK_MS = 600`
+    - `games/spirit-board/phone.ts`: in the Seer's block, a Letter_Line element above the Clue list with `textContent` "Letter N of M" from the shown Clue_Set's `n` and `m`; replace the line and the Clue items in place for each Clue_Set (no earlier Clue kept); when the reducer says `blink`, start one Clue_Blink: cancel a running blink timer, remove the blink class from the Clue list, force a reflow, add the class again and set a timer for `CLUE_BLINK_MS` that removes it; a repeat that does not blink leaves a running blink unchanged; a phone without the Seer Role shows no Letter_Line
+    - `games/spirit-board/look.ts`: the blink CSS, built from `CLUE_BLINK_MS`: a class on the whole Clue list only, `filter: brightness(1)` → `brightness(1.8)` → `brightness(1)` once; a class and an effect different from the Fake_Tell flicker class on single Fake_Clue items
+    - `phone.test.ts` with the fake `Document` and a fake timer: the Letter_Line text for given n and m, above the Clue items (6.4); a Clue_Set with the same texts and another `n` sets the blink class on the Clue list and changes the Letter_Line text (6.15); the class is removed after `CLUE_BLINK_MS` (6.16); a second differing Clue_Set during the blink restarts the timer (6.16); an identical repeat sets no class and leaves a running blink and its timer unchanged (6.17); the Fake_Tell class stays on Fake_Clue items only and the blink adds or removes none (6.16); a new Clue_Set replaces every item (10.10); no Letter_Line for a phone without the Seer Role (10.2)
+    - _Requirements: 6.4, 6.15, 6.16, 6.17, 10.2, 10.10_
+
+- [ ] 15. Checkpoint - fixes from the play test
+  - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
+  - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
+
+- [ ] 16. Solo mode and game tests
+  - [ ] 16.1 Add the Phantom_Names
     - `games/spirit-board/phantom-names.ts` with `phantomNames(list, count)` as in the design section "phantom-names.ts (pure)"
     - `games/spirit-board/phantom-names.test.ts` examples: an empty list gives "Phantom 1", "Phantom 2"; "phantom 1" taken in lower case gives "Phantom 2"; "Phantom 2" taken gives "Phantom 1", "Phantom 3"
     - _Requirements: 12.1_
 
-  - [ ]* 14.2 Add property test for the Phantom_Names
+  - [ ]* 16.2 Add property test for the Phantom_Names
     - Test in `games/spirit-board/phantom-names.test.ts`, name lists generated inline
     - **Property 20: Phantom_Names are the lowest free numbers**
     - **Validates: Requirements 12.1**
 
-  - [ ] 14.3 Add the Phantom_Bot
+  - [ ] 16.3 Add the Phantom_Bot
     - `games/spirit-board/phantom-bot.ts` with `BotState`, `NEW_BOT`, `botReceive`, `botDue`, `createBotDriver` as in the design section "phantom-bot.ts (pure)", with `BOT_MEDIUM` and `BOT_KEEPER` from `constants.ts`; the driver reads each new entry of `privates` once, takes two `random()` values per entry, and calls `shake()` or `tap()` per due act; it never sends a State_Request
     - `games/spirit-board/phantom-bot.test.ts`: a `signal` while holding Medium gives one shake 300–1500 ms later, or none on a miss draw (12.4); a `beat` while holding Keeper gives one tap 30–150 ms later, or none on a miss draw (12.5); a `signal` without Medium and a `beat` without Keeper give nothing (12.8); a `phase` message clears pending acts; the same times and random values give the same acts (12.6); the driver reads each private once and sends no `{ k: "sync" }` (12.9)
     - _Requirements: 12.4, 12.5, 12.6, 12.8, 12.9_
 
-  - [ ]* 14.4 Add property test for the Phantom_Bot
+  - [ ]* 16.4 Add property test for the Phantom_Bot
     - Add received-payload sequence generators to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/phantom-bot.test.ts`
     - **Property 19: Phantom_Bots answer only signals and Beats, in time**
     - **Validates: Requirements 12.4, 12.5, 12.6, 12.8**
 
-  - [ ] 14.5 Add Phantom seats to the Round_Host and the Game_Screen
+  - [ ] 16.5 Add Phantom seats to the Round_Host and the Game_Screen
     - `round-host.ts`: `newPhantom` in `RoundHostDeps` and `PhantomSeat`; the set of own Phantom ids for the page, excluded from `humans()`; `start` with `phantomsNeeded > 0` creates that many Phantoms named by `phantomNames(link.players, need)`, calls `join(room.code, name)`, and returns `"waiting"`; while Waiting each tick deals once every Phantom shows `"connected"` (from the Start press snapshot, Requirement 3.12), or after 5000 ms kicks the joined ones, closes all, sets `joinFailed` and stays in Lobby; Start while Waiting is ignored; a rejected join counts as not joined; on deal one bot driver per own Phantom, polled each tick; `playAgain` kicks and closes every own Phantom of the Round, connected or dropped
     - `screen.ts`: pass `() => new Phantom({ url: parts.wsUrl })` (from `kit/phantoms/phantom.ts`), and show "The Phantoms could not join. Press Start to try again." while `joinFailed`
     - `round-host.test.ts` with fake Phantom seats: 1 human with "share" creates 2 Phantoms with distinct names and deals only after both are connected (2.3, 12.1); 3 humans with "fill" creates 1 Phantom; Start while Waiting creates nothing (2.8, 12.7); join timeout and a rejected join after the full 5000 ms (12.2); Play again kicks connected and dropped own Phantoms (9.7); a Player list holding own Phantoms counts only humans (2.2)
     - _Requirements: 2.2, 2.3, 2.5, 2.8, 3.5, 3.12, 9.7, 12.1, 12.2, 12.3, 12.7, 12.9_
 
-  - [ ] 14.6 Add the game test driver and the win test
+  - [ ] 16.6 Add the game test driver and the win test
     - `tests/helpers/spirit-board-driver.ts` as in the design section "Game test driver": `startTestServer()`, a real `createScreenLink` for the Round_Host, a `ManualClock` and a manual scheduler for the Round_Host, seeded `random` for the Round_Host and the bot drivers, `advance(ms)` in 20 ms lock steps (move the clock, run the tick, poll the bots, await a 1 ms real timer), and a tilt helper that waits until `host.view.state.tilt` equals the new value
     - `tests/spirit-board-win.test.ts`: test code creates 4 Phantoms (from `kit/phantoms/phantom.ts`) that join before Start; press Start ("share", 4 humans, 1 Role each); bot drivers for the Medium and the Keeper; steering code for the Guide that reads `host.view.state` and tilts toward the Next_Letter (waiting for the Dark_Letters to be lit when needed) at most every 200 ms of Screen time. Passes only if the Phase becomes Won, `spelled` equals the name, every Phantom received the won result, the Seer received one Clue_Set with exactly one Real_Clue for each Next_Letter, and no other Phantom received a Clue; fixed seeds; under 30000 ms real time
     - _Requirements: 13.4, 13.7, 13.8, 13.9_
 
-  - [ ] 14.7 Add the lose test
-    - `tests/spirit-board-lose.test.ts` with the driver: 4 Phantoms as in 14.6; the Keeper's Phantom sends no tap and the Guide's Phantom sends no tilt; the fixed seed keeps the Drift from completing the name (assert it in the test). Passes only if the Phase becomes Lost, every Phantom received the lost result, and `beats.missed` equals the number of Beat_Windows that ended before the Lost; under 30000 ms real time
+  - [ ] 16.7 Add the lose test
+    - `tests/spirit-board-lose.test.ts` with the driver: 4 Phantoms as in 16.6; the Keeper's Phantom sends no tap and the Guide's Phantom sends no tilt; the fixed seed keeps the Drift from completing the name (assert it in the test). Passes only if the Phase becomes Lost, every Phantom received the lost result, and `beats.missed` equals the number of Beat_Windows that ended before the Lost; under 30000 ms real time
     - _Requirements: 13.5, 13.7, 13.9_
 
-  - [ ] 14.8 Add the rejoin test
-    - `tests/spirit-board-rejoin.test.ts` with the driver: 4 Phantoms as in 14.6; while Playing, the Seer's Phantom calls `goOffline()` until the Player list shows it dropped, then `goOnline()` within the Grace_Period; after it is joined again, test code sends one `{ k: "sync" }` through it. Passes only if the Phase stayed Playing through the drop, the Player_Id is unchanged, and within 2000 ms the Seer's Phantom received a private message listing the Seer Role and a Clue_Set equal to the Round_Host's current Clue_Set; under 30000 ms real time
+  - [ ] 16.8 Add the rejoin test
+    - `tests/spirit-board-rejoin.test.ts` with the driver: 4 Phantoms as in 16.6; while Playing, the Seer's Phantom calls `goOffline()` until the Player list shows it dropped, then `goOnline()` within the Grace_Period; after it is joined again, test code sends one `{ k: "sync" }` through it. Passes only if the Phase stayed Playing through the drop, the Player_Id is unchanged, and within 2000 ms the Seer's Phantom received a private message listing the Seer Role and a Clue_Set equal to the Round_Host's current Clue_Set; under 30000 ms real time
     - _Requirements: 11.2, 11.5, 13.6, 13.7, 13.9_
 
-- [ ] 15. Checkpoint - solo mode and game tests
+- [ ] 17. Checkpoint - solo mode and game tests
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can try solo play with one phone at `/spirit-board/` (as in task 13) before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 16. Game spec file and file checks
-  - [ ] 16.1 Add the Game_Spec_File
+- [ ] 18. Game spec file and file checks
+  - [ ] 18.1 Add the Game_Spec_File
     - `games/spirit-board/game.yaml` as in the design section "game.yaml": the nine top-level keys at column 1, each once; `id: spirit-board`; `title: Spirit Board`; `players` 1 to 8 and 4 Roles; `roles` guide, seer, medium, keeper; `inputs`, `outputs`, `screens`, `win` and `lose` with the contents of Requirement 14.8; no checker
     - _Requirements: 14.4, 14.8_
 
-  - [ ] 16.2 Add the text checks for the game files
+  - [ ] 18.2 Add the text checks for the game files
     - `tests/spirit-board-files.test.ts` (uses `node:fs`, reuses `maskSource` from `tests/imports.test.ts`): page titles contain "Spirit Board" for the game pages and not for the kit demo pages (1.4); game page backgrounds have relative luminance ≤ 0.05 and no `<link rel="stylesheet">` (1.7); the banned words of Requirement 13.2 are absent, comments excluded, from every pure file of the design's file layout (13.2); no Role name as a whole word in `clients/` and `server/` (14.3); `game.yaml` keys as column-1 lines, `id`, `title` and the contents of 14.8, with no YAML parser (14.4, 14.8); no name from `.kiro/trademarks.txt`, case-insensitive, in the Game_Folder, `game.yaml` and the two game pages (14.5); no top-level `phantoms/` folder and every Phantom import uses `kit/phantoms/phantom.ts` (14.9)
     - _Requirements: 1.4, 1.7, 13.2, 14.3, 14.4, 14.5, 14.8, 14.9_
 
-- [ ] 17. Checkpoint - game spec file and file checks
+- [ ] 19. Checkpoint - game spec file and file checks
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 18. Polish: feedback, sounds, ghost and jump scare
-  - [ ] 18.1 Add the wrong-Lock, Candle_Flicker and jump scare timers to the screen feedback
+- [ ] 20. Polish: feedback, sounds, ghost and jump scare
+  - [ ] 20.1 Add the wrong-Lock, Candle_Flicker and jump scare timers to the screen feedback
     - `screen-fx.ts`: `fxFrame` now handles a wrong Lock (red flash for `WRONG_FLASH_MS`, one Candle_Flicker, the `"wrong"` sound), any `offBeat` or `missed` (one Candle_Flicker of `CANDLE_FLICKER_MS`, no sound, a new one restarts it), and `ended: "lost"` (`scareUntil = now + JUMP_SCARE_MS`, the `"scare"` sound, the other feedback of that report dropped), as in the design section "screen-fx.ts (pure)"
+    - Cost_Text: add `COST_TEXT_MS = 1200` to `constants.ts` and, in `screen-fx.ts`, `costTextOf(report)` and `Fx.costText`, as in the design section "screen-fx.ts (pure)": one text per report with the total of all its costs, `"−" + whole seconds + " s"` with the real minus sign (a wrong Lock gives "−10 s"; each `offBeat` and each `missed` adds 1 s; for example "−2 s" for two Missed_Beats); shown together with the Candle_Flicker for `COST_TEXT_MS`; a new one replaces a shown one and restarts the time; none, and a shown one cleared, when the report has `ended: "lost"`; never from `offFlash`, `signal`, `beat` or `cluesChanged`
     - `screen-fx.test.ts`: wrong-Lock feedback once (5.13); one flicker for several misses and no sound (8.15); the scare starts in the frame of the Lost report and lasts 2000 ms, then `playAgainShown` is true (9.5, 9.10); a Lost report with a wrong Lock shows only the scare
-    - _Requirements: 5.13, 8.15, 9.5, 9.10_
+    - `screen-fx.test.ts` Cost_Text cases: "−1 s" for one Missed_Beat, "−2 s" for two, "−10 s" for a wrong Lock, "−11 s" for a wrong Lock with one miss in the same report (8.17); a second Cost_Text replaces the first and restarts the 1200 ms, and it expires at `until` (8.18); none for a Lost report, which also clears a shown one (8.15, 5.13); none for an Off_Flash_Shake (7.13)
+    - _Requirements: 5.13, 7.13, 8.15, 8.17, 8.18, 9.5, 9.10_
 
-  - [ ]* 18.2 Add property test for hidden Medium_Signals on the Screen
+  - [ ]* 20.2 Add property test for hidden Medium_Signals on the Screen
     - Test in `games/spirit-board/screen-fx.test.ts`
     - **Property 21: Screen feedback does not show Medium_Signals**
     - **Validates: Requirements 7.11, 7.12**
 
-  - [ ] 18.3 Add the Screen sounds and draw the wrong flash and Candle_Flicker
+  - [ ]* 20.3 Add property test for the Cost_Text
+    - Test in `games/spirit-board/screen-fx.test.ts`, with Reports generated inline (every mix of `wrongLock`, `offBeat`, `missed`, `offFlash`, `signal`, `beat`, `cluesChanged` and `ended`)
+    - **Property 24: Cost_Text matches the report**
+    - **Validates: Requirements 5.13, 8.15, 8.17, 8.19**
+
+  - [ ] 20.4 Add the Screen sounds and draw the wrong flash and Candle_Flicker
     - `games/spirit-board/screen-sounds.ts` with `HEART_SOUND`, `WRONG_SOUND`, `SCARE_SOUNDS` as kit `SoundSpec` data (design table)
     - `screen.ts`: play each sound of `fxFrame` with `audio.play(spec)` only when `audio.isRunning()`, in a `try`; `board-draw.ts`: the locked Letter_Field drawn red while the wrong flash runs, and the Candle flame brightness changed while the Candle_Flicker runs, keeping the Candle length
+    - `board-draw.ts`: draw `fx.costText.text` near the Candle while `now < costText.until`, and not during the jump scare, as in the design section "screen, board-draw, look, screen-sounds"
     - Tests: a sound is skipped when `isRunning()` is false and a throwing `play` does not stop drawing (2.11, 5.13); the heart sound plays once per pulse (8.12); no sound for flicker-only frames (8.15)
-    - _Requirements: 2.11, 5.13, 8.12, 8.15_
+    - Fake-context test: the Cost_Text is drawn only while it is shown, is gone after `until`, and is not drawn during the jump scare (8.17, 8.18)
+    - _Requirements: 2.11, 5.13, 8.12, 8.15, 8.17, 8.18_
 
-  - [ ] 18.4 Add the ghost reveal on Won
+  - [ ] 20.5 Add the ghost reveal on Won
     - `board-draw.ts`: a ghost figure appearing over the Board together with every letter of the Ghost_Name, kept while the Phase is Won
-    - A fake-context test: in Won the ghost and all name letters are drawn on every frame
+    - `screen-fx.ts`: add `WON_TEXT_PREFIX = "You found the spirit: "`, `LOST_TEXT = "The candle died"` and `endText(phase, name, fx, now)` as in the design section "screen-fx.ts (pure)" (the Won text while Won; the Lost text only from `scareUntil` on; null otherwise); `board-draw.ts`: draw the `endText` line, when not null, as one centred line of text under the blanks row
+    - A fake-context test: in Won the ghost, all name letters and the text "You found the spirit: NAME" (NAME = the Ghost_Name) are drawn on every frame; `endText` examples for all four Phases (9.4, 9.5)
     - _Requirements: 9.4_
 
-  - [ ] 18.5 Add the jump scare on Lost
+  - [ ] 20.6 Add the jump scare on Lost
     - `board-draw.ts` / `screen.ts`: a full-page canvas with the drawn pale face over the whole Game_Screen page while `now < scareUntil`, started in the same frame as the `"scare"` sound; after it, every letter of the Ghost_Name and the "Play again" button
-    - A fake-DOM test: the scare covers the page for 2000 ms, then the name and "Play again" show (9.5, 9.10)
+    - After the scare ends while Lost, also draw the text "The candle died" (from `endText`), never during the scare
+    - A fake-DOM test: the scare covers the page for 2000 ms and no "The candle died" text is drawn during it, then the name, "The candle died" and "Play again" show (9.5, 9.10)
     - _Requirements: 9.5, 9.10_
 
-  - [ ] 18.6 Do an art pass on the Board, Candle and phone views
+  - [ ] 20.7 Do an art pass on the Board, Candle and phone views
     - `look.ts` and `board-draw.ts`: spirit board colours and lettering, a candle flame, the Fake_Tell flicker and heart pulse styling, within the existing requirements (dark background ≤ 0.05 luminance, Dark_Letters dim but readable, lit Dark_Letters look like normal letters, no Clue or Role on the Screen); no new behaviour
     - All tests still pass, including `tests/spirit-board-files.test.ts`
     - _Requirements: 1.7, 7.6, 10.4_
 
-- [ ] 19. Checkpoint - polish
+- [ ] 21. Checkpoint - polish
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 20. Manual check - full game (needs the user; nothing is coded in this task)
+- [ ] 22. Manual check - full game (needs the user; nothing is coded in this task)
   - First run `npx tsc --noEmit` and `npx vitest --run`; both must pass.
   - Set up as in task 13 with one iPhone and one Android phone, then go through the 7 points of the design section "Manual checklist" (solo with 1 phone and 2 Phantoms; "share roles" with 2 phones; lock and unlock mid-Round; win, lose with the jump scare, Play again).
   - Stop here and wait for the user's results. Any problem becomes a fix task agreed with the user.
 
-- [ ] 21. Final checkpoint
+- [ ] 23. Final checkpoint
   - Run `npx tsc --noEmit` and `npx vitest --run` from the repository root: both exit with code 0 and no test of Requirements 13.3 to 13.6 is skipped or marked `todo` (Requirement 13.7).
   - Confirm that `.kiro/hooks/check.sh` reports no trademarked names from `.kiro/trademarks.txt`.
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
 
-- Tasks marked with `*` are optional and can be skipped for a faster MVP. They are the property tests that Requirement 13.3 does not ask for (Properties 2, 3, 5, 6, 7, 10, 11, 14, 15, 16, 17, 18, 19, 20 and 21). Their parent groups still include example tests for the same code. Every test that Requirements 13.3 to 13.7 ask for is required: Properties 1 (3.9), 4 (4.4), 8 (6.6), 9 (6.7), 12 (8.10) and 13 (8.11, 8.14), the example titles of Requirement 13.3, and the `tests/` game tests 14.6 to 14.8.
+- Tasks marked with `*` are optional and can be skipped for a faster MVP. They are the property tests that Requirement 13.3 does not ask for (Properties 2, 3, 5, 6, 7, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 and 24). Their parent groups still include example tests for the same code. Every test that Requirements 13.3 to 13.7 ask for is required: Properties 1 (3.9), 4 (4.4), 8 (6.6), 9 (6.7), 12 (8.10) and 13 (8.11, 8.14), the example titles of Requirement 13.3, and the `tests/` game tests 16.6 to 16.8.
 - Task 1.1 is a stop point if any path check fails: the executor reports to the user and no other task starts.
-- Tasks 13 and 20 are manual checks by the user. No task after them starts until the user has replied.
+- Tasks 13 and 22 are manual checks by the user. No task after them starts until the user has replied.
 - Each task is one commit through the PostTaskExec hook, which commits only when `.kiro/hooks/check.sh` passes. Checkpoint and manual tasks change no files.
 - `games/spirit-board/test-arbitraries.ts` is created in 5.4 and extended by later property tasks. All titles that Requirement 13.3 lists go in `games/spirit-board/rules.test.ts`, including the clue properties (5.4, 5.5).
 - Hosting and deployment are out of scope.
@@ -449,20 +512,26 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 31, "tasks": ["11.2", "11.4"] },
     { "id": 32, "tasks": ["11.3"] },
     { "id": 33, "tasks": ["11.5"] },
-    { "id": 34, "tasks": ["14.1", "14.3"] },
-    { "id": 35, "tasks": ["14.2", "14.4"] },
-    { "id": 36, "tasks": ["14.5"] },
-    { "id": 37, "tasks": ["14.6"] },
-    { "id": 38, "tasks": ["14.7"] },
-    { "id": 39, "tasks": ["14.8"] },
-    { "id": 40, "tasks": ["16.1"] },
-    { "id": 41, "tasks": ["16.2"] },
-    { "id": 42, "tasks": ["18.1"] },
-    { "id": 43, "tasks": ["18.2"] },
-    { "id": 44, "tasks": ["18.3"] },
-    { "id": 45, "tasks": ["18.4"] },
-    { "id": 46, "tasks": ["18.5"] },
-    { "id": 47, "tasks": ["18.6"] }
+    { "id": 34, "tasks": ["14.1"] },
+    { "id": 35, "tasks": ["14.2"] },
+    { "id": 36, "tasks": ["14.3", "14.4"] },
+    { "id": 37, "tasks": ["14.5"] },
+    { "id": 38, "tasks": ["14.6", "14.7"] },
+    { "id": 39, "tasks": ["16.1", "16.3"] },
+    { "id": 40, "tasks": ["16.2", "16.4"] },
+    { "id": 41, "tasks": ["16.5"] },
+    { "id": 42, "tasks": ["16.6"] },
+    { "id": 43, "tasks": ["16.7"] },
+    { "id": 44, "tasks": ["16.8"] },
+    { "id": 45, "tasks": ["18.1"] },
+    { "id": 46, "tasks": ["18.2"] },
+    { "id": 47, "tasks": ["20.1"] },
+    { "id": 48, "tasks": ["20.2"] },
+    { "id": 49, "tasks": ["20.3"] },
+    { "id": 50, "tasks": ["20.4"] },
+    { "id": 51, "tasks": ["20.5"] },
+    { "id": 52, "tasks": ["20.6"] },
+    { "id": 53, "tasks": ["20.7"] }
   ]
 }
 ```
