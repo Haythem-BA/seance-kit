@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Phantom } from "./phantom.ts";
-import { tiltToValue } from "../kit/inputs/tilt.ts";
-import type { LinkEvent, PhoneLink } from "../kit/sync/phone-link.ts";
-import type { Json } from "../kit/sync/messages.ts";
+import { tiltToValue } from "../inputs/tilt.ts";
+import type { LinkEvent, PhoneLink } from "../sync/phone-link.ts";
+import type { Json } from "../sync/messages.ts";
 
 const made: Phantom[] = [];
 function make(): Phantom {

@@ -32,7 +32,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - If task 1.1 reported a failing path check, do not go on; wait for the user.
 
 - [ ] 3. Kit and shell groundwork
-  - [ ] 3.1 Move the Phantom class to kit/phantoms/ and update the import rules
+  - [x] 3.1 Move the Phantom class to kit/phantoms/ and update the import rules
     - `git mv phantoms/phantom.ts kit/phantoms/phantom.ts` and `git mv phantoms/phantom.test.ts kit/phantoms/phantom.test.ts`; change their imports from `../kit/sync/…` and `../kit/inputs/…` to `../sync/…` and `../inputs/…`; the class itself does not change; remove the empty `phantoms/` folder
     - Update every importer found by a grep for `phantoms/phantom`: `tests/helpers/test-server.ts`, `tests/controller.test.ts`, `tests/relay.test.ts` and any other file
     - `tsconfig.json`: drop `"phantoms"` from `include`

@@ -9,7 +9,7 @@ import { WebSocket } from "ws";
 import { checkMessage } from "../kit/sync/check.ts";
 import { encode } from "../kit/sync/messages.ts";
 import type { Json, Msg } from "../kit/sync/messages.ts";
-import type { Phantom } from "../phantoms/phantom.ts";
+import type { Phantom } from "../kit/phantoms/phantom.ts";
 import { connectFakeScreen } from "./helpers/fake-screen.ts";
 import type { FakeScreen } from "./helpers/fake-screen.ts";
 import { makePhantom, startTestServer, track } from "./helpers/test-server.ts";

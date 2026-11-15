@@ -7,7 +7,7 @@ import { afterEach } from "vitest";
 import { startServer } from "../../server/start-server.ts";
 import type { RunningServer } from "../../server/start-server.ts";
 import type { Ms } from "../../kit/sync/messages.ts";
-import { Phantom } from "../../phantoms/phantom.ts";
+import { Phantom } from "../../kit/phantoms/phantom.ts";
 
 /** A clock that only moves when the test moves it. */
 export type ManualClock = {

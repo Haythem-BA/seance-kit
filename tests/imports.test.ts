@@ -208,6 +208,9 @@ export const PURE_CONTROLLER_FILES = [
   "kit/inputs/open-vote.ts",
 ];
 
+/** The only kit/ folders games/spirit-board may import (Requirement 14.1). */
+const SPIRIT_BOARD_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms"];
+
 /** Reason when a relative import from `from` to `to` (both repo-relative) breaks a rule, else null. */
 function checkRelative(from: string, to: string, typeOnly: boolean): string | null {
   const fromArea = areaOf(from);
@@ -221,6 +224,13 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
     case "kit":
       if (toTop !== "kit") return `kit/ never imports ${toTop}/`;
       if (fromArea === "kit/sync" && toArea !== "kit/sync") return `kit/sync imports nothing outside kit/sync (got ${toArea})`;
+      if (fromArea === "kit/phantoms") {
+        if (toArea === "kit/sync" || toArea === "kit/phantoms" || PURE_CONTROLLER_FILES.includes(to)) return null;
+        if (toArea === "kit/inputs" || toArea === "kit/outputs") {
+          return `kit/phantoms imports only the Pure_Controller_Files from ${toArea} (got ${to})`;
+        }
+        return `kit/phantoms imports only kit/sync, the Pure_Controller_Files and itself (got ${toArea})`;
+      }
       if (fromArea === "kit/lobby" && toArea !== "kit/lobby") {
         if (toArea !== "kit/sync") return `kit/lobby imports only kit/sync (got ${toArea})`;
         if (!typeOnly) return "kit/lobby may only `import type` from kit/sync";
@@ -231,20 +241,21 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
         ? null
         : `server/ imports only kit/lobby, kit/sync and itself (got ${toArea})`;
     case "clients":
+      if (toArea === "kit/phantoms") return `clients/ never import kit/phantoms (got ${to})`;
       if (toTop === "kit" || toArea === fromArea) return null;
-      // Clients load a game's screen.ts / phone.ts, but never its rules (steering: no game rules in clients/).
-      if (toTop === "games" && path.posix.basename(to) !== "rules.ts") return null;
-      return `clients/ imports only kit/, its own folder and game screen/phone files (got ${to})`;
-    case "phantoms":
-      if (toArea === "kit/sync" || toTop === "phantoms" || PURE_CONTROLLER_FILES.includes(to)) return null;
-      if (toArea === "kit/inputs" || toArea === "kit/outputs") {
-        return `phantoms/ imports only the Pure_Controller_Files from ${toArea} (got ${to})`;
-      }
-      return `phantoms/ imports only kit/sync, the Pure_Controller_Files and itself (got ${toArea})`;
+      // Only the two game start scripts load a game's screen.ts / phone.ts (steering: no game rules in clients/).
+      if (to === "games/spirit-board/screen.ts" && from === "clients/screen/spirit-board.ts") return null;
+      if (to === "games/spirit-board/phone.ts" && from === "clients/phone/spirit-board.ts") return null;
+      return `clients/ imports only kit/ (not kit/phantoms), its own folder and, in the two start scripts, the game's screen.ts or phone.ts (got ${to})`;
     case "games":
-      if (toTop === "kit" || toArea === fromArea) return null;
+      if (toArea === fromArea) return null;
       if (toTop === "games") return `games never import each other (${fromArea} -> ${toArea})`;
-      return `games/ imports only kit/ and their own folder (got ${toArea})`;
+      if (fromArea === "games/spirit-board") {
+        return SPIRIT_BOARD_KIT_AREAS.includes(toArea)
+          ? null
+          : `games/spirit-board imports only kit/lobby, kit/sync, kit/inputs, kit/outputs, kit/phantoms and its own folder (got ${toArea})`;
+      }
+      return toTop === "kit" ? null : `games/ imports only kit/ and their own folder (got ${toArea})`;
     default:
       // tests/ may import everything except spike/ (checked above); other files are unconstrained.
       return null;
@@ -269,8 +280,6 @@ function checkBare(from: string, spec: string): string | null {
       return isNode || pkg === "ws" ? null : `server/ imports only ws and node:* (got "${spec}")`;
     case "clients":
       return pkg === "uqr" ? null : `clients/ imports only uqr (got "${spec}")`;
-    case "phantoms":
-      return `phantoms/ imports no packages (got "${spec}")`;
     case "games":
       return `games/ import no packages (got "${spec}")`;
     default:
@@ -400,6 +409,12 @@ describe("import rules: the repository", () => {
     expect(found).toEqual([]);
   });
 
+  it("the Phantom class lives in kit/phantoms/ and no top-level phantoms/ folder exists (Requirement 14.9)", () => {
+    expect(existsSync(path.join(ROOT, "phantoms"))).toBe(false);
+    expect(existsSync(path.join(ROOT, "kit/phantoms/phantom.ts"))).toBe(true);
+    expect(FILES.some((f) => f.startsWith("phantoms/"))).toBe(false);
+  });
+
   it("the test pad is gone and nothing imports it (controller spec, Requirement 10.6)", () => {
     expect(existsSync(path.join(ROOT, "clients/phone/test-pad.ts"))).toBe(false);
     const importers = FILES.flatMap((f) =>
@@ -412,7 +427,7 @@ describe("import rules: the repository", () => {
 
   it("finds a reasonable set of files and imports", () => {
     expect(FILES.length).toBeGreaterThan(50);
-    for (const area of ["kit/lobby/", "kit/sync/", "server/", "clients/screen/", "clients/phone/", "phantoms/", "tests/"]) {
+    for (const area of ["kit/lobby/", "kit/sync/", "server/", "clients/screen/", "clients/phone/", "kit/phantoms/", "tests/"]) {
       expect(FILES.some((f) => f.startsWith(area)), area).toBe(true);
     }
     expect(FILES.some((f) => f.startsWith("spike/") || f.includes("node_modules/") || f.startsWith("dist/"))).toBe(false);
@@ -519,9 +534,11 @@ describe("import rules: checkImports on fake imports", () => {
     expect(violationsOf("kit/lobby/a.ts", ['import type { X } from "../sync/messages.ts";', 'import { y } from "./b.ts";'])).toEqual([]);
     expect(violationsOf("server/a.ts", ['import { WebSocketServer } from "ws";', 'import { f } from "node:fs";', 'import { j } from "../kit/lobby/lobby.ts";', 'import { s } from "../kit/sync/check.ts";'])).toEqual([]);
     expect(violationsOf("clients/screen/a.ts", ['import { encode } from "uqr";', 'import { s } from "../../kit/sync/check.ts";', 'import { v } from "./view.ts";'])).toEqual([]);
-    expect(violationsOf("phantoms/a.ts", ['import { s } from "../kit/sync/phone-link.ts";'])).toEqual([]);
-    expect(violationsOf("tests/a.test.ts", ['import { it } from "vitest";', 'import { s } from "../server/start-server.ts";', 'import { P } from "../phantoms/phantom.ts";'])).toEqual([]);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { s } from "../sync/phone-link.ts";'])).toEqual([]);
+    expect(violationsOf("tests/a.test.ts", ['import { it } from "vitest";', 'import { s } from "../server/start-server.ts";', 'import { P } from "../kit/phantoms/phantom.ts";'])).toEqual([]);
     expect(violationsOf("kit/lobby/a.test.ts", ['import fc from "fast-check";', 'import { it } from "vitest";'])).toEqual([]);
+    expect(violationsOf("clients/phone/spirit-board.ts", ['import { p } from "../../games/spirit-board/phone.ts";', 'import { s } from "../../kit/sync/check.ts";'])).toEqual([]);
+    expect(violationsOf("clients/screen/spirit-board.ts", ['import { s } from "../../games/spirit-board/screen.ts";'])).toEqual([]);
   });
 
   it("rejects kit/ importing games/ or any other outside folder", () => {
@@ -531,7 +548,7 @@ describe("import rules: checkImports on fake imports", () => {
   });
 
   it("rejects any import of spike/ from any folder", () => {
-    for (const file of ["kit/sync/a.ts", "server/a.ts", "clients/phone/a.ts", "phantoms/a.ts", "tests/a.test.ts", "games/spirit-board/a.ts", "vite.config.ts"]) {
+    for (const file of ["kit/sync/a.ts", "server/a.ts", "clients/phone/a.ts", "kit/phantoms/a.ts", "tests/a.test.ts", "games/spirit-board/a.ts", "vite.config.ts"]) {
       const depth = file.split("/").length - 1;
       const up = depth === 0 ? "./" : "../".repeat(depth);
       expect(violationsOf(file, [`import { x } from "${up}spike/x.ts";`]), file).not.toEqual([]);
@@ -550,33 +567,63 @@ describe("import rules: checkImports on fake imports", () => {
   it("limits server/ to kit/lobby, kit/sync, ws and node:*", () => {
     expect(violationsOf("server/a.ts", ['import { r } from "../games/spirit-board/rules.ts";'])).toHaveLength(1);
     expect(violationsOf("server/a.ts", ['import { c } from "../clients/screen/main.ts";'])).toHaveLength(1);
-    expect(violationsOf("server/a.ts", ['import { p } from "../phantoms/phantom.ts";'])).toHaveLength(1);
+    expect(violationsOf("server/a.ts", ['import { p } from "../kit/phantoms/phantom.ts";'])).toHaveLength(1);
     expect(violationsOf("server/a.ts", ['import { u } from "uqr";'])).toHaveLength(1);
   });
 
-  it("limits clients/ to kit/, uqr and non-rules game files", () => {
+  it("limits clients/ to kit/ (not kit/phantoms), uqr and the two game start scripts", () => {
     expect(violationsOf("clients/phone/a.ts", ['import { s } from "../../server/relay.ts";'])).toHaveLength(1);
-    expect(violationsOf("clients/phone/a.ts", ['import { p } from "../../phantoms/phantom.ts";'])).toHaveLength(1);
+    expect(violationsOf("clients/phone/a.ts", ['import { p } from "../../kit/phantoms/phantom.ts";'])).toHaveLength(1);
     expect(violationsOf("clients/phone/a.ts", ['import { r } from "../../games/spirit-board/rules.ts";'])).toHaveLength(1);
     expect(violationsOf("clients/phone/a.ts", ['import { r } from "../screen/main.ts";'])).toHaveLength(1);
     expect(violationsOf("clients/phone/a.ts", ['import { w } from "ws";'])).toHaveLength(1);
-    expect(violationsOf("clients/phone/a.ts", ['import { p } from "../../games/spirit-board/phone.ts";'])).toEqual([]);
+    expect(violationsOf("clients/phone/a.ts", ['import { p } from "../../games/spirit-board/phone.ts";'])).toHaveLength(1);
+    expect(violationsOf("clients/screen/spirit-board.ts", ['import { r } from "../../games/spirit-board/rules.ts";'])).toHaveLength(1);
+    expect(violationsOf("clients/screen/spirit-board.ts", ['import { p } from "../../games/spirit-board/phone.ts";'])).toHaveLength(1);
+    expect(violationsOf("clients/phone/spirit-board.ts", ['import { s } from "../../games/spirit-board/screen.ts";'])).toHaveLength(1);
+    expect(violationsOf("clients/screen/spirit-board.ts", ['export { s } from "../../games/spirit-board/rules.ts";'])).toHaveLength(1);
+    expect(violationsOf("clients/phone/spirit-board.ts", ['const m = await import("../../games/spirit-board/rules.ts");'])).toHaveLength(1);
   });
 
-  it("limits phantoms/ to kit/sync and the Pure_Controller_Files", () => {
-    expect(violationsOf("phantoms/a.ts", ['import { e } from "../kit/inputs/events.ts";'])).toEqual([]);
-    expect(violationsOf("phantoms/a.ts", ['import { t } from "../kit/inputs/tap-input.ts";'])).toHaveLength(1);
-    expect(violationsOf("phantoms/a.ts", ['import { a } from "../kit/outputs/audio.ts";'])).toHaveLength(1);
-    expect(violationsOf("phantoms/a.ts", ['import { j } from "../kit/lobby/lobby.ts";'])).toHaveLength(1);
-    expect(violationsOf("phantoms/a.ts", ['import { s } from "../server/relay.ts";'])).toHaveLength(1);
-    expect(violationsOf("phantoms/a.ts", ['import { c } from "../clients/phone/main.ts";'])).toHaveLength(1);
-    expect(violationsOf("phantoms/a.ts", ['import { w } from "ws";'])).toHaveLength(1);
+  it("limits kit/phantoms/ to kit/sync, the Pure_Controller_Files and itself", () => {
+    expect(violationsOf("kit/phantoms/a.ts", ['import { e } from "../inputs/events.ts";', 'import { p } from "./phantom.ts";'])).toEqual([]);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { t } from "../inputs/tap-input.ts";'])).toHaveLength(1);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { a } from "../outputs/audio.ts";'])).toHaveLength(1);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { j } from "../lobby/lobby.ts";'])).toHaveLength(1);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { s } from "../../server/relay.ts";'])).toHaveLength(1);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { c } from "../../clients/phone/main.ts";'])).toHaveLength(1);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { r } from "../../games/spirit-board/rules.ts";'])).toHaveLength(1);
+    expect(violationsOf("kit/phantoms/a.ts", ['import { w } from "ws";'])).toHaveLength(1);
+    expect(violationsOf("kit/phantoms/a.test.ts", ['import { it } from "vitest";'])).toEqual([]);
   });
 
-  it("keeps games to kit/ and their own folder", () => {
+  it("keeps games/spirit-board to five kit/ folders and its own folder", () => {
     expect(violationsOf("games/spirit-board/screen.ts", ['import { r } from "./rules.ts";', 'import { s } from "../../kit/sync/messages.ts";'])).toEqual([]);
-    expect(violationsOf("games/spirit-board/screen.ts", ['import { r } from "../the-possessed/rules.ts";'])).toHaveLength(1);
-    expect(violationsOf("games/spirit-board/screen.ts", ['import { s } from "../../server/relay.ts";'])).toHaveLength(1);
+    for (const area of ["lobby", "sync", "inputs", "outputs", "phantoms"]) {
+      expect(violationsOf("games/spirit-board/a.ts", [`import { x } from "../../kit/${area}/x.ts";`]), area).toEqual([]);
+    }
+    expect(violationsOf("games/spirit-board/a.ts", ['import { P } from "../../kit/phantoms/phantom.ts";'])).toEqual([]);
+    expect(violationsOf("games/spirit-board/a.ts", ['import { x } from "../../kit/game-spec/x.ts";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['import { w } from "ws";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['import { f } from "node:fs";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['import { it } from "vitest";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['import { s } from "../../clients/screen/shell.ts";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['import { s } from "../../server/relay.ts";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['import { r } from "../the-possessed/rules.ts";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['const m = await import("../../clients/screen/shell.ts");'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.ts", ['export { x } from "ws";'])).toHaveLength(1);
+  });
+
+  it("lets games/spirit-board tests and test-arbitraries use vitest and fast-check only", () => {
+    expect(violationsOf("games/spirit-board/a.test.ts", ['import fc from "fast-check";', 'import { it } from "vitest";'])).toEqual([]);
+    expect(violationsOf("games/spirit-board/test-arbitraries.ts", ['import fc from "fast-check";'])).toEqual([]);
+    expect(violationsOf("games/spirit-board/a.test.ts", ['import { f } from "node:fs";'])).toHaveLength(1);
+    expect(violationsOf("games/spirit-board/a.test.ts", ['import { w } from "ws";'])).toHaveLength(1);
+  });
+
+  it("keeps other games to kit/ and their own folder", () => {
+    expect(violationsOf("games/the-possessed/a.ts", ['import { x } from "../../kit/game-spec/x.ts";'])).toEqual([]);
+    expect(violationsOf("games/the-possessed/a.ts", ['import { r } from "../spirit-board/rules.ts";'])).toHaveLength(1);
   });
 
   it("requires .ts on relative imports, in every import form", () => {

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { signalCommand, voteOpenCommand } from "../kit/inputs/commands.ts";
 import { parseEvent, shakeEvent, tapEvent, voteEvent } from "../kit/inputs/events.ts";
 import type { InputEvent } from "../kit/inputs/events.ts";
-import type { Phantom } from "../phantoms/phantom.ts";
+import type { Phantom } from "../kit/phantoms/phantom.ts";
 import { connectFakeScreen } from "./helpers/fake-screen.ts";
 import type { FakeScreen } from "./helpers/fake-screen.ts";
 import { makePhantom, startTestServer } from "./helpers/test-server.ts";

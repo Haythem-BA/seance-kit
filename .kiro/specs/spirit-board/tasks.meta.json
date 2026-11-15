@@ -19,6 +19,18 @@
         "chatSessionId": "sess_d1d68afc-d611-4b83-8d77-824c884d0b2e",
         "timestamp": 1794749074737
       }
+    ],
+    "3.1 Move the Phantom class to kit/phantoms/ and update the import rules": [
+      {
+        "executionId": "0ed9e155-c3bb-485e-a92c-5b3ce0cfb920",
+        "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
+        "timestamp": 1794749701481
+      },
+      {
+        "executionId": "0ed9e155-c3bb-485e-a92c-5b3ce0cfb920",
+        "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
+        "timestamp": 1794749790010
+      }
     ]
   }
 }

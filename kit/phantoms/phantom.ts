@@ -2,14 +2,14 @@
 // global WebSocket, so the server cannot tell it from a real phone. It sends
 // no marker field (16.3, 16.4).
 
-import { createPhoneLink } from "../kit/sync/phone-link.ts";
-import type { LinkEvent, LinkStatus, PhoneLink, SocketLike, TokenStore } from "../kit/sync/phone-link.ts";
-import { tiltToValue } from "../kit/inputs/tilt.ts";
-import { shakeEvent, tapEvent, voteEvent } from "../kit/inputs/events.ts";
-import { parseCommand } from "../kit/inputs/commands.ts";
-import { NO_VOTE, nextVoteState } from "../kit/inputs/open-vote.ts";
-import type { VoteState } from "../kit/inputs/open-vote.ts";
-import type { Json, Ms, PlayerId } from "../kit/sync/messages.ts";
+import { createPhoneLink } from "../sync/phone-link.ts";
+import type { LinkEvent, LinkStatus, PhoneLink, SocketLike, TokenStore } from "../sync/phone-link.ts";
+import { tiltToValue } from "../inputs/tilt.ts";
+import { shakeEvent, tapEvent, voteEvent } from "../inputs/events.ts";
+import { parseCommand } from "../inputs/commands.ts";
+import { NO_VOTE, nextVoteState } from "../inputs/open-vote.ts";
+import type { VoteState } from "../inputs/open-vote.ts";
+import type { Json, Ms, PlayerId } from "../sync/messages.ts";
 
 const DEFAULT_WAIT_MS = 2000;
 const POLL_MS = 20;
