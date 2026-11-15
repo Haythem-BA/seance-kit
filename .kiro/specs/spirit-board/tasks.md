@@ -278,7 +278,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `npm run build` succeeds
     - _Requirements: 1.8, 1.9, 14.2, 14.10_
 
-- [ ] 12. Checkpoint - playable game pages
+- [x] 12. Checkpoint - playable game pages
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
