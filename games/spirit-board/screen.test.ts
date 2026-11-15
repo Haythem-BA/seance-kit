@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
+import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
 import { CANDLE_START_MS, JUMP_SCARE_MS } from "./constants.ts";
 import { HEART_PULSE_MS } from "./look.ts";
 import type { HostLink } from "./round-host.ts";
 import { JOIN_FAILED_TEXT, PLAY_AGAIN_TEXT, START_TEXT, TASK_TEXT, mountSpiritBoardScreen } from "./screen.ts";
+import { HEART_SOUND, SCARE_SOUNDS } from "./screen-sounds.ts";
+import { FLAME_BRIGHT_COLOUR, FLAME_DIM_COLOUR } from "./board-draw.ts";
 
 // ---- a small fake DOM ----
 
@@ -101,9 +104,18 @@ function player(id: number, st: PlayerEntry["st"] = "connected"): PlayerEntry {
 }
 
 function setup(
-  o: { players?: PlayerEntry[]; unlock?: () => Promise<void>; canvasCtx?: object | null; status?: ScreenStatus } = {},
+  o: {
+    players?: PlayerEntry[];
+    unlock?: () => Promise<void>;
+    canvasCtx?: object | null;
+    status?: ScreenStatus;
+    running?: boolean;
+    playThrows?: boolean;
+  } = {},
 ) {
   const log: string[] = [];
+  const played: SoundSpec[] = [];
+  const playAttempts: SoundSpec[] = [];
   const clock = { t: 10_000 as Ms };
   const playersFns = new Set<(list: readonly PlayerEntry[]) => void>();
   const statusFns = new Set<(s: ScreenStatus) => void>();
@@ -148,8 +160,12 @@ function setup(
     supported: true,
     unlock: o.unlock ?? (() => (log.push("audio:unlock"), Promise.resolve())),
     resume: () => Promise.resolve(),
-    isRunning: () => false,
-    play: () => {},
+    isRunning: () => o.running ?? false,
+    play: (spec: SoundSpec) => {
+      playAttempts.push(spec);
+      if (o.playThrows) throw new Error("play");
+      played.push(spec);
+    },
   };
 
   const intervals: { id: number; ms: number; fn: () => void; cleared: boolean }[] = [];
@@ -221,6 +237,8 @@ function setup(
     app,
     link,
     log,
+    played,
+    playAttempts,
     clock,
     win,
     doc,
@@ -471,5 +489,82 @@ describe("Game_Screen Rounds", () => {
     const t = setup({ players: FOUR });
     expect(t.find("join-failed").hidden).toBe(true);
     expect(t.find("join-failed").textContent).toBe(JOIN_FAILED_TEXT);
+  });
+});
+
+describe("Game_Screen sounds", () => {
+  const flickerFills = (ops: { op: string; fill: unknown }[]) =>
+    ops.filter((o) => o.op === "fill" && (o.fill === FLAME_DIM_COLOUR || o.fill === FLAME_BRIGHT_COLOUR)).length;
+
+  it("8.12: the heart sound plays once per pulse, with the context running", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: true });
+    t.start().fire("click");
+    t.frame(); // first frame of the Round: no pulse
+    expect(t.played).toEqual([]);
+    t.clock.t += 1010; // Beat 1
+    t.frame();
+    expect(t.played).toEqual([HEART_SOUND]);
+    t.clock.t += 16;
+    t.frame(); // same Beat: no second sound
+    expect(t.played).toEqual([HEART_SOUND]);
+    t.clock.t += 1000; // Beat 2
+    t.frame();
+    expect(t.played).toEqual([HEART_SOUND, HEART_SOUND]);
+  });
+
+  it("2.11: no sound is started while isRunning() is false, and the Board is still drawn", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: false });
+    t.start().fire("click");
+    t.frame();
+    t.clock.t += 1010;
+    const before = rec.ops.length;
+    t.frame();
+    expect(t.playAttempts).toEqual([]);
+    expect(rec.ops.length).toBeGreaterThan(before);
+  });
+
+  it("2.11, 5.13: a throwing play does not stop the drawing or the frame loop", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: true, playThrows: true });
+    t.start().fire("click");
+    t.frame();
+    t.clock.t += 1010;
+    const before = rec.ops.length;
+    t.frame();
+    expect(t.playAttempts).toEqual([HEART_SOUND]); // it was tried
+    expect(rec.ops.length).toBeGreaterThan(before); // and the frame still drew
+    expect(t.pendingFrames()).toBe(1);
+  });
+
+  it("9.5: the scare starts both scare tones, and a throwing play still tries the second", () => {
+    const t = setup({ players: FOUR, canvasCtx: recordingCtx().ctx, running: true });
+    t.start().fire("click");
+    t.tick(CANDLE_START_MS + 1000);
+    t.frame();
+    expect(t.played).toEqual([...SCARE_SOUNDS]);
+
+    const bad = setup({ players: FOUR, canvasCtx: recordingCtx().ctx, running: true, playThrows: true });
+    bad.start().fire("click");
+    bad.tick(CANDLE_START_MS + 1000);
+    bad.frame();
+    expect(bad.playAttempts).toEqual([...SCARE_SOUNDS]);
+  });
+
+  it("8.15: a frame with only a Candle_Flicker plays no sound but changes the flame", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: true });
+    t.start().fire("click");
+    t.frame();
+    t.clock.t += 1010;
+    t.frame(); // Beat 1: heart sound
+    expect(t.played).toEqual([HEART_SOUND]);
+    expect(flickerFills(rec.ops)).toBe(0);
+
+    t.tick(390); // Beat 1's window ends at 1350 ms with no Keeper tap: one Missed_Beat
+    t.frame();
+    expect(t.played).toEqual([HEART_SOUND]); // nothing new
+    expect(flickerFills(rec.ops)).toBe(1);
   });
 });

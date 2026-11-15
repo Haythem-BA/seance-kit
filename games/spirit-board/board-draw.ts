@@ -7,6 +7,7 @@ import { BOARD_H, BOARD_W, FIELDS, letterAt } from "./board.ts";
 import { CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
 import { BACKGROUND } from "./look.ts";
 import type { RoundState, Vec } from "./rules.ts";
+import type { Fx } from "./screen-fx.ts";
 
 /** The part of a 2D canvas context the drawing uses (a fake can implement it). */
 export type Ctx2D = Pick<
@@ -36,6 +37,8 @@ export type DrawView = {
   state: RoundState | null; // null: nothing to draw (Lobby)
   now: Ms; // Screen time
   pointer: Vec; // the smoothed Pointer, in Board units
+  /** The running feedback: wrong flash, Candle_Flicker, jump scare and Cost_Text. */
+  fx: Pick<Fx, "wrong" | "flickerUntil" | "scareUntil" | "costText">;
   heartPulse: boolean; // draw the heart enlarged and brighter
 };
 
@@ -51,6 +54,10 @@ export const NAME_COLOUR = "#ffe9a0";
 export const CANDLE_HOLDER = "#3a3342";
 export const WAX_COLOUR = "#efe6cf";
 export const FLAME_COLOUR = "#ffb347";
+export const FLAME_DIM_COLOUR = "#9a5a1c"; // flame while the Candle_Flicker is at its dim step
+export const FLAME_BRIGHT_COLOUR = "#fff2b8"; // flame while the Candle_Flicker is at its bright step
+export const WRONG_FIELD_COLOUR = "#c01818"; // the locked Letter_Field during the wrong flash
+export const COST_TEXT_COLOUR = "#ff6a5a";
 export const HEART_COLOUR = "#a01830";
 export const POINTER_COLOUR = "#7fd8ff";
 
@@ -65,6 +72,18 @@ const CANDLE_BASE = 460;
 export const CANDLE_H = CANDLE_BASE - CANDLE_TOP;
 const HEART = { x: 110, y: 390, r: 34 };
 const POINTER_R = 14;
+const FLICKER_STEP_MS = 50; // the flame switches between dim and bright this often
+
+/** The flame colour: normal, or dim / bright in turn while the Candle_Flicker runs. */
+export function flameColour(now: Ms, flickerUntil: Ms): string {
+  if (!(now < flickerUntil)) return FLAME_COLOUR;
+  return Math.floor((flickerUntil - now) / FLICKER_STEP_MS) % 2 === 0 ? FLAME_DIM_COLOUR : FLAME_BRIGHT_COLOUR;
+}
+
+/** The jump scare covers the page from the Lost report until `scareUntil`. */
+export function scareRunning(fx: Pick<Fx, "scareUntil">, now: Ms): boolean {
+  return now < fx.scareUntil;
+}
 
 /** Share of the Candle left, from 0 (fully burned) to 1. Anything not a positive number counts as 0. */
 export function candleFraction(candle: number): number {
@@ -95,15 +114,20 @@ export function holdMark(s: RoundState, now: Ms): { letter: string; fill: number
   return { letter, fill: Math.min(1, Math.max(0, ms / LOCK_HOLD_MS)) };
 }
 
-function drawFields(ctx: Ctx2D, s: RoundState, now: Ms): void {
+function drawFields(ctx: Ctx2D, s: RoundState, now: Ms, fx: DrawView["fx"]): void {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 2;
+  const wrong = fx.wrong !== null && now < fx.wrong.until ? fx.wrong.letter : null;
   for (const f of FIELDS) {
     const r = f.rect;
     const w = r.x1 - r.x0;
     const h = r.y1 - r.y0;
-    ctx.strokeStyle = FIELD_COLOUR;
+    if (wrong !== null && f.id === wrong) {
+      ctx.fillStyle = WRONG_FIELD_COLOUR;
+      ctx.fillRect(r.x0, r.y0, w, h);
+    }
+    ctx.strokeStyle = wrong !== null && f.id === wrong ? WRONG_FIELD_COLOUR : FIELD_COLOUR;
     ctx.strokeRect(r.x0, r.y0, w, h);
     const dim = f.row !== null && s.dark.includes(f.id) && !isLit(s, now);
     ctx.fillStyle = dim ? DARK_LETTER_COLOUR : LETTER_COLOUR;
@@ -154,7 +178,7 @@ function drawName(ctx: Ctx2D, s: RoundState): void {
   ctx.fillText(s.name, BOARD_W / 2, BLANK_Y);
 }
 
-function drawCandle(ctx: Ctx2D, candle: number): void {
+function drawCandle(ctx: Ctx2D, candle: number, now: Ms, flickerUntil: Ms): void {
   ctx.strokeStyle = CANDLE_HOLDER;
   ctx.lineWidth = 2;
   ctx.strokeRect(CANDLE_X, CANDLE_TOP, CANDLE_W, CANDLE_H);
@@ -163,10 +187,24 @@ function drawCandle(ctx: Ctx2D, candle: number): void {
   const wax = CANDLE_H * f;
   ctx.fillStyle = WAX_COLOUR;
   ctx.fillRect(CANDLE_X, CANDLE_BASE - wax, CANDLE_W, wax);
-  ctx.fillStyle = FLAME_COLOUR;
+  ctx.fillStyle = flameColour(now, flickerUntil); // only the brightness changes, never the length
   ctx.beginPath();
   ctx.arc(CANDLE_X + CANDLE_W / 2, CANDLE_BASE - wax - 14, 10, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/**
+ * The Cost_Text, right-aligned just left of the Candle (the strip above it is taken by the
+ * Z field and the flame). Drawn only while it is shown and never during the jump scare.
+ */
+function drawCostText(ctx: Ctx2D, fx: DrawView["fx"], now: Ms): void {
+  const c = fx.costText;
+  if (c === null || !(now < c.until) || scareRunning(fx, now)) return;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = COST_TEXT_COLOUR;
+  ctx.font = "bold 36px Georgia, serif";
+  ctx.fillText(c.text, CANDLE_X - 16, CANDLE_TOP + 40);
 }
 
 function drawHeart(ctx: Ctx2D, pulse: boolean): void {
@@ -208,8 +246,9 @@ export function drawBoard(ctx: Ctx2D, width: number, height: number, v: DrawView
   if (s !== null && width > 0 && height > 0) {
     const scale = Math.min(width / BOARD_W, height / BOARD_H);
     ctx.setTransform(scale, 0, 0, scale, (width - BOARD_W * scale) / 2, (height - BOARD_H * scale) / 2);
-    drawFields(ctx, s, v.now);
-    drawCandle(ctx, s.candle);
+    drawFields(ctx, s, v.now, v.fx);
+    drawCandle(ctx, s.candle, v.now, v.fx.flickerUntil);
+    drawCostText(ctx, v.fx, v.now);
     if (s.phase === "playing") {
       drawHoldMark(ctx, s, v.now);
       drawBlanks(ctx, s);

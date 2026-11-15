@@ -13,6 +13,8 @@ import type { HostLink } from "./round-host.ts";
 import type { SeatMode, Vec } from "./rules.ts";
 import { fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothToward } from "./screen-fx.ts";
 import type { Fx } from "./screen-fx.ts";
+import { SCREEN_SOUNDS } from "./screen-sounds.ts";
+import type { ScreenSoundName } from "./screen-sounds.ts";
 
 export const TITLE_TEXT = "Spirit Board";
 export const TASK_TEXT = "A spirit is here. Find its name before the candle dies.";
@@ -181,11 +183,34 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     }
   }
 
+  /**
+   * Start the sounds of one frame. Only while the audio context runs, and a failing
+   * sound never stops the drawing (Requirements 2.11, 5.13).
+   */
+  function playSounds(names: readonly ScreenSoundName[]): void {
+    if (names.length === 0) return;
+    try {
+      if (!audio.isRunning()) return;
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      for (const spec of SCREEN_SOUNDS[name]) {
+        try {
+          audio.play(spec);
+        } catch {
+          // go on without this sound
+        }
+      }
+    }
+  }
+
   function frame(): void {
     const now = win.performance.now();
     const state = host.view.state;
     const f = fxFrame(fx, now, state);
     fx = f.fx;
+    playSounds(f.sounds);
 
     if (state !== null) {
       if (f.resetPointer) {
@@ -206,6 +231,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
           state,
           now,
           pointer: drawn,
+          fx,
           heartPulse: state.phase === "playing" && now < pulseUntil,
         });
       }

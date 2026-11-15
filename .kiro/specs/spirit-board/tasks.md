@@ -425,7 +425,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 24: Cost_Text matches the report**
     - **Validates: Requirements 5.13, 8.15, 8.17, 8.19**
 
-  - [ ] 20.4 Add the Screen sounds and draw the wrong flash and Candle_Flicker
+  - [x] 20.4 Add the Screen sounds and draw the wrong flash and Candle_Flicker
     - `games/spirit-board/screen-sounds.ts` with `HEART_SOUND`, `WRONG_SOUND`, `SCARE_SOUNDS` as kit `SoundSpec` data (design table)
     - `screen.ts`: play each sound of `fxFrame` with `audio.play(spec)` only when `audio.isRunning()`, in a `try`; `board-draw.ts`: the locked Letter_Field drawn red while the wrong flash runs, and the Candle flame brightness changed while the Candle_Flicker runs, keeping the Candle length
     - `board-draw.ts`: draw `fx.costText.text` near the Candle while `now < costText.until`, and not during the jump scare, as in the design section "screen, board-draw, look, screen-sounds"

@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   BLANK_COLOUR,
   CANDLE_H,
+  COST_TEXT_COLOUR,
   DARK_LETTER_COLOUR,
+  FLAME_BRIGHT_COLOUR,
   FLAME_COLOUR,
+  FLAME_DIM_COLOUR,
+  WRONG_FIELD_COLOUR,
   HOLD_FILL,
   HOLD_STROKE,
   LETTER_COLOUR,
@@ -19,6 +23,8 @@ import { CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
 import { BACKGROUND } from "./look.ts";
 import { startRound } from "./rules.ts";
 import type { RoundState } from "./rules.ts";
+import { initialFx } from "./screen-fx.ts";
+import type { Fx } from "./screen-fx.ts";
 
 type Op = { op: string; args: unknown[]; fill: string; stroke: string };
 
@@ -85,12 +91,16 @@ function round(): RoundState {
   return { ...r.state, dark: ["Z", "Y", "X", "W", "V", "U"], litUntil: 0 };
 }
 
-function draw(s: RoundState | null, o: { now?: number; pointer?: { x: number; y: number }; pulse?: boolean } = {}): FakeCtx {
+function draw(
+  s: RoundState | null,
+  o: { now?: number; pointer?: { x: number; y: number }; pulse?: boolean; fx?: Partial<Fx> } = {},
+): FakeCtx {
   const ctx = new FakeCtx();
   drawBoard(ctx, 1000, 600, {
     state: s,
     now: o.now ?? 1000,
     pointer: o.pointer ?? POINTER_START,
+    fx: { ...initialFx(), ...o.fx },
     heartPulse: o.pulse ?? false,
   });
   return ctx;
@@ -213,7 +223,7 @@ describe("what the screen shows", () => {
 
   it("scales the Board to fit and fills the page with the background", () => {
     const ctx = new FakeCtx();
-    drawBoard(ctx, 500, 600, { state: round(), now: 0, pointer: POINTER_START, heartPulse: false });
+    drawBoard(ctx, 500, 600, { state: round(), now: 0, pointer: POINTER_START, fx: initialFx(), heartPulse: false });
     expect(ctx.ops[2]).toMatchObject({ op: "fillRect", fill: BACKGROUND, args: [0, 0, 500, 600] });
     const t = ctx.of("setTransform")[1]?.args as number[];
     expect(t[0]).toBe(0.5); // min(500 / 1000, 600 / 600)
@@ -227,5 +237,77 @@ describe("what the screen shows", () => {
       return Math.max(...xs) - Math.min(...xs);
     };
     expect(width(draw(round(), { pulse: true }))).toBeCloseTo(width(draw(round())) * 1.25, 5);
+  });
+});
+
+describe("wrong flash (5.13)", () => {
+  const redFills = (c: FakeCtx) => c.of("fillRect").filter((o) => o.fill === WRONG_FIELD_COLOUR);
+  const wrongFx = (until: number): Partial<Fx> => ({ wrong: { letter: "G", until } });
+
+  it("draws the locked Letter_Field red while the flash runs, and only that field", () => {
+    const ctx = draw(round(), { now: 1000, fx: wrongFx(1500) });
+    expect(redFills(ctx).map((o) => o.args)).toEqual([G_RECT]);
+    expect(ctx.of("strokeRect").filter((o) => o.stroke === WRONG_FIELD_COLOUR).map((o) => o.args)).toEqual([G_RECT]);
+    // the letter itself is still drawn
+    expect(ctx.of("fillText").some((o) => o.args[0] === "G")).toBe(true);
+  });
+
+  it("draws nothing red once the flash is over, or when there is none", () => {
+    expect(redFills(draw(round(), { now: 1500, fx: wrongFx(1500) }))).toEqual([]);
+    expect(redFills(draw(round(), { now: 2000, fx: wrongFx(1500) }))).toEqual([]);
+    expect(redFills(draw(round()))).toEqual([]);
+  });
+});
+
+describe("Candle_Flicker (8.15)", () => {
+  const flame = (c: FakeCtx) => c.of("fill").filter((o) => [FLAME_COLOUR, FLAME_DIM_COLOUR, FLAME_BRIGHT_COLOUR].includes(o.fill));
+  const wax = (c: FakeCtx) => c.of("fillRect").filter((o) => o.fill === WAX_COLOUR);
+
+  it("changes the flame brightness while it runs and keeps the Candle length", () => {
+    const s = { ...round(), candle: CANDLE_START_MS / 2 };
+    const normal = draw(s, { now: 1000 });
+    const dim = draw(s, { now: 1290, fx: { flickerUntil: 1300 } }); // 10 ms left: first step
+    const bright = draw(s, { now: 1240, fx: { flickerUntil: 1300 } }); // 60 ms left: second step
+    expect(flame(normal).map((o) => o.fill)).toEqual([FLAME_COLOUR]);
+    expect(flame(dim).map((o) => o.fill)).toEqual([FLAME_DIM_COLOUR]);
+    expect(flame(bright).map((o) => o.fill)).toEqual([FLAME_BRIGHT_COLOUR]);
+    expect(wax(dim).map((o) => o.args)).toEqual(wax(normal).map((o) => o.args));
+    expect(wax(bright).map((o) => o.args)).toEqual(wax(normal).map((o) => o.args));
+  });
+
+  it("goes back to the normal flame at flickerUntil", () => {
+    expect(flame(draw(round(), { now: 1300, fx: { flickerUntil: 1300 } })).map((o) => o.fill)).toEqual([FLAME_COLOUR]);
+  });
+});
+
+describe("Cost_Text (8.17, 8.18)", () => {
+  const costTexts = (c: FakeCtx) => c.of("fillText").filter((o) => o.fill === COST_TEXT_COLOUR).map((o) => o.args[0]);
+  const shown: Partial<Fx> = { costText: { text: "\u221210 s", until: 2200 } };
+
+  it("is drawn while it is shown", () => {
+    expect(costTexts(draw(round(), { now: 1000, fx: shown }))).toEqual(["\u221210 s"]);
+    expect(costTexts(draw(round(), { now: 2199, fx: shown }))).toEqual(["\u221210 s"]);
+  });
+
+  it("is not drawn when there is none, and is gone from `until` on", () => {
+    expect(costTexts(draw(round(), { now: 1000 }))).toEqual([]);
+    expect(costTexts(draw(round(), { now: 2200, fx: shown }))).toEqual([]);
+    expect(costTexts(draw(round(), { now: 5000, fx: shown }))).toEqual([]);
+  });
+
+  it("is not drawn during the jump scare", () => {
+    const scare: Partial<Fx> = { ...shown, scareUntil: 3000 };
+    expect(costTexts(draw({ ...round(), phase: "lost" }, { now: 1000, fx: scare }))).toEqual([]);
+    // and the same text is drawn again when no scare runs
+    expect(costTexts(draw(round(), { now: 1000, fx: { ...shown, scareUntil: 1000 } }))).toEqual(["\u221210 s"]);
+  });
+
+  it("is drawn beside the Candle, right-aligned, clear of every field", () => {
+    const ctx = draw(round(), { now: 1000, fx: shown });
+    const op = ctx.of("fillText").find((o) => o.fill === COST_TEXT_COLOUR);
+    expect(op).toBeDefined();
+    const [, x, y] = op?.args as [string, number, number];
+    expect(x).toBeLessThan(890); // left of the Candle
+    expect(y).toBeGreaterThan(250); // below the letter rows
   });
 });
