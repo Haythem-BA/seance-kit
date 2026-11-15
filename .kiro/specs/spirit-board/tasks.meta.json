@@ -67,6 +67,25 @@
         "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
         "timestamp": 1794750803022
       }
+    ],
+    "3.5 Split the Phone_Shell out of the kit demo Phone_Client": [
+      {
+        "executionId": "0ed9e155-c3bb-485e-a92c-5b3ce0cfb920",
+        "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
+        "timestamp": 1794750845582
+      },
+      {
+        "executionId": "0ed9e155-c3bb-485e-a92c-5b3ce0cfb920",
+        "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
+        "timestamp": 1794750959308
+      }
+    ],
+    "3. Kit and shell groundwork": [
+      {
+        "executionId": "0ed9e155-c3bb-485e-a92c-5b3ce0cfb920",
+        "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
+        "timestamp": 1794750959346
+      }
     ]
   }
 }

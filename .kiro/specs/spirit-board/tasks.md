@@ -31,7 +31,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - If task 1.1 reported a failing path check, do not go on; wait for the user.
 
-- [ ] 3. Kit and shell groundwork
+- [x] 3. Kit and shell groundwork
   - [x] 3.1 Move the Phantom class to kit/phantoms/ and update the import rules
     - `git mv phantoms/phantom.ts kit/phantoms/phantom.ts` and `git mv phantoms/phantom.test.ts kit/phantoms/phantom.test.ts`; change their imports from `../kit/sync/…` and `../kit/inputs/…` to `../sync/…` and `../inputs/…`; the class itself does not change; remove the empty `phantoms/` folder
     - Update every importer found by a grep for `phantoms/phantom`: `tests/helpers/test-server.ts`, `tests/controller.test.ts`, `tests/relay.test.ts` and any other file
@@ -57,7 +57,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - The kit demo Screen_Client behaves as before; all existing tests pass and `npm run build` succeeds
     - _Requirements: 1.5, 1.10, 14.7_
 
-  - [ ] 3.5 Split the Phone_Shell out of the kit demo Phone_Client
+  - [x] 3.5 Split the Phone_Shell out of the kit demo Phone_Client
     - Create `clients/phone/shell.ts` with `PhoneShellParts` and `startPhoneShell({ doc, win, createGame })` as in the design section "Phone_Shell: clients/phone/shell.ts": move the token store, the Phone_Link, the AudioOut, Flash, haptics, the start / join / joining / reconnecting / ended views, the Away overlay, the Upright_Note, the grants lines, the Start_Tap with `keepWakeLock`, the `room` query parameter rejoin and `pagehide` / `pageshow` from `clients/phone/main.ts` unchanged; `createGame` is called once, after the Start_Tap and before the first join or rejoin; `signal()` runs the Signal_Output and applies `signal-not-running` to the Sound_Status
     - `clients/phone/main.ts` keeps the kit demo: a `createGame` that wraps today's Demo_Controller logic (create on `joined`, dispose on `joining`, `reconnecting` and `ended`, `delay` → `showDelay`, `private` / `broadcast` → `command`)
     - The kit demo Phone_Client behaves as before; all existing tests pass and `npm run build` succeeds
