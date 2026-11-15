@@ -120,26 +120,35 @@ describe("Requirements 3.2-3.6, 3.11, 3.13: dealing examples", () => {
     }
   });
 
-  it("3.4: share with 2 humans gives Guide + Keeper to one and Seer + Medium to the other", () => {
-    const h = deal(2, "share");
-    expect(h.guide).toBe(h.keeper);
-    expect(h.seer).toBe(h.medium);
-    expect(h.guide).not.toBe(h.seer);
+  it("3.4: share with 2 humans gives Guide + Seer to one and Medium + Keeper to the other", () => {
     expect(phantomsNeeded(2, "share")).toBe(0);
+    const guideHolders = new Set<PlayerId | null>();
+    for (let seed = 0; seed < 40; seed += 1) {
+      const h = deal(2, "share", seed);
+      expect(h.guide).toBe(h.seer);
+      expect(h.medium).toBe(h.keeper);
+      expect(h.guide).not.toBe(h.medium);
+      expect([1, 2]).toContain(h.guide);
+      expect([1, 2]).toContain(h.medium);
+      guideHolders.add(h.guide);
+    }
+    // The shuffle puts either human on Guide + Seer.
+    expect(guideHolders.size).toBe(2);
   });
 
-  it("3.4: share with 3 humans keeps one Role_Pair whole and splits the other", () => {
-    const seen = new Set<string>();
+  it("3.4: share with 3 humans gives Medium + Keeper to one and Guide and Seer to the other two", () => {
+    expect(phantomsNeeded(3, "share")).toBe(0);
+    const pairHolders = new Set<PlayerId | null>();
     for (let seed = 0; seed < 40; seed += 1) {
       const h = deal(3, "share", seed);
-      const wholeGK = h.guide === h.keeper;
-      const wholeSM = h.seer === h.medium;
-      expect(wholeGK !== wholeSM).toBe(true);
+      expect(h.medium).toBe(h.keeper);
+      expect(h.guide).not.toBe(h.seer);
       expect(new Set(ROLES.map((r) => h[r])).size).toBe(3);
       expect(ROLES.every((r) => h[r] === 1 || h[r] === 2 || h[r] === 3)).toBe(true);
-      seen.add(wholeGK ? "gk" : "sm");
+      pairHolders.add(h.medium);
     }
-    expect(seen.size).toBe(2);
+    // The shuffle puts every human on Medium + Keeper for some seed.
+    expect(pairHolders).toEqual(new Set([1, 2, 3]));
   });
 
   it("3.5: 1 human gets Guide and Seer, Phantoms get Medium and Keeper", () => {
@@ -173,12 +182,13 @@ describe("Requirements 3.2-3.6, 3.11, 3.13: dealing examples", () => {
     expect(seen.size).toBe(2);
   });
 
-  it("3.13: Guide and Seer differ with 2 or more humans", () => {
-    for (let humans = 2; humans <= 8; humans += 1) {
+  it("3.13: Guide and Seer differ except with 1 human, or 2 humans in share", () => {
+    for (let humans = 1; humans <= 8; humans += 1) {
       for (const mode of ["share", "fill"] as const) {
         for (let seed = 0; seed < 10; seed += 1) {
           const h = deal(humans, mode, seed);
-          expect(h.guide).not.toBe(h.seer);
+          if (humans === 1 || (humans === 2 && mode === "share")) expect(h.guide).toBe(h.seer);
+          else expect(h.guide).not.toBe(h.seer);
         }
       }
     }
@@ -223,8 +233,9 @@ describe("Requirement 3.9: dealing follows the seat table", () => {
         expect(phantoms).not.toContain(h.guide);
         expect(phantoms).not.toContain(h.seer);
 
-        // Guide and Seer differ with 2 or more humans (3.13).
-        if (humans.length >= 2) expect(h.guide).not.toBe(h.seer);
+        // Guide and Seer share a holder only with 1 human, or 2 humans in "share" (3.13).
+        if (humans.length === 1 || (humans.length === 2 && mode === "share")) expect(h.guide).toBe(h.seer);
+        else expect(h.guide).not.toBe(h.seer);
 
         const holderSet = new Set(ROLES.map((r) => h[r]));
         const n = humans.length;
@@ -250,13 +261,12 @@ describe("Requirement 3.9: dealing follows the seat table", () => {
           // All Roles go to humans along the Role_Pairs (3.4).
           expect(phantoms).toHaveLength(0);
           expect(holderSet).toEqual(new Set(humanIds));
+          expect(h.medium).toBe(h.keeper);
           if (n === 2) {
-            expect(h.guide).toBe(h.keeper);
-            expect(h.seer).toBe(h.medium);
+            expect(h.guide).toBe(h.seer);
+            expect(h.guide).not.toBe(h.medium);
           } else {
-            const guideKeeperWhole = h.guide === h.keeper;
-            const seerMediumWhole = h.seer === h.medium;
-            expect(guideKeeperWhole !== seerMediumWhole).toBe(true);
+            expect(h.guide).not.toBe(h.seer);
             expect(holderSet.size).toBe(3);
           }
         } else if (n === 2) {

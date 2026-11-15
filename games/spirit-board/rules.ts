@@ -140,7 +140,7 @@ export function dealRoles(
   if (count === 2) {
     if (mode === "share") {
       return {
-        holders: { guide: h0 as PlayerId, keeper: h0 as PlayerId, seer: h1 as PlayerId, medium: h1 as PlayerId },
+        holders: { guide: h0 as PlayerId, seer: h0 as PlayerId, medium: h1 as PlayerId, keeper: h1 as PlayerId },
         rng: next,
       };
     }
@@ -152,16 +152,15 @@ export function dealRoles(
   }
 
   if (count === 3) {
+    if (mode === "share") {
+      // Medium and Keeper always stay together; no draw of a pair.
+      return {
+        holders: { medium: h0 as PlayerId, keeper: h0 as PlayerId, guide: h1 as PlayerId, seer: h2 as PlayerId },
+        rng: next,
+      };
+    }
     const pick = randomInt(next, 2);
     next = pick.rng;
-    if (mode === "share") {
-      // pick 0: Guide and Keeper stay whole; pick 1: Seer and Medium stay whole.
-      const holders: Holders =
-        pick.value === 0
-          ? { guide: h0 as PlayerId, keeper: h0 as PlayerId, seer: h1 as PlayerId, medium: h2 as PlayerId }
-          : { seer: h0 as PlayerId, medium: h0 as PlayerId, guide: h1 as PlayerId, keeper: h2 as PlayerId };
-      return { holders, rng: next };
-    }
     const [p0] = phantoms as [PlayerId];
     const holders: Holders =
       pick.value === 0

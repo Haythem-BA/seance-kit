@@ -299,7 +299,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Stop here and wait for the user's results. The play test passed; the fixes it led to are in group 14.
 
 - [ ] 14. Fixes from the play test (role pairs and the Seer's letter number)
-  - [ ] 14.1 Change the dealing to the new Role_Pairs
+  - [x] 14.1 Change the dealing to the new Role_Pairs
     - `games/spirit-board/rules.ts` `dealRoles`: change the two "share" rows of the seat table as in the design section "rules.ts (pure)": with 2 humans, shuffle them; the first holds Guide + Seer and the second holds Medium + Keeper; with 3 humans, shuffle them; the first holds Medium + Keeper, the second the Guide and the third the Seer (no draw of a pair: Medium and Keeper always stay together); every other row (1 human, the "fill" rows, 4–8 humans) stays as it is
     - `rules.test.ts` examples, for several seeds: 2 humans in "share" give one human Guide + Seer and the other Medium + Keeper; 3 humans in "share" give Medium + Keeper to one human and Guide and Seer to the other two (3.4); Guide and Seer differ except with 1 human, or 2 humans in "share" (3.13)
     - Update the Property 1 test in `rules.test.ts` (generators and assertions follow the new seat table and 3.13)

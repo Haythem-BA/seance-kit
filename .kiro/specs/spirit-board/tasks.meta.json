@@ -491,6 +491,18 @@
         "chatSessionId": "sess_9c12593d-f4f1-4170-aaaf-ca6cf4711c2e",
         "timestamp": 1794760680944
       }
+    ],
+    "14.1 Change the dealing to the new Role_Pairs": [
+      {
+        "executionId": "333116ea-1149-4a73-bf9d-bdb3901115b1",
+        "chatSessionId": "sess_6a60db04-c69b-4140-81a6-9ee097ce5f94",
+        "timestamp": 1794773682336
+      },
+      {
+        "executionId": "333116ea-1149-4a73-bf9d-bdb3901115b1",
+        "chatSessionId": "sess_6a60db04-c69b-4140-81a6-9ee097ce5f94",
+        "timestamp": 1794773746932
+      }
     ]
   }
 }
