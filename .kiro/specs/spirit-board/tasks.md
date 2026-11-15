@@ -389,7 +389,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/spirit-board-rejoin.test.ts` with the driver: 4 Phantoms as in 16.6; while Playing, the Seer's Phantom calls `goOffline()` until the Player list shows it dropped, then `goOnline()` within the Grace_Period; after it is joined again, test code sends one `{ k: "sync" }` through it. Passes only if the Phase stayed Playing through the drop, the Player_Id is unchanged, and within 2000 ms the Seer's Phantom received a private message listing the Seer Role and a Clue_Set equal to the Round_Host's current Clue_Set; under 30000 ms real time
     - _Requirements: 11.2, 11.5, 13.6, 13.7, 13.9_
 
-- [ ] 17. Checkpoint - solo mode and game tests
+- [x] 17. Checkpoint - solo mode and game tests
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can try solo play with one phone at `/spirit-board/` (as in task 13) before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
