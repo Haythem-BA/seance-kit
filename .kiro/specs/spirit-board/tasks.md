@@ -176,7 +176,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 11: Medium_Signals follow the gap rule**
     - **Validates: Requirements 7.1, 7.2**
 
-  - [ ] 7.16 Add property test for the Candle
+  - [x] 7.16 Add property test for the Candle
     - Add a mixed call-sequence generator (steps, tilts, taps and shakes from any sender, Player list changes) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/rules.test.ts` with a title that contains "8.11" (and "8.14" for the per-call drop check)
     - **Property 13: The Candle never rises, and every drop is reported**
     - **Validates: Requirements 8.11, 8.14**

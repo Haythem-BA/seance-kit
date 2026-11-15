@@ -197,3 +197,77 @@ export const beatScenarioArb: fc.Arbitrary<BeatScenario> = fc
       .map(({ op }) => op);
     return { state, ops };
   });
+
+/** The Player ids of `candleScenarioArb`: the Guide and Seer (1), the Medium (101), the Keeper (102) and a stranger. */
+export const CANDLE_SENDERS: readonly PlayerId[] = [1, 101, 102, 999];
+
+/** One call of a Candle scenario, made `gap` ms after the call before it (the first one after the scenario's start). */
+export type CandleCall =
+  | { kind: "step"; gap: number; stepMs: number }
+  | { kind: "tilt"; gap: number; from: PlayerId; value: unknown }
+  | { kind: "tap"; gap: number; from: PlayerId }
+  | { kind: "shake"; gap: number; from: PlayerId };
+
+/** A Playing Round, the Screen time the calls count from, and the calls to make on it. */
+export type CandleScenario = { state: RoundState; now: number; calls: readonly CandleCall[] };
+
+const candleGapArb: fc.Arbitrary<number> = fc.oneof(
+  { arbitrary: fc.integer({ min: 0, max: 1500 }), weight: 4 },
+  { arbitrary: fc.constantFrom(0, 1, 150, 350, 849, 850, 1000, 3000, 3001), weight: 2 },
+  { arbitrary: fc.integer({ min: 0, max: 12_000 }), weight: 1 },
+);
+
+/** A step length of whole ms (so sums stay exact), long ones often, and the lengths that count as 0 ms. */
+const candleStepMsArb: fc.Arbitrary<number> = fc.oneof(
+  { arbitrary: fc.integer({ min: 0, max: 3000 }), weight: 4 },
+  { arbitrary: fc.integer({ min: 2000, max: 3000 }), weight: 3 },
+  { arbitrary: fc.integer({ min: 0, max: 100 }), weight: 2 },
+  { arbitrary: fc.constantFrom(Number.NaN, -1, -1000, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY), weight: 1 },
+);
+
+const candleSenderArb: fc.Arbitrary<PlayerId> = fc.constantFrom(...CANDLE_SENDERS);
+
+/** A tilt payload: a valid Tilt_Value, or anything at all. */
+const candleTiltPayloadArb: fc.Arbitrary<unknown> = fc.oneof(
+  { arbitrary: tiltValueArb, weight: 3 },
+  { arbitrary: fc.anything(), weight: 1 },
+);
+
+const candleCallArb: fc.Arbitrary<CandleCall> = fc.oneof(
+  { arbitrary: fc.record({ kind: fc.constant("step" as const), gap: candleGapArb, stepMs: candleStepMsArb }), weight: 5 },
+  {
+    arbitrary: fc.record({
+      kind: fc.constant("tilt" as const),
+      gap: candleGapArb,
+      from: candleSenderArb,
+      value: candleTiltPayloadArb,
+    }),
+    weight: 2,
+  },
+  { arbitrary: fc.record({ kind: fc.constant("tap" as const), gap: candleGapArb, from: candleSenderArb }), weight: 3 },
+  { arbitrary: fc.record({ kind: fc.constant("shake" as const), gap: candleGapArb, from: candleSenderArb }), weight: 3 },
+);
+
+/**
+ * A Playing Round (1 human Guide and Seer, a Medium, a Keeper; the Pointer anywhere inside the Board; the
+ * Drift crafted; up to 20 s of Round time already passed) and a mixed sequence of up to 60 calls: steps,
+ * tilts (valid or any value), Keeper taps and Medium shakes, each from any of 4 senders. The calls come in
+ * time order. Player list changes are not part of it yet (`playersChanged` is task 7.17).
+ */
+export const candleScenarioArb: fc.Arbitrary<CandleScenario> = fc
+  .record({
+    seed: seedArb,
+    startedAt: fc.integer({ min: 0, max: 1_000_000 }),
+    elapsed: fc.integer({ min: 0, max: 20_000 }),
+    pointer: pointerArb,
+    angle: driftAngleArb,
+    nextAtOffset: fc.integer({ min: -5000, max: 20_000 }),
+    calls: fc.array(candleCallArb, { maxLength: 60 }),
+  })
+  .map(({ seed, startedAt, elapsed, pointer, angle, nextAtOffset, calls }) => {
+    const started = startRound({ humans: [{ id: 1, slot: 1 }], phantoms: [101, 102], mode: "fill", seed, now: startedAt });
+    if (!started.ok) throw new Error(started.why);
+    const now = startedAt + elapsed;
+    const state: RoundState = { ...started.state, pointer, drift: { angle, nextAt: now + nextAtOffset } };
+    return { state, now, calls };
+  });

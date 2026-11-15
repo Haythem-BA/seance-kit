@@ -7,6 +7,7 @@ import type { Clue } from "./clues.ts";
 import {
   BEAT_EARLY_MS,
   BEAT_LATE_MS,
+  BURN_RATE,
   CANDLE_START_MS,
   DRIFT_CHANGE_MS,
   DRIFT_SPEED,
@@ -35,10 +36,12 @@ import {
   startRound,
   step,
 } from "./rules.ts";
-import type { Role, RoundState, Seat, SeatMode } from "./rules.ts";
+import type { Report, Role, RoundState, Seat, SeatMode } from "./rules.ts";
 import type { PlayerId } from "../../kit/sync/messages.ts";
+import type { CandleCall } from "./test-arbitraries.ts";
 import {
   beatScenarioArb,
+  candleScenarioArb,
   letterArb,
   nonClueTextArb,
   phantomIdsArb,
@@ -1358,5 +1361,75 @@ describe("Requirements 7.1-7.5, 7.7, 7.10: Medium_Signals, Shake_Windows and Med
     const s = openRound(at(1000), { phase: "won" });
     const r = applyEvent(s, MEDIUM, SHAKE, at(2000));
     expect(r.state).toBe(s);
+  });
+});
+
+// ---- The Candle never rises, and every drop is reported (task 7.16) ----
+
+/** Make one call of a Candle scenario at the Screen time `now`; a tilt reports nothing (it never costs). */
+function playCandleCall(s: RoundState, call: CandleCall, now: number): { state: RoundState; report: Report | null } {
+  switch (call.kind) {
+    case "step":
+      return step(s, now, call.stepMs);
+    case "tilt":
+      return { state: applyTilt(s, call.from, call.value), report: null };
+    case "tap":
+      return applyEvent(s, call.from, { k: "tap" }, now);
+    case "shake":
+      return applyEvent(s, call.from, { k: "shake" }, now);
+  }
+}
+
+/** The Candle_Time a call may take away according to its report: burn (steps only) and every reported cost. */
+function reportedDrop(call: CandleCall, report: Report | null): number {
+  if (report === null) return 0;
+  const dt = call.kind === "step" && Number.isFinite(call.stepMs) && call.stepMs > 0 ? call.stepMs : 0;
+  return (
+    BURN_RATE * dt +
+    MISS_COST_MS * report.missed +
+    OFF_BEAT_COST_MS * report.offBeat +
+    OFF_FLASH_COST_MS * report.offFlash +
+    WRONG_LOCK_COST_MS * (report.wrongLock === null ? 0 : 1)
+  );
+}
+
+describe("Requirements 8.11, 8.14: the Candle never rises, and every drop is reported", () => {
+  it("8.11: for any Round and any mix of steps, tilts, taps and shakes from any senders, the Candle_Time never rises from one call to the next", () => {
+    // Feature: spirit-board, Property 13: The Candle never rises, and every drop is reported
+    fc.assert(
+      fc.property(candleScenarioArb, ({ state, now, calls }) => {
+        let s = state;
+        let t = now;
+        for (const call of calls) {
+          t += call.gap;
+          const r = playCandleCall(s, call, t);
+          expect(r.state.candle).toBeLessThanOrEqual(s.candle);
+          s = r.state;
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("8.14: for each call made while Playing, the drop equals burn x step length (steps only) + the reported Missed_Beats, Off_Beat_Taps, Off_Flash_Shakes and wrong Lock costs", () => {
+    // Feature: spirit-board, Property 13: The Candle never rises, and every drop is reported
+    fc.assert(
+      fc.property(candleScenarioArb, ({ state, now, calls }) => {
+        let s = state;
+        let t = now;
+        for (const call of calls) {
+          t += call.gap;
+          const wasPlaying = s.phase === "playing";
+          const r = playCandleCall(s, call, t);
+          if (wasPlaying) {
+            expect(s.candle - r.state.candle).toBe(reportedDrop(call, r.report));
+          } else {
+            expect(r.state.candle).toBe(s.candle);
+          }
+          s = r.state;
+        }
+      }),
+      { numRuns: 300 },
+    );
   });
 });
