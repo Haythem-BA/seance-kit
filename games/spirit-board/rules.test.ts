@@ -8,7 +8,16 @@ import { NAME_LIST } from "./names.ts";
 import { seedRng } from "./random.ts";
 import { ROLES, clueSet, dealRoles, nextLetter, phantomsNeeded, rolesOf, startRound, step } from "./rules.ts";
 import type { Role, Seat, SeatMode } from "./rules.ts";
-import { letterArb, nonClueTextArb, seedArb, spelledArb } from "./test-arbitraries.ts";
+import type { PlayerId } from "../../kit/sync/messages.ts";
+import {
+  letterArb,
+  nonClueTextArb,
+  phantomIdsArb,
+  seatModeArb,
+  seatsArb,
+  seedArb,
+  spelledArb,
+} from "./test-arbitraries.ts";
 
 const PHANTOM_IDS = [101, 102];
 
@@ -151,6 +160,82 @@ describe("Requirements 3.2-3.6, 3.11, 3.13: dealing examples", () => {
 
   it("3.1: the same arguments give the same deal", () => {
     expect(deal(3, "share", 99)).toEqual(deal(3, "share", 99));
+  });
+});
+
+describe("Requirement 3.9: dealing follows the seat table", () => {
+  it("3.9: for any Seat list, Seat_Mode, Phantom ids and seed the deal follows criteria 3.1-3.6 and 3.13", () => {
+    // Feature: spirit-board, Property 1: Dealing follows the seat table
+    fc.assert(
+      fc.property(seatsArb, seatModeArb, phantomIdsArb, seedArb, (humans, mode, phantomPool, seed) => {
+        const phantoms = phantomPool.slice(0, phantomsNeeded(humans.length, mode));
+        const result = dealRoles(humans, phantoms, mode, seedRng(seed));
+        expect(result).not.toBeNull();
+        const h = (result as NonNullable<typeof result>).holders;
+
+        // The same arguments give a deep-equal result (3.1).
+        expect(dealRoles(humans, phantoms, mode, seedRng(seed))).toEqual(result);
+
+        // Every Role has exactly one holder, a human or a Phantom of this deal (3.1).
+        const humanIds = humans.map((s) => s.id);
+        const known = new Set<PlayerId>([...humanIds, ...phantoms]);
+        for (const role of ROLES) expect(known.has(h[role] as PlayerId)).toBe(true);
+
+        // No Phantom holds Guide or Seer (3.6).
+        expect(phantoms).not.toContain(h.guide);
+        expect(phantoms).not.toContain(h.seer);
+
+        // Guide and Seer differ with 2 or more humans (3.13).
+        if (humans.length >= 2) expect(h.guide).not.toBe(h.seer);
+
+        const holderSet = new Set(ROLES.map((r) => h[r]));
+        const n = humans.length;
+
+        if (n >= 5) {
+          // The 4 lowest Slots hold one Role each (3.2).
+          const lowest = humans
+            .slice()
+            .sort((a, b) => a.slot - b.slot)
+            .slice(0, 4)
+            .map((s) => s.id);
+          expect(holderSet.size).toBe(4);
+          expect(holderSet).toEqual(new Set(lowest));
+        } else if (n === 4) {
+          // Each human holds one Role, no Phantom (3.3).
+          expect(phantoms).toHaveLength(0);
+          expect(holderSet.size).toBe(4);
+          expect(holderSet).toEqual(new Set(humanIds));
+        } else if (n === 1) {
+          // The human is Guide and Seer, Phantoms hold Medium and Keeper (3.5).
+          expect(h).toEqual({ guide: humanIds[0], seer: humanIds[0], medium: phantoms[0], keeper: phantoms[1] });
+        } else if (mode === "share") {
+          // All Roles go to humans along the Role_Pairs (3.4).
+          expect(phantoms).toHaveLength(0);
+          expect(holderSet).toEqual(new Set(humanIds));
+          if (n === 2) {
+            expect(h.guide).toBe(h.keeper);
+            expect(h.seer).toBe(h.medium);
+          } else {
+            const guideKeeperWhole = h.guide === h.keeper;
+            const seerMediumWhole = h.seer === h.medium;
+            expect(guideKeeperWhole !== seerMediumWhole).toBe(true);
+            expect(holderSet.size).toBe(3);
+          }
+        } else if (n === 2) {
+          // fill: the humans are Guide and Seer, Phantoms hold Medium and Keeper (3.5).
+          expect(new Set([h.guide, h.seer])).toEqual(new Set(humanIds));
+          expect(h.medium).toBe(phantoms[0]);
+          expect(h.keeper).toBe(phantoms[1]);
+        } else {
+          // fill with 3: Guide, Seer and one of Medium or Keeper go to the 3 humans, the Phantom holds the other (3.5).
+          const phantomRole: Role = h.medium === phantoms[0] ? "medium" : "keeper";
+          const humanRole: Role = phantomRole === "medium" ? "keeper" : "medium";
+          expect(h[phantomRole]).toBe(phantoms[0]);
+          expect(new Set([h.guide, h.seer, h[humanRole]])).toEqual(new Set(humanIds));
+        }
+      }),
+      { numRuns: 300 },
+    );
   });
 });
 

@@ -106,7 +106,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/rules.test.ts` examples: 0 humans gives `{ ok: false, why: "no-players" }` (3.11); a wrong Phantom count gives `"phantom-count"`; one example per row of the seat table (3.2–3.5); Guide and Seer differ with 2 or more humans (3.13); no Phantom gets Guide or Seer (3.6); `rolesOf` returns Roles in `ROLES` order; the Round starts with an empty `spelled`, `candle = 180000`, the Pointer at the centre, no open Shake_Window and `litUntil ≤ now` (4.8, 7.9, 8.1)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.11, 3.13, 4.8, 5.9, 6.1, 7.9, 8.1_
 
-  - [ ] 7.2 Add property test for dealing
+  - [x] 7.2 Add property test for dealing
     - Add Seat list (1–8 distinct Slots), Seat_Mode and Phantom id generators to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/rules.test.ts` with a title that contains "3.9"
     - **Property 1: Dealing follows the seat table**
     - **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.9, 3.13**
