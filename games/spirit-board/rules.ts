@@ -554,6 +554,13 @@ export function clueSet(s: RoundState): readonly ShownClue[] {
   return s.clues.fakeFirst ? [fake, real] : [real, fake];
 }
 
+export type LetterNumber = { n: number; m: number };
+
+/** The number of the letter being spelled (1-based) and the length of the Ghost_Name. */
+export function letterNumber(s: RoundState): LetterNumber {
+  return { n: s.spelled.length + 1, m: s.name.length };
+}
+
 /** The next letter to Lock, or null when the whole name is spelled. */
 export function nextLetter(s: RoundState): string | null {
   return s.spelled.length < s.name.length ? s.name.charAt(s.spelled.length) : null;

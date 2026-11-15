@@ -309,7 +309,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Validates: Requirements 3.4, 3.9, 3.13**
     - _Requirements: 3.4, 3.9, 3.13_
 
-  - [ ] 14.2 Add letterNumber to the Rules
+  - [x] 14.2 Add letterNumber to the Rules
     - `games/spirit-board/rules.ts`: the `LetterNumber` type and `letterNumber(s)`, which returns `{ n: s.spelled.length + 1, m: s.name.length }`, as in the design section "rules.ts (pure)"; no new field in the Round_State or the `Report`
     - `rules.test.ts` examples, each with the criterion number in its title: for a 5-letter name `letterNumber` is `{ n: 1, m: 5 }` at the start, `{ n: 2, m: 5 }` after the first correct Lock and `{ n: 5, m: 5 }` after the fourth (6.12); `n` stays the same after a wrong Lock (6.12); `m` equals the name length and `4 ≤ m ≤ 6` for every name in `NAME_LIST` (6.12)
     - _Requirements: 6.12_

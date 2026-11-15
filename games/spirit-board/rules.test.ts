@@ -30,6 +30,7 @@ import {
   clueSet,
   dealRoles,
   guideVelocity,
+  letterNumber,
   linkDown,
   nextLetter,
   phantomsNeeded,
@@ -833,6 +834,41 @@ describe("Requirements 5.1-5.6, 5.12: holding and Locking", () => {
         expect(r.report.wrongLock).toBeNull();
         expect(s.candle).toBe(CANDLE_START_MS - 2400 * (i + 1));
       }
+    }
+  });
+});
+
+describe("Requirement 6.12: letterNumber", () => {
+  it("6.12: for a 5-letter name it is { n: 1, m: 5 } at the start, { n: 2, m: 5 } after the first correct Lock and { n: 5, m: 5 } after the fourth", () => {
+    let s = lockBase("AGNES", "");
+    expect(letterNumber(s)).toEqual({ n: 1, m: 5 });
+    const seen: number[] = [];
+    for (const [i, letter] of ["A", "G", "N", "E"].entries()) {
+      s = step(placeOn(s, letter), 7000 + i * LOCK_HOLD_MS, LOCK_HOLD_MS).state;
+      expect(s.spelled).toBe("AGNES".slice(0, i + 1));
+      seen.push(letterNumber(s).n);
+      expect(letterNumber(s).m).toBe(5);
+    }
+    expect(seen).toEqual([2, 3, 4, 5]);
+    expect(letterNumber(s)).toEqual({ n: 5, m: 5 });
+  });
+
+  it("6.12: n stays the same after a wrong Lock", () => {
+    const s = placeOn(lockBase("AGNES", "AG"), "Z");
+    const before = letterNumber(s);
+    const r = step(s, 7000, LOCK_HOLD_MS);
+    expect(r.report.wrongLock).toBe("Z");
+    expect(letterNumber(r.state)).toEqual(before);
+    expect(before).toEqual({ n: 3, m: 5 });
+  });
+
+  it("6.12: m equals the name length and 4 <= m <= 6 for every name in NAME_LIST", () => {
+    expect(NAME_LIST.length).toBeGreaterThan(0);
+    for (const name of NAME_LIST) {
+      const { m } = letterNumber(lockBase(name, ""));
+      expect(m).toBe(name.length);
+      expect(m).toBeGreaterThanOrEqual(4);
+      expect(m).toBeLessThanOrEqual(6);
     }
   });
 });
