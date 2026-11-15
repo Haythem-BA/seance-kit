@@ -18,6 +18,7 @@ export const JUMP_SCARE_MS = 2000;
 export const WRONG_FLASH_MS = 500;
 export const CANDLE_FLICKER_MS = 300;
 export const CLUE_BLINK_MS = 600;
+export const COST_TEXT_MS = 1200;
 
 // Design values
 export const TILT_DEAD_ZONE = 4; // degrees

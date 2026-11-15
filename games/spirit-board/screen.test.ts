@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
-import { CANDLE_START_MS } from "./constants.ts";
+import { CANDLE_START_MS, JUMP_SCARE_MS } from "./constants.ts";
 import { HEART_PULSE_MS } from "./look.ts";
 import type { HostLink } from "./round-host.ts";
 import { JOIN_FAILED_TEXT, PLAY_AGAIN_TEXT, START_TEXT, TASK_TEXT, mountSpiritBoardScreen } from "./screen.ts";
@@ -407,6 +407,10 @@ describe("Game_Screen Rounds", () => {
     expect(t.start().hidden).toBe(true);
     expect(t.seatChoice().hidden).toBe(true);
     expect(t.playersEl.hidden).toBe(false);
+    // Play again waits for the jump scare to end (9.10).
+    expect(t.playAgain().hidden).toBe(true);
+    t.clock.t += JUMP_SCARE_MS;
+    t.frame();
     expect(t.playAgain().hidden).toBe(false);
     expect(t.playAgain().textContent).toBe(PLAY_AGAIN_TEXT);
 

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { POINTER_START } from "./board.ts";
-import { fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothToward } from "./screen-fx.ts";
+import { CANDLE_FLICKER_MS, COST_TEXT_MS, JUMP_SCARE_MS, WRONG_FLASH_MS } from "./constants.ts";
+import {
+  costTextOf,
+  fxFrame,
+  fxReport,
+  initialFx,
+  playAgainShown,
+  showSeatChoice,
+  smoothToward,
+} from "./screen-fx.ts";
 import type { Fx } from "./screen-fx.ts";
 import { startRound } from "./rules.ts";
 import type { Report, RoundState } from "./rules.ts";
@@ -136,5 +145,139 @@ describe("playAgainShown", () => {
     const scared: Fx = { ...fx, scareUntil: 5000 };
     expect(playAgainShown("lost", scared, 4999)).toBe(false);
     expect(playAgainShown("lost", scared, 5000)).toBe(true);
+  });
+});
+
+describe("fxFrame wrong Lock, Candle_Flicker and jump scare", () => {
+  const s = round(10_000);
+  // A frame in the middle of Beat 2 (no new Beat pulse), so only report feedback shows.
+  const T = 12_500;
+  const primed = (): Fx => fxFrame(initialFx(), T - 16, s).fx;
+  const frameWith = (fx: Fx, r: Partial<Report>, now = T) => fxFrame(fxReport(fx, { ...REPORT, ...r }), now, s);
+
+  it("a wrong Lock gives one red flash, one flicker and the wrong sound, once", () => {
+    const f = frameWith(primed(), { wrongLock: "Q" });
+    expect(f.sounds).toEqual(["wrong"]);
+    expect(f.fx.wrong).toEqual({ letter: "Q", until: T + WRONG_FLASH_MS });
+    expect(f.fx.flickerUntil).toBe(T + CANDLE_FLICKER_MS);
+    const again = fxFrame(f.fx, T + 16, s);
+    expect(again.sounds).toEqual([]);
+    expect(again.fx.wrong).toEqual(f.fx.wrong);
+    expect(again.fx.flickerUntil).toBe(f.fx.flickerUntil);
+  });
+
+  it("several misses give one flicker and no sound", () => {
+    const f = frameWith(primed(), { missed: 3, offBeat: 1 });
+    expect(f.sounds).toEqual([]);
+    expect(f.fx.flickerUntil).toBe(T + CANDLE_FLICKER_MS);
+    expect(f.fx.wrong).toBeNull();
+  });
+
+  it("a new flicker restarts the running one", () => {
+    const first = frameWith(primed(), { missed: 1 });
+    const second = frameWith(first.fx, { offBeat: 1 }, T + 100);
+    expect(second.fx.flickerUntil).toBe(T + 100 + CANDLE_FLICKER_MS);
+    expect(second.sounds).toEqual([]);
+  });
+
+  it("an Off_Flash_Shake, a signal or a cue change nothing", () => {
+    const f = frameWith(primed(), { offFlash: 2, signal: true, beat: 2, cluesChanged: true });
+    expect(f.sounds).toEqual([]);
+    expect(f.fx.flickerUntil).toBe(0);
+    expect(f.fx.wrong).toBeNull();
+    expect(f.fx.costText).toBeNull();
+  });
+
+  it("the scare starts in the frame of the Lost report and lasts 2000 ms, then Play again shows", () => {
+    const lost: RoundState = { ...s, phase: "lost" };
+    const fx = fxFrame(initialFx(), T - 16, lost).fx;
+    const f = fxFrame(fxReport(fx, { ...REPORT, ended: "lost" }), T, lost);
+    expect(f.sounds).toEqual(["scare"]);
+    expect(f.fx.scareUntil).toBe(T + JUMP_SCARE_MS);
+    expect(playAgainShown("lost", f.fx, T)).toBe(false);
+    expect(playAgainShown("lost", f.fx, T + JUMP_SCARE_MS - 1)).toBe(false);
+    expect(playAgainShown("lost", f.fx, T + JUMP_SCARE_MS)).toBe(true);
+    const later = fxFrame(f.fx, T + 16, lost);
+    expect(later.sounds).toEqual([]);
+    expect(later.fx.scareUntil).toBe(T + JUMP_SCARE_MS);
+  });
+
+  it("a Lost report with a wrong Lock and misses shows only the scare", () => {
+    const lost: RoundState = { ...s, phase: "lost" };
+    const f = fxFrame(
+      fxReport(fxFrame(initialFx(), T - 16, lost).fx, { ...REPORT, wrongLock: "Q", missed: 2, offBeat: 1, ended: "lost" }),
+      T,
+      lost,
+    );
+    expect(f.sounds).toEqual(["scare"]);
+    expect(f.fx.wrong).toBeNull();
+    expect(f.fx.flickerUntil).toBe(0);
+    expect(f.fx.costText).toBeNull();
+  });
+});
+
+describe("Cost_Text", () => {
+  const s = round(10_000);
+  const T = 12_500;
+  const primed = (): Fx => fxFrame(initialFx(), T - 16, s).fx;
+  const frameWith = (fx: Fx, r: Partial<Report>, now = T) => fxFrame(fxReport(fx, { ...REPORT, ...r }), now, s);
+
+  it("costTextOf writes the total with the real minus sign", () => {
+    expect(costTextOf({ ...REPORT, missed: 1 })).toBe("\u22121 s");
+    expect(costTextOf({ ...REPORT, missed: 2 })).toBe("\u22122 s");
+    expect(costTextOf({ ...REPORT, offBeat: 1 })).toBe("\u22121 s");
+    expect(costTextOf({ ...REPORT, wrongLock: "Q" })).toBe("\u221210 s");
+    expect(costTextOf({ ...REPORT, wrongLock: "Q", missed: 1 })).toBe("\u221211 s");
+    expect(costTextOf(REPORT)).toBeNull();
+  });
+
+  it("shows one Cost_Text per report, for COST_TEXT_MS", () => {
+    expect(frameWith(primed(), { missed: 1 }).fx.costText).toEqual({ text: "\u22121 s", until: T + COST_TEXT_MS });
+    expect(frameWith(primed(), { missed: 2 }).fx.costText?.text).toBe("\u22122 s");
+    expect(frameWith(primed(), { wrongLock: "Q" }).fx.costText?.text).toBe("\u221210 s");
+    expect(frameWith(primed(), { wrongLock: "Q", missed: 1 }).fx.costText?.text).toBe("\u221211 s");
+  });
+
+  it("a second Cost_Text replaces the first and restarts the time", () => {
+    const first = frameWith(primed(), { missed: 1 });
+    const second = frameWith(first.fx, { wrongLock: "Q" }, T + 500);
+    expect(second.fx.costText).toEqual({ text: "\u221210 s", until: T + 500 + COST_TEXT_MS });
+  });
+
+  it("the last report of one frame wins", () => {
+    let fx = fxReport(primed(), { ...REPORT, missed: 1 });
+    fx = fxReport(fx, { ...REPORT, missed: 2 });
+    expect(fxFrame(fx, T, s).fx.costText?.text).toBe("\u22122 s");
+  });
+
+  it("expires at until", () => {
+    const f = frameWith(primed(), { missed: 1 });
+    const until = T + COST_TEXT_MS;
+    expect(fxFrame(f.fx, until - 1, s).fx.costText).not.toBeNull();
+    expect(fxFrame(f.fx, until, s).fx.costText).toBeNull();
+  });
+
+  it("a report without cost keeps a shown Cost_Text", () => {
+    const f = frameWith(primed(), { missed: 1 });
+    expect(frameWith(f.fx, { beat: 3, signal: true }, T + 100).fx.costText).toEqual(f.fx.costText);
+  });
+
+  it("a Lost report gives none and clears a shown one", () => {
+    expect(costTextOf({ ...REPORT, wrongLock: "Q", missed: 1, ended: "lost" })).toBeNull();
+    const shown = frameWith(primed(), { missed: 1 });
+    expect(shown.fx.costText).not.toBeNull();
+    const lost: RoundState = { ...s, phase: "lost" };
+    const f = fxFrame(fxReport(shown.fx, { ...REPORT, wrongLock: "Q", ended: "lost" }), T + 100, lost);
+    expect(f.fx.costText).toBeNull();
+  });
+
+  it("an Off_Flash_Shake gives none", () => {
+    expect(costTextOf({ ...REPORT, offFlash: 3 })).toBeNull();
+    expect(frameWith(primed(), { offFlash: 3 }).fx.costText).toBeNull();
+  });
+
+  it("a new Round clears a shown Cost_Text", () => {
+    const shown = frameWith(primed(), { missed: 1 });
+    expect(fxFrame(shown.fx, T + 50, round(12_000, 9)).fx.costText).toBeNull();
   });
 });

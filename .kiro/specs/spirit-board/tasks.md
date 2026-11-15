@@ -408,7 +408,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 20. Polish: feedback, sounds, ghost and jump scare
-  - [ ] 20.1 Add the wrong-Lock, Candle_Flicker and jump scare timers to the screen feedback
+  - [x] 20.1 Add the wrong-Lock, Candle_Flicker and jump scare timers to the screen feedback
     - `screen-fx.ts`: `fxFrame` now handles a wrong Lock (red flash for `WRONG_FLASH_MS`, one Candle_Flicker, the `"wrong"` sound), any `offBeat` or `missed` (one Candle_Flicker of `CANDLE_FLICKER_MS`, no sound, a new one restarts it), and `ended: "lost"` (`scareUntil = now + JUMP_SCARE_MS`, the `"scare"` sound, the other feedback of that report dropped), as in the design section "screen-fx.ts (pure)"
     - Cost_Text: add `COST_TEXT_MS = 1200` to `constants.ts` and, in `screen-fx.ts`, `costTextOf(report)` and `Fx.costText`, as in the design section "screen-fx.ts (pure)": one text per report with the total of all its costs, `"−" + whole seconds + " s"` with the real minus sign (a wrong Lock gives "−10 s"; each `offBeat` and each `missed` adds 1 s; for example "−2 s" for two Missed_Beats); shown together with the Candle_Flicker for `COST_TEXT_MS`; a new one replaces a shown one and restarts the time; none, and a shown one cleared, when the report has `ended: "lost"`; never from `offFlash`, `signal`, `beat` or `cluesChanged`
     - `screen-fx.test.ts`: wrong-Lock feedback once (5.13); one flicker for several misses and no sound (8.15); the scare starts in the frame of the Lost report and lasts 2000 ms, then `playAgainShown` is true (9.5, 9.10); a Lost report with a wrong Lock shows only the scare

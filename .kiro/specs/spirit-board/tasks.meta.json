@@ -704,6 +704,18 @@
         "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
         "timestamp": 1794776676579
       }
+    ],
+    "20.1 Add the wrong-Lock, Candle_Flicker and jump scare timers to the screen feedback": [
+      {
+        "executionId": "1c295289-20a5-49ef-a8ac-37c1a4e8eb27",
+        "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
+        "timestamp": 1794777584747
+      },
+      {
+        "executionId": "1c295289-20a5-49ef-a8ac-37c1a4e8eb27",
+        "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
+        "timestamp": 1794777777780
+      }
     ]
   }
 }

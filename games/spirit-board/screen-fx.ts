@@ -3,7 +3,17 @@
 // reset to do in this frame come out. It never reads `report.signal`,
 // `report.offFlash` or `state.shake`: the Medium_Signal is secret to the Medium.
 import type { Ms } from "../../kit/sync/messages.ts";
-import { BEAT_INTERVAL_MS, POINTER_SMOOTHING } from "./constants.ts";
+import {
+  BEAT_INTERVAL_MS,
+  CANDLE_FLICKER_MS,
+  COST_TEXT_MS,
+  JUMP_SCARE_MS,
+  MISS_COST_MS,
+  OFF_BEAT_COST_MS,
+  POINTER_SMOOTHING,
+  WRONG_FLASH_MS,
+  WRONG_LOCK_COST_MS,
+} from "./constants.ts";
 import type { Phase, Report, RoundState, Vec } from "./rules.ts";
 
 export type Fx = {
@@ -12,6 +22,7 @@ export type Fx = {
   scareUntil: Ms;
   pulsedBeat: number; // the last Beat that got a heart pulse in the current Round
   pending: readonly Report[]; // reports waiting for the next frame
+  costText: { text: string; until: Ms } | null; // the Cost_Text shown now, if any
   // The `startedAt` of the Round the last frame saw. The design's Fx type has no
   // field for this, but "first frame of a new startedAt" needs one.
   roundAt: Ms | null;
@@ -26,7 +37,20 @@ export type FxFrame = {
 
 /** The Fx before any frame: no feedback running, no Round seen. */
 export function initialFx(): Fx {
-  return { wrong: null, flickerUntil: 0, scareUntil: 0, pulsedBeat: 0, pending: [], roundAt: null };
+  return { wrong: null, flickerUntil: 0, scareUntil: 0, pulsedBeat: 0, pending: [], costText: null, roundAt: null };
+}
+
+/**
+ * The Cost_Text of one report: "−N s" with the total of all its costs, or null
+ * when the report costs nothing or ends the Round as Lost. Off_Flash_Shakes,
+ * signals and Beat cues never enter it.
+ */
+export function costTextOf(r: Report): string | null {
+  if (r.ended === "lost") return null;
+  const total =
+    (r.wrongLock !== null ? WRONG_LOCK_COST_MS : 0) + r.offBeat * OFF_BEAT_COST_MS + r.missed * MISS_COST_MS;
+  if (total <= 0) return null;
+  return "\u2212" + Math.round(total / 1000) + " s";
 }
 
 /** Queue a report. The next frame drains it. */
@@ -46,11 +70,43 @@ export function fxFrame(fx: Fx, now: Ms, state: RoundState | null): FxFrame {
   let resetPointer = false;
   let next: Fx = { ...fx, pending: [] };
 
+  // A shown Cost_Text ends at `until`.
+  if (next.costText !== null && now >= next.costText.until) next = { ...next, costText: null };
+
   if (state !== null) {
     if (state.startedAt !== fx.roundAt) {
       resetPointer = true;
-      next = { ...next, roundAt: state.startedAt, pulsedBeat: 0 };
+      next = { ...next, roundAt: state.startedAt, pulsedBeat: 0, costText: null };
     }
+  }
+
+  // Drain the queue in order. A later report restarts or replaces what an
+  // earlier one set; the Lost report drops the other feedback of its own call.
+  let wrongSound = false;
+  let scareSound = false;
+  for (const r of fx.pending) {
+    if (r.ended === "lost") {
+      next = { ...next, scareUntil: now + JUMP_SCARE_MS, costText: null };
+      scareSound = true;
+      continue;
+    }
+    if (r.wrongLock !== null) {
+      next = {
+        ...next,
+        wrong: { letter: r.wrongLock, until: now + WRONG_FLASH_MS },
+        flickerUntil: now + CANDLE_FLICKER_MS,
+      };
+      wrongSound = true;
+    } else if (r.offBeat > 0 || r.missed > 0) {
+      next = { ...next, flickerUntil: now + CANDLE_FLICKER_MS };
+    }
+    const text = costTextOf(r);
+    if (text !== null) next = { ...next, costText: { text, until: now + COST_TEXT_MS } };
+  }
+  if (wrongSound) sounds.push("wrong");
+  if (scareSound) sounds.push("scare");
+
+  if (state !== null) {
     if (state.phase === "playing") {
       const beat = Math.floor((now - state.startedAt) / BEAT_INTERVAL_MS);
       if (beat > next.pulsedBeat) {
