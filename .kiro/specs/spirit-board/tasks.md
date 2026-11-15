@@ -345,7 +345,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts` with the fake `Document` and a fake timer: the Letter_Line text for given n and m, above the Clue items (6.4); a Clue_Set with the same texts and another `n` sets the blink class on the Clue list and changes the Letter_Line text (6.15); the class is removed after `CLUE_BLINK_MS` (6.16); a second differing Clue_Set during the blink restarts the timer (6.16); an identical repeat sets no class and leaves a running blink and its timer unchanged (6.17); the Fake_Tell class stays on Fake_Clue items only and the blink adds or removes none (6.16); a new Clue_Set replaces every item (10.10); no Letter_Line for a phone without the Seer Role (10.2)
     - _Requirements: 6.4, 6.15, 6.16, 6.17, 10.2, 10.10_
 
-- [ ] 15. Checkpoint - fixes from the play test
+- [x] 15. Checkpoint - fixes from the play test
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
