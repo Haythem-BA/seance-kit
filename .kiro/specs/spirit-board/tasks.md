@@ -202,7 +202,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 9. Round_Host and phone logic (pure)
-  - [ ] 9.1 Add the host and phone payloads
+  - [x] 9.1 Add the host and phone payloads
     - `games/spirit-board/wire.ts` with `WireClue`, `HostMsg`, `PhoneMsg`, `rolesMsg`, `cluesMsg`, `parseHostMsg`, `isStateRequest` as in the design section "wire.ts (pure)"; the parsers never throw and accept only the exact shapes
     - `games/spirit-board/wire.test.ts` examples: each `HostMsg` kind parses; a Fake_Clue has `f: 1` and a Real_Clue has no `f` (6.3); an unknown `k`, an unknown Role, `f: 2` and an extra field give null; `{ k: "sync" }` is a State_Request and `{ k: "sync", x: 1 }` is not
     - _Requirements: 6.3, 10.11, 11.1_

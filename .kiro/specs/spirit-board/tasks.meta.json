@@ -333,6 +333,18 @@
         "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
         "timestamp": 1794757805978
       }
+    ],
+    "9.1 Add the host and phone payloads": [
+      {
+        "executionId": "ecbe19ad-26d2-490f-86ef-7407d01b5608",
+        "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
+        "timestamp": 1794757848146
+      },
+      {
+        "executionId": "ecbe19ad-26d2-490f-86ef-7407d01b5608",
+        "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
+        "timestamp": 1794757981044
+      }
     ]
   }
 }
