@@ -13,18 +13,18 @@ kit/                 the reusable kit, shared by server, screen and phone
   sync/              message types, fixed-rate send loop, delay measurement
   inputs/            phone inputs: tilt, shake, tap, vote
   outputs/           phone outputs: sound, screen flash, tap haptics
+  phantoms/          fake phones for solo mode and tests
   game-spec/         the game spec format and the checker for it
 clients/
   screen/            Vite app for the big screen; loads a game
   phone/             Vite app for the phone; loads a game's phone part
 games/
   spirit-board/      one folder per game
-    game-spec.<ext>  the game's spec file (format: OPEN)
+    game.yaml        the game's spec file
     rules.ts         pure functions: game state and win/lose logic
     screen.ts        runs rules.ts and draws the big screen
     phone.ts         what each role's phone shows and sends
   the-possessed/     same shape as spirit-board/
-phantoms/            fake phones for solo mode and tests
 tests/               tests that play whole games with Phantoms
 spike/               throwaway; will be deleted
 ```
@@ -46,6 +46,9 @@ spike/               throwaway; will be deleted
 - Games never import from each other. Shared code moves into `kit/`.
 - `clients/` holds only the shell (connect, start tap, load a game). No game
   rules in `clients/`.
+- `clients/` imports from `games/` only in a game's two page entries, which
+  import that game's `screen.ts` and `phone.ts` and pass the shell parts in
+  as arguments. `games/` never imports from `clients/`.
 - Phantoms connect and send messages exactly like real phones, so the server
   and the games cannot tell them apart.
 - Nothing outside `spike/` imports from `spike/`.
@@ -67,5 +70,5 @@ spike/               throwaway; will be deleted
 
 ## Open decisions
 
-- Game spec file format (JSON, YAML, or TypeScript). Leaning YAML + a
-  checker; decide in the game-spec spec.
+- Game spec file format details and the checker. Spirit Board uses
+  `game.yaml`; decide the rest in the game-spec spec.

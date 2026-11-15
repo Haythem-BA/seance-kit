@@ -51,8 +51,10 @@ Measured with an iPhone and an Android phone over a cloudflared tunnel:
 
 Rules that follow from these limits:
 
-- A signal sent by the screen to a phone = sound + screen flash on the phone.
-  Never rely on haptics for it.
+- An alert sent by the screen to a phone (for example the Medium's flash
+  signal) = sound + screen flash on the phone. Never rely on haptics for it.
+- A rhythm cue sent by the screen to a phone (for example the Keeper's
+  heartbeat cue) = a visual pulse only. Never haptics.
 - Haptics are only feedback for the player's own tap.
 - Every phone starts with one "Touch to start" tap that asks for motion
   permission and the wake lock, and shows what was granted or denied.
