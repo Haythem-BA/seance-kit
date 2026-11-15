@@ -1,0 +1,471 @@
+import { describe, expect, it } from "vitest";
+import type { AudioOut } from "../../kit/outputs/audio.ts";
+import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
+import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
+import { CANDLE_START_MS } from "./constants.ts";
+import { HEART_PULSE_MS } from "./look.ts";
+import type { HostLink } from "./round-host.ts";
+import { JOIN_FAILED_TEXT, PLAY_AGAIN_TEXT, START_TEXT, TASK_TEXT, mountSpiritBoardScreen } from "./screen.ts";
+
+// ---- a small fake DOM ----
+
+type Listener = (ev?: unknown) => void;
+
+class FakeEl {
+  tag: string;
+  className = "";
+  textContent = "";
+  hidden = false;
+  disabled = false;
+  type = "";
+  name = "";
+  value = "";
+  checked = false;
+  width = 300;
+  height = 150;
+  clientWidth = 0;
+  clientHeight = 0;
+  children: FakeEl[] = [];
+  parent: FakeEl | null = null;
+  listeners = new Map<string, Set<Listener>>();
+  ctx: object | null = null;
+  contextRequests = 0;
+
+  constructor(tag: string) {
+    this.tag = tag;
+  }
+  append(...nodes: FakeEl[]): void {
+    for (const n of nodes) {
+      n.remove();
+      n.parent = this;
+      this.children.push(n);
+    }
+  }
+  remove(): void {
+    if (this.parent === null) return;
+    this.parent.children = this.parent.children.filter((c) => c !== this);
+    this.parent = null;
+  }
+  addEventListener(type: string, fn: Listener): void {
+    const set = this.listeners.get(type) ?? new Set<Listener>();
+    set.add(fn);
+    this.listeners.set(type, set);
+  }
+  removeEventListener(type: string, fn: Listener): void {
+    this.listeners.get(type)?.delete(fn);
+  }
+  fire(type: string): void {
+    for (const fn of [...(this.listeners.get(type) ?? [])]) fn({ type });
+  }
+  getContext(): object | null {
+    this.contextRequests += 1;
+    return this.ctx;
+  }
+  all(): FakeEl[] {
+    return [this, ...this.children.flatMap((c) => c.all())];
+  }
+}
+
+const asDoc = (d: unknown) => d as Document;
+const asWin = (w: unknown) => w as Window;
+const asEl = (e: FakeEl) => e as unknown as HTMLElement;
+
+/** Records every draw call of a canvas with the fill and stroke colours at that moment. */
+function recordingCtx() {
+  const ops: { op: string; fill: unknown; stroke: unknown }[] = [];
+  const props: Record<string, unknown> = {};
+  const ctx = new Proxy(
+    {},
+    {
+      get(_t, key: string) {
+        if (key in props) return props[key];
+        return (..._args: unknown[]) => {
+          ops.push({ op: key, fill: props.fillStyle, stroke: props.strokeStyle });
+        };
+      },
+      set(_t, key: string, value) {
+        props[key] = value;
+        return true;
+      },
+    },
+  );
+  return { ctx, ops };
+}
+
+// ---- the fake page ----
+
+type LinkOp = "lock" | "unlock" | "private" | "broadcast";
+
+function player(id: number, st: PlayerEntry["st"] = "connected"): PlayerEntry {
+  return { id, name: `P${id}`, slot: id, st };
+}
+
+function setup(
+  o: { players?: PlayerEntry[]; unlock?: () => Promise<void>; canvasCtx?: object | null; status?: ScreenStatus } = {},
+) {
+  const log: string[] = [];
+  const clock = { t: 10_000 as Ms };
+  const playersFns = new Set<(list: readonly PlayerEntry[]) => void>();
+  const statusFns = new Set<(s: ScreenStatus) => void>();
+  const link: { -readonly [K in keyof HostLink]: HostLink[K] } = {
+    status: o.status ?? "ready",
+    room: { code: "ABCD", base: null, lost: false },
+    players: o.players ?? [],
+    onInput: () => () => {},
+    onEvent: () => () => {},
+    onPlayers: (fn) => {
+      playersFns.add(fn);
+      return () => {
+        playersFns.delete(fn);
+      };
+    },
+    onStatus: (fn) => {
+      statusFns.add(fn);
+      return () => {
+        statusFns.delete(fn);
+      };
+    },
+    sendPrivate: (to: PlayerId, p: Json): SendResult => {
+      log.push(`link:private:${to}:${JSON.stringify(p)}`);
+      return "sent";
+    },
+    broadcast: (p: Json): SendResult => {
+      log.push(`link:broadcast:${JSON.stringify(p)}`);
+      return "sent";
+    },
+    lock: (): SendResult => {
+      log.push("link:lock");
+      return "sent";
+    },
+    unlock: (): SendResult => {
+      log.push("link:unlock");
+      return "sent";
+    },
+    kick: (): SendResult => "sent",
+  };
+
+  const audio: AudioOut = {
+    supported: true,
+    unlock: o.unlock ?? (() => (log.push("audio:unlock"), Promise.resolve())),
+    resume: () => Promise.resolve(),
+    isRunning: () => false,
+    play: () => {},
+  };
+
+  const intervals: { id: number; ms: number; fn: () => void; cleared: boolean }[] = [];
+  const rafs = new Map<number, () => void>();
+  let rafNext = 1;
+  const cancelledRafs: number[] = [];
+  const win = {
+    performance: { now: () => clock.t },
+    devicePixelRatio: 1,
+    setInterval: (fn: () => void, ms: number) => {
+      const entry = { id: intervals.length + 1, ms, fn, cleared: false };
+      intervals.push(entry);
+      return entry.id;
+    },
+    clearInterval: (id: number) => {
+      const entry = intervals.find((i) => i.id === id);
+      if (entry) entry.cleared = true;
+    },
+    requestAnimationFrame: (fn: () => void) => {
+      const id = rafNext++;
+      rafs.set(id, fn);
+      return id;
+    },
+    cancelAnimationFrame: (id: number) => {
+      rafs.delete(id);
+      cancelledRafs.push(id);
+    },
+  };
+  const doc = {
+    head: new FakeEl("head"),
+    createElement(tag: string) {
+      const e = new FakeEl(tag);
+      if (tag === "canvas") {
+        e.clientWidth = 800;
+        e.clientHeight = 500;
+        if (o.canvasCtx !== undefined) e.ctx = o.canvasCtx;
+      }
+      return e;
+    },
+  };
+
+  const app = new FakeEl("div");
+  const status = new FakeEl("div");
+  const room = new FakeEl("div");
+  const playersEl = new FakeEl("div");
+  room.textContent = "ABCD";
+  const screen = mountSpiritBoardScreen({
+    doc: asDoc(doc),
+    win: asWin(win),
+    app: asEl(app),
+    link,
+    lobby: { status: asEl(status), room: asEl(room), players: asEl(playersEl) },
+    wsUrl: "ws://localhost/ws",
+    audio,
+  });
+
+  const find = (cls: string): FakeEl => {
+    const hit = app.all().find((e) => e.className.split(" ").includes(cls));
+    if (hit === undefined) throw new Error(`no element with class ${cls}`);
+    return hit;
+  };
+  const radio = (value: string): FakeEl => {
+    const hit = app.all().find((e) => e.tag === "input" && e.value === value);
+    if (hit === undefined) throw new Error(`no radio ${value}`);
+    return hit;
+  };
+  return {
+    screen,
+    app,
+    link,
+    log,
+    clock,
+    win,
+    doc,
+    intervals,
+    cancelledRafs,
+    playersEl,
+    find,
+    radio,
+    start: () => find("start"),
+    seatChoice: () => find("seat-choice"),
+    canvas: () => find("board"),
+    playAgain: () => find("play-again"),
+    setPlayers(list: PlayerEntry[]) {
+      link.players = list;
+      for (const fn of [...playersFns]) fn(list);
+    },
+    /** Choose a Seat_Mode like a click on its radio (the browser unchecks the other one). */
+    choose(value: string) {
+      for (const e of app.all()) if (e.tag === "input") e.checked = false;
+      const input = radio(value);
+      input.checked = true;
+      input.fire("change");
+    },
+    /** Run the next animation frame callback. */
+    frame() {
+      const [id, fn] = [...rafs.entries()][0] ?? [];
+      if (id === undefined || fn === undefined) throw new Error("no frame requested");
+      rafs.delete(id);
+      fn();
+    },
+    pendingFrames: () => rafs.size,
+    /** Run the Round_Host tick after moving the clock. */
+    tick(ms: Ms) {
+      clock.t += ms;
+      for (const i of intervals) if (!i.cleared) i.fn();
+    },
+    text: () =>
+      app
+        .all()
+        .map((e) => e.textContent)
+        .join(" | "),
+    ops: (): LinkOp[] =>
+      log.flatMap((l) => (l.startsWith("link:") ? [l.split(":")[1] as LinkOp] : [])),
+  };
+}
+
+const FOUR = [1, 2, 3, 4].map((id) => player(id));
+const ROLE_WORDS = /guide|seer|medium|keeper/i;
+
+describe("Game_Screen lobby", () => {
+  it("2.1: shows the title, the task text, the room, the Player list, the Start button and the style", () => {
+    const t = setup({ players: [player(1)] });
+    expect(t.text()).toContain(TASK_TEXT);
+    expect(TASK_TEXT).toBe("A spirit is here. Find its name before the candle dies.");
+    expect(t.start().textContent).toBe(START_TEXT);
+    expect(t.start().hidden).toBe(false);
+    const all = t.app.all();
+    expect(all).toContain(t.playersEl);
+    expect(all.some((e) => e.textContent === "ABCD")).toBe(true);
+    expect(t.doc.head.children.some((e) => e.tag === "style" && e.textContent.includes("#07060a"))).toBe(true);
+  });
+
+  it("2.2: Start is disabled with 0 connected Players and ignores presses", () => {
+    const t = setup({ players: [player(1, "dropped"), player(2, "unknown")] });
+    expect(t.start().disabled).toBe(true);
+    t.start().fire("click");
+    t.start().fire("click");
+    expect(t.ops()).not.toContain("lock");
+    expect(t.log).not.toContain("audio:unlock");
+    expect(t.log.filter((l) => l.startsWith("link:private"))).toEqual([]);
+
+    t.setPlayers([player(1)]);
+    expect(t.start().disabled).toBe(false);
+    t.setPlayers([player(1, "dropped")]);
+    expect(t.start().disabled).toBe(true);
+  });
+
+  it("2.4, 2.11: audio.unlock runs before host.start in the same handler", () => {
+    const t = setup({ players: FOUR });
+    t.start().fire("click");
+    expect(t.log.indexOf("audio:unlock")).toBeGreaterThanOrEqual(0);
+    expect(t.log.indexOf("audio:unlock")).toBeLessThan(t.log.indexOf("link:lock"));
+    expect(t.log.filter((l) => l === "audio:unlock")).toHaveLength(1);
+    expect(t.ops().filter((o) => o === "lock")).toHaveLength(1);
+  });
+
+  it("2.4, 2.11: a throwing audio.unlock, or one that rejects, still starts the Round", async () => {
+    const throwing = setup({
+      players: FOUR,
+      unlock: () => {
+        throw new Error("no audio");
+      },
+    });
+    throwing.start().fire("click");
+    expect(throwing.ops().filter((o) => o === "lock")).toHaveLength(1);
+    expect(throwing.find("start").hidden).toBe(true);
+
+    const rejecting = setup({ players: FOUR, unlock: () => Promise.reject(new Error("blocked")) });
+    rejecting.start().fire("click");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(rejecting.ops().filter((o) => o === "lock")).toHaveLength(1);
+  });
+
+  it("2.3, 2.10: the Seat_Mode choice shows for 2 or 3 Players only and keeps its selection", () => {
+    const t = setup({ players: [player(1), player(2)] });
+    const labels = t.seatChoice().all().filter((e) => e.tag === "span").map((e) => e.textContent);
+    expect(labels).toEqual(["share roles", "fill with Phantoms"]);
+    expect(t.seatChoice().hidden).toBe(false);
+    expect(t.radio("share").checked).toBe(true);
+    expect(t.radio("fill").checked).toBe(false);
+
+    t.choose("fill");
+    expect(t.radio("fill").checked).toBe(true);
+    expect(t.radio("share").checked).toBe(false);
+
+    for (const n of [0, 1, 4, 5]) {
+      t.setPlayers([1, 2, 3, 4, 5].slice(0, n).map((id) => player(id)));
+      expect(t.seatChoice().hidden).toBe(true);
+    }
+    t.setPlayers([player(1), player(2), player(3)]);
+    expect(t.seatChoice().hidden).toBe(false);
+    expect(t.radio("fill").checked).toBe(true);
+    expect(t.radio("share").checked).toBe(false);
+  });
+
+  it("2.3: Start deals with the selected Seat_Mode", () => {
+    // 2 Players sharing roles need no Phantom, so the deal happens; filling needs 2 Phantoms.
+    const fill = setup({ players: [player(1), player(2)] });
+    fill.choose("fill");
+    fill.start().fire("click");
+    expect(fill.ops()).not.toContain("lock");
+
+    const share = setup({ players: [player(1), player(2)] });
+    share.start().fire("click");
+    expect(share.ops()).toContain("lock");
+  });
+
+  it("2.7, 3.8: the lobby shows no Role, no Clue and no locked letter, and draws no Board", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx });
+    t.frame();
+    t.frame();
+    expect(t.text()).not.toMatch(ROLE_WORDS);
+    expect(t.text()).not.toMatch(/clue/i);
+    expect(t.canvas().hidden).toBe(true);
+    expect(t.canvas().contextRequests).toBe(0);
+    expect(rec.ops).toEqual([]);
+    expect(t.playAgain().hidden).toBe(true);
+  });
+
+  it("2.6: a host created on a link that is already ready unlocks the room and sends the Lobby broadcast", () => {
+    const t = setup({ players: FOUR });
+    expect(t.log.filter((l) => l.startsWith("link:"))).toEqual(["link:unlock", 'link:broadcast:{"k":"phase","ph":"lobby"}']);
+  });
+});
+
+describe("Game_Screen Rounds", () => {
+  it("2.9, 3.8: Start, the Seat_Mode choice and the Player list are hidden while Playing; no Role text", () => {
+    const t = setup({ players: [player(1), player(2), player(3)] });
+    t.start().fire("click");
+    expect(t.start().hidden).toBe(true);
+    expect(t.seatChoice().hidden).toBe(true);
+    expect(t.playersEl.hidden).toBe(true);
+    expect(t.canvas().hidden).toBe(false);
+    expect(t.playAgain().hidden).toBe(true);
+    t.frame();
+    expect(t.start().hidden).toBe(true);
+    expect(t.seatChoice().hidden).toBe(true);
+    // Late presses and player changes do not bring them back.
+    t.start().fire("click");
+    t.setPlayers([player(1), player(2)]);
+    expect(t.seatChoice().hidden).toBe(true);
+    expect(t.ops().filter((o) => o === "lock")).toHaveLength(1);
+    expect(t.text()).not.toMatch(ROLE_WORDS);
+  });
+
+  it("2.9, 9.10: no Start or Seat_Mode choice in Lost, Play again shows, and it returns to the Lobby", () => {
+    const t = setup({ players: [player(1), player(2)] });
+    t.choose("share");
+    t.start().fire("click");
+    t.tick(CANDLE_START_MS + 1000);
+    t.frame();
+    expect(t.start().hidden).toBe(true);
+    expect(t.seatChoice().hidden).toBe(true);
+    expect(t.playersEl.hidden).toBe(false);
+    expect(t.playAgain().hidden).toBe(false);
+    expect(t.playAgain().textContent).toBe(PLAY_AGAIN_TEXT);
+
+    t.playAgain().fire("click");
+    expect(t.playAgain().hidden).toBe(true);
+    expect(t.start().hidden).toBe(false);
+    expect(t.seatChoice().hidden).toBe(false);
+    expect(t.radio("share").checked).toBe(true);
+    expect(t.ops().filter((o) => o === "unlock")).toHaveLength(2);
+  });
+
+  it("4.6, 4.8, 8.12: draws the Board each frame; the heart pulse is held for HEART_PULSE_MS", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx });
+    t.start().fire("click"); // Round starts at 10000
+    t.frame(); // first frame of the Round
+    expect(t.canvas().width).toBe(800);
+    expect(t.canvas().height).toBe(500);
+    expect(rec.ops.length).toBeGreaterThan(0);
+
+    const pulses = () => rec.ops.filter((o) => o.op === "stroke" && o.stroke === "#ff8090").length;
+    expect(pulses()).toBe(0);
+
+    t.clock.t += 1010; // Beat 1
+    t.frame();
+    expect(pulses()).toBe(1);
+    t.clock.t += 16; // the next frame has no new pulse from fxFrame, but the pulse is held
+    t.frame();
+    expect(pulses()).toBe(2);
+    t.clock.t += HEART_PULSE_MS - 16 - 1;
+    t.frame();
+    expect(pulses()).toBe(3);
+    t.clock.t += 2; // 250 ms since the pulse began
+    t.frame();
+    expect(pulses()).toBe(3);
+  });
+
+  it("one frame loop: each frame asks for the next one, and dispose stops everything", () => {
+    const t = setup({ players: FOUR });
+    expect(t.pendingFrames()).toBe(1);
+    t.frame();
+    expect(t.pendingFrames()).toBe(1);
+    expect(t.intervals).toHaveLength(1);
+    expect(t.intervals[0]?.ms).toBe(20);
+
+    t.screen.dispose();
+    expect(t.pendingFrames()).toBe(0);
+    expect(t.cancelledRafs.length).toBeGreaterThan(0);
+    expect(t.intervals[0]?.cleared).toBe(true);
+    // Only the Screen_Shell's elements stay.
+    expect(t.app.children).toHaveLength(3);
+    expect(t.app.children.map((c) => c.className)).toEqual(["", "", ""]);
+    expect(t.doc.head.children).toEqual([]);
+    t.screen.dispose(); // a second dispose does nothing
+  });
+
+  it("the Phantom join failure line is not shown in the Lobby by default", () => {
+    const t = setup({ players: FOUR });
+    expect(t.find("join-failed").hidden).toBe(true);
+    expect(t.find("join-failed").textContent).toBe(JOIN_FAILED_TEXT);
+  });
+});

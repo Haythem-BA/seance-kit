@@ -23,7 +23,9 @@ function player(id: number, st: PlayerEntry["st"] = "connected", slot: number = 
 const FOUR = (): PlayerEntry[] => [1, 2, 3, 4].map((id) => player(id));
 
 /** A fake HostLink, a manual scheduler and a manual clock. */
-function makeEnv(o: { players?: PlayerEntry[]; random?: () => number; t0?: Ms } = {}) {
+function makeEnv(
+  o: { players?: PlayerEntry[]; random?: () => number; t0?: Ms; readyAtCreate?: boolean } = {},
+) {
   const calls: Call[] = [];
   const clock = { t: o.t0 ?? 1000 };
   const ticks: { ms: Ms; fn: () => void; cancelled: boolean }[] = [];
@@ -33,7 +35,9 @@ function makeEnv(o: { players?: PlayerEntry[]; random?: () => number; t0?: Ms } 
   const playersFns = new Set<(list: readonly PlayerEntry[]) => void>();
   const statusFns = new Set<(s: ScreenStatus) => void>();
   const link: FakeLink = {
-    status: "ready" as ScreenStatus,
+    // Unless `readyAtCreate`, the link is not "ready" while the host is created and becomes
+    // "ready" right after it, without an event (the tests then press Start at once).
+    status: (o.readyAtCreate === true ? "ready" : "connecting") as ScreenStatus,
     room: { code: "ABCD", base: null, lost: false },
     players: o.players ?? FOUR(),
     onInput: (fn) => {
@@ -90,6 +94,7 @@ function makeEnv(o: { players?: PlayerEntry[]; random?: () => number; t0?: Ms } 
     },
     random: o.random ?? (() => 0),
   });
+  link.status = "ready";
   const fire = () => {
     for (const t of ticks) if (!t.cancelled) t.fn();
   };
@@ -466,6 +471,27 @@ describe("Round_Host link events", () => {
     expect(e.calls).toHaveLength(2);
     e.setStatus("ready");
     expect(e.calls.map((c) => c.op)).toEqual(["unlock", "broadcast", "unlock", "broadcast"]);
+  });
+
+  it("2.6, 11.7: a host created on a link that is already \"ready\" unlocks and broadcasts Lobby once", () => {
+    const e = makeEnv({ readyAtCreate: true });
+    // The link never emits "ready" again.
+    expect(e.calls.map((c) => c.op)).toEqual(["unlock", "broadcast"]);
+    expect(e.broadcasts()[0]?.p).toEqual(phaseLobby);
+    e.run(1000);
+    expect(e.calls.map((c) => c.op)).toEqual(["unlock", "broadcast"]);
+    // A later "ready" after a drop still sends them again.
+    e.setStatus("reconnecting");
+    e.setStatus("ready");
+    expect(e.calls.map((c) => c.op)).toEqual(["unlock", "broadcast", "unlock", "broadcast"]);
+  });
+
+  it("2.6: a host created on a link that is not \"ready\" sends nothing until it becomes \"ready\"", () => {
+    const e = makeEnv();
+    e.link.status = "connecting";
+    expect(e.calls).toEqual([]);
+    e.setStatus("ready");
+    expect(e.calls.map((c) => c.op)).toEqual(["unlock", "broadcast"]);
   });
 
   it("2.6: after Play again, \"ready\" in Lobby sends them again; \"ready\" while Playing sends nothing", () => {

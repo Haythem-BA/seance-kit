@@ -248,6 +248,10 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   ];
   const cancelTick = deps.every(HOST_TICK_MS, tick);
 
+  // The link emits its status only on changes. A host created after the link became
+  // "ready" would never see it, so treat a "ready" link as a status event now.
+  if (link.status === "ready") onStatus("ready");
+
   return {
     start(mode) {
       if (disposed || state !== null) return "ignored";
