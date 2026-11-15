@@ -24,10 +24,13 @@ import {
   letterArb,
   nonClueTextArb,
   phantomIdsArb,
+  roundStateArb,
   seatModeArb,
   seatsArb,
   seedArb,
   spelledArb,
+  stepLengthArb,
+  tiltValueArb,
 } from "./test-arbitraries.ts";
 
 const PHANTOM_IDS = [101, 102];
@@ -491,6 +494,28 @@ describe("Requirements 4.2, 4.3, 4.7: moving the Pointer", () => {
     expect(down.pointer.y).toBe(600);
     const up = step(applyTilt(steady(0), 1, [0, -90]), 6000, 100_000).state;
     expect(up.pointer.y).toBe(0);
+  });
+});
+
+describe("Requirements 4.4, 4.7: the Pointer never leaves the Board", () => {
+  it("4.4, 4.7: for any Round_State, tilt, Drift and step length the Pointer stays in [0, 1000] x [0, 600], and a step counting as 0 leaves it unchanged", () => {
+    // Feature: spirit-board, Property 4: The Pointer never leaves the Board
+    fc.assert(
+      fc.property(roundStateArb, tiltValueArb, stepLengthArb, ({ state, now }, tilt, stepMs) => {
+        const tilted = applyTilt(state, state.holders.guide as number, tilt);
+        expect(tilted.tilt).toEqual(tilt);
+        const { pointer } = step(tilted, now, stepMs).state;
+        expect(Number.isNaN(pointer.x) || Number.isNaN(pointer.y)).toBe(false);
+        expect(pointer.x).toBeGreaterThanOrEqual(0);
+        expect(pointer.x).toBeLessThanOrEqual(1000);
+        expect(pointer.y).toBeGreaterThanOrEqual(0);
+        expect(pointer.y).toBeLessThanOrEqual(600);
+        if (!(Number.isFinite(stepMs) && stepMs > 0)) {
+          expect(pointer).toEqual(tilted.pointer);
+        }
+      }),
+      { numRuns: 500 },
+    );
   });
 });
 

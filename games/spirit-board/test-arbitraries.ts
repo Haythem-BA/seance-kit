@@ -2,7 +2,9 @@
 import fc from "fast-check";
 import type { PlayerId } from "../../kit/sync/messages.ts";
 import { NAME_LIST } from "./names.ts";
-import type { Seat, SeatMode } from "./rules.ts";
+import { BOARD_H, BOARD_W } from "./board.ts";
+import { startRound } from "./rules.ts";
+import type { RoundState, Seat, SeatMode } from "./rules.ts";
 
 /** A seed for the seeded generator: any uint32. */
 export const seedArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: 0xffffffff });
@@ -62,3 +64,76 @@ export function nonClueTextArb(listedTexts: readonly string[]): fc.Arbitrary<str
     )
     .filter((s) => !listed.has(s));
 }
+
+/** A coordinate on one Board axis, with the two edges drawn often. */
+function axisArb(size: number): fc.Arbitrary<number> {
+  return fc.oneof(
+    { arbitrary: fc.constantFrom(0, size, size / 2), weight: 1 },
+    { arbitrary: fc.double({ min: 0, max: size, noNaN: true, noDefaultInfinity: true }), weight: 2 },
+    { arbitrary: fc.integer({ min: 0, max: size }), weight: 1 },
+  );
+}
+
+/** A Pointer position inside the Board, edges and corners included. */
+export const pointerArb: fc.Arbitrary<{ x: number; y: number }> = fc
+  .tuple(axisArb(BOARD_W), axisArb(BOARD_H))
+  .map(([x, y]) => ({ x, y }));
+
+/** A Drift direction: an angle in a turn, or any finite angle. */
+export const driftAngleArb: fc.Arbitrary<number> = fc.oneof(
+  fc.double({ min: 0, max: 2 * Math.PI, noNaN: true, noDefaultInfinity: true }),
+  fc.constantFrom(0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 2 * Math.PI),
+  fc.double({ min: -1e6, max: 1e6, noNaN: true, noDefaultInfinity: true }),
+);
+
+/** A valid Tilt_Value: two whole numbers from -90 to 90, the extremes drawn often. */
+export const tiltValueArb: fc.Arbitrary<[number, number]> = fc.tuple(
+  fc.oneof(fc.integer({ min: -90, max: 90 }), fc.constantFrom(-90, 0, 90)),
+  fc.oneof(fc.integer({ min: -90, max: 90 }), fc.constantFrom(-90, 0, 90)),
+);
+
+/** A step length: 0, negative, NaN, Infinity, very large, and ordinary values. */
+export const stepLengthArb: fc.Arbitrary<number> = fc.oneof(
+  fc.constantFrom(
+    0,
+    -0,
+    -1,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    Number.MAX_VALUE,
+    -Number.MAX_VALUE,
+    1e300,
+    1e9,
+  ),
+  fc.integer({ min: -1000, max: 100_000 }),
+  fc.double({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
+  fc.double({ min: 0, max: 1e308, noNaN: true, noDefaultInfinity: true }),
+  fc.double(),
+);
+
+/**
+ * A Playing Round_State from a seeded start with a crafted Pointer (anywhere inside the
+ * Board), a crafted Drift (angle and change time) and a `now` for the call. The tilt is
+ * left at [0, 0]: tests set it with `applyTilt`.
+ */
+export const roundStateArb: fc.Arbitrary<{ state: RoundState; now: number }> = fc
+  .record({
+    seed: seedArb,
+    startedAt: fc.integer({ min: 0, max: 1_000_000 }),
+    pointer: pointerArb,
+    angle: driftAngleArb,
+    nextAtOffset: fc.integer({ min: -5000, max: 20_000 }),
+    elapsed: fc.integer({ min: 0, max: 200_000 }),
+  })
+  .map(({ seed, startedAt, pointer, angle, nextAtOffset, elapsed }) => {
+    const started = startRound({ humans: [{ id: 1, slot: 1 }], phantoms: [101, 102], mode: "fill", seed, now: startedAt });
+    if (!started.ok) throw new Error(started.why);
+    const now = startedAt + elapsed;
+    const state: RoundState = {
+      ...started.state,
+      pointer,
+      drift: { angle, nextAt: now + nextAtOffset },
+    };
+    return { state, now };
+  });

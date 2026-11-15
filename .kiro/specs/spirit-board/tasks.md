@@ -121,7 +121,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `rules.test.ts` examples: tilt directions and the speed curve at 4°, 17° and 30° (4.2); a Drift step is at most `0.5 × POINTER_MAX_SPEED × dt` (4.3); a tilt from a non-Guide and a broken payload change nothing (4.5, 4.9); negative, NaN and Infinity step lengths count as 0 (4.7); the Candle reaches 0 at start + 180000 ms and the Phase becomes Lost in that call (8.2, 9.2)
     - _Requirements: 4.1, 4.2, 4.3, 4.5, 4.7, 4.9, 8.2, 9.2_
 
-  - [ ] 7.5 Add property test for the Board bounds
+  - [x] 7.5 Add property test for the Board bounds
     - Add Round_State (crafted Pointer and Drift), Tilt_Value and step length (0, negative, NaN, Infinity, very large) generators to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/rules.test.ts` with a title that contains "4.4"
     - **Property 4: The Pointer never leaves the Board**
     - **Validates: Requirements 4.4, 4.7**
