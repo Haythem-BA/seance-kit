@@ -196,7 +196,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 16: The Rules are pure**
     - **Validates: Requirements 3.1, 13.1**
 
-- [ ] 8. Checkpoint - Rules
+- [x] 8. Checkpoint - Rules
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Confirm that `games/spirit-board/rules.test.ts` has a `describe` or `it` title containing each of 3.9, 4.4, 5.1–5.6, 5.12, 6.6, 6.7, 7.3–7.5, 8.3–8.6, 8.10, 8.11, 8.14, 8.16 and 9.1–9.3 (Requirement 13.3).
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
