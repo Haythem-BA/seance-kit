@@ -673,6 +673,25 @@
         "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
         "timestamp": 1794776403530
       }
+    ],
+    "18.2 Add the text checks for the game files": [
+      {
+        "executionId": "e4c96fe2-e7b4-4f70-8e36-99190c0a1b31",
+        "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
+        "timestamp": 1794776449419
+      },
+      {
+        "executionId": "e4c96fe2-e7b4-4f70-8e36-99190c0a1b31",
+        "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
+        "timestamp": 1794776613721
+      }
+    ],
+    "18. Game spec file and file checks": [
+      {
+        "executionId": "e4c96fe2-e7b4-4f70-8e36-99190c0a1b31",
+        "chatSessionId": "sess_70638582-dd25-470d-b14d-e555fd4a7836",
+        "timestamp": 1794776613753
+      }
     ]
   }
 }

@@ -394,12 +394,12 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can try solo play with one phone at `/spirit-board/` (as in task 13) before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 18. Game spec file and file checks
+- [x] 18. Game spec file and file checks
   - [x] 18.1 Add the Game_Spec_File
     - `games/spirit-board/game.yaml` as in the design section "game.yaml": the nine top-level keys at column 1, each once; `id: spirit-board`; `title: Spirit Board`; `players` 1 to 8 and 4 Roles; `roles` guide, seer, medium, keeper; `inputs`, `outputs`, `screens`, `win` and `lose` with the contents of Requirement 14.8; no checker
     - _Requirements: 14.4, 14.8_
 
-  - [ ] 18.2 Add the text checks for the game files
+  - [x] 18.2 Add the text checks for the game files
     - `tests/spirit-board-files.test.ts` (uses `node:fs`, reuses `maskSource` from `tests/imports.test.ts`): page titles contain "Spirit Board" for the game pages and not for the kit demo pages (1.4); game page backgrounds have relative luminance ≤ 0.05 and no `<link rel="stylesheet">` (1.7); the banned words of Requirement 13.2 are absent, comments excluded, from every pure file of the design's file layout (13.2); no Role name as a whole word in `clients/` and `server/` (14.3); `game.yaml` keys as column-1 lines, `id`, `title` and the contents of 14.8, with no YAML parser (14.4, 14.8); no name from `.kiro/trademarks.txt`, case-insensitive, in the Game_Folder, `game.yaml` and the two game pages (14.5); no top-level `phantoms/` folder and every Phantom import uses `kit/phantoms/phantom.ts` (14.9)
     - _Requirements: 1.4, 1.7, 13.2, 14.3, 14.4, 14.5, 14.8, 14.9_
 
