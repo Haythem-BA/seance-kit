@@ -27,7 +27,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - IF ANY CHECK FAILS: stop at once. Do not try workarounds in other files (server, middleware, other pages). Report the failing path, the mode, the status code and the output to the user, and start no other task until the user answers
     - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.7_
 
-- [ ] 2. Checkpoint - page paths
+- [x] 2. Checkpoint - page paths
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - If task 1.1 reported a failing path check, do not go on; wait for the user.
 
