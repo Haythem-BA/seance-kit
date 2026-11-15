@@ -25,23 +25,25 @@ describe("nextPhoneView", () => {
       view: { v: "roles", roles: ["guide", "keeper"], clues: [] },
       rebuild: true,
     });
-    expect(nextPhoneView(watch, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "a" }, { t: "b", f: 1 }] } })).toEqual({
+    expect(nextPhoneView(watch, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "a" }, { t: "b", f: 1 }], n: 1, m: 5 } })).toEqual({
       ...none,
       view: { v: "roles", roles: ["seer"], clues: [{ t: "a" }, { t: "b", f: 1 }] },
       rebuild: true,
     });
   });
 
-  it("private roles without the Seer drops the old clues, and any `c` it carries (10.2, 10.10)", () => {
-    const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["guide", "keeper"], c: [{ t: "stray" }] } });
+  it("private roles without the Seer drops the old clues; a stray `c` makes the message unreadable (10.2, 10.10, 10.11)", () => {
+    const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["guide", "keeper"] } });
     expect(s.view).toEqual({ v: "roles", roles: ["guide", "keeper"], clues: [] });
     expect(s.rebuild).toBe(true);
-    const later = nextPhoneView(s.view, { e: "private", p: { k: "clues", c: [{ t: "late" }] } });
+    const stray = { k: "roles", r: ["guide", "keeper"], c: [{ t: "stray" }], n: 1, m: 5 };
+    expect(nextPhoneView(seer, { e: "private", p: stray })).toEqual({ ...none, view: seer });
+    const later = nextPhoneView(s.view, { e: "private", p: { k: "clues", c: [{ t: "late" }], n: 1, m: 5 } });
     expect(later).toEqual({ ...none, view: s.view });
   });
 
   it("private roles again in a Role_View rebuilds (10.9)", () => {
-    const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "new" }] } });
+    const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "new" }], n: 1, m: 5 } });
     expect(s.rebuild).toBe(true);
     expect(s.view).toEqual({ v: "roles", roles: ["seer"], clues: [{ t: "new" }] });
   });
@@ -52,7 +54,7 @@ describe("nextPhoneView", () => {
 
   it("private clues while the Seer is held: new clues, cluesChanged, no rebuild (10.10)", () => {
     const both: PhoneView = { v: "roles", roles: ["seer", "medium"], clues: [{ t: "old" }] };
-    expect(nextPhoneView(both, { e: "private", p: { k: "clues", c: [{ t: "x" }, { t: "y", f: 1 }] } })).toEqual({
+    expect(nextPhoneView(both, { e: "private", p: { k: "clues", c: [{ t: "x" }, { t: "y", f: 1 }], n: 2, m: 5 } })).toEqual({
       ...none,
       view: { v: "roles", roles: ["seer", "medium"], clues: [{ t: "x" }, { t: "y", f: 1 }] },
       cluesChanged: true,
@@ -102,7 +104,7 @@ describe("nextPhoneView", () => {
 
   it("clues in the wrong view are ignored (10.11)", () => {
     for (const v of [waiting, watch, end, guide, medium, keeper]) {
-      expect(nextPhoneView(v, { e: "private", p: { k: "clues", c: [{ t: "x" }] } })).toEqual({ ...none, view: v });
+      expect(nextPhoneView(v, { e: "private", p: { k: "clues", c: [{ t: "x" }], n: 1, m: 5 } })).toEqual({ ...none, view: v });
     }
   });
 
@@ -110,7 +112,7 @@ describe("nextPhoneView", () => {
     const msgs: Json[] = [
       { k: "roles", r: ["medium"] },
       { k: "watch" },
-      { k: "clues", c: [{ t: "x" }] },
+      { k: "clues", c: [{ t: "x" }], n: 1, m: 5 },
       { k: "signal" },
       { k: "beat" },
     ];

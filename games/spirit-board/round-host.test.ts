@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
+import { FIELDS } from "./board.ts";
 import { CANDLE_START_MS, HOST_TICK_MS, MAX_STEP_MS, MISS_COST_MS } from "./constants.ts";
 import { createRoundHost } from "./round-host.ts";
 import type { HostLink, RoundHost } from "./round-host.ts";
-import { ROLES, clueSet, rolesOf, startRound, step } from "./rules.ts";
+import { ROLES, clueSet, letterNumber, rolesOf, startRound, step } from "./rules.ts";
 import type { Report, RoundState } from "./rules.ts";
 import { cluesMsg, parseHostMsg, rolesMsg } from "./wire.ts";
 
@@ -233,7 +234,7 @@ describe("Round_Host core", () => {
       const holds = rolesOf(s, c.to);
       if (holds.length > 0) {
         expect(c.p).toEqual(expect.objectContaining({ k: "roles", r: holds }));
-        expect(Object.keys(c.p as object).sort()).toEqual(c.to === s.holders.seer ? ["c", "k", "r"] : ["k", "r"]);
+        expect(Object.keys(c.p as object).sort()).toEqual(c.to === s.holders.seer ? ["c", "k", "m", "n", "r"] : ["k", "r"]);
       } else {
         expect(c.p).toEqual({ k: "watch" });
       }
@@ -312,10 +313,107 @@ describe("Round_Host core", () => {
     const clues = e.privates().filter((c) => kinds([c])[0] === "clues");
     expect(clues.length).toBeGreaterThanOrEqual(1);
     expect(clues.every((c) => c.to === seer)).toBe(true);
-    expect(clues[clues.length - 1]?.p).toEqual(cluesMsg(clueSet(s)));
+    expect(clues[clues.length - 1]?.p).toEqual(cluesMsg(clueSet(s), letterNumber(s)));
 
     // The Guide got only the roles message.
     expect(kinds(e.privates(guide as PlayerId))).toEqual(["roles"]);
+  });
+
+  it("6.13: the Seer's first roles message carries n = 1 and m = the name length", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const s = e.state();
+    const first = e.privates(s.holders.seer as PlayerId)[0]?.p;
+    expect(parseHostMsg(first)).toMatchObject({ k: "roles", n: 1, m: s.name.length });
+    expect(first).toEqual(rolesMsg(rolesOf(s, s.holders.seer as PlayerId), { clues: clueSet(s), ln: { n: 1, m: s.name.length } }));
+  });
+
+  it("6.14: the Letter_Number goes only to the Seer's holder, never in a broadcast or to another Player", () => {
+    const e = makeEnv({ players: [1, 2, 3, 4, 5].map((id) => player(id)), random: randomFor(0) });
+    e.host.start("share");
+    e.run(20_000);
+    for (const id of [1, 2, 3, 4, 5]) e.event(id, { k: "sync" });
+    e.run(200_000); // the Round ends: the only broadcast
+    const seer = e.state().holders.seer;
+    const withNumber = (p: Json) => "n" in (p as object) || "m" in (p as object);
+    expect(e.broadcasts().length).toBeGreaterThanOrEqual(1);
+    expect(e.broadcasts().some((c) => withNumber(c.p))).toBe(false);
+    expect(e.privates().filter((c) => withNumber(c.p)).every((c) => c.to === seer)).toBe(true);
+    expect(e.privates().filter((c) => c.to !== seer).some((c) => withNumber(c.p))).toBe(false);
+    // The Seer's roles reply, the clues messages and the first roles message all carry it.
+    expect(e.privates(seer as PlayerId).filter((c) => kinds([c])[0] !== "roles" || withNumber(c.p)).length).toBeGreaterThan(0);
+  });
+
+  it("6.12, 11.2: a correct Lock sends n + 1 with the new Clue_Set, a wrong Lock keeps n, and a State_Request reply carries the current number", () => {
+    // A Round whose first letter is not a Dark_Letter, so the Pointer can Lock it at once.
+    let e = makeEnv({ random: randomFor(0) });
+    for (let seed = 0; seed < 200; seed++) {
+      e = makeEnv({ random: randomFor(seed) });
+      e.host.start("share");
+      const t = e.state();
+      if (!t.dark.includes(t.name.charAt(0))) break;
+    }
+    const s0 = e.state();
+    expect(s0.dark.includes(s0.name.charAt(0))).toBe(false);
+    const seer = s0.holders.seer as PlayerId;
+    const guide = s0.holders.guide as PlayerId;
+    const m = s0.name.length;
+
+    /** Steer the Pointer onto `letter` with the Guide's tilt and hold it there until a Lock happens. */
+    const lockOn = (letter: string) => {
+      const r = (FIELDS.find((f) => f.id === letter) as (typeof FIELDS)[number]).rect;
+      const target = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
+      const before = e.state();
+      let wrongLocks = 0;
+      const stop = e.host.onReport((r) => {
+        if (r.wrongLock !== null) wrongLocks++;
+      });
+      for (let i = 0; i < 1000; i++) {
+        const cur = e.state();
+        if (cur.phase !== "playing") throw new Error("the Round ended before the Lock");
+        if (cur.spelled !== before.spelled || wrongLocks > 0) break;
+        const dx = target.x - cur.pointer.x;
+        const dy = target.y - cur.pointer.y;
+        const dist = Math.hypot(dx, dy);
+        const speed = Math.min(0.4, dist / HOST_TICK_MS);
+        // A tilt is a whole number of degrees; above the 4 degree dead zone it moves the Pointer.
+        const size = speed > 0.001 ? 5 + (speed / 0.4) * 25 : 0;
+        e.input(guide, size === 0 ? [0, 0] : [Math.round((dx / dist) * size), Math.round((dy / dist) * size)]);
+        e.run(HOST_TICK_MS);
+      }
+      stop();
+      e.input(guide, [0, 0]);
+    };
+
+    // A wrong Lock: no new Letter_Number, every later clues message still says n = 1.
+    const wrong = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((l) => l !== s0.name.charAt(0) && !s0.dark.includes(l)) as string;
+    const cluesSoFar = () => e.privates(seer).filter((c) => kinds([c])[0] === "clues");
+    const countBefore = cluesSoFar().length;
+    lockOn(wrong);
+    expect(e.state().spelled).toBe("");
+    expect(letterNumber(e.state())).toEqual({ n: 1, m });
+    for (const c of cluesSoFar().slice(countBefore)) expect(parseHostMsg(c.p)).toMatchObject({ n: 1, m });
+    let before = e.calls.length;
+    e.event(seer, { k: "sync" });
+    expect(parseHostMsg((e.calls[before] as Extract<Call, { op: "private" }>).p)).toMatchObject({ k: "roles", n: 1, m });
+
+    // A correct Lock: a clues message with n = 2 and the new Clue_Set.
+    const sentBefore = cluesSoFar().length;
+    lockOn(s0.name.charAt(0));
+    const s1 = e.state();
+    expect(s1.spelled).toBe(s0.name.charAt(0));
+    expect(letterNumber(s1)).toEqual({ n: 2, m });
+    const sent = cluesSoFar().slice(sentBefore);
+    expect(sent.length).toBeGreaterThanOrEqual(1);
+    expect(sent[0]?.p).toMatchObject({ k: "clues", n: 2, m });
+    expect(sent[sent.length - 1]?.p).toEqual(cluesMsg(clueSet(s1), letterNumber(s1)));
+
+    before = e.calls.length;
+    e.event(seer, { k: "sync" });
+    expect(e.calls).toHaveLength(before + 1);
+    expect((e.calls[before] as Extract<Call, { op: "private" }>).p).toEqual(
+      rolesMsg(rolesOf(s1, seer), { clues: clueSet(s1), ln: { n: 2, m } }),
+    );
   });
 
   it("8.9: one tick that passes several Beats sends one Beat_Cue and reports the merged misses", () => {
@@ -532,7 +630,7 @@ describe("Round_Host link events", () => {
       expect(e.calls).toHaveLength(before + 1);
       const sent = e.calls[before] as Extract<Call, { op: "private" }>;
       expect(sent.to).toBe(id);
-      expect(sent.p).toEqual(rolesMsg(rolesOf(s, id), s.holders.seer === id ? clueSet(s) : undefined));
+      expect(sent.p).toEqual(rolesMsg(rolesOf(s, id), s.holders.seer === id ? { clues: clueSet(s), ln: letterNumber(s) } : undefined));
       expect(Object.keys(sent.p as object).includes("c")).toBe(s.holders.seer === id);
     }
   });
@@ -545,7 +643,7 @@ describe("Round_Host link events", () => {
     e.event(1, { k: "sync" });
     expect(e.calls).toHaveLength(before + 1);
     const msg = parseHostMsg((e.calls[before] as Extract<Call, { op: "private" }>).p);
-    expect(msg).toEqual(rolesMsg(rolesOf(e.state(), 1), e.state().holders.seer === 1 ? clueSet(e.state()) : undefined));
+    expect(msg).toEqual(rolesMsg(rolesOf(e.state(), 1), e.state().holders.seer === 1 ? { clues: clueSet(e.state()), ln: letterNumber(e.state()) } : undefined));
     expect(msg?.k).toBe("roles");
   });
 

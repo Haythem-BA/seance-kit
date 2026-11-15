@@ -1,13 +1,13 @@
 // Payloads between the Round_Host and the Game_Phones (pure). Parsers never throw
 // and accept only the exact shapes below: no missing, extra or retyped fields.
 import { ROLES } from "./rules.ts";
-import type { Role, ShownClue } from "./rules.ts";
+import type { LetterNumber, Role, ShownClue } from "./rules.ts";
 
 export type WireClue = { t: string; f?: 1 }; // f: 1 marks a Fake_Clue (Requirement 6.3)
 export type HostMsg =
-  | { k: "roles"; r: Role[]; c?: WireClue[] } // c only for a Seer
+  | { k: "roles"; r: Role[]; c?: WireClue[]; n?: number; m?: number } // c, n and m together, only for a Seer
   | { k: "watch" }
-  | { k: "clues"; c: WireClue[] }
+  | { k: "clues"; c: WireClue[]; n: number; m: number } // n, m: the Letter_Number
   | { k: "beat" } // Beat_Cue
   | { k: "signal" } // Medium_Signal = kit signalCommand()
   | { k: "phase"; ph: "lobby" }
@@ -18,12 +18,17 @@ function toWire(c: readonly ShownClue[]): WireClue[] {
   return c.map((x): WireClue => (x.fake ? { t: x.text, f: 1 } : { t: x.text }));
 }
 
-export function rolesMsg(r: readonly Role[], c?: readonly ShownClue[]): HostMsg {
-  return c === undefined ? { k: "roles", r: [...r] } : { k: "roles", r: [...r], c: toWire(c) };
+export function rolesMsg(
+  r: readonly Role[],
+  seer?: { clues: readonly ShownClue[]; ln: LetterNumber },
+): HostMsg {
+  return seer === undefined
+    ? { k: "roles", r: [...r] }
+    : { k: "roles", r: [...r], c: toWire(seer.clues), n: seer.ln.n, m: seer.ln.m };
 }
 
-export function cluesMsg(c: readonly ShownClue[]): HostMsg {
-  return { k: "clues", c: toWire(c) };
+export function cluesMsg(clues: readonly ShownClue[], ln: LetterNumber): HostMsg {
+  return { k: "clues", c: toWire(clues), n: ln.n, m: ln.m };
 }
 
 /** A plain object whose own keys are exactly `keys` (any order). */
@@ -52,6 +57,13 @@ function parseClues(p: unknown): WireClue[] | null {
   return out;
 }
 
+/** A Letter_Number: whole numbers with 4 <= m <= 6 and 1 <= n <= m. */
+function parseLetterNumber(n: unknown, m: unknown): LetterNumber | null {
+  if (typeof n !== "number" || typeof m !== "number") return null;
+  if (!Number.isInteger(n) || !Number.isInteger(m)) return null;
+  return m >= 4 && m <= 6 && n >= 1 && n <= m ? { n, m } : null;
+}
+
 /** 1–4 distinct Roles, in ROLES order. */
 function parseRoles(p: unknown): Role[] | null {
   if (!Array.isArray(p) || p.length < 1 || p.length > ROLES.length) return null;
@@ -72,18 +84,21 @@ export function parseHostMsg(p: unknown): HostMsg | null {
     const o = p as Record<string, unknown>;
     switch (o["k"]) {
       case "roles": {
-        const withClues = isExact(p, ["k", "r", "c"]);
+        const withClues = isExact(p, ["k", "r", "c", "n", "m"]);
         if (!withClues && !isExact(p, ["k", "r"])) return null;
         const r = parseRoles(o["r"]);
         if (r === null) return null;
         if (!withClues) return { k: "roles", r };
+        if (!r.includes("seer")) return null; // only a Seer's message carries a Clue_Set
         const c = parseClues(o["c"]);
-        return c === null ? null : { k: "roles", r, c };
+        const ln = parseLetterNumber(o["n"], o["m"]);
+        return c === null || ln === null ? null : { k: "roles", r, c, n: ln.n, m: ln.m };
       }
       case "clues": {
-        if (!isExact(p, ["k", "c"])) return null;
+        if (!isExact(p, ["k", "c", "n", "m"])) return null;
         const c = parseClues(o["c"]);
-        return c === null ? null : { k: "clues", c };
+        const ln = parseLetterNumber(o["n"], o["m"]);
+        return c === null || ln === null ? null : { k: "clues", c, n: ln.n, m: ln.m };
       }
       case "watch":
       case "beat":

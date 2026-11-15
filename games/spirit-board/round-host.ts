@@ -10,6 +10,7 @@ import {
   applyEvent,
   applyTilt,
   clueSet,
+  letterNumber,
   linkDown,
   phantomsNeeded,
   playersChanged,
@@ -105,6 +106,11 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   let lastStep: Ms = 0;
   let disposed = false;
 
+  /** The Seer's part of a roles message: the Clue_Set and the Letter_Number of the same Round_State. */
+  function seerPart(s: RoundState): { clues: ReturnType<typeof clueSet>; ln: ReturnType<typeof letterNumber> } {
+    return { clues: clueSet(s), ln: letterNumber(s) };
+  }
+
   /** Connected Players (every Player is a human until Phantom seats exist). */
   function humans(): readonly PlayerEntry[] {
     return link.players.filter((p) => p.st === "connected");
@@ -137,7 +143,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       if (id !== null && !holders.includes(id)) holders.push(id);
     }
     for (const id of holders) {
-      sendTo(id, rolesMsg(rolesOf(s, id), s.holders.seer === id ? clueSet(s) : undefined));
+      sendTo(id, rolesMsg(rolesOf(s, id), s.holders.seer === id ? seerPart(s) : undefined));
     }
     for (const p of link.players) {
       if (p.st === "connected" && !holders.includes(p.id)) sendTo(p.id, { k: "watch" });
@@ -157,7 +163,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     }
     if (r.beat !== null) sendTo(s.holders.keeper, { k: "beat" });
     if (r.signal) sendTo(s.holders.medium, signalCommand());
-    if (r.cluesChanged) sendTo(s.holders.seer, cluesMsg(clueSet(s)));
+    if (r.cluesChanged) sendTo(s.holders.seer, cluesMsg(clueSet(s), letterNumber(s)));
   }
 
   function tick(): void {
@@ -196,7 +202,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     } else if (state.phase === "playing") {
       const roles = rolesOf(state, to);
       if (roles.length === 0) sendTo(to, { k: "watch" });
-      else sendTo(to, rolesMsg(roles, state.holders.seer === to ? clueSet(state) : undefined));
+      else sendTo(to, rolesMsg(roles, state.holders.seer === to ? seerPart(state) : undefined));
     } else {
       sendTo(to, { k: "phase", ph: state.phase, name: state.name });
     }

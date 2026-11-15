@@ -319,7 +319,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 22: The Letter_Number follows the Spelled_Letters**
     - **Validates: Requirements 6.12**
 
-  - [ ] 14.4 Add the Letter_Number to the Seer's messages and make the Round_Host send it
+  - [x] 14.4 Add the Letter_Number to the Seer's messages and make the Round_Host send it
     - `games/spirit-board/wire.ts`, as in the design section "wire.ts (pure)": the `roles` message gets optional `c`, `n` and `m` (all three together, only for a Seer) and the `clues` message gets `n` and `m`; `rolesMsg(r, seer?: { clues, ln })` and `cluesMsg(clues, ln)`; `parseHostMsg` accepts a `roles` message with exactly the keys `k, r` or exactly `k, r, c, n, m` (the second only when `r` holds "seer") and a `clues` message with exactly `k, c, n, m`, where `n` and `m` are whole numbers with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m`; anything else gives null
     - `wire.test.ts` cases: a valid Seer roles message and a valid clues message parse (6.3, 6.12); a clues message without `n` or without `m`, with `n` > `m`, `n` 0, `m` 3 or 7, or a fractional value gives null; `c`, `n` and `m` on a roles message without "seer" in `r` give null; a Seer roles message without `c`, `n` or `m` gives null; an extra field gives null (10.11)
     - `round-host.ts`: send the Letter_Number (`letterNumber(state)`, built from the same Round_State as the Clue_Set) in the Seer's first roles message at the deal, in each `cluesChanged` message and in the State_Request reply for a Seer, and nowhere else

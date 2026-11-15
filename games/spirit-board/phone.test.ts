@@ -126,7 +126,7 @@ function setup() {
   };
 }
 
-const roles = (r: Role[], c?: { t: string; f?: 1 }[]): Json => (c === undefined ? { k: "roles", r } : { k: "roles", r, c });
+const roles = (r: Role[], c?: { t: string; f?: 1 }[]): Json => (c === undefined ? { k: "roles", r } : { k: "roles", r, c, n: 1, m: 5 });
 
 describe("Role_View", () => {
   it("shows one block per held Role in Roles order with name, sentence and part (10.2)", () => {
@@ -260,7 +260,7 @@ describe("Clue_Set", () => {
     const list = () => t.byClass("clue-list")[0]!;
     expect(list().children.map((c) => c.textContent)).toEqual(["first", "second"]);
     expect(list().children.map((c) => c.hasClass(FAKE_TELL_CLASS))).toEqual([false, true]);
-    t.priv({ k: "clues", c: [{ t: "<b>x</b>", f: 1 }, { t: "third" }] });
+    t.priv({ k: "clues", c: [{ t: "<b>x</b>", f: 1 }, { t: "third" }], n: 2, m: 5 });
     expect(t.byClass("clue-list")).toHaveLength(1);
     expect(list().children.map((c) => c.textContent)).toEqual(["<b>x</b>", "third"]);
     expect(list().children.map((c) => c.hasClass(FAKE_TELL_CLASS))).toEqual([true, false]);
@@ -273,12 +273,11 @@ describe("Clue_Set", () => {
     t.joined();
     t.priv(roles(["guide", "seer"], [{ t: "secret one" }, { t: "secret two", f: 1 }]));
     expect(t.text()).toContain("secret one");
-    t.priv(roles(["guide", "keeper"], [{ t: "stray" }]));
+    t.priv(roles(["guide", "keeper"]));
     const page = () => t.text().join("\n");
     expect(page()).not.toContain("secret");
-    expect(page()).not.toContain("stray");
     expect(t.byClass("clue-list")).toHaveLength(0);
-    t.priv({ k: "clues", c: [{ t: "late clue" }] });
+    t.priv({ k: "clues", c: [{ t: "late clue" }], n: 1, m: 5 });
     expect(page()).not.toContain("late clue");
     expect(t.byClass("clue-list")).toHaveLength(0);
   });
