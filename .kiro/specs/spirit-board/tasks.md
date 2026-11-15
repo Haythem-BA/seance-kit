@@ -201,7 +201,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Confirm that `games/spirit-board/rules.test.ts` has a `describe` or `it` title containing each of 3.9, 4.4, 5.1–5.6, 5.12, 6.6, 6.7, 7.3–7.5, 8.3–8.6, 8.10, 8.11, 8.14, 8.16 and 9.1–9.3 (Requirement 13.3).
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 9. Round_Host and phone logic (pure)
+- [x] 9. Round_Host and phone logic (pure)
   - [x] 9.1 Add the host and phone payloads
     - `games/spirit-board/wire.ts` with `WireClue`, `HostMsg`, `PhoneMsg`, `rolesMsg`, `cluesMsg`, `parseHostMsg`, `isStateRequest` as in the design section "wire.ts (pure)"; the parsers never throw and accept only the exact shapes
     - `games/spirit-board/wire.test.ts` examples: each `HostMsg` kind parses; a Fake_Clue has `f: 1` and a Real_Clue has no `f` (6.3); an unknown `k`, an unknown Role, `f: 2` and an extra field give null; `{ k: "sync" }` is a State_Request and `{ k: "sync", x: 1 }` is not
@@ -233,7 +233,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 18: Phone views show only what the Roles allow**
     - **Validates: Requirements 10.1, 10.3, 10.4, 10.5, 10.11**
 
-  - [ ] 9.7 Add the basic screen feedback state
+  - [x] 9.7 Add the basic screen feedback state
     - `games/spirit-board/screen-fx.ts` with the `Fx` type of the design section "screen-fx.ts (pure)", `fxReport`, `fxFrame` (for now: drain the queue, heart pulse and `"heart"` sound once per newly reached Beat while Playing, `resetPointer` on the first frame of a new `startedAt`; no wrong flash, flicker or scare yet), `smoothToward`, `showSeatChoice`, `playAgainShown` (Won, or Lost once `now ≥ scareUntil`); `fxFrame` never reads `signal`, `shake` or `offFlash`
     - `games/spirit-board/screen-fx.test.ts`: heart pulse once per new Beat, once for the latest when a frame passes several, none in Won or Lost (8.12, 9.9); `resetPointer` once per Round (4.8); `smoothToward` moves 30 % of the way (4.6); `showSeatChoice` is true only for 2 and 3 (2.3, 2.10); `playAgainShown` is false in Lobby and Playing (9.10)
     - _Requirements: 2.3, 2.10, 4.6, 4.8, 7.11, 8.12, 9.9, 9.10_
