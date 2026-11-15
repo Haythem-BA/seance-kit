@@ -16,8 +16,8 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
 ## Tasks
 
-- [ ] 1. Page path check
-  - [ ] 1.1 Add the two game pages and their Vite entries, then check all 4 paths in dev and production mode
+- [x] 1. Page path check
+  - [x] 1.1 Add the two game pages and their Vite entries, then check all 4 paths in dev and production mode
     - Create `clients/spirit-board/index.html` (`<title>Spirit Board</title>`) and `clients/spirit-board/phone/index.html` (`<title>Spirit Board – phone</title>`), each with `<body style="background:#07060a">`, a `<div id="app">` and at most one line of placeholder text, no stylesheet and no `<script>` tag, as in the design section "Pages, Vite and the Server"
     - `vite.config.ts`: add two `rolldownOptions.input` entries for the two pages (for example `spiritBoard` and `spiritBoardPhone`); change nothing else
     - Only if `npm run build` fails because a page has no script: create `clients/screen/spirit-board.ts` and `clients/phone/spirit-board.ts` holding only `export {};`, add `<script type="module" src="/screen/spirit-board.ts">` and `<script type="module" src="/phone/spirit-board.ts">` to the pages (root path, not a relative path such as `./spirit-board.ts` (see 65a0a85)), and say so in the report

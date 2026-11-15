@@ -12,6 +12,8 @@ export default defineConfig({
       input: {
         screen: here("./clients/screen/index.html"),
         phone: here("./clients/phone/index.html"),
+        spiritBoard: here("./clients/spirit-board/index.html"),
+        spiritBoardPhone: here("./clients/spirit-board/phone/index.html"),
       },
     },
   },

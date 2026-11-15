@@ -1,0 +1,24 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add the two game pages and their Vite entries, then check all 4 paths in dev and production mode": [
+      {
+        "executionId": "be17687c-9286-4080-8e01-f51826ce9508",
+        "chatSessionId": "sess_d1d68afc-d611-4b83-8d77-824c884d0b2e",
+        "timestamp": 1794748984641
+      },
+      {
+        "executionId": "be17687c-9286-4080-8e01-f51826ce9508",
+        "chatSessionId": "sess_d1d68afc-d611-4b83-8d77-824c884d0b2e",
+        "timestamp": 1794749074673
+      }
+    ],
+    "1. Page path check": [
+      {
+        "executionId": "be17687c-9286-4080-8e01-f51826ce9508",
+        "chatSessionId": "sess_d1d68afc-d611-4b83-8d77-824c884d0b2e",
+        "timestamp": 1794749074737
+      }
+    ]
+  }
+}
