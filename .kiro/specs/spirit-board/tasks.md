@@ -80,7 +80,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/board.test.ts`: no two fields overlap or touch; `POINTER_START` is in no field; every letter A–Z has exactly one field; `fieldAt` includes the edges; `letterAt` gives null for YES, NO and empty space; every name in `NAME_LIST` has 4–6 letters A–Z
     - _Requirements: 4.8, 5.6, 5.9_
 
-  - [ ] 5.3 Add the Clue_Phrase_List, matchSet and the clue makers
+  - [x] 5.3 Add the Clue_Phrase_List, matchSet and the clue makers
     - `games/spirit-board/clues.ts` with `Clue`, `ROW_WORDS`, `PART_WORDS`, `PART_COLUMNS`, `NEIGHBOUR_WORDS`, `allClues`, `matchSet`, `makeRealClue`, `makeFakeClue` as in the design section "clues.ts (pure)"; `allClues` builds each `letters` with `matchSet`
     - `games/spirit-board/clues.test.ts`: `matchSet` examples for every zone of both rows, `"beside the A"`, `"beside the M"`, `"beside the N"`, `"beside the G"`, and unknown texts give null; the longest text has at most 40 characters; `makeFakeClue` never returns the Real_Clue's text
     - _Requirements: 6.6, 6.7_
