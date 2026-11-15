@@ -95,7 +95,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 9: A Clue's text alone gives its Match_Set**
     - **Validates: Requirements 6.7**
 
-- [ ] 6. Checkpoint - pure game basics
+- [x] 6. Checkpoint - pure game basics
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
