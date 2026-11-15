@@ -395,7 +395,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 18. Game spec file and file checks
-  - [ ] 18.1 Add the Game_Spec_File
+  - [x] 18.1 Add the Game_Spec_File
     - `games/spirit-board/game.yaml` as in the design section "game.yaml": the nine top-level keys at column 1, each once; `id: spirit-board`; `title: Spirit Board`; `players` 1 to 8 and 4 Roles; `roles` guide, seer, medium, keeper; `inputs`, `outputs`, `screens`, `win` and `lose` with the contents of Requirement 14.8; no checker
     - _Requirements: 14.4, 14.8_
 

@@ -1,0 +1,38 @@
+# Spirit Board: the Game_Spec_File.
+# Each top-level key starts at column 1 and appears once.
+# There is no checker for this file yet; the game-spec spec adds one.
+
+id: spirit-board
+title: Spirit Board
+
+players:
+  min: 1
+  max: 8
+  roles: 4
+
+roles:
+  guide: Tilts the phone to move the Pointer over the board.
+  seer: Reads the Clue_Set on the phone and says the clues out loud.
+  medium: Shakes the phone when it flashes, which lights up the Dark_Letters.
+  keeper: Taps the heartbeat to keep the candle burning.
+
+inputs:
+  guide: tilt
+  medium: shake
+  keeper: tap
+
+outputs:
+  medium: signal
+  keeper: heart pulse
+  seer: clue text
+
+screens:
+  - game-screen
+  - waiting
+  - role
+  - watcher
+  - end
+
+win: The spelled letters equal the whole ghost name.
+
+lose: The candle time reaches 0 or less.
