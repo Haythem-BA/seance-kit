@@ -243,7 +243,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 6: Pointer smoothing moves part of the way**
     - **Validates: Requirements 4.6**
 
-- [ ] 10. Checkpoint - Round_Host and phone logic
+- [x] 10. Checkpoint - Round_Host and phone logic
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
