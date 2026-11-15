@@ -247,7 +247,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 11. Playable game pages
+- [x] 11. Playable game pages
   - [x] 11.1 Add the page look and the plain Board drawing
     - `games/spirit-board/look.ts` with `BACKGROUND = "#07060a"` and the CSS text for both pages (including the Fake_Tell flicker class and the heart pulse class: scale 1.25 and brighter for 250 ms)
     - `games/spirit-board/board-draw.ts`: canvas drawing scaled to fit of the Board fields and letters, Dark_Letters dimmer but readable unless `now < litUntil`, YES and NO, the Pointer, the hold mark on `hold.letter` filled to `hold.ms / LOCK_HOLD_MS`, the blanks with the Spelled_Letters, the Candle with length `max(0, candle) / CANDLE_START_MS`, a heart that can pulse, and in Won and Lost the Ghost_Name in plain text; no Clue text and nothing tied to a Player's Role
@@ -271,7 +271,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/phone.test.ts` with fake `Document` / `Window` as in `clients/phone/demo-controller.test.ts`: Roles in order with name, sentence and part, and nothing of other Roles (10.2); the same Roles twice leave one `deviceorientation` and one `devicemotion` listener (10.9, 11.8); one `sync` per `joined` and one after screen back (11.1, 11.9); a Medium_Signal calls `parts.signal` once and never `vibrate` (10.3); a Beat_Cue toggles the pulse class and plays nothing (10.4); a new Clue_Set replaces the old one and only Fake_Clues have the flicker class (6.4, 10.10); Watcher, End and Waiting views hold no input (10.5, 10.6, 10.7)
     - _Requirements: 6.4, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 11.1, 11.8, 11.9_
 
-  - [ ] 11.5 Add the Game_Phone Page_Entry
+  - [x] 11.5 Add the Game_Phone Page_Entry
     - `clients/phone/spirit-board.ts`: `startPhoneShell({ doc, win, createGame: mountSpiritBoardPhone })`; no Demo_Controller, no Role name
     - `clients/spirit-board/phone/index.html`: add `<script type="module" src="/phone/spirit-board.ts">` (if 1.1 did not already); root path, not a relative path such as `./spirit-board.ts` (see 65a0a85)
     - `tests/imports.test.ts`: `clients/phone/spirit-board.ts` imports no `main.ts` and no `demo-controller.ts` (1.8)

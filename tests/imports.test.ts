@@ -670,6 +670,30 @@ describe("import rules: the Game_Screen Page_Entry (Requirements 1.8, 1.10)", ()
   });
 });
 
+describe("import rules: the Game_Phone Page_Entry (Requirement 1.8)", () => {
+  const ENTRY = "clients/phone/spirit-board.ts";
+
+  it("exists and loads the game's phone.ts and the Phone_Shell", () => {
+    expect(existsSync(path.join(ROOT, ENTRY))).toBe(true);
+    const specs = parseImports(read(ENTRY)).map((r) => r.spec);
+    expect(specs).toContain("../../games/spirit-board/phone.ts");
+    expect(specs).toContain("./shell.ts");
+  });
+
+  it("imports no main.ts and no demo-controller.ts", () => {
+    const banned = ["main.ts", "demo-controller.ts"];
+    const bad = parseImports(read(ENTRY))
+      .filter((r) => banned.includes(path.posix.basename(r.spec)))
+      .map((r) => `${ENTRY}:${r.line}: "${r.spec}"`);
+    expect(bad).toEqual([]);
+  });
+
+  it("is loaded by the game page with a root path", () => {
+    const html = read("clients/spirit-board/phone/index.html");
+    expect(html).toContain('<script type="module" src="/phone/spirit-board.ts"></script>');
+  });
+});
+
 describe("import rules: forbidden APIs", () => {
   it("finds each forbidden API used in kit/lobby code", () => {
     const code = [

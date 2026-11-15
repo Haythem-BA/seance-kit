@@ -460,6 +460,25 @@
         "chatSessionId": "sess_9c12593d-f4f1-4170-aaaf-ca6cf4711c2e",
         "timestamp": 1794760493348
       }
+    ],
+    "11.5 Add the Game_Phone Page_Entry": [
+      {
+        "executionId": "0864e36e-4f59-4763-9b19-d39d912a2894",
+        "chatSessionId": "sess_9c12593d-f4f1-4170-aaaf-ca6cf4711c2e",
+        "timestamp": 1794760534897
+      },
+      {
+        "executionId": "0864e36e-4f59-4763-9b19-d39d912a2894",
+        "chatSessionId": "sess_9c12593d-f4f1-4170-aaaf-ca6cf4711c2e",
+        "timestamp": 1794760613207
+      }
+    ],
+    "11. Playable game pages": [
+      {
+        "executionId": "0864e36e-4f59-4763-9b19-d39d912a2894",
+        "chatSessionId": "sess_9c12593d-f4f1-4170-aaaf-ca6cf4711c2e",
+        "timestamp": 1794760613244
+      }
     ]
   }
 }
