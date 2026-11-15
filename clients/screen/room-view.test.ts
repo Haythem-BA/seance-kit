@@ -27,6 +27,18 @@ describe("joinUrl details", () => {
   });
 });
 
+describe("joinUrl phone path", () => {
+  // Feature: spirit-board, Requirements 1.3, 1.5 (example test)
+  it("uses a given phone path", () => {
+    expect(joinUrl("https://x.example/", "http://o", "ABCD", "/spirit-board/phone/")).toBe(
+      "https://x.example/spirit-board/phone/?room=ABCD",
+    );
+    expect(joinUrl(undefined, "http://o:1", "ABCD", "/spirit-board/phone/")).toBe(
+      "http://o:1/spirit-board/phone/?room=ABCD",
+    );
+  });
+});
+
 describe("warnings matrix", () => {
   // Feature: lobby-sync, Requirements 1.6, 1.7, 1.8 (example test)
   it("localhost over https: localhost warning only", () => {

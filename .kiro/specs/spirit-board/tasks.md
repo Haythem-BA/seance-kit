@@ -46,7 +46,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `server/static-files.test.ts`: `/spirit-board/` and `/spirit-board/phone/` serve their `index.html` from a temp static dir; `/spirit-board` and `/spirit-board/phone?room=ABCD` redirect with 301 to `/spirit-board/` and `/spirit-board/phone/?room=ABCD`, for GET and HEAD; `/spirit-board/x` is not redirected; the `/phone` cases still pass
     - _Requirements: 1.1, 1.6_
 
-  - [ ] 3.3 Make the phone path of the Join_URL configurable
+  - [x] 3.3 Make the phone path of the Join_URL configurable
     - `clients/screen/room-view.ts`: `joinUrl(base, origin, code, phonePath = "/phone/")`, and the `room` state takes an optional `phonePath`, as in the design section "Screen_Shell: clients/screen/shell.ts"
     - `clients/screen/room-view.test.ts`: one case with `"/spirit-board/phone/"` gives `<base>/spirit-board/phone/?room=<code>`; the existing cases (no phone path) are unchanged
     - _Requirements: 1.3, 1.5_

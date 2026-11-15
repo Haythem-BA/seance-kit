@@ -5,7 +5,14 @@ export type PageLocation = { protocol: string; hostname: string };
 
 export type RoomViewState =
   | { kind: "none" }
-  | { kind: "room"; code: string; base?: string; origin: string; location: PageLocation }
+  | {
+      kind: "room";
+      code: string;
+      base?: string;
+      origin: string;
+      location: PageLocation;
+      phonePath?: string;
+    }
   | { kind: "server-full" };
 
 export const LOCALHOST_WARNING =
@@ -18,10 +25,18 @@ export const SERVER_FULL_TEXT =
 /** Target size of the QR canvas in CSS pixels. The real size is an integer multiple of the module count. */
 const QR_TARGET_PX = 320;
 
-/** `<base>/phone/?room=<CODE>`. `base` is the server-provided base if present, else the page origin. */
-export function joinUrl(base: string | undefined | null, origin: string, code: string): string {
+/**
+ * `<base><phonePath>?room=<CODE>`. `base` is the server-provided base if present, else the page origin.
+ * `phonePath` defaults to the kit demo phone page.
+ */
+export function joinUrl(
+  base: string | undefined | null,
+  origin: string,
+  code: string,
+  phonePath = "/phone/",
+): string {
   const root = (base ?? origin).replace(/\/+$/, "");
-  return `${root}/phone/?room=${encodeURIComponent(code)}`;
+  return `${root}${phonePath}?room=${encodeURIComponent(code)}`;
 }
 
 /** Warning texts to show next to the code. `base` is the server-provided base, absent without PUBLIC_URL. */
@@ -71,7 +86,7 @@ export function createRoomView(container: HTMLElement): RoomView {
         container.append(p);
         return;
       }
-      const url = joinUrl(state.base, state.origin, state.code);
+      const url = joinUrl(state.base, state.origin, state.code, state.phonePath);
       const code = doc.createElement("div");
       code.className = "room-code";
       code.textContent = state.code;
