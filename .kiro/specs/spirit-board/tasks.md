@@ -136,7 +136,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 5: Only a valid tilt from the Guide changes the tilt**
     - **Validates: Requirements 4.1, 4.5, 4.9**
 
-  - [ ] 7.8 Add holding, Locks, Won and the Clue_Set changes to step
+  - [x] 7.8 Add holding, Locks, Won and the Clue_Set changes to step
     - `rules.ts`: `step` part 4 (hold and Lock with `blocked`, Lockable_Letters by `litUntil`, correct Lock appends, wrong Lock costs `WRONG_LOCK_COST_MS` and sets `report.wrongLock`, a correct Lock makes a new Clue_Set and sets `cluesChanged`) and part 8 (show the pending Fake_Clue at `fakeAt`); the Won check of part 9 now applies
     - `rules.test.ts` examples, each with the criterion number in its title: Lock at exactly 2000 ms of hold in the same step (5.1); correct Lock appends and costs nothing (5.2); wrong Lock costs 10000 ms once and leaves `spelled` (5.3); OTTO's double T needs the Pointer to leave and come back (5.4); leaving the field and the Screen time reaching `litUntil` on a Dark_Letter reset the hold (5.5); YES, NO and empty space count nothing (5.6); `wrongLock` is reported only in the call of the wrong Lock (5.12); the last letter sets Won in that call (9.1); Candle 0 sets Lost (9.2); the last letter and the Candle reaching 0 in one call give Won (9.3); a correct Lock replaces the Clue_Set and a wrong one keeps it (6.8, 6.9); the Fake_Clue shows at `fakeAt` before or after the Real_Clue and stays (6.2, 6.11)
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.10, 5.12, 6.2, 6.8, 6.9, 6.11, 9.1, 9.2, 9.3_

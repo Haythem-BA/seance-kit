@@ -1,7 +1,7 @@
 // The Rules of Spirit Board (pure). No DOM, no network, no timers: the time and
 // the random values come in as arguments, and every function returns a new value.
 import type { Ms, PlayerId } from "../../kit/sync/messages.ts";
-import { BOARD_H, BOARD_W, POINTER_START } from "./board.ts";
+import { BOARD_H, BOARD_W, POINTER_START, letterAt } from "./board.ts";
 import { makeFakeClue, makeRealClue } from "./clues.ts";
 import type { Clue } from "./clues.ts";
 import {
@@ -12,10 +12,12 @@ import {
   DRIFT_SPEED,
   FAKE_CLUE_CHANCE,
   FAKE_CLUE_DELAY_MS,
+  LOCK_HOLD_MS,
   POINTER_MAX_SPEED,
   SIGNAL_GAP_MS,
   TILT_DEAD_ZONE,
   TILT_FULL_SPEED,
+  WRONG_LOCK_COST_MS,
 } from "./constants.ts";
 import { NAME_LIST } from "./names.ts";
 import { nextRandom, randomInt, randomRange, seedRng, shuffle } from "./random.ts";
@@ -283,9 +285,9 @@ export function applyTilt(s: RoundState, from: PlayerId, v: unknown): RoundState
 }
 
 /**
- * One Round step: the step length, the Drift change, the move, the burn and the
- * end check. Holds and Locks, Beats, Shake_Windows and the Fake_Clue are not
- * part of this yet.
+ * One Round step: the step length, the Drift change, the move, the hold and
+ * Lock, the burn, the Fake_Clue and the end check. Beats and Shake_Windows are
+ * not part of this yet.
  */
 export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   if (s.phase !== "playing") return { state: s, report: emptyReport() };
@@ -308,25 +310,76 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   const y = clamp(s.pointer.y + (v.y + DRIFT_SPEED * Math.sin(drift.angle)) * dt, 0, BOARD_H);
   const pointer = x === s.pointer.x && y === s.pointer.y ? s.pointer : { x, y };
 
-  // 5. Burn.
-  const candle = s.candle - BURN_RATE * dt;
+  // 4. Hold and Lock, judged at the end of the step. `blocked` stays only while
+  // the Pointer is still in the field of the last Locked letter.
+  const field = letterAt(pointer);
+  const blocked = s.blocked !== null && s.blocked === field ? s.blocked : null;
+  let hold = s.hold;
+  let spelled = s.spelled;
+  let clues = s.clues;
+  let nextBlocked = blocked;
+  let cost = 0;
+  let wrongLock: string | null = null;
+  let cluesChanged = false;
+  const lockable =
+    field !== null && field !== blocked && (!s.dark.includes(field) || now < s.litUntil);
+  if (lockable) {
+    const ms = (s.hold.letter === field ? s.hold.ms : 0) + dt;
+    if (ms >= LOCK_HOLD_MS) {
+      nextBlocked = field;
+      hold = { letter: null, ms: 0 };
+      if (field === nextLetter(s)) {
+        spelled = s.spelled + field;
+        if (spelled.length < s.name.length) {
+          const made = makeClues(s.name.charAt(spelled.length), now, rng);
+          clues = made.clues;
+          rng = made.rng;
+          cluesChanged = true;
+        }
+      } else {
+        cost = WRONG_LOCK_COST_MS;
+        wrongLock = field;
+      }
+    } else if (hold.letter !== field || hold.ms !== ms) {
+      hold = { letter: field, ms };
+    }
+  } else if (hold.letter !== null || hold.ms !== 0) {
+    hold = { letter: null, ms: 0 };
+  }
+
+  // 5. Burn (and the cost of a wrong Lock).
+  const candle = s.candle - cost - BURN_RATE * dt;
+
+  // 8. Fake_Clue: show the pending one once its time has come. It stays until the Clue_Set is replaced.
+  if (clues.fake !== null && !clues.fakeShown && clues.fakeAt !== null && now >= clues.fakeAt) {
+    clues = { ...clues, fakeShown: true };
+    cluesChanged = true;
+  }
 
   // 9. End: Won before Lost.
-  const phase: RoundState["phase"] =
-    s.spelled === s.name ? "won" : candle <= 0 ? "lost" : "playing";
+  const phase: RoundState["phase"] = spelled === s.name ? "won" : candle <= 0 ? "lost" : "playing";
 
   if (
     rng === s.rng &&
     drift === s.drift &&
     pointer === s.pointer &&
     candle === s.candle &&
-    phase === s.phase
+    phase === s.phase &&
+    hold === s.hold &&
+    nextBlocked === s.blocked &&
+    spelled === s.spelled &&
+    clues === s.clues
   ) {
     return { state: s, report: emptyReport() };
   }
   const report = emptyReport();
+  report.wrongLock = wrongLock;
+  report.cluesChanged = cluesChanged;
   if (phase !== "playing") report.ended = phase;
-  return { state: { ...s, rng, drift, pointer, candle, phase }, report };
+  return {
+    state: { ...s, rng, drift, pointer, hold, blocked: nextBlocked, spelled, clues, candle, phase },
+    report,
+  };
 }
 
 /** The Roles a Player holds, in ROLES order. */

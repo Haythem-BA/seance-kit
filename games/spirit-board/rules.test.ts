@@ -2,8 +2,16 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { allClues, makeFakeClue, makeRealClue, matchSet } from "./clues.ts";
 import { CLUE_MAX_LENGTH, CLUE_MAX_MATCHES } from "./constants.ts";
-import { POINTER_START } from "./board.ts";
-import { CANDLE_START_MS, DRIFT_CHANGE_MS, DRIFT_SPEED, POINTER_MAX_SPEED } from "./constants.ts";
+import { FIELDS, POINTER_START } from "./board.ts";
+import type { Clue } from "./clues.ts";
+import {
+  CANDLE_START_MS,
+  DRIFT_CHANGE_MS,
+  DRIFT_SPEED,
+  LOCK_HOLD_MS,
+  POINTER_MAX_SPEED,
+  WRONG_LOCK_COST_MS,
+} from "./constants.ts";
 import { NAME_LIST } from "./names.ts";
 import { seedRng } from "./random.ts";
 import {
@@ -643,6 +651,243 @@ describe("Requirements 8.2, 9.2: burn and the Lost check", () => {
       expect(r.state).toBe(s);
       expect(r.report).toEqual(EMPTY_REPORT);
       expect(applyTilt(s, 1, [20, 20])).toBe(s);
+    }
+  });
+});
+
+// ---- Holding, Locks, Won and the Clue_Set changes (task 7.8) ----
+
+const REAL_CLUE: Clue = { text: "top row, far left", letters: ["A", "B", "C"] };
+const FAKE_CLUE: Clue = { text: "bottom row, far left", letters: ["N", "O", "P"] };
+const CENTRE = { x: 500, y: 300 };
+
+/** A Round for Lock tests: the Drift points down, no Dark_Letters, a known Clue_Set without a Fake_Clue. */
+function lockBase(name: string, spelled: string, over: Partial<RoundState> = {}): RoundState {
+  return {
+    ...steady(Math.PI / 2, 5000),
+    name,
+    spelled,
+    dark: [],
+    litUntil: 0,
+    clues: { real: REAL_CLUE, fake: null, fakeAt: null, fakeFirst: false, fakeShown: false, madeAt: 5000 },
+    ...over,
+  };
+}
+
+/** Put the Pointer near the top of a field, so that 2000 ms of Drift (60 units down) keeps it inside. */
+function placeOn(s: RoundState, id: string): RoundState {
+  const field = FIELDS.find((f) => f.id === id);
+  if (field === undefined) throw new Error(id);
+  return { ...s, pointer: { x: (field.rect.x0 + field.rect.x1) / 2, y: field.rect.y0 + 5 } };
+}
+
+function away(s: RoundState): RoundState {
+  return { ...s, pointer: { ...CENTRE } };
+}
+
+describe("Requirements 5.1-5.6, 5.12: holding and Locking", () => {
+  it("5.1: a letter is Locked in the step that brings the hold to exactly 2000 ms, not before", () => {
+    const s = placeOn(lockBase("AGNES", ""), "A");
+    const a = step(s, 6000, LOCK_HOLD_MS - 1);
+    expect(a.state.spelled).toBe("");
+    expect(a.state.hold).toEqual({ letter: "A", ms: LOCK_HOLD_MS - 1 });
+    const b = step(a.state, 6001, 1);
+    expect(b.state.spelled).toBe("A");
+    expect(b.state.hold).toEqual({ letter: null, ms: 0 });
+    expect(step(s, 7000, LOCK_HOLD_MS).state.spelled).toBe("A");
+  });
+
+  it("5.1: the hold adds up over many small steps", () => {
+    let s = placeOn(lockBase("AGNES", ""), "A");
+    for (let i = 1; i < 100; i += 1) s = step(s, 5000 + i * 20, 20).state;
+    expect(s.spelled).toBe("");
+    expect(s.hold.ms).toBe(1980);
+    s = step(s, 7000, 20).state;
+    expect(s.spelled).toBe("A");
+  });
+
+  it("5.2: a correct Lock appends the letter and costs nothing", () => {
+    const s = placeOn(lockBase("AGNES", "AG"), "N");
+    const r = step(s, 7000, LOCK_HOLD_MS);
+    expect(r.state.spelled).toBe("AGN");
+    expect(r.state.candle).toBe(s.candle - LOCK_HOLD_MS);
+    expect(r.report.wrongLock).toBeNull();
+  });
+
+  it("5.3: a wrong Lock costs 10000 ms once and leaves spelled alone", () => {
+    const s = placeOn(lockBase("AGNES", "AG"), "Z");
+    const r = step(s, 7000, LOCK_HOLD_MS);
+    expect(r.state.spelled).toBe("AG");
+    expect(r.state.candle).toBe(s.candle - WRONG_LOCK_COST_MS - LOCK_HOLD_MS);
+    // Staying on the letter costs no second time (5.4 blocks it).
+    let t = r.state;
+    for (let i = 1; i <= 10; i += 1) t = step(t, 7000 + i * 20, 20).state;
+    expect(t.candle).toBe(r.state.candle - 200);
+    expect(t.spelled).toBe("AG");
+  });
+
+  it("5.12: wrongLock is reported only in the call of the wrong Lock", () => {
+    const s = placeOn(lockBase("AGNES", "AG"), "Z");
+    const before = step(s, 6000, LOCK_HOLD_MS - 1);
+    expect(before.report.wrongLock).toBeNull();
+    const at = step(before.state, 6001, 1);
+    expect(at.report.wrongLock).toBe("Z");
+    const after = step(at.state, 6021, 20);
+    expect(after.report.wrongLock).toBeNull();
+    expect(after.report).toEqual(EMPTY_REPORT);
+  });
+
+  it("5.4: OTTO's double T needs the Pointer to leave the field and come back", () => {
+    const s0 = placeOn(lockBase("OTTO", "O"), "T");
+    const first = step(s0, 7000, LOCK_HOLD_MS);
+    expect(first.state.spelled).toBe("OT");
+    // Stay on T for 2000 ms in small steps: nothing counts and nothing is Locked.
+    let s = placeOn(first.state, "T");
+    for (let i = 1; i <= 100; i += 1) {
+      const r = step(s, 7000 + i * 20, 20);
+      s = r.state;
+      expect(s.hold).toEqual({ letter: null, ms: 0 });
+      expect(r.report.wrongLock).toBeNull();
+    }
+    expect(s.spelled).toBe("OT");
+    // Leave, come back, hold from 0.
+    s = step(away(s), 9100, 20).state;
+    expect(s.blocked).toBeNull();
+    s = placeOn(s, "T");
+    const back = step(s, 9200, LOCK_HOLD_MS - 1);
+    expect(back.state.spelled).toBe("OT");
+    expect(back.state.hold).toEqual({ letter: "T", ms: LOCK_HOLD_MS - 1 });
+    expect(step(back.state, 9201, 1).state.spelled).toBe("OTT");
+  });
+
+  it("5.5: leaving the field resets the hold", () => {
+    const s = placeOn(lockBase("AGNES", ""), "A");
+    const held = step(s, 5500, 500).state;
+    expect(held.hold).toEqual({ letter: "A", ms: 500 });
+    const left = step(away(held), 5520, 20).state;
+    expect(left.hold).toEqual({ letter: null, ms: 0 });
+    const back = step(placeOn(left, "A"), 5540, LOCK_HOLD_MS - 500).state;
+    expect(back.spelled).toBe("");
+    expect(back.hold.ms).toBe(LOCK_HOLD_MS - 500);
+  });
+
+  it("5.5: the Screen time reaching litUntil on a Dark_Letter resets the hold", () => {
+    const s = placeOn(lockBase("OTTO", "O", { dark: ["T"], litUntil: 6000 }), "T");
+    const lit = step(s, 5500, 500).state;
+    expect(lit.hold).toEqual({ letter: "T", ms: 500 });
+    const dark = step(placeOn(lit, "T"), 6000, 500).state;
+    expect(dark.hold).toEqual({ letter: null, ms: 0 });
+    const still = step(placeOn(dark, "T"), 6500, 2000).state;
+    expect(still.spelled).toBe("O");
+    expect(still.hold).toEqual({ letter: null, ms: 0 });
+    // Lit again: the hold counts from 0.
+    const relit = step(placeOn({ ...still, litUntil: 99_999 }, "T"), 7000, 1500).state;
+    expect(relit.hold).toEqual({ letter: "T", ms: 1500 });
+  });
+
+  it("5.5: a Dark_Letter that is lit can be Locked while now < litUntil", () => {
+    const s = placeOn(lockBase("OTTO", "O", { dark: ["T"], litUntil: 9000 }), "T");
+    expect(step(s, 7000, LOCK_HOLD_MS).state.spelled).toBe("OT");
+  });
+
+  it("5.6: YES, NO and empty space count no hold and Lock nothing", () => {
+    for (const id of ["YES", "NO", null] as const) {
+      let s = lockBase("AGNES", "");
+      for (let i = 0; i < 3; i += 1) {
+        s = id === null ? away(s) : placeOn(s, id);
+        const r = step(s, 6000 + i * 2400, 2400);
+        s = r.state;
+        expect(s.hold).toEqual({ letter: null, ms: 0 });
+        expect(s.spelled).toBe("");
+        expect(r.report.wrongLock).toBeNull();
+        expect(s.candle).toBe(CANDLE_START_MS - 2400 * (i + 1));
+      }
+    }
+  });
+});
+
+describe("Requirements 9.1-9.3: Won and Lost with Locks", () => {
+  it("9.1: the last letter sets Won in that call and makes no new Clue_Set", () => {
+    const s = placeOn(lockBase("AGNES", "AGNE"), "S");
+    const r = step(s, 7000, LOCK_HOLD_MS);
+    expect(r.state.spelled).toBe("AGNES");
+    expect(r.state.phase).toBe("won");
+    expect(r.report.ended).toBe("won");
+    expect(r.report.cluesChanged).toBe(false);
+    expect(r.state.clues).toBe(s.clues);
+  });
+
+  it("9.2: the Candle reaching 0 sets Lost in that call", () => {
+    const s = lockBase("AGNES", "", { candle: 20 });
+    const r = step(s, 5020, 20);
+    expect(r.state.candle).toBe(0);
+    expect(r.state.phase).toBe("lost");
+    expect(r.report.ended).toBe("lost");
+  });
+
+  it("9.2: a wrong Lock that takes the Candle to 0 or less sets Lost in that call", () => {
+    const s = placeOn(lockBase("AGNES", "", { candle: 5000 }), "Z");
+    const r = step(s, 7000, 100);
+    expect(r.state.spelled).toBe("");
+    expect(r.state.phase).toBe("playing");
+    const t = step(s, 7000, LOCK_HOLD_MS);
+    expect(t.state.phase).toBe("lost");
+    expect(t.report.ended).toBe("lost");
+    expect(t.report.wrongLock).toBe("Z");
+  });
+
+  it("9.3: the last letter and the Candle reaching 0 in one call give Won", () => {
+    const s = placeOn(lockBase("AGNES", "AGNE", { candle: 1500 }), "S");
+    const r = step(s, 7000, LOCK_HOLD_MS);
+    expect(r.state.candle).toBeLessThanOrEqual(0);
+    expect(r.state.phase).toBe("won");
+    expect(r.report.ended).toBe("won");
+  });
+});
+
+describe("Requirements 6.2, 6.8, 6.9, 6.11: the Clue_Set changes", () => {
+  const shownFake = { real: REAL_CLUE, fake: FAKE_CLUE, fakeAt: 5500, fakeFirst: true, fakeShown: true, madeAt: 5000 };
+
+  it("6.8: a correct Lock replaces the whole Clue_Set with a new Real_Clue for the new Next_Letter", () => {
+    const s = placeOn(lockBase("AGNES", "", { clues: shownFake }), "A");
+    const r = step(s, 7000, LOCK_HOLD_MS);
+    expect(r.state.spelled).toBe("A");
+    expect(r.report.cluesChanged).toBe(true);
+    expect(r.state.clues).not.toBe(s.clues);
+    expect(r.state.clues.madeAt).toBe(7000);
+    expect(r.state.clues.real.letters).toContain("G");
+    expect(r.state.clues.fakeShown).toBe(false);
+    expect(clueSet(r.state)).toHaveLength(1);
+    expect(clueSet(r.state)[0]?.fake).toBe(false);
+    expect(r.state.rng).not.toBe(s.rng);
+  });
+
+  it("6.9: a wrong Lock keeps the Clue_Set", () => {
+    const s = placeOn(lockBase("AGNES", "", { clues: shownFake }), "Z");
+    const r = step(s, 7000, LOCK_HOLD_MS);
+    expect(r.report.wrongLock).toBe("Z");
+    expect(r.report.cluesChanged).toBe(false);
+    expect(r.state.clues).toBe(s.clues);
+    expect(clueSet(r.state)).toEqual(clueSet(s));
+  });
+
+  it("6.2, 6.11: the Fake_Clue shows at fakeAt, before or after the Real_Clue, and stays", () => {
+    for (const fakeFirst of [true, false]) {
+      const clues = { real: REAL_CLUE, fake: FAKE_CLUE, fakeAt: 8000, fakeFirst, fakeShown: false, madeAt: 5000 };
+      let s = lockBase("AGNES", "", { clues });
+      const early = step(s, 7999, 20);
+      expect(early.report.cluesChanged).toBe(false);
+      expect(clueSet(early.state).map((c) => c.fake)).toEqual([false]);
+      const at = step(early.state, 8000, 20);
+      expect(at.report.cluesChanged).toBe(true);
+      expect(clueSet(at.state).map((c) => c.fake)).toEqual(fakeFirst ? [true, false] : [false, true]);
+      s = at.state;
+      for (let now = 8020; now < 20_000; now += 1000) {
+        const r = step(s, now, 20);
+        expect(r.report.cluesChanged).toBe(false);
+        s = r.state;
+      }
+      expect(clueSet(s)).toEqual(clueSet(at.state));
     }
   });
 });
