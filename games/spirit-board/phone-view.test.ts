@@ -32,6 +32,14 @@ describe("nextPhoneView", () => {
     });
   });
 
+  it("private roles without the Seer drops the old clues, and any `c` it carries (10.2, 10.10)", () => {
+    const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["guide", "keeper"], c: [{ t: "stray" }] } });
+    expect(s.view).toEqual({ v: "roles", roles: ["guide", "keeper"], clues: [] });
+    expect(s.rebuild).toBe(true);
+    const later = nextPhoneView(s.view, { e: "private", p: { k: "clues", c: [{ t: "late" }] } });
+    expect(later).toEqual({ ...none, view: s.view });
+  });
+
   it("private roles again in a Role_View rebuilds (10.9)", () => {
     const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "new" }] } });
     expect(s.rebuild).toBe(true);

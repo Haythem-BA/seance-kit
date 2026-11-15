@@ -266,7 +266,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `npm run build` succeeds
     - _Requirements: 1.3, 1.8, 1.10, 14.2, 14.10_
 
-  - [ ] 11.4 Add the Game_Phone module
+  - [x] 11.4 Add the Game_Phone module
     - `games/spirit-board/phone.ts` with `PhoneParts` and `mountSpiritBoardPhone` as in the design section "phone-view.ts (pure) and phone.ts": one `{ k: "sync" }` per `joined` and one after `"connected"` follows `"screen-away"`; every other event through `nextPhoneView`; `rebuild` stops every running input before rendering; the Role_View with one block per held Role in `ROLES` order (name, the design's sentence, and `mountTiltInput` / clue list / `mountShakeInput` / `mountTapInput` as a "♥" heart button); clue texts by `textContent`, Fake_Clues with the flicker class; `signal` → `parts.signal()`; `pulse` → the pulse class for 250 ms; the Watcher_View, the Waiting_View and the End_View with "won" or "lost" and the name; the `<style>` from `look.ts`
     - `games/spirit-board/phone.test.ts` with fake `Document` / `Window` as in `clients/phone/demo-controller.test.ts`: Roles in order with name, sentence and part, and nothing of other Roles (10.2); the same Roles twice leave one `deviceorientation` and one `devicemotion` listener (10.9, 11.8); one `sync` per `joined` and one after screen back (11.1, 11.9); a Medium_Signal calls `parts.signal` once and never `vibrate` (10.3); a Beat_Cue toggles the pulse class and plays nothing (10.4); a new Clue_Set replaces the old one and only Fake_Clues have the flicker class (6.4, 10.10); Watcher, End and Waiting views hold no input (10.5, 10.6, 10.7)
     - _Requirements: 6.4, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 11.1, 11.8, 11.9_

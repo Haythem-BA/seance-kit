@@ -34,8 +34,9 @@ export function nextPhoneView(view: PhoneView, ev: PhoneEvent): PhoneStep {
         ? step({ v: "waiting" }, { rebuild: true })
         : step({ v: "end", res: msg.ph, name: msg.name }, { rebuild: true });
     case "roles":
+      // Clues belong to the Seer only: a roles message without the Seer keeps none, even if it carries `c`.
       return isPrivate
-        ? step({ v: "roles", roles: msg.r, clues: msg.c ?? [] }, { rebuild: true })
+        ? step({ v: "roles", roles: msg.r, clues: msg.r.includes("seer") ? (msg.c ?? []) : [] }, { rebuild: true })
         : step(view);
     case "watch":
       return isPrivate ? step({ v: "watch" }, { rebuild: true }) : step(view);
