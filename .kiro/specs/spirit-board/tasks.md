@@ -349,7 +349,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 16. Solo mode and game tests
+- [x] 16. Solo mode and game tests
   - [x] 16.1 Add the Phantom_Names
     - `games/spirit-board/phantom-names.ts` with `phantomNames(list, count)` as in the design section "phantom-names.ts (pure)"
     - `games/spirit-board/phantom-names.test.ts` examples: an empty list gives "Phantom 1", "Phantom 2"; "phantom 1" taken in lower case gives "Phantom 2"; "Phantom 2" taken gives "Phantom 1", "Phantom 3"
@@ -385,7 +385,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/spirit-board-lose.test.ts` with the driver: 4 Phantoms as in 16.6; the Keeper's Phantom sends no tap and the Guide's Phantom sends no tilt; the fixed seed keeps the Drift from completing the name (assert it in the test). Passes only if the Phase becomes Lost, every Phantom received the lost result, and `beats.missed` equals the number of Beat_Windows that ended before the Lost; under 30000 ms real time
     - _Requirements: 13.5, 13.7, 13.9_
 
-  - [ ] 16.8 Add the rejoin test
+  - [x] 16.8 Add the rejoin test
     - `tests/spirit-board-rejoin.test.ts` with the driver: 4 Phantoms as in 16.6; while Playing, the Seer's Phantom calls `goOffline()` until the Player list shows it dropped, then `goOnline()` within the Grace_Period; after it is joined again, test code sends one `{ k: "sync" }` through it. Passes only if the Phase stayed Playing through the drop, the Player_Id is unchanged, and within 2000 ms the Seer's Phantom received a private message listing the Seer Role and a Clue_Set equal to the Round_Host's current Clue_Set; under 30000 ms real time
     - _Requirements: 11.2, 11.5, 13.6, 13.7, 13.9_
 
