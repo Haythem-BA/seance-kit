@@ -18,8 +18,10 @@ kit/                 the reusable kit, shared by server, screen and phone
 clients/
   screen/            Vite app for the big screen; loads a game
   phone/             Vite app for the phone; loads a game's phone part
-  spirit-board/      HTML page entries for the Spirit Board screen and phone;
-                     they load games/spirit-board/screen.ts and phone.ts
+  spirit-board/      HTML pages for the Spirit Board screen and phone; they load
+                     the start scripts clients/screen/spirit-board.ts and
+                     clients/phone/spirit-board.ts, which import
+                     games/spirit-board/screen.ts and phone.ts
 games/
   spirit-board/      one folder per game
     game.yaml        the game's spec file
