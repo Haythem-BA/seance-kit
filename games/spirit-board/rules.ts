@@ -1,16 +1,21 @@
 // The Rules of Spirit Board (pure). No DOM, no network, no timers: the time and
 // the random values come in as arguments, and every function returns a new value.
 import type { Ms, PlayerId } from "../../kit/sync/messages.ts";
-import { POINTER_START } from "./board.ts";
+import { BOARD_H, BOARD_W, POINTER_START } from "./board.ts";
 import { makeFakeClue, makeRealClue } from "./clues.ts";
 import type { Clue } from "./clues.ts";
 import {
+  BURN_RATE,
   CANDLE_START_MS,
   DARK_LETTER_COUNT,
   DRIFT_CHANGE_MS,
+  DRIFT_SPEED,
   FAKE_CLUE_CHANCE,
   FAKE_CLUE_DELAY_MS,
+  POINTER_MAX_SPEED,
   SIGNAL_GAP_MS,
+  TILT_DEAD_ZONE,
+  TILT_FULL_SPEED,
 } from "./constants.ts";
 import { NAME_LIST } from "./names.ts";
 import { nextRandom, randomInt, randomRange, seedRng, shuffle } from "./random.ts";
@@ -239,9 +244,89 @@ export function startRound(a: {
   };
 }
 
-/** One Round step. Not written yet: returns the state unchanged with an empty report. */
-export function step(s: RoundState, _now: Ms, _stepMs: number): CallResult {
-  return { state: s, report: emptyReport() };
+function clamp(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}
+
+/**
+ * The Pointer velocity (Board units per ms) for a Guide tilt `[x, y]`: 0 up to
+ * the dead zone, rising linearly to POINTER_MAX_SPEED at the full-speed angle,
+ * in the direction of the tilt (y > 0 goes down).
+ */
+export function guideVelocity(tilt: readonly [number, number]): Vec {
+  const [x, y] = tilt;
+  const size = Math.hypot(x, y);
+  if (!Number.isFinite(size) || size <= TILT_DEAD_ZONE) return { x: 0, y: 0 };
+  const speed =
+    size >= TILT_FULL_SPEED
+      ? POINTER_MAX_SPEED
+      : (POINTER_MAX_SPEED * (size - TILT_DEAD_ZONE)) / (TILT_FULL_SPEED - TILT_DEAD_ZONE);
+  // "+ 0" turns a -0 into 0.
+  return { x: (x / size) * speed + 0, y: (y / size) * speed + 0 };
+}
+
+function isTiltValue(v: unknown): v is [number, number] {
+  return (
+    Array.isArray(v) &&
+    v.length === 2 &&
+    v.every((n) => typeof n === "number" && Number.isInteger(n) && n >= -90 && n <= 90)
+  );
+}
+
+/** Use a Tilt_Value from the Guide's Role_Holder. Anything else changes nothing. */
+export function applyTilt(s: RoundState, from: PlayerId, v: unknown): RoundState {
+  if (s.phase !== "playing") return s;
+  if (s.holders.guide !== from) return s;
+  if (!isTiltValue(v)) return s;
+  if (s.tilt[0] === v[0] && s.tilt[1] === v[1]) return s;
+  return { ...s, tilt: [v[0], v[1]] };
+}
+
+/**
+ * One Round step: the step length, the Drift change, the move, the burn and the
+ * end check. Holds and Locks, Beats, Shake_Windows and the Fake_Clue are not
+ * part of this yet.
+ */
+export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
+  if (s.phase !== "playing") return { state: s, report: emptyReport() };
+
+  // 1. The step length: below 0 or not finite counts as 0.
+  const dt = Number.isFinite(stepMs) && stepMs > 0 ? stepMs : 0;
+
+  // 2. Drift: a new direction when its time has come.
+  let rng = s.rng;
+  let drift = s.drift;
+  if (now >= drift.nextAt) {
+    const angle = randomRange(rng, 0, 2 * Math.PI);
+    rng = angle.rng;
+    drift = { angle: angle.value, nextAt: now + DRIFT_CHANGE_MS };
+  }
+
+  // 3. Move by the Guide's tilt plus the Drift, and stay on the Board.
+  const v = guideVelocity(s.tilt);
+  const x = clamp(s.pointer.x + (v.x + DRIFT_SPEED * Math.cos(drift.angle)) * dt, 0, BOARD_W);
+  const y = clamp(s.pointer.y + (v.y + DRIFT_SPEED * Math.sin(drift.angle)) * dt, 0, BOARD_H);
+  const pointer = x === s.pointer.x && y === s.pointer.y ? s.pointer : { x, y };
+
+  // 5. Burn.
+  const candle = s.candle - BURN_RATE * dt;
+
+  // 9. End: Won before Lost.
+  const phase: RoundState["phase"] =
+    s.spelled === s.name ? "won" : candle <= 0 ? "lost" : "playing";
+
+  if (
+    rng === s.rng &&
+    drift === s.drift &&
+    pointer === s.pointer &&
+    candle === s.candle &&
+    phase === s.phase
+  ) {
+    return { state: s, report: emptyReport() };
+  }
+  const report = emptyReport();
+  if (phase !== "playing") report.ended = phase;
+  return { state: { ...s, rng, drift, pointer, candle, phase }, report };
 }
 
 /** The Roles a Player holds, in ROLES order. */

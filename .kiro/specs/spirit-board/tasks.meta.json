@@ -206,6 +206,18 @@
         "chatSessionId": "sess_3b035cbc-f28d-45b1-82c4-d6514f702343",
         "timestamp": 1794752458519
       }
+    ],
+    "7.4 Add Guide movement, Drift, burn and the Lost check to step": [
+      {
+        "executionId": "b21ed4e5-5ec2-44e8-94b9-f28833d866af",
+        "chatSessionId": "sess_3b035cbc-f28d-45b1-82c4-d6514f702343",
+        "timestamp": 1794752507536
+      },
+      {
+        "executionId": "b21ed4e5-5ec2-44e8-94b9-f28833d866af",
+        "chatSessionId": "sess_3b035cbc-f28d-45b1-82c4-d6514f702343",
+        "timestamp": 1794752661712
+      }
     ]
   }
 }

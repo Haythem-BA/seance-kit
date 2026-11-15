@@ -3,11 +3,22 @@ import { describe, expect, it } from "vitest";
 import { allClues, makeFakeClue, makeRealClue, matchSet } from "./clues.ts";
 import { CLUE_MAX_LENGTH, CLUE_MAX_MATCHES } from "./constants.ts";
 import { POINTER_START } from "./board.ts";
-import { CANDLE_START_MS } from "./constants.ts";
+import { CANDLE_START_MS, DRIFT_CHANGE_MS, DRIFT_SPEED, POINTER_MAX_SPEED } from "./constants.ts";
 import { NAME_LIST } from "./names.ts";
 import { seedRng } from "./random.ts";
-import { ROLES, clueSet, dealRoles, nextLetter, phantomsNeeded, rolesOf, startRound, step } from "./rules.ts";
-import type { Role, Seat, SeatMode } from "./rules.ts";
+import {
+  ROLES,
+  applyTilt,
+  clueSet,
+  dealRoles,
+  guideVelocity,
+  nextLetter,
+  phantomsNeeded,
+  rolesOf,
+  startRound,
+  step,
+} from "./rules.ts";
+import type { Role, RoundState, Seat, SeatMode } from "./rules.ts";
 import type { PlayerId } from "../../kit/sync/messages.ts";
 import {
   letterArb,
@@ -327,22 +338,6 @@ describe("Requirements 4.8, 5.9, 6.1, 7.9, 8.1: a Round starts in the defined st
   it("the same arguments give a deep-equal state", () => {
     expect(start(3, "share", 5, 100)).toEqual(start(3, "share", 5, 100));
   });
-
-  it("step returns its input unchanged with an empty report for now", () => {
-    const s = start(1, "fill");
-    const r = step(s, 6000, 20);
-    expect(r.state).toBe(s);
-    expect(r.report).toEqual({
-      wrongLock: null,
-      offBeat: 0,
-      missed: 0,
-      offFlash: 0,
-      beat: null,
-      signal: false,
-      cluesChanged: false,
-      ended: null,
-    });
-  });
 });
 
 describe("Requirement 6.6: every Clue is well formed", () => {
@@ -396,5 +391,233 @@ describe("Requirement 6.7: a Clue's text alone gives its Match_Set", () => {
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+const EMPTY_REPORT = {
+  wrongLock: null,
+  offBeat: 0,
+  missed: 0,
+  offFlash: 0,
+  beat: null,
+  signal: false,
+  cluesChanged: false,
+  ended: null,
+};
+
+/** A Round with the Drift fixed (no change for a long time) at `angle`. */
+function steady(angle = 0, now = 5000): RoundState {
+  const s = start(1, "fill", 42, now);
+  return { ...s, drift: { angle, nextAt: now + 10_000_000 } };
+}
+
+describe("Requirement 4.2: Guide velocity", () => {
+  it("4.2: the move goes right for x > 0, left for x < 0, down for y > 0, up for y < 0", () => {
+    expect(guideVelocity([10, 0]).x).toBeGreaterThan(0);
+    expect(guideVelocity([-10, 0]).x).toBeLessThan(0);
+    expect(guideVelocity([0, 10]).y).toBeGreaterThan(0);
+    expect(guideVelocity([0, -10]).y).toBeLessThan(0);
+    expect(guideVelocity([10, 0]).y).toBe(0);
+    expect(guideVelocity([0, -10]).x).toBe(0);
+    expect(guideVelocity([-10, 0]).y).toBe(0);
+  });
+
+  it("4.2: the speed is 0 at 4 degrees, half the maximum at 17, and the maximum at 30", () => {
+    expect(guideVelocity([4, 0])).toEqual({ x: 0, y: 0 });
+    expect(guideVelocity([0, -4])).toEqual({ x: 0, y: 0 });
+    expect(guideVelocity([2, 3])).toEqual({ x: 0, y: 0 });
+    expect(guideVelocity([17, 0]).x).toBeCloseTo(POINTER_MAX_SPEED / 2, 12);
+    expect(guideVelocity([0, 17]).y).toBeCloseTo(POINTER_MAX_SPEED / 2, 12);
+    expect(guideVelocity([30, 0]).x).toBeCloseTo(POINTER_MAX_SPEED, 12);
+    expect(guideVelocity([0, -30]).y).toBeCloseTo(-POINTER_MAX_SPEED, 12);
+  });
+
+  it("4.2: the speed rises between 4 and 30 degrees and stays at the maximum above 30", () => {
+    const speed = (t: [number, number]) => Math.hypot(guideVelocity(t).x, guideVelocity(t).y);
+    expect(speed([5, 0])).toBeGreaterThan(0);
+    expect(speed([10, 0])).toBeGreaterThan(speed([5, 0]));
+    expect(speed([29, 0])).toBeGreaterThan(speed([10, 0]));
+    expect(speed([29, 0])).toBeLessThan(POINTER_MAX_SPEED);
+    expect(speed([60, 0])).toBeCloseTo(POINTER_MAX_SPEED, 12);
+    expect(speed([90, 90])).toBeCloseTo(POINTER_MAX_SPEED, 12);
+    // the size is the length of (x, y): a diagonal tilt of 3,4 is size 5
+    expect(speed([3, 4])).toBeCloseTo(speed([5, 0]), 12);
+  });
+});
+
+describe("Requirements 4.2, 4.3, 4.7: moving the Pointer", () => {
+  it("4.2: a held tilt moves the Pointer by speed x step length, the same at any frame rate", () => {
+    const s0 = applyTilt(steady(0), 1, [17, 0]);
+    const once = step(s0, 6000, 100).state;
+    expect(once.pointer.x).toBeCloseTo(500 + (POINTER_MAX_SPEED / 2 + DRIFT_SPEED) * 100, 9);
+    expect(once.pointer.y).toBeCloseTo(300, 9);
+    let split = s0;
+    for (let i = 1; i <= 5; i += 1) split = step(split, 5000 + i * 20, 20).state;
+    expect(split.pointer.x).toBeCloseTo(once.pointer.x, 9);
+    expect(split.pointer.y).toBeCloseTo(once.pointer.y, 9);
+  });
+
+  it("4.3: with no tilt a Drift step is at most 0.5 x POINTER_MAX_SPEED x dt", () => {
+    expect(DRIFT_SPEED).toBeLessThanOrEqual(0.5 * POINTER_MAX_SPEED);
+    for (const angle of [0, 1, Math.PI / 2, 3, Math.PI, 5, 6.2]) {
+      for (const dt of [1, 20, 250]) {
+        const s = steady(angle);
+        const p = step(s, 6000, dt).state.pointer;
+        expect(Math.hypot(p.x - 500, p.y - 300)).toBeLessThanOrEqual(0.5 * POINTER_MAX_SPEED * dt + 1e-9);
+        expect(Math.hypot(p.x - 500, p.y - 300)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("4.3: the Drift keeps its direction until drift.nextAt, then draws a new one", () => {
+    const s = start(1, "fill", 42, 5000);
+    const before = step(s, 5000 + DRIFT_CHANGE_MS - 1, 20).state;
+    expect(before.drift).toEqual(s.drift);
+    expect(before.rng).toBe(s.rng);
+    const at = step(s, 5000 + DRIFT_CHANGE_MS, 20).state;
+    expect(at.drift.nextAt).toBe(5000 + 2 * DRIFT_CHANGE_MS);
+    expect(at.drift.angle).not.toBe(s.drift.angle);
+    expect(at.drift.angle).toBeGreaterThanOrEqual(0);
+    expect(at.drift.angle).toBeLessThan(2 * Math.PI);
+    expect(at.rng).not.toBe(s.rng);
+  });
+
+  it("4.4: the Pointer stops at the Board edges, edges included", () => {
+    const right = step(applyTilt(steady(0), 1, [90, 0]), 6000, 100_000).state;
+    expect(right.pointer.x).toBe(1000);
+    const left = step(applyTilt(steady(Math.PI), 1, [-90, 0]), 6000, 100_000).state;
+    expect(left.pointer.x).toBe(0);
+    const down = step(applyTilt(steady(0), 1, [0, 90]), 6000, 100_000).state;
+    expect(down.pointer.y).toBe(600);
+    const up = step(applyTilt(steady(0), 1, [0, -90]), 6000, 100_000).state;
+    expect(up.pointer.y).toBe(0);
+  });
+});
+
+describe("Requirements 4.1, 4.5, 4.9: applyTilt", () => {
+  it("4.1: a valid Tilt_Value from the Guide becomes the current tilt", () => {
+    const s = steady();
+    expect(applyTilt(s, 1, [12, -7]).tilt).toEqual([12, -7]);
+    expect(applyTilt(s, 1, [90, -90]).tilt).toEqual([90, -90]);
+    expect(applyTilt(s, 1, [0, 0]).tilt).toEqual([0, 0]);
+    expect(s.tilt).toEqual([0, 0]);
+  });
+
+  it("4.5: a tilt from a Player who is not the Guide changes nothing", () => {
+    const s = steady();
+    expect(applyTilt(s, 101, [30, 30])).toBe(s);
+    expect(applyTilt(s, 102, [30, 30])).toBe(s);
+    expect(applyTilt(s, 999, [30, 30])).toBe(s);
+    const t = start(4, "share", 3);
+    const notGuide = ROLES.map((r) => t.holders[r] as number).filter((id) => id !== t.holders.guide);
+    for (const id of notGuide) expect(applyTilt(t, id, [20, 20])).toBe(t);
+  });
+
+  it("4.9: a payload that is not two whole numbers from -90 to 90 changes nothing", () => {
+    const s = steady();
+    const broken: unknown[] = [
+      null,
+      undefined,
+      "12,3",
+      12,
+      {},
+      { 0: 1, 1: 2, length: 2 },
+      [],
+      [1],
+      [1, 2, 3],
+      [1.5, 2],
+      [1, 0.1],
+      [Number.NaN, 0],
+      [0, Number.POSITIVE_INFINITY],
+      [Number.NEGATIVE_INFINITY, 0],
+      [91, 0],
+      [0, -91],
+      ["1", 2],
+      [1, null],
+      [[1], 2],
+    ];
+    for (const v of broken) expect(applyTilt(s, 1, v)).toBe(s);
+  });
+
+  it("4.9: a broken payload keeps the earlier tilt", () => {
+    const s = applyTilt(steady(), 1, [10, 10]);
+    expect(applyTilt(s, 1, [Number.NaN, 0])).toBe(s);
+    expect(s.tilt).toEqual([10, 10]);
+  });
+});
+
+describe("Requirement 4.7: the step length", () => {
+  it("4.7: negative, NaN and Infinity step lengths count as 0 ms", () => {
+    const s = applyTilt(steady(), 1, [30, 30]);
+    for (const len of [-5, -1e9, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const r = step(s, 6000, len);
+      expect(r.state).toBe(s);
+      expect(r.report).toEqual(EMPTY_REPORT);
+    }
+    const zero = step(s, 6000, 0);
+    expect(zero.state.pointer).toEqual({ x: 500, y: 300 });
+    expect(zero.state.candle).toBe(CANDLE_START_MS);
+  });
+
+  it("4.7: a step of 0 ms still changes the Drift when its time has come", () => {
+    const s = start(1, "fill", 42, 5000);
+    const r = step(s, s.drift.nextAt, Number.NaN);
+    expect(r.state.pointer).toEqual(s.pointer);
+    expect(r.state.candle).toBe(s.candle);
+    expect(r.state.drift.nextAt).toBe(s.drift.nextAt + DRIFT_CHANGE_MS);
+  });
+});
+
+describe("Requirements 8.2, 9.2: burn and the Lost check", () => {
+  it("8.2: the Candle burns by the step length", () => {
+    const s = steady();
+    expect(step(s, 5020, 20).state.candle).toBe(CANDLE_START_MS - 20);
+    expect(step(s, 5020, 20).report).toEqual(EMPTY_REPORT);
+  });
+
+  it("8.2, 9.2: the Candle reaches 0 at start + 180000 ms and the Phase becomes Lost in that call", () => {
+    const startAt = 5000;
+    let s = steady(0, startAt);
+    let now = startAt;
+    let ended: unknown = null;
+    for (let i = 0; i < 9000; i += 1) {
+      now += 20;
+      const r = step(s, now, 20);
+      s = r.state;
+      if (r.report.ended !== null) {
+        ended = { at: now, report: r.report.ended };
+        expect(s.candle).toBe(0);
+        expect(s.phase).toBe("lost");
+      } else {
+        expect(s.phase).toBe("playing");
+        expect(s.candle).toBeGreaterThan(0);
+      }
+    }
+    expect(ended).toEqual({ at: startAt + 180_000, report: "lost" });
+  });
+
+  it("9.2: a step that takes the Candle below 0 gives Lost with ended: lost", () => {
+    const r = step(steady(), 400_000, 400_000);
+    expect(r.state.phase).toBe("lost");
+    expect(r.report.ended).toBe("lost");
+    expect(r.state.candle).toBeLessThan(0);
+  });
+
+  it("9.3: a call with the whole name spelled and the Candle at 0 gives Won, not Lost", () => {
+    const s0 = steady();
+    const s = { ...s0, spelled: s0.name, candle: 10 };
+    const r = step(s, 6000, 20);
+    expect(r.state.phase).toBe("won");
+    expect(r.report.ended).toBe("won");
+  });
+
+  it("9.8: step and applyTilt return the same state in Won and Lost", () => {
+    for (const phase of ["won", "lost"] as const) {
+      const s = { ...steady(), phase };
+      const r = step(s, 9999, 20);
+      expect(r.state).toBe(s);
+      expect(r.report).toEqual(EMPTY_REPORT);
+      expect(applyTilt(s, 1, [20, 20])).toBe(s);
+    }
   });
 });
