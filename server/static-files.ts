@@ -4,7 +4,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
 
 // Serves the built clients (Requirement 6.9). `root` is the `dist/` directory:
-// `dist/screen/` is served at `/`, `dist/phone/` at `/phone/`, `dist/assets/` at `/assets/`.
+// `dist/screen/` is served at `/`, `dist/phone/` at `/phone/`, `dist/assets/` at `/assets/`,
+// `dist/spirit-board/` at `/spirit-board/` (its phone page at `/spirit-board/phone/`).
 // The file is streamed, and this is async on purpose: it is not on the relay path.
 
 const MIME: Readonly<Record<string, string>> = {
@@ -19,6 +20,9 @@ const MIME: Readonly<Record<string, string>> = {
   ".json": "application/json",
   ".map": "application/json",
 };
+
+// Exact paths that get a 301 to the same path plus "/" (query string unchanged).
+const REDIRECTED_PATHS: ReadonlySet<string> = new Set(["/phone", "/spirit-board", "/spirit-board/phone"]);
 
 const ASSET_CACHE = "public, max-age=31536000, immutable";
 const REVALIDATE = "no-cache";
@@ -71,9 +75,9 @@ async function handle(root: string, req: IncomingMessage, res: ServerResponse): 
     return;
   }
 
-  if (pathname === "/phone") {
+  if (REDIRECTED_PATHS.has(pathname)) {
     res.writeHead(301, {
-      Location: `/phone/${query}`,
+      Location: `${pathname}/${query}`,
       "Content-Length": 0,
       "X-Content-Type-Options": "nosniff",
     });

@@ -32,8 +32,10 @@ function send(path: string, method = "GET"): Promise<Reply> {
 beforeAll(async () => {
   tmp = mkdtempSync(join(tmpdir(), "static-files-"));
   root = join(tmp, "dist");
-  for (const dir of ["screen", "phone", "assets"]) mkdirSync(join(root, dir), { recursive: true });
+  for (const dir of ["screen", "phone", "assets", "spirit-board/phone"]) mkdirSync(join(root, dir), { recursive: true });
   writeFileSync(join(root, "screen", "index.html"), "SCREEN");
+  writeFileSync(join(root, "spirit-board", "index.html"), "BOARD-SCREEN");
+  writeFileSync(join(root, "spirit-board", "phone", "index.html"), "BOARD-PHONE");
   writeFileSync(join(root, "phone", "index.html"), "PHONE");
   writeFileSync(join(root, "phone", "app.js"), "console.log(1)");
   writeFileSync(join(root, "assets", "main-abc123.js"), "ASSET");
@@ -68,6 +70,33 @@ describe("serveStatic", () => {
     expect(r.status).toBe(301);
     expect(r.headers.location).toBe("/phone/");
     expect((await send("/phone?x=1")).headers.location).toBe("/phone/?x=1");
+  });
+
+  it("serves the Spirit Board pages at /spirit-board/ and /spirit-board/phone/", async () => {
+    const screen = await send("/spirit-board/");
+    expect(screen.status).toBe(200);
+    expect(screen.body).toBe("BOARD-SCREEN");
+    const phone = await send("/spirit-board/phone/");
+    expect(phone.status).toBe(200);
+    expect(phone.body).toBe("BOARD-PHONE");
+  });
+
+  it.each(["GET", "HEAD"])("redirects /spirit-board and /spirit-board/phone with 301 for %s", async (method) => {
+    const a = await send("/spirit-board", method);
+    expect(a.status).toBe(301);
+    expect(a.headers.location).toBe("/spirit-board/");
+    const b = await send("/spirit-board/phone?room=ABCD", method);
+    expect(b.status).toBe(301);
+    expect(b.headers.location).toBe("/spirit-board/phone/?room=ABCD");
+    const c = await send("/phone?room=ABCD", method);
+    expect(c.status).toBe(301);
+    expect(c.headers.location).toBe("/phone/?room=ABCD");
+  });
+
+  it("does not redirect other paths under /spirit-board", async () => {
+    const r = await send("/spirit-board/x");
+    expect(r.status).toBe(404);
+    expect(r.headers.location).toBeUndefined();
   });
 
   it("serves phone/index.html at /phone/", async () => {

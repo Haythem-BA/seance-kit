@@ -41,7 +41,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Add a check that no top-level `phantoms/` folder exists
     - _Requirements: 12.3, 14.1, 14.2, 14.6, 14.9_
 
-  - [ ] 3.2 Redirect /spirit-board and /spirit-board/phone in the Server
+  - [x] 3.2 Redirect /spirit-board and /spirit-board/phone in the Server
     - `server/static-files.ts`: the `/phone` redirect becomes a set of the three exact paths `/phone`, `/spirit-board` and `/spirit-board/phone`, each answered with 301 to the path plus `/`, query string unchanged, for GET and HEAD, as in the design section "Pages, Vite and the Server"
     - `server/static-files.test.ts`: `/spirit-board/` and `/spirit-board/phone/` serve their `index.html` from a temp static dir; `/spirit-board` and `/spirit-board/phone?room=ABCD` redirect with 301 to `/spirit-board/` and `/spirit-board/phone/?room=ABCD`, for GET and HEAD; `/spirit-board/x` is not redirected; the `/phone` cases still pass
     - _Requirements: 1.1, 1.6_
