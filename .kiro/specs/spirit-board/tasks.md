@@ -51,7 +51,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `clients/screen/room-view.test.ts`: one case with `"/spirit-board/phone/"` gives `<base>/spirit-board/phone/?room=<code>`; the existing cases (no phone path) are unchanged
     - _Requirements: 1.3, 1.5_
 
-  - [ ] 3.4 Split the Screen_Shell out of the kit demo Screen_Client
+  - [x] 3.4 Split the Screen_Shell out of the kit demo Screen_Client
     - Create `clients/screen/shell.ts` with `ScreenShell` and `startScreenShell({ doc, win, phonePath, playerExtra? })` as in the design section "Screen_Shell: clients/screen/shell.ts": move the session store, `wsUrl`, the Screen_Link with its socket, timer and wake ports, the status texts, the room-lost banner, "Try again", the room view (with `phonePath`), the localhost and HTTPS warnings, "server full", the Player list view, `pagehide` / `pageshow`, `?new=1` and the first `start()` from `clients/screen/main.ts` unchanged
     - `clients/screen/main.ts` keeps only the kit demo: `startScreenShell({ phonePath: "/phone/", playerExtra })`, the shell elements appended in today's order, then "New room", the Delay_Stats_Panel and the Debug_Controls as now
     - The kit demo Screen_Client behaves as before; all existing tests pass and `npm run build` succeeds

@@ -55,6 +55,18 @@
         "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
         "timestamp": 1794749966306
       }
+    ],
+    "3.4 Split the Screen_Shell out of the kit demo Screen_Client": [
+      {
+        "executionId": "0ed9e155-c3bb-485e-a92c-5b3ce0cfb920",
+        "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
+        "timestamp": 1794750007804
+      },
+      {
+        "executionId": "0ed9e155-c3bb-485e-a92c-5b3ce0cfb920",
+        "chatSessionId": "sess_653208e2-bdda-4344-9bb0-0690ba4edeeb",
+        "timestamp": 1794750803022
+      }
     ]
   }
 }
