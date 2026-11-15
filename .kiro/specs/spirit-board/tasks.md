@@ -141,7 +141,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `rules.test.ts` examples, each with the criterion number in its title: Lock at exactly 2000 ms of hold in the same step (5.1); correct Lock appends and costs nothing (5.2); wrong Lock costs 10000 ms once and leaves `spelled` (5.3); OTTO's double T needs the Pointer to leave and come back (5.4); leaving the field and the Screen time reaching `litUntil` on a Dark_Letter reset the hold (5.5); YES, NO and empty space count nothing (5.6); `wrongLock` is reported only in the call of the wrong Lock (5.12); the last letter sets Won in that call (9.1); Candle 0 sets Lost (9.2); the last letter and the Candle reaching 0 in one call give Won (9.3); a correct Lock replaces the Clue_Set and a wrong one keeps it (6.8, 6.9); the Fake_Clue shows at `fakeAt` before or after the Real_Clue and stays (6.2, 6.11)
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.10, 5.12, 6.2, 6.8, 6.9, 6.11, 9.1, 9.2, 9.3_
 
-  - [ ]* 7.9 Add property test for Locks
+  - [x]* 7.9 Add property test for Locks
     - Add step-sequence generators (tilts, step lengths) and crafted Dark_Letters and `litUntil` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/rules.test.ts` against a reference hold model
     - **Property 7: Locks match the hold model**
     - **Validates: Requirements 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.10, 5.12**

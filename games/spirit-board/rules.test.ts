@@ -45,6 +45,7 @@ import {
   beatScenarioArb,
   candleScenarioArb,
   letterArb,
+  lockScenarioArb,
   nonClueTextArb,
   phantomIdsArb,
   roundStateArb,
@@ -1641,5 +1642,110 @@ describe("Requirement 13.1: the same arguments give the same result", () => {
         expect(b).toEqual(before);
       }
     }
+  });
+});
+
+// Feature: spirit-board, Property 7: Locks match the hold model
+// A reference model of the hold, written from the requirements and not from rules.ts. It is fed the end-of-step
+// Pointer position, the Screen time and the step length after each step, and it keeps only the Spelled_Letters,
+// the letter being held with its hold time, and the blocked letter.
+type HoldModel = { spelled: string; held: string | null; ms: number; blocked: string | null };
+
+/** The letter whose Letter_Field holds the point (edges included), or null for YES, NO and empty space. */
+function refLetterAt(p: { x: number; y: number }): string | null {
+  for (const f of FIELDS) {
+    if (f.id.length !== 1) continue;
+    const r = f.rect;
+    if (p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1) return f.id;
+  }
+  return null;
+}
+
+function refHoldStep(
+  m: HoldModel,
+  round: { name: string; dark: readonly string[]; litUntil: number },
+  at: { x: number; y: number },
+  now: number,
+  stepMs: number,
+): { next: HoldModel; locked: string | null; wrong: string | null } {
+  const dt = Number.isFinite(stepMs) && stepMs > 0 ? stepMs : 0; // 4.7
+  const f = refLetterAt(at);
+  const blocked = f !== null && f === m.blocked ? f : null; // blocked until the Pointer leaves the field
+  const lockable = f !== null && f !== blocked && (!round.dark.includes(f) || now < round.litUntil);
+  if (f === null || !lockable) return { next: { ...m, held: null, ms: 0, blocked }, locked: null, wrong: null };
+  const ms = (m.held === f ? m.ms : 0) + dt;
+  if (ms < LOCK_HOLD_MS) return { next: { ...m, held: f, ms, blocked }, locked: null, wrong: null };
+  const correct = f === round.name.charAt(m.spelled.length);
+  return {
+    next: { spelled: correct ? m.spelled + f : m.spelled, held: null, ms: 0, blocked: f },
+    locked: f,
+    wrong: correct ? null : f,
+  };
+}
+
+describe("Requirements 5.1-5.6, 5.10, 5.12: Locks match the hold model", () => {
+  it("5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.10, 5.12: for any Round, Dark_Letters, litUntil, tilts and step lengths the Locks, the Candle_Time and the wrongLock reports equal those of the hold model", () => {
+    const seen = { correct: 0, wrong: 0, blockedSteps: 0, darkLocks: 0 };
+    fc.assert(
+      fc.property(lockScenarioArb, ({ state, now, steps }) => {
+        const guide = state.holders.guide as PlayerId;
+        const round = { name: state.name, dark: state.dark, litUntil: state.litUntil };
+        let s = state;
+        let t = now;
+        let m: HoldModel = { spelled: state.spelled, held: null, ms: 0, blocked: null };
+        let lastLock: string | null = null;
+        let leftSinceLock = true;
+        for (const op of steps) {
+          s = applyTilt(s, guide, op.tilt);
+          t += op.advance;
+          const before = s;
+          const r = step(before, t, op.stepMs);
+          const ref = refHoldStep(m, round, r.state.pointer, t, op.stepMs);
+          const dt = Number.isFinite(op.stepMs) && op.stepMs > 0 ? op.stepMs : 0;
+          const field = refLetterAt(r.state.pointer);
+
+          // 5.1, 5.4, 5.5, 5.6: the Locks, the hold and the blocked letter equal the model's.
+          expect(r.state.spelled).toBe(ref.next.spelled);
+          expect(r.state.hold).toEqual({ letter: ref.next.held, ms: ref.next.ms });
+          expect(r.state.blocked).toBe(ref.next.blocked);
+          // 5.2, 5.3: a correct Lock costs nothing, a wrong Lock costs 10000 ms once (on top of the burn).
+          expect(r.state.candle).toBe(before.candle - dt - (ref.wrong === null ? 0 : WRONG_LOCK_COST_MS));
+          // 5.12: the wrong Lock is reported in the call that made it, and in no other.
+          expect(r.report.wrongLock).toBe(ref.wrong);
+          // 5.10: at most one letter per step, and a wrong Lock leaves the Spelled_Letters alone.
+          expect(r.state.spelled.length - before.spelled.length).toBeLessThanOrEqual(1);
+          expect(before.spelled.length).toBeLessThanOrEqual(r.state.spelled.length);
+          if (ref.wrong !== null) expect(r.state.spelled).toBe(before.spelled);
+          // 5.10: no second Lock of the same letter unless the Pointer left its field in between.
+          if (field !== lastLock) leftSinceLock = true;
+          if (ref.locked !== null) {
+            if (ref.locked === lastLock) expect(leftSinceLock).toBe(true);
+            expect(ref.next.blocked).toBe(ref.locked);
+            lastLock = ref.locked;
+            leftSinceLock = false;
+          }
+          // 9.1: the whole name spelled is the end of the Round.
+          const complete = ref.next.spelled === round.name;
+          expect(r.state.phase).toBe(complete ? "won" : "playing");
+
+          if (ref.locked !== null) {
+            if (ref.wrong === null) seen.correct += 1;
+            else seen.wrong += 1;
+            if (round.dark.includes(ref.locked)) seen.darkLocks += 1;
+          }
+          if (field !== null && field === m.blocked) seen.blockedSteps += 1;
+
+          s = r.state;
+          m = ref.next;
+          if (complete) break;
+        }
+      }),
+      { numRuns: 300 },
+    );
+    // The generator must reach the interesting cases, or the property proves nothing.
+    expect(seen.correct).toBeGreaterThan(0);
+    expect(seen.wrong).toBeGreaterThan(0);
+    expect(seen.blockedSteps).toBeGreaterThan(0);
+    expect(seen.darkLocks).toBeGreaterThan(0);
   });
 });

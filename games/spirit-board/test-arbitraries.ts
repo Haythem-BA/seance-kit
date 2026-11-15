@@ -2,7 +2,7 @@
 import fc from "fast-check";
 import type { PlayerId } from "../../kit/sync/messages.ts";
 import { NAME_LIST } from "./names.ts";
-import { BOARD_H, BOARD_W } from "./board.ts";
+import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
 import { startRound } from "./rules.ts";
 import type { RoundState, Seat, SeatMode } from "./rules.ts";
 
@@ -285,3 +285,115 @@ export const candleScenarioArb: fc.Arbitrary<CandleScenario> = fc
     const state: RoundState = { ...started.state, pointer, drift: { angle, nextAt: now + nextAtOffset } };
     return { state, now, calls };
   });
+
+/** One call of a Lock scenario: the Guide's tilt, then a step of `stepMs` made `advance` ms of Screen time later. */
+export type LockStep = { tilt: [number, number]; stepMs: number; advance: number };
+
+/** A Round for the Lock tests, the Screen time the steps count from, and the steps to make on it. */
+export type LockScenario = { state: RoundState; now: number; steps: readonly LockStep[] };
+
+/** The most steps of a Lock scenario. */
+export const LOCK_SCENARIO_STEPS = 40;
+
+/** The Candle_Time of a Lock scenario: so large that no scenario can end the Round with Lost. */
+export const LOCK_SCENARIO_CANDLE_MS = 1e12;
+
+/** The Guide's tilt: mostly none or inside the dead zone (the Pointer stays put), sometimes any valid value. */
+const lockTiltArb: fc.Arbitrary<[number, number]> = fc.oneof(
+  { arbitrary: fc.constant<[number, number]>([0, 0]), weight: 5 },
+  { arbitrary: fc.tuple(fc.integer({ min: -2, max: 2 }), fc.integer({ min: -2, max: 2 })), weight: 2 },
+  { arbitrary: tiltValueArb, weight: 2 },
+);
+
+/** A step length of whole ms (so sums stay exact): short, around the Lock_Hold, any, or one that counts as 0 ms. */
+const lockStepMsArb: fc.Arbitrary<number> = fc.oneof(
+  { arbitrary: fc.integer({ min: 0, max: 600 }), weight: 5 },
+  { arbitrary: fc.constantFrom(1, 19, 20, 1000, 1999, 2000, 2001, 2500), weight: 3 },
+  { arbitrary: fc.integer({ min: 0, max: 3000 }), weight: 2 },
+  { arbitrary: fc.constantFrom(Number.NaN, -1, -1000, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY), weight: 1 },
+);
+
+/** The Screen time between two steps, whole ms. */
+const lockAdvanceArb: fc.Arbitrary<number> = fc.oneof(
+  { arbitrary: fc.integer({ min: 0, max: 600 }), weight: 4 },
+  { arbitrary: fc.integer({ min: 0, max: 3000 }), weight: 1 },
+  { arbitrary: fc.constantFrom(0, 1, 2000), weight: 1 },
+);
+
+const lockStepArb: fc.Arbitrary<LockStep> = fc
+  .record({ tilt: lockTiltArb, stepMs: lockStepMsArb, advance: lockAdvanceArb, coupled: fc.boolean() })
+  .map(({ tilt, stepMs, advance, coupled }) => ({
+    tilt,
+    stepMs,
+    // Often the Screen time moves by the step length, as the Round_Host does.
+    advance: coupled ? (Number.isFinite(stepMs) && stepMs > 0 ? stepMs : 0) : advance,
+  }));
+
+/** Where the Pointer starts: on the Next_Letter, on any letter, on YES or NO, or anywhere on the Board. */
+const lockTargetArb: fc.Arbitrary<"next" | "anywhere" | string> = fc.oneof(
+  { arbitrary: fc.constant("next"), weight: 4 },
+  { arbitrary: letterArb, weight: 3 },
+  { arbitrary: fc.constantFrom("YES", "NO"), weight: 1 },
+  { arbitrary: fc.constant("anywhere"), weight: 1 },
+);
+
+/** A fraction of a field's width or height, the edges drawn often. */
+const fractionArb: fc.Arbitrary<number> = fc.oneof(
+  fc.constantFrom(0, 0.5, 1),
+  fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+);
+
+/**
+ * A Playing Round for the Lock property: a Ghost_Name with 0 or more Spelled_Letters, crafted
+ * Dark_Letters (any set of letters, the Next_Letter among them often) and a crafted `litUntil`
+ * near the Screen times of the steps, the Pointer starting in a field (the Next_Letter's most
+ * often) or anywhere, and a crafted Drift. The Candle is huge and every Beat is already cued and
+ * judged, so only Locks change the Candle_Time and the Round can only end with Won. The steps are
+ * up to 40 calls, each a Guide tilt and then a step, in time order.
+ */
+export const lockScenarioArb: fc.Arbitrary<LockScenario> = fc
+  .record({
+    seed: seedArb,
+    startedAt: fc.integer({ min: 0, max: 1_000_000 }),
+    spelledName: spelledArb,
+    dark: fc.uniqueArray(letterArb, { maxLength: 26 }),
+    darkNext: fc.boolean(),
+    litOffset: fc.oneof(fc.integer({ min: -1000, max: 9000 }), fc.constantFrom(-1, 0, 1, 2000, 2500, 4000)),
+    target: lockTargetArb,
+    fx: fractionArb,
+    fy: fractionArb,
+    anywhere: pointerArb,
+    angle: driftAngleArb,
+    nextAtOffset: fc.oneof(fc.integer({ min: -5000, max: 20_000 }), fc.constant(10_000_000)),
+    steps: fc.array(lockStepArb, { maxLength: LOCK_SCENARIO_STEPS }),
+  })
+  .map(
+    ({ seed, startedAt, spelledName, dark, darkNext, litOffset, target, fx, fy, anywhere, angle, nextAtOffset, steps }) => {
+      const started = startRound({ humans: [{ id: 1, slot: 1 }], phantoms: [101, 102], mode: "fill", seed, now: startedAt });
+      if (!started.ok) throw new Error(started.why);
+      const { name, spelled } = spelledName;
+      const next = name.charAt(spelled.length);
+      const darkLetters = darkNext && !dark.includes(next) ? [...dark, next] : dark;
+      const fieldId = target === "next" ? next : target;
+      const field = FIELDS.find((f) => f.id === fieldId);
+      const pointer =
+        field === undefined
+          ? anywhere
+          : {
+              x: field.rect.x0 + fx * (field.rect.x1 - field.rect.x0),
+              y: field.rect.y0 + fy * (field.rect.y1 - field.rect.y0),
+            };
+      const state: RoundState = {
+        ...started.state,
+        name,
+        spelled,
+        dark: darkLetters.slice().sort(),
+        litUntil: startedAt + litOffset,
+        pointer,
+        drift: { angle, nextAt: startedAt + nextAtOffset },
+        candle: LOCK_SCENARIO_CANDLE_MS,
+        beats: { ...started.state.beats, cued: 1_000_000, judged: 1_000_000 },
+      };
+      return { state, now: startedAt, steps };
+    },
+  );
