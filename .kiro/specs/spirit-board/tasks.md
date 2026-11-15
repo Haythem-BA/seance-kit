@@ -381,7 +381,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/spirit-board-win.test.ts`: test code creates 4 Phantoms (from `kit/phantoms/phantom.ts`) that join before Start; press Start ("share", 4 humans, 1 Role each); bot drivers for the Medium and the Keeper; steering code for the Guide that reads `host.view.state` and tilts toward the Next_Letter (waiting for the Dark_Letters to be lit when needed) at most every 200 ms of Screen time. Passes only if the Phase becomes Won, `spelled` equals the name, every Phantom received the won result, the Seer received one Clue_Set with exactly one Real_Clue for each Next_Letter, and no other Phantom received a Clue; fixed seeds; under 30000 ms real time
     - _Requirements: 13.4, 13.7, 13.8, 13.9_
 
-  - [ ] 16.7 Add the lose test
+  - [x] 16.7 Add the lose test
     - `tests/spirit-board-lose.test.ts` with the driver: 4 Phantoms as in 16.6; the Keeper's Phantom sends no tap and the Guide's Phantom sends no tilt; the fixed seed keeps the Drift from completing the name (assert it in the test). Passes only if the Phase becomes Lost, every Phantom received the lost result, and `beats.missed` equals the number of Beat_Windows that ended before the Lost; under 30000 ms real time
     - _Requirements: 13.5, 13.7, 13.9_
 
