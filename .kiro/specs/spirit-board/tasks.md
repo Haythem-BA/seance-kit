@@ -360,7 +360,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 20: Phantom_Names are the lowest free numbers**
     - **Validates: Requirements 12.1**
 
-  - [ ] 16.3 Add the Phantom_Bot
+  - [x] 16.3 Add the Phantom_Bot
     - `games/spirit-board/phantom-bot.ts` with `BotState`, `NEW_BOT`, `botReceive`, `botDue`, `createBotDriver` as in the design section "phantom-bot.ts (pure)", with `BOT_MEDIUM` and `BOT_KEEPER` from `constants.ts`; the driver reads each new entry of `privates` once, takes two `random()` values per entry, and calls `shake()` or `tap()` per due act; it never sends a State_Request
     - `games/spirit-board/phantom-bot.test.ts`: a `signal` while holding Medium gives one shake 300–1500 ms later, or none on a miss draw (12.4); a `beat` while holding Keeper gives one tap 30–150 ms later, or none on a miss draw (12.5); a `signal` without Medium and a `beat` without Keeper give nothing (12.8); a `phase` message clears pending acts; the same times and random values give the same acts (12.6); the driver reads each private once and sends no `{ k: "sync" }` (12.9)
     - _Requirements: 12.4, 12.5, 12.6, 12.8, 12.9_
