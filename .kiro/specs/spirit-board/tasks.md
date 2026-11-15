@@ -223,7 +223,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `round-host.test.ts`: unlock and Lobby broadcast on each `"ready"` in Lobby, including the first after page load (2.6, 11.7); each State_Request reply kind, one message each (11.2, 11.3, 11.4); a dropped holder keeps its Roles under the same Player_Id and its later taps count (11.5); the Guide tilt resets on link loss and the Candle keeps burning while not `"ready"` (4.10, 8.13); an unheld Role gets no messages (11.10)
     - _Requirements: 2.6, 4.1, 4.10, 8.3, 8.13, 11.2, 11.3, 11.4, 11.5, 11.7, 11.10_
 
-  - [ ] 9.5 Add the phone view reducer
+  - [x] 9.5 Add the phone view reducer
     - `games/spirit-board/phone-view.ts` with `PhoneView`, `PhoneStep`, `nextPhoneView` as in the design section "phone-view.ts (pure) and phone.ts", following its table row by row
     - `games/spirit-board/phone-view.test.ts`: one example per table row, including wrong-view `signal`, `beat` and `clues`, broadcast `roles`, and an unreadable payload (10.1, 10.5, 10.6, 10.7, 10.10, 10.11)
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.10, 10.11_

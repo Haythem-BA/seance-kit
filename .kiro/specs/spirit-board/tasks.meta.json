@@ -369,6 +369,18 @@
         "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
         "timestamp": 1794758492881
       }
+    ],
+    "9.5 Add the phone view reducer": [
+      {
+        "executionId": "ecbe19ad-26d2-490f-86ef-7407d01b5608",
+        "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
+        "timestamp": 1794758531363
+      },
+      {
+        "executionId": "ecbe19ad-26d2-490f-86ef-7407d01b5608",
+        "chatSessionId": "sess_d7adab7a-ed70-4b03-ab11-9f71261a95b6",
+        "timestamp": 1794758659562
+      }
     ]
   }
 }
