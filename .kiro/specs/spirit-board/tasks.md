@@ -450,7 +450,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - All tests still pass, including `tests/spirit-board-files.test.ts`
     - _Requirements: 1.7, 7.6, 10.4_
 
-- [ ] 21. Checkpoint - polish
+- [x] 21. Checkpoint - polish
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
