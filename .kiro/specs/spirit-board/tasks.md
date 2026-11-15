@@ -67,7 +67,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 5. Pure game basics (`games/spirit-board`)
+- [x] 5. Pure game basics (`games/spirit-board`)
   - [x] 5.1 Add the constants and the seeded random generator
     - `games/spirit-board/constants.ts` with every constant of the design section "constants.ts (pure)"
     - `games/spirit-board/random.ts` with `Rng`, `seedRng`, `nextRandom`, `randomInt`, `randomRange`, `shuffle` (mulberry32, Fisher–Yates, new array) as in the design section "random.ts (pure)"
@@ -90,7 +90,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 8: Every Clue is well formed**
     - **Validates: Requirements 6.6**
 
-  - [ ] 5.5 Add property test for the Match_Set from the text alone
+  - [x] 5.5 Add property test for the Match_Set from the text alone
     - Test in `games/spirit-board/rules.test.ts` with a title that contains "6.7"; generate strings that are not Clue texts as well
     - **Property 9: A Clue's text alone gives its Match_Set**
     - **Validates: Requirements 6.7**
