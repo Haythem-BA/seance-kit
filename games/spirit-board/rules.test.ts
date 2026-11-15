@@ -30,8 +30,10 @@ import {
   clueSet,
   dealRoles,
   guideVelocity,
+  linkDown,
   nextLetter,
   phantomsNeeded,
+  playersChanged,
   rolesOf,
   startRound,
   step,
@@ -1366,7 +1368,7 @@ describe("Requirements 7.1-7.5, 7.7, 7.10: Medium_Signals, Shake_Windows and Med
 
 // ---- The Candle never rises, and every drop is reported (task 7.16) ----
 
-/** Make one call of a Candle scenario at the Screen time `now`; a tilt reports nothing (it never costs). */
+/** Make one call of a Candle scenario at the Screen time `now`; a tilt or a Player list change reports nothing (it never costs). */
 function playCandleCall(s: RoundState, call: CandleCall, now: number): { state: RoundState; report: Report | null } {
   switch (call.kind) {
     case "step":
@@ -1377,6 +1379,10 @@ function playCandleCall(s: RoundState, call: CandleCall, now: number): { state: 
       return applyEvent(s, call.from, { k: "tap" }, now);
     case "shake":
       return applyEvent(s, call.from, { k: "shake" }, now);
+    case "players":
+      return { state: playersChanged(s, call.list), report: null };
+    case "link-down":
+      return { state: linkDown(s), report: null };
   }
 }
 
@@ -1431,5 +1437,209 @@ describe("Requirements 8.11, 8.14: the Candle never rises, and every drop is rep
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+// ---- Player list changes, linkDown and the frozen finished Round (task 7.17) ----
+
+/** `beatRound` holders: 1 is Guide and Seer, MEDIUM (101) the Medium, KEEPER (102) the Keeper. */
+const GUIDE = 1;
+const ALL_CONNECTED = [
+  { id: GUIDE, st: "connected" },
+  { id: MEDIUM, st: "connected" },
+  { id: KEEPER, st: "connected" },
+];
+
+/** Freeze a value and everything inside it, so that any write to it throws. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const inner of Object.values(value)) deepFreeze(inner);
+  }
+  return value;
+}
+
+describe("Requirement 4.10: the Guide's tilt is reset when the Guide is away", () => {
+  const tilted = () => applyTilt(beatRound(), GUIDE, [20, -15]);
+
+  it("4.10: a Guide holder that is dropped, unknown or has left the Player list resets the tilt to [0, 0]", () => {
+    expect(tilted().tilt).toEqual([20, -15]);
+    const dropped = ALL_CONNECTED.map((p) => (p.id === GUIDE ? { ...p, st: "dropped" } : p));
+    const unknown = ALL_CONNECTED.map((p) => (p.id === GUIDE ? { ...p, st: "unknown" } : p));
+    const left = ALL_CONNECTED.filter((p) => p.id !== GUIDE);
+    expect(playersChanged(tilted(), dropped).tilt).toEqual([0, 0]);
+    expect(playersChanged(tilted(), unknown).tilt).toEqual([0, 0]);
+    expect(playersChanged(tilted(), left).tilt).toEqual([0, 0]);
+  });
+
+  it("4.10: a connected Guide keeps the tilt, and the same state comes back", () => {
+    const s = tilted();
+    expect(playersChanged(s, ALL_CONNECTED)).toBe(s);
+  });
+
+  it("4.10: linkDown resets the tilt to [0, 0], and returns the same state when it is already [0, 0]", () => {
+    expect(linkDown(tilted()).tilt).toEqual([0, 0]);
+    const flat = beatRound();
+    expect(linkDown(flat)).toBe(flat);
+  });
+
+  it("4.10: after a reset the Pointer moves by Drift only, and a new tilt from the Guide counts again", () => {
+    const reset = playersChanged(tilted(), ALL_CONNECTED.slice(1));
+    expect(guideVelocity(reset.tilt)).toEqual({ x: 0, y: 0 });
+    expect(applyTilt(reset, GUIDE, [10, 0])).toBe(reset); // the Guide left: unheld
+    const down = linkDown(tilted());
+    expect(applyTilt(down, GUIDE, [10, 0]).tilt).toEqual([10, 0]);
+  });
+});
+
+describe("Requirements 11.5, 11.10: dropped and departed Role_Holders", () => {
+  it("11.5: a dropped holder keeps its Roles, and its taps before and after the rejoin count", () => {
+    const first = applyEvent(beatRound(), KEEPER, TAP, at(1000));
+    expect(first.state.beats.kept).toEqual([1]);
+
+    const dropped = playersChanged(
+      first.state,
+      ALL_CONNECTED.map((p) => (p.id === KEEPER ? { ...p, st: "dropped" } : p)),
+    );
+    expect(dropped.holders).toEqual(first.state.holders);
+    expect(rolesOf(dropped, KEEPER)).toEqual(["keeper"]);
+    expect(dropped.beats.kept).toEqual([1]); // the tap from before the drop stays counted
+
+    const back = playersChanged(dropped, ALL_CONNECTED);
+    expect(back.holders).toEqual(first.state.holders);
+    const second = applyEvent(back, KEEPER, TAP, at(2000));
+    expect(second.state.beats.kept).toEqual([1, 2]);
+    expect(second.report.offBeat).toBe(0);
+  });
+
+  it("11.5: a dropped Medium keeps the Role, and its shake counts after the rejoin", () => {
+    const s = openRound(at(1000));
+    const dropped = playersChanged(
+      s,
+      ALL_CONNECTED.map((p) => (p.id === MEDIUM ? { ...p, st: "dropped" } : p)),
+    );
+    expect(dropped.holders.medium).toBe(MEDIUM);
+    const lit = applyEvent(playersChanged(dropped, ALL_CONNECTED), MEDIUM, SHAKE, at(2000));
+    expect(lit.state.litUntil).toBe(at(2000) + LIGHT_TIME_MS);
+  });
+
+  it("11.10: a holder who leaves makes the Role unheld, and no one's inputs count for it", () => {
+    const left = playersChanged(
+      beatRound(),
+      ALL_CONNECTED.filter((p) => p.id !== KEEPER),
+    );
+    expect(left.holders.keeper).toBeNull();
+    expect(left.holders.medium).toBe(MEDIUM);
+    expect(rolesOf(left, KEEPER)).toEqual([]);
+    for (const from of [GUIDE, MEDIUM, KEEPER, 999]) {
+      const r = applyEvent(left, from, TAP, at(1000));
+      expect(r.state).toBe(left);
+      expect(r.report).toEqual(EMPTY_REPORT);
+      const off = applyEvent(left, from, TAP, at(500)); // would be an Off_Beat_Tap for a holder
+      expect(off.state).toBe(left);
+      expect(off.report).toEqual(EMPTY_REPORT);
+    }
+  });
+
+  it("11.10: an unheld Medium or Guide counts no shake and no tilt, and the Round keeps running", () => {
+    const noMedium = playersChanged(
+      openRound(at(1000)),
+      ALL_CONNECTED.filter((p) => p.id !== MEDIUM),
+    );
+    expect(noMedium.holders.medium).toBeNull();
+    for (const from of [GUIDE, MEDIUM, KEEPER, 999]) {
+      const r = applyEvent(noMedium, from, SHAKE, at(2000));
+      expect(r.state).toBe(noMedium);
+      expect(r.report).toEqual(EMPTY_REPORT);
+    }
+    const noGuide = playersChanged(beatRound(), ALL_CONNECTED.slice(1));
+    expect(noGuide.holders.guide).toBeNull();
+    expect(noGuide.holders.seer).toBeNull(); // the same human held both
+    expect(applyTilt(noGuide, 999, [20, 20])).toBe(noGuide);
+    const later = step(noGuide, at(1500), 1500);
+    expect(later.state.candle).toBe(noGuide.candle - 1500 - MISS_COST_MS); // burns, and Beat 1 was missed
+    expect(later.report.missed).toBe(1);
+  });
+
+  it("11.10: a Player who is back in the list does not get an unheld Role back", () => {
+    const left = playersChanged(
+      beatRound(),
+      ALL_CONNECTED.filter((p) => p.id !== KEEPER),
+    );
+    expect(playersChanged(left, ALL_CONNECTED).holders.keeper).toBeNull();
+  });
+});
+
+describe("Requirement 9.8: a finished Round is frozen", () => {
+  it("9.8: in Won and Lost every function returns the same state object and an empty report", () => {
+    for (const phase of ["won", "lost"] as const) {
+      const s = beatRound({ phase, tilt: [20, 20] });
+      expect(applyTilt(s, GUIDE, [-20, 5])).toBe(s);
+      expect(applyTilt(s, GUIDE, "nonsense")).toBe(s);
+      expect(applyTilt(s, GUIDE, [0, 0])).toBe(s);
+
+      for (const stepMs of [0, 20, 5000, Number.NaN]) {
+        const r = step(s, at(1_000_000), stepMs);
+        expect(r.state).toBe(s);
+        expect(r.report).toEqual(EMPTY_REPORT);
+      }
+      for (const [from, ev] of [
+        [KEEPER, TAP],
+        [KEEPER, { k: "vote", id: 1, c: 0 } as const],
+        [MEDIUM, SHAKE],
+        [GUIDE, TAP],
+        [999, SHAKE],
+      ] as const) {
+        for (const rel of [0, 500, 1000, 100_000]) {
+          const r = applyEvent(s, from, ev, at(rel));
+          expect(r.state).toBe(s);
+          expect(r.report).toEqual(EMPTY_REPORT);
+        }
+      }
+      expect(playersChanged(s, [])).toBe(s);
+      expect(playersChanged(s, ALL_CONNECTED)).toBe(s);
+      expect(playersChanged(s, [{ id: GUIDE, st: "dropped" }])).toBe(s);
+      expect(linkDown(s)).toBe(s);
+    }
+  });
+
+  it("9.8: a Round that has just ended stays frozen for every later call", () => {
+    const ended = step(beatRound({ candle: 5 }), at(500), 100);
+    expect(ended.report.ended).toBe("lost");
+    const s = ended.state;
+    expect(step(s, at(60_000), 60_000).state).toBe(s);
+    expect(step(s, at(60_000), 60_000).report).toEqual(EMPTY_REPORT);
+    expect(applyEvent(s, KEEPER, TAP, at(60_000)).state).toBe(s);
+    expect(playersChanged(s, [])).toBe(s);
+    expect(linkDown(s)).toBe(s);
+  });
+});
+
+describe("Requirement 13.1: the same arguments give the same result", () => {
+  it("13.1: two calls with deep-equal frozen arguments give deep-equal results and leave the arguments unchanged", () => {
+    const makeState = (seed: number) => applyTilt(start(1, "fill", seed, BEAT_START), GUIDE, [18, -9]);
+    const list = [
+      { id: GUIDE, st: "dropped" },
+      { id: MEDIUM, st: "connected" },
+    ];
+    for (const seed of [1, 7, 42, 1234]) {
+      const calls: Record<string, (s: RoundState) => unknown> = {
+        step: (s) => step(s, at(3500), 3500),
+        tap: (s) => applyEvent(s, KEEPER, TAP, at(1000)),
+        shake: (s) => applyEvent(s, MEDIUM, SHAKE, at(2000)),
+        tilt: (s) => applyTilt(s, GUIDE, [-5, 12]),
+        players: (s) => playersChanged(s, list),
+        "link-down": (s) => linkDown(s),
+      };
+      for (const [name, call] of Object.entries(calls)) {
+        const a = deepFreeze(makeState(seed));
+        const b = deepFreeze(makeState(seed));
+        const before = structuredClone(a);
+        deepFreeze(list);
+        expect(call(a), `${name} with seed ${seed}`).toEqual(call(b));
+        expect(a).toEqual(before);
+        expect(b).toEqual(before);
+      }
+    }
   });
 });

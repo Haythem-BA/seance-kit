@@ -99,7 +99,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 7. Rules (`games/spirit-board/rules.ts`)
+- [x] 7. Rules (`games/spirit-board/rules.ts`)
   - [x] 7.1 Add the Round_State types, dealing and startRound
     - `games/spirit-board/rules.ts` with `Role`, `ROLES`, `Phase`, `SeatMode`, `Seat`, `Holders`, `Vec`, `ShownClue`, `RoundState`, `Report`, `CallResult` (design sections "rules.ts (pure)" and "Data Models"), `phantomsNeeded`, `dealRoles` (the seat table), `startRound`, `rolesOf`, `clueSet`, `nextLetter`; a `step` that returns its input unchanged with an empty report for now, so the type is usable by later tasks
     - `startRound` seeds the generator, deals, draws the Ghost_Name, the 6 Dark_Letters (one letter of the name, then 5 of the other 25), sets `litUntil = now`, `candle = CANDLE_START_MS`, the Pointer at `POINTER_START`, `tilt = [0, 0]`, the first Drift and Medium_Signal times, and the first Clue_Set (one Real_Clue, the Fake_Clue chance and time drawn as in the design table)
@@ -181,7 +181,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 13: The Candle never rises, and every drop is reported**
     - **Validates: Requirements 8.11, 8.14**
 
-  - [ ] 7.17 Add Player list changes, linkDown and the frozen finished Round
+  - [x] 7.17 Add Player list changes, linkDown and the frozen finished Round
     - `rules.ts`: `playersChanged` (holders not in the list become `null`; Guide missing or not `"connected"` → `tilt = [0, 0]`; dropped holders keep their Roles) and `linkDown` (Guide tilt `[0, 0]`), as in the design
     - `rules.test.ts` examples: Guide drop, Guide leave and `linkDown` reset the tilt (4.10); a dropped holder keeps its Roles and its taps count after rejoin (11.5); a holder who leaves makes the Role unheld and no one's inputs count for it (11.10); in Won and Lost every function returns the same state object and an empty report (9.8); two calls with deep-equal frozen arguments give deep-equal results (13.1)
     - _Requirements: 4.10, 9.8, 11.5, 11.10, 13.1_

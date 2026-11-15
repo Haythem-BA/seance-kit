@@ -511,6 +511,37 @@ function applyShake(s: RoundState, now: Ms): CallResult {
   };
 }
 
+/**
+ * A Player list change while Playing. A Role whose holder is not in the list
+ * becomes unheld (null) until the Round ends. If the Guide's holder is missing or
+ * not "connected", the Guide's tilt is [0, 0]. A dropped holder keeps its Roles.
+ */
+export function playersChanged(s: RoundState, list: readonly { id: PlayerId; st: string }[]): RoundState {
+  if (s.phase !== "playing") return s;
+  const listed = new Map<PlayerId, string>();
+  for (const p of list) listed.set(p.id, p.st);
+
+  let holders = s.holders;
+  for (const role of ROLES) {
+    const holder = holders[role];
+    if (holder !== null && !listed.has(holder)) holders = { ...holders, [role]: null };
+  }
+
+  const guide = holders.guide;
+  const guideAway = guide === null || listed.get(guide) !== "connected";
+  const resetTilt = guideAway && (s.tilt[0] !== 0 || s.tilt[1] !== 0);
+
+  if (holders === s.holders && !resetTilt) return s;
+  return { ...s, holders, tilt: resetTilt ? [0, 0] : s.tilt };
+}
+
+/** The Screen_Link lost its connection: the Guide's tilt becomes [0, 0]. */
+export function linkDown(s: RoundState): RoundState {
+  if (s.phase !== "playing") return s;
+  if (s.tilt[0] === 0 && s.tilt[1] === 0) return s;
+  return { ...s, tilt: [0, 0] };
+}
+
 /** The Roles a Player holds, in ROLES order. */
 export function rolesOf(s: RoundState, id: PlayerId): Role[] {
   return ROLES.filter((r) => s.holders[r] === id);

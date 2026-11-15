@@ -206,7 +206,9 @@ export type CandleCall =
   | { kind: "step"; gap: number; stepMs: number }
   | { kind: "tilt"; gap: number; from: PlayerId; value: unknown }
   | { kind: "tap"; gap: number; from: PlayerId }
-  | { kind: "shake"; gap: number; from: PlayerId };
+  | { kind: "shake"; gap: number; from: PlayerId }
+  | { kind: "players"; gap: number; list: readonly { id: PlayerId; st: string }[] }
+  | { kind: "link-down"; gap: number };
 
 /** A Playing Round, the Screen time the calls count from, and the calls to make on it. */
 export type CandleScenario = { state: RoundState; now: number; calls: readonly CandleCall[] };
@@ -233,6 +235,13 @@ const candleTiltPayloadArb: fc.Arbitrary<unknown> = fc.oneof(
   { arbitrary: fc.anything(), weight: 1 },
 );
 
+/** A Player list: any of the 4 senders, each left out or listed with any status. */
+const candlePlayerListArb: fc.Arbitrary<{ id: PlayerId; st: string }[]> = fc
+  .tuple(...CANDLE_SENDERS.map(() => fc.constantFrom("absent", "connected", "dropped", "unknown")))
+  .map((sts) =>
+    CANDLE_SENDERS.flatMap((id, i) => (sts[i] === "absent" ? [] : [{ id, st: sts[i] as string }])),
+  );
+
 const candleCallArb: fc.Arbitrary<CandleCall> = fc.oneof(
   { arbitrary: fc.record({ kind: fc.constant("step" as const), gap: candleGapArb, stepMs: candleStepMsArb }), weight: 5 },
   {
@@ -246,13 +255,18 @@ const candleCallArb: fc.Arbitrary<CandleCall> = fc.oneof(
   },
   { arbitrary: fc.record({ kind: fc.constant("tap" as const), gap: candleGapArb, from: candleSenderArb }), weight: 3 },
   { arbitrary: fc.record({ kind: fc.constant("shake" as const), gap: candleGapArb, from: candleSenderArb }), weight: 3 },
+  {
+    arbitrary: fc.record({ kind: fc.constant("players" as const), gap: candleGapArb, list: candlePlayerListArb }),
+    weight: 1,
+  },
+  { arbitrary: fc.record({ kind: fc.constant("link-down" as const), gap: candleGapArb }), weight: 1 },
 );
 
 /**
  * A Playing Round (1 human Guide and Seer, a Medium, a Keeper; the Pointer anywhere inside the Board; the
  * Drift crafted; up to 20 s of Round time already passed) and a mixed sequence of up to 60 calls: steps,
- * tilts (valid or any value), Keeper taps and Medium shakes, each from any of 4 senders. The calls come in
- * time order. Player list changes are not part of it yet (`playersChanged` is task 7.17).
+ * tilts (valid or any value), Keeper taps and Medium shakes, each from any of 4 senders, Player list changes
+ * (any subset of the senders with any status) and Screen_Link losses. The calls come in time order.
  */
 export const candleScenarioArb: fc.Arbitrary<CandleScenario> = fc
   .record({
