@@ -151,7 +151,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 10: The Clue_Set changes only as specified**
     - **Validates: Requirements 6.2, 6.8, 6.9, 6.11**
 
-  - [ ] 7.11 Add Beats, Missed_Beats and Keeper taps
+  - [x] 7.11 Add Beats, Missed_Beats and Keeper taps
     - `rules.ts`: `step` part 6 (one cue for the latest newly reached Beat, every ended Beat_Window judged) and `applyEvent` for a tap from `holders.keeper` (On_Beat_Tap, Extra_Tap or Off_Beat_Tap as in the design; only a tap outside every window costs), followed by the end check; taps and votes from others change nothing
     - `rules.test.ts` examples, each with the criterion number in its title: taps are judged by the received Screen time in order (8.3); taps at exactly Beat − 150 and Beat + 350 are on the beat (8.4); a tap at 849 ms and a tap outside every window each cost 1000 ms (8.5); a second tap in a kept window returns the state unchanged, costs nothing and reports `offBeat: 0` (8.16); a Missed_Beat costs 1000 ms on the first step after Beat + 350, and one step passing 3 windows counts 3 misses and reports one cue for the latest Beat (8.6, 8.9); a tap from a non-Keeper changes nothing (8.7); each report's `offBeat` and `missed` equal the costs subtracted in that call (8.14)
     - _Requirements: 8.3, 8.4, 8.5, 8.6, 8.7, 8.9, 8.14, 8.16_

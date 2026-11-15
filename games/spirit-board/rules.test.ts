@@ -5,10 +5,14 @@ import { CLUE_MAX_LENGTH, CLUE_MAX_MATCHES } from "./constants.ts";
 import { FIELDS, POINTER_START } from "./board.ts";
 import type { Clue } from "./clues.ts";
 import {
+  BEAT_EARLY_MS,
+  BEAT_LATE_MS,
   CANDLE_START_MS,
   DRIFT_CHANGE_MS,
   DRIFT_SPEED,
   LOCK_HOLD_MS,
+  MISS_COST_MS,
+  OFF_BEAT_COST_MS,
   POINTER_MAX_SPEED,
   WRONG_LOCK_COST_MS,
 } from "./constants.ts";
@@ -16,6 +20,7 @@ import { NAME_LIST } from "./names.ts";
 import { seedRng } from "./random.ts";
 import {
   ROLES,
+  applyEvent,
   applyTilt,
   clueSet,
   dealRoles,
@@ -416,10 +421,15 @@ const EMPTY_REPORT = {
   ended: null,
 };
 
-/** A Round with the Drift fixed (no change for a long time) at `angle`. */
+/** The same Round with every Beat already cued and judged, so that Beats do not touch the Candle or the reports. */
+function noBeats(s: RoundState): RoundState {
+  return { ...s, beats: { ...s.beats, cued: 1_000_000, judged: 1_000_000 } };
+}
+
+/** A Round with the Drift fixed (no change for a long time) at `angle`, and no Beats to judge. */
 function steady(angle = 0, now = 5000): RoundState {
   const s = start(1, "fill", 42, now);
-  return { ...s, drift: { angle, nextAt: now + 10_000_000 } };
+  return noBeats({ ...s, drift: { angle, nextAt: now + 10_000_000 } });
 }
 
 describe("Requirement 4.2: Guide velocity", () => {
@@ -593,7 +603,7 @@ describe("Requirement 4.7: the step length", () => {
   });
 
   it("4.7: a step of 0 ms still changes the Drift when its time has come", () => {
-    const s = start(1, "fill", 42, 5000);
+    const s = noBeats(start(1, "fill", 42, 5000));
     const r = step(s, s.drift.nextAt, Number.NaN);
     expect(r.state.pointer).toEqual(s.pointer);
     expect(r.state.candle).toBe(s.candle);
@@ -888,6 +898,214 @@ describe("Requirements 6.2, 6.8, 6.9, 6.11: the Clue_Set changes", () => {
         s = r.state;
       }
       expect(clueSet(s)).toEqual(clueSet(at.state));
+    }
+  });
+});
+
+// ---- Beats, Missed_Beats and Keeper taps (task 7.11) ----
+
+const BEAT_START = 5000;
+const KEEPER = 102;
+
+/** A Round with real Beats (none cued or judged), the Drift fixed and nothing else due. */
+function beatRound(over: Partial<RoundState> = {}): RoundState {
+  const s = start(1, "fill", 42, BEAT_START);
+  return {
+    ...s,
+    drift: { angle: Math.PI / 2, nextAt: BEAT_START + 10_000_000 },
+    shake: { open: null, nextAt: BEAT_START + 10_000_000, offFlash: 0 },
+    clues: { ...s.clues, fake: null, fakeAt: null },
+    candle: 100_000,
+    ...over,
+  };
+}
+
+/** The Screen time of Round time `rel`. */
+const at = (rel: number) => BEAT_START + rel;
+const TAP = { k: "tap" } as const;
+
+describe("Requirements 8.3-8.6, 8.9, 8.14, 8.16: Beats, Missed_Beats and Keeper taps", () => {
+  it("8.3: the Keeper is the holder of the Keeper Role in this Round", () => {
+    expect(beatRound().holders.keeper).toBe(KEEPER);
+  });
+
+  it("8.3: taps are judged by the Screen time they are received at, in the order received", () => {
+    let s = beatRound();
+    // Received at Beat 1 (rel 1000): On_Beat_Tap, no cost.
+    const first = applyEvent(s, KEEPER, TAP, at(1000));
+    expect(first.state.beats.kept).toEqual([1]);
+    expect(first.state.candle).toBe(s.candle);
+    s = first.state;
+    // Received next at rel 1100: still Beat 1's window, so an Extra_Tap.
+    const second = applyEvent(s, KEEPER, TAP, at(1100));
+    expect(second.state).toBe(s);
+    // Received next at rel 1500 (outside every window): an Off_Beat_Tap.
+    const third = applyEvent(s, KEEPER, TAP, at(1500));
+    expect(third.state.candle).toBe(s.candle - OFF_BEAT_COST_MS);
+    expect(third.state.beats.kept).toEqual([1]);
+    // The same tap received at rel 2000 is On_Beat for Beat 2: only the received time decides.
+    const fourth = applyEvent(third.state, KEEPER, TAP, at(2000));
+    expect(fourth.state.beats.kept).toEqual([1, 2]);
+    expect(fourth.state.candle).toBe(third.state.candle);
+  });
+
+  it("8.4: taps at exactly Beat - 150 and Beat + 350 are On_Beat_Taps", () => {
+    for (const beat of [1, 2, 7]) {
+      for (const rel of [beat * 1000 - BEAT_EARLY_MS, beat * 1000 + BEAT_LATE_MS]) {
+        const s = beatRound();
+        const r = applyEvent(s, KEEPER, TAP, at(rel));
+        expect(r.state.beats.kept).toEqual([beat]);
+        expect(r.state.candle).toBe(s.candle);
+        expect(r.report).toEqual(EMPTY_REPORT);
+      }
+    }
+  });
+
+  it("8.5: a tap at Round start + 849 ms costs 1000 ms and keeps no Beat", () => {
+    const s = beatRound();
+    const r = applyEvent(s, KEEPER, TAP, at(849));
+    expect(r.state.candle).toBe(s.candle - OFF_BEAT_COST_MS);
+    expect(r.state.beats.kept).toEqual([]);
+    expect(r.state.beats.offBeat).toBe(1);
+    expect(r.report.offBeat).toBe(1);
+    expect(applyEvent(s, KEEPER, TAP, at(850)).state.beats.kept).toEqual([1]);
+  });
+
+  it("8.5: a tap outside every window costs 1000 ms once, before or between Beat_Windows", () => {
+    for (const rel of [0, 500, 1351, 1849, 2600, 3849]) {
+      const s = beatRound();
+      const r = applyEvent(s, KEEPER, TAP, at(rel));
+      expect(r.state.candle).toBe(s.candle - OFF_BEAT_COST_MS);
+      expect(r.state.beats.kept).toEqual([]);
+      expect(r.report.offBeat).toBe(1);
+    }
+    // Before the Round started: also outside every window.
+    expect(applyEvent(beatRound(), KEEPER, TAP, at(-2000)).report.offBeat).toBe(1);
+  });
+
+  it("8.5: a tap in the window of a Beat that is already judged is an Off_Beat_Tap", () => {
+    const judged = step(beatRound(), at(1400), 0).state;
+    expect(judged.beats.judged).toBe(1);
+    const r = applyEvent(judged, KEEPER, TAP, at(1400));
+    expect(r.report.offBeat).toBe(1);
+    expect(r.state.candle).toBe(judged.candle - OFF_BEAT_COST_MS);
+  });
+
+  it("8.16: a second tap in a kept Beat_Window returns the state unchanged, costs nothing and reports offBeat 0", () => {
+    const kept = applyEvent(beatRound(), KEEPER, TAP, at(900)).state;
+    for (const rel of [850, 1000, 1349, 1350]) {
+      const r = applyEvent(kept, KEEPER, TAP, at(rel));
+      expect(r.state).toBe(kept);
+      expect(r.state.candle).toBe(kept.candle);
+      expect(r.report).toEqual(EMPTY_REPORT);
+      expect(r.report.offBeat).toBe(0);
+    }
+  });
+
+  it("8.6: a Missed_Beat costs 1000 ms on the first step after Beat + 350, not at Beat + 350", () => {
+    const s = beatRound();
+    const atEdge = step(s, at(1000 + BEAT_LATE_MS), 0);
+    expect(atEdge.report.missed).toBe(0);
+    expect(atEdge.state.candle).toBe(s.candle);
+    const after = step(atEdge.state, at(1000 + BEAT_LATE_MS + 1), 1);
+    expect(after.report.missed).toBe(1);
+    expect(after.state.candle).toBe(s.candle - 1 - MISS_COST_MS);
+    expect(after.state.beats.judged).toBe(1);
+    expect(after.state.beats.missed).toBe(1);
+    // Judged once: the next step costs only the burn.
+    const next = step(after.state, at(1400), 19);
+    expect(next.report.missed).toBe(0);
+    expect(next.state.candle).toBe(after.state.candle - 19);
+  });
+
+  it("8.6: a kept Beat is not a Missed_Beat, and its kept mark is removed once judged", () => {
+    const s = applyEvent(beatRound(), KEEPER, TAP, at(1000)).state;
+    const r = step(s, at(1400), 0);
+    expect(r.report.missed).toBe(0);
+    expect(r.state.candle).toBe(s.candle);
+    expect(r.state.beats.kept).toEqual([]);
+    expect(r.state.beats.judged).toBe(1);
+  });
+
+  it("8.6, 8.9: one step passing 3 windows counts 3 misses and reports one cue for the latest Beat", () => {
+    const s = beatRound();
+    const r = step(s, at(3400), 0);
+    expect(r.report.missed).toBe(3);
+    expect(r.report.beat).toBe(3);
+    expect(r.state.candle).toBe(s.candle - 3 * MISS_COST_MS);
+    expect(r.state.beats).toEqual({ cued: 3, judged: 3, kept: [], missed: 3, offBeat: 0 });
+    // Beat 2 kept: only Beats 1 and 3 are missed.
+    const some = step(applyEvent(s, KEEPER, TAP, at(2000)).state, at(3400), 0);
+    expect(some.report.missed).toBe(2);
+    expect(some.report.beat).toBe(3);
+  });
+
+  it("8.9: a Beat is cued once, at the first step that reaches it", () => {
+    const s = beatRound();
+    expect(step(s, at(999), 0).report.beat).toBeNull();
+    const cue = step(s, at(1000), 0);
+    expect(cue.report.beat).toBe(1);
+    expect(cue.state.beats.cued).toBe(1);
+    expect(step(cue.state, at(1019), 19).report.beat).toBeNull();
+    expect(step(cue.state, at(2000), 0).report.beat).toBe(2);
+  });
+
+  it("8.7: a tap from a Player who does not hold the Keeper Role changes nothing", () => {
+    const s = beatRound();
+    for (const from of [1, 101, 999]) {
+      for (const rel of [0, 1000, 1500]) {
+        const r = applyEvent(s, from, TAP, at(rel));
+        expect(r.state).toBe(s);
+        expect(r.report).toEqual(EMPTY_REPORT);
+      }
+    }
+    // A vote or a shake from the Keeper changes nothing either.
+    expect(applyEvent(s, KEEPER, { k: "vote", id: 1, c: 0 }, at(1000)).state).toBe(s);
+    expect(applyEvent(s, KEEPER, { k: "shake" }, at(1000)).state).toBe(s);
+  });
+
+  it("8.7: nobody's tap counts for an unheld Keeper Role", () => {
+    const s = beatRound({ holders: { ...beatRound().holders, keeper: null } });
+    expect(applyEvent(s, KEEPER, TAP, at(1000)).state).toBe(s);
+  });
+
+  it("8.14: each report's offBeat and missed equal the costs subtracted in that call", () => {
+    let s = beatRound();
+    let now = at(0);
+    const taps = new Set([900, 1100, 1700, 2000, 2900, 4300, 4310]);
+    for (let rel = 20; rel <= 6000; rel += 10) {
+      now = at(rel);
+      const before = s.candle;
+      const stepped = step(s, now, 10);
+      expect(before - stepped.state.candle).toBe(10 + MISS_COST_MS * stepped.report.missed);
+      s = stepped.state;
+      if (taps.has(rel)) {
+        const tapped = applyEvent(s, KEEPER, TAP, now);
+        expect(s.candle - tapped.state.candle).toBe(OFF_BEAT_COST_MS * tapped.report.offBeat);
+        expect(tapped.report.missed).toBe(0);
+        s = tapped.state;
+      }
+    }
+    // Beats 1-4 are kept (taps at 900, 2000, 2900, 4300), Beat 5 is missed, 1700 is the one Off_Beat_Tap.
+    expect(s.beats).toEqual({ cued: 6, judged: 5, kept: [], missed: 1, offBeat: 1 });
+  });
+
+  it("8.14, 9.2: an Off_Beat_Tap or a Missed_Beat that takes the Candle to 0 sets Lost in that call", () => {
+    const tap = applyEvent(beatRound({ candle: OFF_BEAT_COST_MS }), KEEPER, TAP, at(0));
+    expect(tap.state.phase).toBe("lost");
+    expect(tap.report.ended).toBe("lost");
+    const miss = step(beatRound({ candle: MISS_COST_MS }), at(1351), 0);
+    expect(miss.state.phase).toBe("lost");
+    expect(miss.report.ended).toBe("lost");
+    expect(miss.report.missed).toBe(1);
+  });
+
+  it("9.8: taps change nothing in Won and Lost", () => {
+    for (const phase of ["won", "lost"] as const) {
+      const s = { ...beatRound(), phase };
+      const r = applyEvent(s, KEEPER, TAP, at(0));
+      expect(r.state).toBe(s);
+      expect(r.report).toEqual(EMPTY_REPORT);
     }
   });
 });

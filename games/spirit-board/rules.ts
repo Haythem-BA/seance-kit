@@ -1,10 +1,14 @@
 // The Rules of Spirit Board (pure). No DOM, no network, no timers: the time and
 // the random values come in as arguments, and every function returns a new value.
+import type { InputEvent } from "../../kit/inputs/events.ts";
 import type { Ms, PlayerId } from "../../kit/sync/messages.ts";
 import { BOARD_H, BOARD_W, POINTER_START, letterAt } from "./board.ts";
 import { makeFakeClue, makeRealClue } from "./clues.ts";
 import type { Clue } from "./clues.ts";
 import {
+  BEAT_EARLY_MS,
+  BEAT_INTERVAL_MS,
+  BEAT_LATE_MS,
   BURN_RATE,
   CANDLE_START_MS,
   DARK_LETTER_COUNT,
@@ -13,6 +17,8 @@ import {
   FAKE_CLUE_CHANCE,
   FAKE_CLUE_DELAY_MS,
   LOCK_HOLD_MS,
+  MISS_COST_MS,
+  OFF_BEAT_COST_MS,
   POINTER_MAX_SPEED,
   SIGNAL_GAP_MS,
   TILT_DEAD_ZONE,
@@ -68,7 +74,7 @@ export type RoundState = {
 
 export type Report = {
   wrongLock: string | null; // the letter of a wrong Lock in this call
-  offBeat: number; // Off_Beat_Taps judged in this call
+  offBeat: number; // Off_Beat_Taps judged in this call (0 or 1 for applyEvent; Extra_Taps not counted)
   missed: number; // Missed_Beats counted in this call
   offFlash: number; // Off_Flash_Shakes in this call
   beat: number | null; // latest newly reached Beat: one Beat_Cue
@@ -284,9 +290,14 @@ export function applyTilt(s: RoundState, from: PlayerId, v: unknown): RoundState
   return { ...s, tilt: [v[0], v[1]] };
 }
 
+/** Won before Lost: the Phase after a call that left the Round with this `spelled` and `candle`. */
+function phaseAfter(s: RoundState, spelled: string, candle: Ms): RoundState["phase"] {
+  return spelled === s.name ? "won" : candle <= 0 ? "lost" : "playing";
+}
+
 /**
  * One Round step: the step length, the Drift change, the move, the hold and
- * Lock, the burn, the Fake_Clue and the end check. Beats and Shake_Windows are
+ * Lock, the burn, the Beats, the Fake_Clue and the end check. Shake_Windows are
  * not part of this yet.
  */
 export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
@@ -348,7 +359,33 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   }
 
   // 5. Burn (and the cost of a wrong Lock).
-  const candle = s.candle - cost - BURN_RATE * dt;
+  let candle = s.candle - cost - BURN_RATE * dt;
+
+  // 6. Beats: one cue for the latest newly reached Beat, and every ended
+  // Beat_Window judged (kept, or a Missed_Beat that costs MISS_COST_MS).
+  const rel = now - s.startedAt;
+  let beats = s.beats;
+  let beat: number | null = null;
+  let missed = 0;
+  if (Number.isFinite(rel)) {
+    const reached = Math.floor(rel / BEAT_INTERVAL_MS);
+    const cued = reached >= 1 && reached > beats.cued ? reached : beats.cued;
+    if (cued !== beats.cued) beat = cued;
+    // The last Beat j with j * BEAT_INTERVAL_MS + BEAT_LATE_MS < rel.
+    const lastEnded = Math.ceil((rel - BEAT_LATE_MS) / BEAT_INTERVAL_MS) - 1;
+    let judged = beats.judged;
+    let kept = beats.kept;
+    if (lastEnded > judged) {
+      const keptNow = kept.filter((j) => j <= lastEnded).length;
+      missed = lastEnded - judged - keptNow;
+      kept = kept.filter((j) => j > lastEnded);
+      judged = lastEnded;
+    }
+    if (cued !== beats.cued || judged !== beats.judged) {
+      beats = { ...beats, cued, judged, kept, missed: beats.missed + missed };
+    }
+  }
+  candle -= MISS_COST_MS * missed;
 
   // 8. Fake_Clue: show the pending one once its time has come. It stays until the Clue_Set is replaced.
   if (clues.fake !== null && !clues.fakeShown && clues.fakeAt !== null && now >= clues.fakeAt) {
@@ -357,7 +394,7 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   }
 
   // 9. End: Won before Lost.
-  const phase: RoundState["phase"] = spelled === s.name ? "won" : candle <= 0 ? "lost" : "playing";
+  const phase = phaseAfter(s, spelled, candle);
 
   if (
     rng === s.rng &&
@@ -366,6 +403,7 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
     candle === s.candle &&
     phase === s.phase &&
     hold === s.hold &&
+    beats === s.beats &&
     nextBlocked === s.blocked &&
     spelled === s.spelled &&
     clues === s.clues
@@ -375,9 +413,49 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   const report = emptyReport();
   report.wrongLock = wrongLock;
   report.cluesChanged = cluesChanged;
+  report.beat = beat;
+  report.missed = missed;
   if (phase !== "playing") report.ended = phase;
   return {
-    state: { ...s, rng, drift, pointer, hold, blocked: nextBlocked, spelled, clues, candle, phase },
+    state: { ...s, rng, drift, pointer, hold, blocked: nextBlocked, spelled, clues, candle, beats, phase },
+    report,
+  };
+}
+
+/**
+ * Use an input event from a Role_Holder, judged at the Screen time `now`. Only
+ * a Tap_Event from the Keeper's holder counts here: On_Beat_Tap (the Beat is
+ * kept), Extra_Tap (a second tap in a kept Beat_Window: nothing changes) or
+ * Off_Beat_Tap (outside every Beat_Window: costs OFF_BEAT_COST_MS).
+ */
+export function applyEvent(s: RoundState, from: PlayerId, ev: InputEvent, now: Ms): CallResult {
+  const unchanged: CallResult = { state: s, report: emptyReport() };
+  if (s.phase !== "playing") return unchanged;
+  if (ev.k !== "tap" || s.holders.keeper !== from) return unchanged;
+
+  // Beat k's window is [k * 1000 - 150, k * 1000 + 350] of the Round time. The
+  // windows are 500 ms long every 1000 ms, so k is the only Beat that can hold `rel`.
+  const rel = now - s.startedAt;
+  const k = Math.floor((rel + BEAT_EARLY_MS) / BEAT_INTERVAL_MS);
+  const inWindow =
+    Number.isFinite(rel) && k >= 1 && rel <= k * BEAT_INTERVAL_MS + BEAT_LATE_MS && k > s.beats.judged;
+
+  if (inWindow) {
+    if (s.beats.kept.includes(k)) return unchanged; // Extra_Tap
+    return {
+      state: { ...s, beats: { ...s.beats, kept: [...s.beats.kept, k] } }, // On_Beat_Tap
+      report: emptyReport(),
+    };
+  }
+
+  // Off_Beat_Tap, then the end check (a cost can end the Round).
+  const candle = s.candle - OFF_BEAT_COST_MS;
+  const phase = phaseAfter(s, s.spelled, candle);
+  const report = emptyReport();
+  report.offBeat = 1;
+  if (phase !== "playing") report.ended = phase;
+  return {
+    state: { ...s, candle, phase, beats: { ...s.beats, offBeat: s.beats.offBeat + 1 } },
     report,
   };
 }
