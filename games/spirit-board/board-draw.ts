@@ -5,7 +5,7 @@
 import type { Ms } from "../../kit/sync/messages.ts";
 import { BOARD_H, BOARD_W, FIELDS, letterAt } from "./board.ts";
 import { CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
-import { BACKGROUND } from "./look.ts";
+import { BACKGROUND, FONT_STACK } from "./look.ts";
 import type { RoundState, Vec } from "./rules.ts";
 import { endText } from "./screen-fx.ts";
 import type { Fx } from "./screen-fx.ts";
@@ -44,23 +44,35 @@ export type DrawView = {
 };
 
 // Colours. Distinct values so a test can tell the parts apart.
-export const LETTER_COLOUR = "#e8e0d0";
-export const DARK_LETTER_COLOUR = "#7a7380"; // dimmer than LETTER_COLOUR, still readable on BACKGROUND
-export const FIELD_COLOUR = "#2a2430";
+export const LETTER_COLOUR = "#eadfc4"; // aged cream; a lit Dark_Letter is drawn in this colour too
+export const DARK_LETTER_COLOUR = "#7d7384"; // dimmer than LETTER_COLOUR, still readable (contrast of 3:1 or more) on the board
+export const FIELD_COLOUR = "#4a3d2e"; // the thin frame of each field
+export const FIELD_PLATE_COLOUR = "#1c1612"; // the field's own plate, a little lighter than the board
+export const BOARD_COLOUR = "#130e0c"; // the dark wood of the board, luminance well under 0.05
+export const BOARD_TRIM_COLOUR = "#8a6a2a"; // brass border and ornaments
+export const BOARD_INNER_TRIM_COLOUR = "#4a3a20";
 export const HOLD_STROKE = "#f0c060";
 export const HOLD_FILL = "#a87820";
 export const BLANK_COLOUR = "#8a7f6a";
 export const SPELLED_COLOUR = "#fff4d0";
 export const NAME_COLOUR = "#ffe9a0";
-export const CANDLE_HOLDER = "#3a3342";
+export const CANDLE_HOLDER = "#4a3d2e"; // outline of the candle and its dish
 export const WAX_COLOUR = "#efe6cf";
+export const WAX_SHADE_COLOUR = "#cfc3a6"; // the shaded right side of the wax
+export const WICK_COLOUR = "#2a1a10";
+export const GLOW_COLOUR = "rgba(255, 179, 71, 0.16)"; // soft light round the flame
+export const FLAME_CORE_COLOUR = "#fffbea"; // the pale core of the flame
 export const FLAME_COLOUR = "#ffb347";
 export const FLAME_DIM_COLOUR = "#9a5a1c"; // flame while the Candle_Flicker is at its dim step
 export const FLAME_BRIGHT_COLOUR = "#fff2b8"; // flame while the Candle_Flicker is at its bright step
 export const WRONG_FIELD_COLOUR = "#c01818"; // the locked Letter_Field during the wrong flash
 export const COST_TEXT_COLOUR = "#ff6a5a";
+const YES_NO_COLOUR = "#d9b86a"; // YES and NO are brass, so they read as part of the board
 export const HEART_COLOUR = "#a01830";
+export const HEART_PULSE_COLOUR = "#d02848"; // the heart's fill while it pulses
+export const HEART_GLOW_COLOUR = "rgba(255, 90, 120, 0.28)"; // halo round the pulsing heart
 export const POINTER_COLOUR = "#7fd8ff";
+export const POINTER_GLOW_COLOUR = "rgba(127, 216, 255, 0.22)";
 export const GHOST_COLOUR = "rgba(235, 240, 255, 0.35)"; // see-through, so the letters under it stay readable
 export const GHOST_EYE_COLOUR = "#07060a";
 export const END_TEXT_COLOUR = "#d8d0f0";
@@ -80,6 +92,8 @@ export const CANDLE_H = CANDLE_BASE - CANDLE_TOP;
 const HEART = { x: 110, y: 390, r: 34 };
 const END_TEXT_Y = BLANK_Y + 62; // baseline of the end text, under the name row, clear of YES / NO and the Candle
 const POINTER_R = 14;
+const BOARD_MARGIN = 14; // the board panel starts this far inside the Board area
+const ORNAMENT_Y = 535; // the moon between YES and NO
 const FLICKER_STEP_MS = 50; // the flame switches between dim and bright this often
 
 /** The flame colour: normal, or dim / bright in turn while the Candle_Flicker runs. */
@@ -122,6 +136,50 @@ export function holdMark(s: RoundState, now: Ms): { letter: string; fill: number
   return { letter, fill: Math.min(1, Math.max(0, ms / LOCK_HOLD_MS)) };
 }
 
+/** The board itself: dark wood with a double brass border and a moon between YES and NO. */
+function drawBoardPanel(ctx: Ctx2D): void {
+  const x = BOARD_MARGIN;
+  const y = BOARD_MARGIN;
+  const w = BOARD_W - 2 * BOARD_MARGIN;
+  const h = BOARD_H - 2 * BOARD_MARGIN;
+  ctx.fillStyle = BOARD_COLOUR;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = BOARD_TRIM_COLOUR;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, w, h);
+  ctx.strokeStyle = BOARD_INNER_TRIM_COLOUR;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 8, y + 8, w - 16, h - 16);
+  // brass studs in the four corners
+  ctx.fillStyle = BOARD_TRIM_COLOUR;
+  for (const cx of [x + 22, x + w - 22]) {
+    for (const cy of [y + 22, y + h - 22]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/** A crescent moon with a star on each side, between YES and NO. Shapes only, no text. */
+function drawOrnament(ctx: Ctx2D): void {
+  const cx = BOARD_W / 2;
+  ctx.fillStyle = BOARD_TRIM_COLOUR;
+  ctx.beginPath();
+  ctx.arc(cx, ORNAMENT_Y, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = BOARD_COLOUR; // the bite that makes the crescent
+  ctx.beginPath();
+  ctx.arc(cx + 9, ORNAMENT_Y - 4, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = BOARD_TRIM_COLOUR;
+  for (const [dx, dy, r] of [[-70, -6, 4], [-110, 8, 3], [70, -6, 4], [110, 8, 3]] as const) {
+    ctx.beginPath();
+    ctx.arc(cx + dx, ORNAMENT_Y + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawFields(ctx: Ctx2D, s: RoundState, now: Ms, fx: DrawView["fx"]): void {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -131,6 +189,8 @@ function drawFields(ctx: Ctx2D, s: RoundState, now: Ms, fx: DrawView["fx"]): voi
     const r = f.rect;
     const w = r.x1 - r.x0;
     const h = r.y1 - r.y0;
+    ctx.fillStyle = FIELD_PLATE_COLOUR;
+    ctx.fillRect(r.x0, r.y0, w, h);
     if (wrong !== null && f.id === wrong) {
       ctx.fillStyle = WRONG_FIELD_COLOUR;
       ctx.fillRect(r.x0, r.y0, w, h);
@@ -138,8 +198,8 @@ function drawFields(ctx: Ctx2D, s: RoundState, now: Ms, fx: DrawView["fx"]): voi
     ctx.strokeStyle = wrong !== null && f.id === wrong ? WRONG_FIELD_COLOUR : FIELD_COLOUR;
     ctx.strokeRect(r.x0, r.y0, w, h);
     const dim = f.row !== null && s.dark.includes(f.id) && !isLit(s, now);
-    ctx.fillStyle = dim ? DARK_LETTER_COLOUR : LETTER_COLOUR;
-    ctx.font = f.row === null ? "28px Georgia, serif" : "48px Georgia, serif";
+    ctx.fillStyle = f.row === null ? YES_NO_COLOUR : dim ? DARK_LETTER_COLOUR : LETTER_COLOUR;
+    ctx.font = f.row === null ? `bold 30px ${FONT_STACK}` : `48px ${FONT_STACK}`;
     ctx.fillText(f.id, r.x0 + w / 2, r.y0 + h / 2);
   }
 }
@@ -172,7 +232,7 @@ function drawBlanks(ctx: Ctx2D, s: RoundState): void {
     ctx.fillRect(cx - BLANK_W / 2, BLANK_Y + 8, BLANK_W, 4);
     if (i < s.spelled.length) {
       ctx.fillStyle = SPELLED_COLOUR;
-      ctx.font = "56px Georgia, serif";
+      ctx.font = `56px ${FONT_STACK}`;
       ctx.fillText(s.spelled.charAt(i), cx, BLANK_Y);
     }
   }
@@ -182,7 +242,7 @@ function drawName(ctx: Ctx2D, s: RoundState): void {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = NAME_COLOUR;
-  ctx.font = "64px Georgia, serif";
+  ctx.font = `64px ${FONT_STACK}`;
   ctx.fillText(s.name, BOARD_W / 2, BLANK_Y);
 }
 
@@ -193,7 +253,7 @@ function drawEndText(ctx: Ctx2D, s: RoundState, fx: DrawView["fx"], now: Ms): vo
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = END_TEXT_COLOUR;
-  ctx.font = "36px Georgia, serif";
+  ctx.font = `36px ${FONT_STACK}`;
   ctx.fillText(text, BOARD_W / 2, END_TEXT_Y);
 }
 
@@ -250,17 +310,38 @@ export function drawScare(ctx: Ctx2D, width: number, height: number): void {
 }
 
 function drawCandle(ctx: Ctx2D, candle: number, now: Ms, flickerUntil: Ms): void {
+  const cx = CANDLE_X + CANDLE_W / 2;
+  // the dish under the candle stays even when the wax is gone
+  ctx.fillStyle = CANDLE_HOLDER;
+  ctx.fillRect(CANDLE_X - 12, CANDLE_BASE, CANDLE_W + 24, 8);
   ctx.strokeStyle = CANDLE_HOLDER;
   ctx.lineWidth = 2;
   ctx.strokeRect(CANDLE_X, CANDLE_TOP, CANDLE_W, CANDLE_H);
   const f = candleFraction(candle);
   if (f <= 0) return; // fully burned: no wax, no flame
   const wax = CANDLE_H * f;
+  const top = CANDLE_BASE - wax;
   ctx.fillStyle = WAX_COLOUR;
-  ctx.fillRect(CANDLE_X, CANDLE_BASE - wax, CANDLE_W, wax);
+  ctx.fillRect(CANDLE_X, top, CANDLE_W, wax);
+  ctx.fillStyle = WAX_SHADE_COLOUR; // the right quarter in shade, so the wax looks round
+  ctx.fillRect(CANDLE_X + CANDLE_W * 0.75, top, CANDLE_W * 0.25, wax);
+  ctx.fillStyle = WICK_COLOUR;
+  ctx.fillRect(cx - 1.5, top - 10, 3, 10);
+  // the light the flame throws, then the flame: three stacked circles make a teardrop
+  ctx.fillStyle = GLOW_COLOUR;
+  ctx.beginPath();
+  ctx.arc(cx, top - 20, 26, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = flameColour(now, flickerUntil); // only the brightness changes, never the length
   ctx.beginPath();
-  ctx.arc(CANDLE_X + CANDLE_W / 2, CANDLE_BASE - wax - 14, 10, 0, Math.PI * 2);
+  for (const [dy, r] of [[-14, 10], [-24, 7], [-31, 3.5]] as const) {
+    ctx.moveTo(cx + r, top + dy);
+    ctx.arc(cx, top + dy, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.fillStyle = FLAME_CORE_COLOUR;
+  ctx.beginPath();
+  ctx.arc(cx, top - 13, 4, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -274,7 +355,7 @@ function drawCostText(ctx: Ctx2D, fx: DrawView["fx"], now: Ms): void {
   ctx.textAlign = "right";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = COST_TEXT_COLOUR;
-  ctx.font = "bold 36px Georgia, serif";
+  ctx.font = `bold 36px ${FONT_STACK}`;
   ctx.fillText(c.text, CANDLE_X - 16, CANDLE_TOP + 40);
 }
 
@@ -282,7 +363,13 @@ function drawHeart(ctx: Ctx2D, pulse: boolean): void {
   const k = pulse ? 1.25 : 1;
   const r = HEART.r * k;
   const { x, y } = HEART;
-  ctx.fillStyle = HEART_COLOUR;
+  if (pulse) {
+    ctx.fillStyle = HEART_GLOW_COLOUR; // a halo while it pulses
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = pulse ? HEART_PULSE_COLOUR : HEART_COLOUR;
   ctx.beginPath();
   ctx.moveTo(x, y + r * 0.9);
   ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.7, y - r * 1.3, x, y - r * 0.5);
@@ -297,11 +384,19 @@ function drawHeart(ctx: Ctx2D, pulse: boolean): void {
 }
 
 function drawPointer(ctx: Ctx2D, p: Vec): void {
+  ctx.fillStyle = POINTER_GLOW_COLOUR; // a soft halo, so the ring is easy to follow in a dark room
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, POINTER_R * 2, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = POINTER_COLOUR;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(p.x, p.y, POINTER_R, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.fillStyle = POINTER_COLOUR;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 /**
@@ -317,7 +412,9 @@ export function drawBoard(ctx: Ctx2D, width: number, height: number, v: DrawView
   if (s !== null && width > 0 && height > 0) {
     const scale = Math.min(width / BOARD_W, height / BOARD_H);
     ctx.setTransform(scale, 0, 0, scale, (width - BOARD_W * scale) / 2, (height - BOARD_H * scale) / 2);
+    drawBoardPanel(ctx);
     drawFields(ctx, s, v.now, v.fx);
+    drawOrnament(ctx);
     drawCandle(ctx, s.candle, v.now, v.fx.flickerUntil);
     drawCostText(ctx, v.fx, v.now);
     if (s.phase === "playing") {

@@ -407,7 +407,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 20. Polish: feedback, sounds, ghost and jump scare
+- [x] 20. Polish: feedback, sounds, ghost and jump scare
   - [x] 20.1 Add the wrong-Lock, Candle_Flicker and jump scare timers to the screen feedback
     - `screen-fx.ts`: `fxFrame` now handles a wrong Lock (red flash for `WRONG_FLASH_MS`, one Candle_Flicker, the `"wrong"` sound), any `offBeat` or `missed` (one Candle_Flicker of `CANDLE_FLICKER_MS`, no sound, a new one restarts it), and `ended: "lost"` (`scareUntil = now + JUMP_SCARE_MS`, the `"scare"` sound, the other feedback of that report dropped), as in the design section "screen-fx.ts (pure)"
     - Cost_Text: add `COST_TEXT_MS = 1200` to `constants.ts` and, in `screen-fx.ts`, `costTextOf(report)` and `Fx.costText`, as in the design section "screen-fx.ts (pure)": one text per report with the total of all its costs, `"−" + whole seconds + " s"` with the real minus sign (a wrong Lock gives "−10 s"; each `offBeat` and each `missed` adds 1 s; for example "−2 s" for two Missed_Beats); shown together with the Candle_Flicker for `COST_TEXT_MS`; a new one replaces a shown one and restarts the time; none, and a shown one cleared, when the report has `ended: "lost"`; never from `offFlash`, `signal`, `beat` or `cluesChanged`
@@ -445,7 +445,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - A fake-DOM test: the scare covers the page for 2000 ms and no "The candle died" text is drawn during it, then the name, "The candle died" and "Play again" show (9.5, 9.10)
     - _Requirements: 9.5, 9.10_
 
-  - [ ] 20.7 Do an art pass on the Board, Candle and phone views
+  - [x] 20.7 Do an art pass on the Board, Candle and phone views
     - `look.ts` and `board-draw.ts`: spirit board colours and lettering, a candle flame, the Fake_Tell flicker and heart pulse styling, within the existing requirements (dark background ≤ 0.05 luminance, Dark_Letters dim but readable, lit Dark_Letters look like normal letters, no Clue or Role on the Screen); no new behaviour
     - All tests still pass, including `tests/spirit-board-files.test.ts`
     - _Requirements: 1.7, 7.6, 10.4_

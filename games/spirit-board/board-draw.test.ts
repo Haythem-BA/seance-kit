@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BLANK_COLOUR,
+  BOARD_COLOUR,
   CANDLE_H,
   COST_TEXT_COLOUR,
   DARK_LETTER_COLOUR,
@@ -222,6 +223,21 @@ describe("what the screen shows", () => {
     expect(colourOf(unlit, "A")).toBe(LETTER_COLOUR);
     const lit = draw({ ...s, litUntil: 6000 }, { now: 1000 });
     expect(colourOf(lit, "Z")).toBe(LETTER_COLOUR);
+  });
+
+  it("7.6: Dark_Letters stay readable (contrast 3:1 or more) on the board and on the page, and dimmer than lit ones", () => {
+    const lum = (hex: string) => {
+      const c = [1, 3, 5].map((i) => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
+    };
+    const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    expect(contrast(DARK_LETTER_COLOUR, BOARD_COLOUR)).toBeGreaterThanOrEqual(3);
+    expect(contrast(DARK_LETTER_COLOUR, BACKGROUND)).toBeGreaterThanOrEqual(3);
+    expect(lum(DARK_LETTER_COLOUR)).toBeLessThan(lum(LETTER_COLOUR));
+    expect(lum(BOARD_COLOUR)).toBeLessThanOrEqual(0.05);
   });
 
   it("scales the Board to fit and fills the page with the background", () => {

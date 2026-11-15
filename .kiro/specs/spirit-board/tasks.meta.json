@@ -752,6 +752,25 @@
         "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
         "timestamp": 1794778363690
       }
+    ],
+    "20.7 Do an art pass on the Board, Candle and phone views": [
+      {
+        "executionId": "1c295289-20a5-49ef-a8ac-37c1a4e8eb27",
+        "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
+        "timestamp": 1794778407213
+      },
+      {
+        "executionId": "1c295289-20a5-49ef-a8ac-37c1a4e8eb27",
+        "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
+        "timestamp": 1794778626643
+      }
+    ],
+    "20. Polish: feedback, sounds, ghost and jump scare": [
+      {
+        "executionId": "1c295289-20a5-49ef-a8ac-37c1a4e8eb27",
+        "chatSessionId": "sess_c0652ce3-c050-4fa5-8cb5-032c31bfb36e",
+        "timestamp": 1794778626710
+      }
     ]
   }
 }

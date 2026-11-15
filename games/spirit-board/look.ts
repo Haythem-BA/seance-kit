@@ -6,6 +6,9 @@ import { CLUE_BLINK_MS } from "./constants.ts";
 /** Page background. Relative luminance about 0.002 (limit 0.05). */
 export const BACKGROUND = "#07060a";
 
+/** The serif font stack of every text on both pages and on the canvas. */
+export const FONT_STACK = '"Palatino Linotype", Palatino, Georgia, "Times New Roman", serif';
+
 /** Class of a Fake_Clue's text on the Seer's phone: the Fake_Tell. */
 export const FAKE_TELL_CLASS = "fake-tell";
 /** Class on the whole Clue list while a Clue_Blink runs. Not the Fake_Tell: other class, other element, other effect. */
@@ -20,8 +23,8 @@ html, body {
   margin: 0;
   min-height: 100%;
   background: ${BACKGROUND};
-  color: #e8e0d0;
-  font-family: Georgia, "Times New Roman", serif;
+  color: #eadfc4;
+  font-family: ${FONT_STACK};
 }
 #app {
   box-sizing: border-box;
@@ -31,8 +34,10 @@ html, body {
 h1 {
   margin: 0 0 8px;
   font-weight: normal;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
+  color: #d9b86a;
+  text-shadow: 0 0 14px rgba(217, 184, 106, 0.35);
 }
 p {
   line-height: 1.4;
@@ -40,12 +45,13 @@ p {
 button {
   min-height: 48px;
   padding: 8px 20px;
-  border: 1px solid #8a7f6a;
+  border: 1px solid #a8925a;
   border-radius: 8px;
-  background: #1a1620;
-  color: #e8e0d0;
+  background: linear-gradient(#2a2119, #161110);
+  color: #eadfc4;
   font: inherit;
   font-size: 1.1rem;
+  letter-spacing: 0.05em;
 }
 button:disabled {
   opacity: 0.45;
@@ -74,15 +80,25 @@ canvas.scare[hidden] {
 /* Phone: one block per held Role */
 .role-block {
   margin: 0 0 20px;
-  padding: 12px;
-  border: 1px solid #3a3342;
-  border-radius: 10px;
+  padding: 14px;
+  border: 1px solid #5a4a32;
+  border-radius: 12px;
+  background: linear-gradient(#17110e, #0e0a0a);
+  box-shadow: inset 0 0 0 3px #0e0a0a, inset 0 0 0 4px #3a2f22;
 }
 .role-block h2 {
   margin: 0 0 6px;
   font-size: 1.2rem;
   font-weight: normal;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #d9b86a;
+}
+.letter-line {
+  margin: 8px 0 0;
+  color: #a89c82;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .clue-list {
@@ -93,18 +109,22 @@ canvas.scare[hidden] {
 }
 .clue-list li {
   margin: 6px 0;
+  padding: 6px 10px;
+  border-left: 3px solid #8a6a2a;
+  background: rgba(217, 184, 106, 0.06);
+  color: #f2e8cc;
 }
 
-/* Fake_Tell: only Fake_Clues flicker */
+/* Fake_Tell: only Fake_Clues flicker, like a bad candle, with a cold violet edge. The text stays readable (opacity 0.4 or more). */
 .${FAKE_TELL_CLASS} {
   animation: fake-tell-flicker 0.9s steps(1, end) infinite;
 }
 @keyframes fake-tell-flicker {
-  0% { opacity: 1; }
-  20% { opacity: 0.35; }
-  35% { opacity: 1; }
-  60% { opacity: 0.5; }
-  75% { opacity: 1; }
+  0% { opacity: 1; text-shadow: none; }
+  20% { opacity: 0.4; text-shadow: 2px 0 #7a5cff; }
+  35% { opacity: 1; text-shadow: -1px 0 #7a5cff; }
+  60% { opacity: 0.55; text-shadow: 2px 0 #7a5cff; }
+  75% { opacity: 1; text-shadow: none; }
 }
 
 /* Clue_Blink: one brightening of the whole Clue list for ${CLUE_BLINK_MS} ms; the text only gets brighter */
@@ -116,12 +136,22 @@ canvas.scare[hidden] {
   50% { filter: brightness(1.8); }
   100% { filter: brightness(1); }
 }
-/* Heart button: scale 1.25 and brighter for ${HEART_PULSE_MS} ms */
+/* Heart button: a round blood-red button; scale 1.25 and brighter for ${HEART_PULSE_MS} ms */
 .heart-button {
-  transition: transform 100ms ease-out, filter 100ms ease-out;
+  display: block;
+  width: 9rem;
+  height: 9rem;
+  margin: 12px auto;
+  border: 2px solid #c8506a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #c8284a, #7a1028 70%, #4a0a18);
+  color: #ffe9ee;
+  box-shadow: 0 0 10px rgba(160, 24, 48, 0.45);
+  transition: transform 100ms ease-out, filter 100ms ease-out, box-shadow 100ms ease-out;
 }
 .heart-button.${HEART_PULSE_CLASS} {
   transform: scale(1.25);
   filter: brightness(1.6);
+  box-shadow: 0 0 28px rgba(255, 90, 120, 0.8);
 }
 `;
