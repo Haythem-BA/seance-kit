@@ -147,7 +147,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
         nodes.push(text("p", endText(v.res, v.name), "end-view"));
         break;
       case "roles":
-        for (const role of ROLES) if (v.roles.includes(role)) nodes.push(roleBlock(role, v.clues));
+        for (const role of ROLES) if (v.roles.includes(role)) nodes.push(roleBlock(role, v.seer?.clues ?? []));
         break;
     }
     root.replaceChildren(...nodes);
@@ -181,7 +181,9 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     const step = nextPhoneView(current, ev);
     current = step.view;
     if (step.rebuild) rebuild(step.view);
-    if (step.cluesChanged && clueList !== null && step.view.v === "roles") fillClues(clueList, step.view.clues);
+    if (step.blink && !step.rebuild && clueList !== null && step.view.v === "roles" && step.view.seer !== null) {
+      fillClues(clueList, step.view.seer.clues);
+    }
     if (step.signal) parts.signal();
     if (step.pulse) pulse();
   }

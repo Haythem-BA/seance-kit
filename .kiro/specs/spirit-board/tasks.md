@@ -327,7 +327,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `round-host.test.ts`: the Letter_Number goes only to the Seer's holder, never in a broadcast or to another Player (6.14); the first roles message carries n = 1 and m = the name length (6.13); after a correct Lock the `clues` message carries n + 1 with the new Clue_Set, and after a wrong Lock the Letter_Number stays the same (6.12); the State_Request reply for the Seer carries the current Letter_Number (11.2)
     - _Requirements: 6.3, 6.12, 6.13, 6.14, 10.11, 11.2_
 
-  - [ ] 14.5 Add the Seer state and the blink decision to the phone view reducer
+  - [x] 14.5 Add the Seer state and the blink decision to the phone view reducer
     - `games/spirit-board/phone-view.ts`, as in the design section "phone-view.ts (pure) and phone.ts": `SeerSet`, the shown Clue_Set (`seer`) in the Role_View, `clueSetsDiffer`, and `blink` in `PhoneStep` (replacing the earlier flag for a changed Clue_Set, if the reducer has one), with the table rows for `joined`, `roles` and `clues`; the Letter_Number and the Clue_Set come from the message
     - `phone-view.test.ts` examples: the first Clue_Set after the Roles arrive blinks (6.15); a Clue_Set with the same clue texts but another `n` blinks (6.15); a changed list (length, text, Fake mark or order) blinks (6.15); the identical Clue_Set again, as a repeated `clues` or as a `roles` reply to a State_Request, returns the same view with `blink` and `rebuild` false (6.17, 10.9); after `joined` the next Clue_Set blinks again (6.15); a Clue_Set replaces the shown one and keeps no earlier Clue (10.10); `clues` in a view without the Seer Role is ignored (10.11)
     - Update the existing reducer tests to the new `PhoneStep` shape

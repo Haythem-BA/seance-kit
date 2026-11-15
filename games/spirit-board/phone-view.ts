@@ -4,9 +4,11 @@ import type { Role } from "./rules.ts";
 import { parseHostMsg } from "./wire.ts";
 import type { WireClue } from "./wire.ts";
 
+/** The Seer's shown Clue_Set with its Letter_Number. */
+export type SeerSet = { n: number; m: number; clues: readonly WireClue[] };
 export type PhoneView =
   | { v: "waiting" }
-  | { v: "roles"; roles: readonly Role[]; clues: readonly WireClue[] }
+  | { v: "roles"; roles: readonly Role[]; seer: SeerSet | null } // seer: the shown Clue_Set, only while roles holds "seer"
   | { v: "watch" }
   | { v: "end"; res: "won" | "lost"; name: string };
 export type PhoneStep = {
@@ -14,12 +16,31 @@ export type PhoneStep = {
   rebuild: boolean;
   signal: boolean;
   pulse: boolean;
-  cluesChanged: boolean;
+  blink: boolean;
 };
 export type PhoneEvent = { e: "joined" } | { e: "private" | "broadcast"; p: Json };
 
 function step(view: PhoneView, flags: Partial<Omit<PhoneStep, "view">> = {}): PhoneStep {
-  return { view, rebuild: false, signal: false, pulse: false, cluesChanged: false, ...flags };
+  return { view, rebuild: false, signal: false, pulse: false, blink: false, ...flags };
+}
+
+/** True when the received Clue_Set is not the shown one: nothing shown, another `n` or `m`, or another list (by value). */
+export function clueSetsDiffer(shown: SeerSet | null, received: SeerSet): boolean {
+  if (shown === null) return true;
+  if (shown.n !== received.n || shown.m !== received.m) return true;
+  if (shown.clues.length !== received.clues.length) return true;
+  return shown.clues.some((c, i) => {
+    const r = received.clues[i] as WireClue;
+    return c.t !== r.t || (c.f === 1) !== (r.f === 1);
+  });
+}
+
+function shownSet(view: PhoneView): SeerSet | null {
+  return view.v === "roles" && view.roles.includes("seer") ? view.seer : null;
+}
+
+function sameRoles(a: readonly Role[], b: readonly Role[]): boolean {
+  return a.length === b.length && a.every((r, i) => r === b[i]);
 }
 
 export function nextPhoneView(view: PhoneView, ev: PhoneEvent): PhoneStep {
@@ -33,17 +54,28 @@ export function nextPhoneView(view: PhoneView, ev: PhoneEvent): PhoneStep {
       return msg.ph === "lobby"
         ? step({ v: "waiting" }, { rebuild: true })
         : step({ v: "end", res: msg.ph, name: msg.name }, { rebuild: true });
-    case "roles":
-      // Clues belong to the Seer only: a roles message without the Seer keeps none, even if it carries `c`.
-      return isPrivate
-        ? step({ v: "roles", roles: msg.r, clues: msg.r.includes("seer") ? (msg.c ?? []) : [] }, { rebuild: true })
-        : step(view);
+    case "roles": {
+      if (!isPrivate) return step(view);
+      // A Clue_Set belongs to the Seer only: without the Seer Role none is kept.
+      const received: SeerSet | null =
+        msg.r.includes("seer") && msg.c !== undefined && msg.n !== undefined && msg.m !== undefined
+          ? { n: msg.n, m: msg.m, clues: msg.c }
+          : null;
+      const blink = received !== null && clueSetsDiffer(shownSet(view), received);
+      const next: PhoneView = { v: "roles", roles: msg.r, seer: received };
+      // The same Roles again (State_Request reply): keep the inputs and the page, no rebuild.
+      if (view.v === "roles" && sameRoles(view.roles, msg.r)) return step(next, { blink });
+      return step(next, { rebuild: true, blink });
+    }
     case "watch":
       return isPrivate ? step({ v: "watch" }, { rebuild: true }) : step(view);
-    case "clues":
-      return isPrivate && view.v === "roles" && view.roles.includes("seer")
-        ? step({ v: "roles", roles: view.roles, clues: msg.c }, { cluesChanged: true })
+    case "clues": {
+      if (!isPrivate || view.v !== "roles" || !view.roles.includes("seer")) return step(view);
+      const received: SeerSet = { n: msg.n, m: msg.m, clues: msg.c };
+      return clueSetsDiffer(view.seer, received)
+        ? step({ v: "roles", roles: view.roles, seer: received }, { blink: true })
         : step(view);
+    }
     case "signal":
       return isPrivate && view.v === "roles" && view.roles.includes("medium")
         ? step(view, { signal: true })

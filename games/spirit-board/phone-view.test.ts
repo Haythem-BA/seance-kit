@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
-import { nextPhoneView } from "./phone-view.ts";
-import type { PhoneView } from "./phone-view.ts";
+import { clueSetsDiffer, nextPhoneView } from "./phone-view.ts";
+import type { PhoneView, SeerSet } from "./phone-view.ts";
 
 const waiting: PhoneView = { v: "waiting" };
-const seer: PhoneView = { v: "roles", roles: ["seer"], clues: [{ t: "old" }] };
-const medium: PhoneView = { v: "roles", roles: ["medium"], clues: [] };
-const keeper: PhoneView = { v: "roles", roles: ["keeper"], clues: [] };
-const guide: PhoneView = { v: "roles", roles: ["guide"], clues: [] };
+const oldSet: SeerSet = { n: 1, m: 5, clues: [{ t: "old" }] };
+const seer: PhoneView = { v: "roles", roles: ["seer"], seer: oldSet };
+const medium: PhoneView = { v: "roles", roles: ["medium"], seer: null };
+const keeper: PhoneView = { v: "roles", roles: ["keeper"], seer: null };
+const guide: PhoneView = { v: "roles", roles: ["guide"], seer: null };
 const watch: PhoneView = { v: "watch" };
 const end: PhoneView = { v: "end", res: "won", name: "OTTO" };
-const none = { rebuild: false, signal: false, pulse: false, cluesChanged: false };
+const none = { rebuild: false, signal: false, pulse: false, blink: false };
 
 describe("nextPhoneView", () => {
   it("joined: waiting and rebuild, from any view (10.1)", () => {
@@ -22,19 +23,21 @@ describe("nextPhoneView", () => {
   it("private roles: roles view with the clues or none, rebuild (10.2)", () => {
     expect(nextPhoneView(waiting, { e: "private", p: { k: "roles", r: ["guide", "keeper"] } })).toEqual({
       ...none,
-      view: { v: "roles", roles: ["guide", "keeper"], clues: [] },
+      view: { v: "roles", roles: ["guide", "keeper"], seer: null },
       rebuild: true,
     });
     expect(nextPhoneView(watch, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "a" }, { t: "b", f: 1 }], n: 1, m: 5 } })).toEqual({
       ...none,
-      view: { v: "roles", roles: ["seer"], clues: [{ t: "a" }, { t: "b", f: 1 }] },
+      view: { v: "roles", roles: ["seer"], seer: { n: 1, m: 5, clues: [{ t: "a" }, { t: "b", f: 1 }] } },
       rebuild: true,
+      blink: true,
     });
   });
 
   it("private roles without the Seer drops the old clues; a stray `c` makes the message unreadable (10.2, 10.10, 10.11)", () => {
     const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["guide", "keeper"] } });
-    expect(s.view).toEqual({ v: "roles", roles: ["guide", "keeper"], clues: [] });
+    expect(s.view).toEqual({ v: "roles", roles: ["guide", "keeper"], seer: null });
+    expect(s.blink).toBe(false);
     expect(s.rebuild).toBe(true);
     const stray = { k: "roles", r: ["guide", "keeper"], c: [{ t: "stray" }], n: 1, m: 5 };
     expect(nextPhoneView(seer, { e: "private", p: stray })).toEqual({ ...none, view: seer });
@@ -42,22 +45,89 @@ describe("nextPhoneView", () => {
     expect(later).toEqual({ ...none, view: s.view });
   });
 
-  it("private roles again in a Role_View rebuilds (10.9)", () => {
-    const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "new" }], n: 1, m: 5 } });
+  it("private roles with other Roles in a Role_View rebuilds (10.9)", () => {
+    const s = nextPhoneView(seer, { e: "private", p: { k: "roles", r: ["seer", "keeper"], c: [{ t: "new" }], n: 1, m: 5 } });
     expect(s.rebuild).toBe(true);
-    expect(s.view).toEqual({ v: "roles", roles: ["seer"], clues: [{ t: "new" }] });
+    expect(s.view).toEqual({ v: "roles", roles: ["seer", "keeper"], seer: { n: 1, m: 5, clues: [{ t: "new" }] } });
+    expect(s.blink).toBe(true);
   });
 
   it("private watch: watch view, rebuild (10.5)", () => {
     expect(nextPhoneView(seer, { e: "private", p: { k: "watch" } })).toEqual({ ...none, view: watch, rebuild: true });
   });
 
-  it("private clues while the Seer is held: new clues, cluesChanged, no rebuild (10.10)", () => {
-    const both: PhoneView = { v: "roles", roles: ["seer", "medium"], clues: [{ t: "old" }] };
+  it("private clues while the Seer is held: the Clue_Set replaces the shown one, blink, no rebuild (10.10, 6.15)", () => {
+    const both: PhoneView = { v: "roles", roles: ["seer", "medium"], seer: { n: 1, m: 5, clues: [{ t: "old" }, { t: "gone" }] } };
     expect(nextPhoneView(both, { e: "private", p: { k: "clues", c: [{ t: "x" }, { t: "y", f: 1 }], n: 2, m: 5 } })).toEqual({
       ...none,
-      view: { v: "roles", roles: ["seer", "medium"], clues: [{ t: "x" }, { t: "y", f: 1 }] },
-      cluesChanged: true,
+      view: { v: "roles", roles: ["seer", "medium"], seer: { n: 2, m: 5, clues: [{ t: "x" }, { t: "y", f: 1 }] } },
+      blink: true,
+    });
+  });
+
+  describe("the Clue_Blink decision", () => {
+    const a = { t: "a" };
+    const b = { t: "b", f: 1 as const };
+    const rolesMsg = (c: unknown, n = 1): Json => ({ k: "roles", r: ["seer"], c, n, m: 5 }) as Json;
+    const cluesMsg = (c: unknown, n = 1): Json => ({ k: "clues", c, n, m: 5 }) as Json;
+    const shown = (n: number, clues: SeerSet["clues"]): PhoneView => ({ v: "roles", roles: ["seer"], seer: { n, m: 5, clues } });
+
+    it("the first Clue_Set after the Roles arrive blinks (6.15)", () => {
+      const s = nextPhoneView(waiting, { e: "private", p: rolesMsg([a, b]) });
+      expect(s.blink).toBe(true);
+      expect(s.rebuild).toBe(true);
+      expect(s.view).toEqual(shown(1, [a, b]));
+    });
+
+    it("the same clue texts with another n blink (6.15)", () => {
+      const s = nextPhoneView(shown(1, [a, b]), { e: "private", p: cluesMsg([a, b], 2) });
+      expect(s).toEqual({ ...none, view: shown(2, [a, b]), blink: true });
+    });
+
+    it("a changed length, text, Fake mark or order blinks (6.15)", () => {
+      const from = shown(1, [a, b]);
+      const changed: SeerSet["clues"][] = [[a], [a, b, { t: "c" }], [a, { t: "B", f: 1 as const }], [a, { t: "b" }], [b, a]];
+      for (const c of changed) {
+        const s = nextPhoneView(from, { e: "private", p: cluesMsg(c) });
+        expect(s.blink).toBe(true);
+        expect(s.rebuild).toBe(false);
+        expect(s.view).toEqual(shown(1, c));
+      }
+    });
+
+    it("the identical Clue_Set again, as clues or as a roles reply, changes nothing (6.17, 10.9)", () => {
+      const from = shown(3, [a, b]);
+      expect(nextPhoneView(from, { e: "private", p: cluesMsg([a, b], 3) })).toEqual({ ...none, view: from });
+      expect(nextPhoneView(from, { e: "private", p: rolesMsg([a, b], 3) })).toEqual({ ...none, view: from });
+    });
+
+    it("a roles reply with the same Roles and another Clue_Set blinks without a rebuild (10.9, 6.15)", () => {
+      const s = nextPhoneView(shown(1, [a]), { e: "private", p: rolesMsg([b], 2) });
+      expect(s).toEqual({ ...none, view: shown(2, [b]), blink: true });
+    });
+
+    it("after joined the next Clue_Set blinks again (6.15)", () => {
+      const from = shown(1, [a, b]);
+      const back = nextPhoneView(from, { e: "joined" }).view;
+      expect(nextPhoneView(back, { e: "private", p: rolesMsg([a, b]) }).blink).toBe(true);
+    });
+
+    it("a Clue_Set keeps no earlier Clue (10.10)", () => {
+      const s = nextPhoneView(shown(1, [a, b]), { e: "private", p: cluesMsg([{ t: "z" }], 2) });
+      expect(JSON.stringify(s.view)).not.toContain('"a"');
+      expect(JSON.stringify(s.view)).not.toContain('"b"');
+    });
+
+    it("clues without the Seer Role are ignored (10.11)", () => {
+      for (const v of [waiting, watch, end, guide, medium, keeper]) {
+        expect(nextPhoneView(v, { e: "private", p: cluesMsg([a]) })).toEqual({ ...none, view: v });
+      }
+    });
+
+    it("clueSetsDiffer compares by value", () => {
+      expect(clueSetsDiffer(null, { n: 1, m: 5, clues: [] })).toBe(true);
+      expect(clueSetsDiffer({ n: 1, m: 5, clues: [a, b] }, { n: 1, m: 5, clues: [{ t: "a" }, { t: "b", f: 1 }] })).toBe(false);
+      expect(clueSetsDiffer({ n: 1, m: 5, clues: [a] }, { n: 1, m: 6, clues: [a] })).toBe(true);
     });
   });
 
