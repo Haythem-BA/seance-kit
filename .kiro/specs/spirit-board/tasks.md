@@ -74,7 +74,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/random.test.ts`: the same seed gives the same sequence; values in [0, 1); `seedRng` of NaN and Infinity gives 0; `randomInt` stays in 0..n−1; `shuffle` keeps the elements and does not change its input
     - _Requirements: 3.1, 13.1_
 
-  - [ ] 5.2 Add the Board layout and the Name_List
+  - [x] 5.2 Add the Board layout and the Name_List
     - `games/spirit-board/board.ts` with `BOARD_W`, `BOARD_H`, `POINTER_START`, `Rect`, `FieldId`, `FIELDS`, `fieldAt`, `letterAt`, `letterPos` as in the design section "board.ts (pure)" and the layout values of "Values chosen in design"
     - `games/spirit-board/names.ts` with `NAME_LIST` (the 12 names)
     - `games/spirit-board/board.test.ts`: no two fields overlap or touch; `POINTER_START` is in no field; every letter A–Z has exactly one field; `fieldAt` includes the edges; `letterAt` gives null for YES, NO and empty space; every name in `NAME_LIST` has 4–6 letters A–Z
