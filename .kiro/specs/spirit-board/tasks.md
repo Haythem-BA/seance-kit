@@ -166,7 +166,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 14: One Beat_Cue per step, for the latest Beat**
     - **Validates: Requirements 8.9**
 
-  - [ ] 7.14 Add Medium_Signals, Shake_Windows and Medium shakes
+  - [x] 7.14 Add Medium_Signals, Shake_Windows and Medium shakes
     - `rules.ts`: `step` part 7 (close a window after `open.end`, open one when `now ≥ shake.nextAt`, `report.signal`, gaps from `SIGNAL_GAP_MS`) and `applyEvent` for a shake from `holders.medium` (inside the window: `litUntil = now + LIGHT_TIME_MS`, close, next gap; lit with no window: nothing; otherwise Off_Flash_Shake costing `OFF_FLASH_COST_MS`), followed by the end check
     - `rules.test.ts` examples, each with the criterion number in its title: a shake inside the window and exactly at `open.end` lights the Dark_Letters for 5000 ms and closes the window (7.3); a window passing with no shake closes and changes neither `litUntil` nor the Candle (7.4); a shake with no window costs 1000 ms once (7.5); a shake from a non-Medium changes nothing (7.7); a shake while lit with no window changes nothing (7.10); the first signal comes one gap after start and none while a window is open (7.1, 7.2)
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.7, 7.10_

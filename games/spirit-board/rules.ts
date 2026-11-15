@@ -16,10 +16,13 @@ import {
   DRIFT_SPEED,
   FAKE_CLUE_CHANCE,
   FAKE_CLUE_DELAY_MS,
+  LIGHT_TIME_MS,
   LOCK_HOLD_MS,
   MISS_COST_MS,
   OFF_BEAT_COST_MS,
+  OFF_FLASH_COST_MS,
   POINTER_MAX_SPEED,
+  SHAKE_WINDOW_MS,
   SIGNAL_GAP_MS,
   TILT_DEAD_ZONE,
   TILT_FULL_SPEED,
@@ -297,8 +300,7 @@ function phaseAfter(s: RoundState, spelled: string, candle: Ms): RoundState["pha
 
 /**
  * One Round step: the step length, the Drift change, the move, the hold and
- * Lock, the burn, the Beats, the Fake_Clue and the end check. Shake_Windows are
- * not part of this yet.
+ * Lock, the burn, the Beats, the Shake_Window, the Fake_Clue and the end check.
  */
 export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   if (s.phase !== "playing") return { state: s, report: emptyReport() };
@@ -387,6 +389,20 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   }
   candle -= MISS_COST_MS * missed;
 
+  // 7. Shake_Window: close one that has passed its end (the end still belongs to
+  // it), draw the next gap, and open a new one, with a Medium_Signal, when it is due.
+  let shake = s.shake;
+  let signal = false;
+  if (shake.open !== null && now > shake.open.end) {
+    const gap = randomRange(rng, SIGNAL_GAP_MS.min, SIGNAL_GAP_MS.max);
+    rng = gap.rng;
+    shake = { ...shake, open: null, nextAt: shake.open.end + gap.value };
+  }
+  if (shake.open === null && now >= shake.nextAt) {
+    shake = { ...shake, open: { start: now, end: now + SHAKE_WINDOW_MS } };
+    signal = true;
+  }
+
   // 8. Fake_Clue: show the pending one once its time has come. It stays until the Clue_Set is replaced.
   if (clues.fake !== null && !clues.fakeShown && clues.fakeAt !== null && now >= clues.fakeAt) {
     clues = { ...clues, fakeShown: true };
@@ -404,6 +420,7 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
     phase === s.phase &&
     hold === s.hold &&
     beats === s.beats &&
+    shake === s.shake &&
     nextBlocked === s.blocked &&
     spelled === s.spelled &&
     clues === s.clues
@@ -415,22 +432,27 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
   report.cluesChanged = cluesChanged;
   report.beat = beat;
   report.missed = missed;
+  report.signal = signal;
   if (phase !== "playing") report.ended = phase;
   return {
-    state: { ...s, rng, drift, pointer, hold, blocked: nextBlocked, spelled, clues, candle, beats, phase },
+    state: { ...s, rng, drift, pointer, hold, blocked: nextBlocked, spelled, clues, candle, beats, shake, phase },
     report,
   };
 }
 
 /**
  * Use an input event from a Role_Holder, judged at the Screen time `now`. Only
- * a Tap_Event from the Keeper's holder counts here: On_Beat_Tap (the Beat is
- * kept), Extra_Tap (a second tap in a kept Beat_Window: nothing changes) or
- * Off_Beat_Tap (outside every Beat_Window: costs OFF_BEAT_COST_MS).
+ * a Tap_Event from the Keeper's holder and a Shake_Event from the Medium's
+ * holder count here. Tap: On_Beat_Tap (the Beat is kept), Extra_Tap (a second
+ * tap in a kept Beat_Window: nothing changes) or Off_Beat_Tap (outside every
+ * Beat_Window: costs OFF_BEAT_COST_MS). Shake: inside the Shake_Window it lights
+ * the Dark_Letters and closes the window; while lit with no window nothing
+ * changes; otherwise it is an Off_Flash_Shake (costs OFF_FLASH_COST_MS).
  */
 export function applyEvent(s: RoundState, from: PlayerId, ev: InputEvent, now: Ms): CallResult {
   const unchanged: CallResult = { state: s, report: emptyReport() };
   if (s.phase !== "playing") return unchanged;
+  if (ev.k === "shake") return s.holders.medium === from ? applyShake(s, now) : unchanged;
   if (ev.k !== "tap" || s.holders.keeper !== from) return unchanged;
 
   // Beat k's window is [k * 1000 - 150, k * 1000 + 350] of the Round time. The
@@ -456,6 +478,35 @@ export function applyEvent(s: RoundState, from: PlayerId, ev: InputEvent, now: M
   if (phase !== "playing") report.ended = phase;
   return {
     state: { ...s, candle, phase, beats: { ...s.beats, offBeat: s.beats.offBeat + 1 } },
+    report,
+  };
+}
+
+/** A Shake_Event from the Medium's holder, judged at the Screen time `now`. */
+function applyShake(s: RoundState, now: Ms): CallResult {
+  const open = s.shake.open;
+  if (open !== null && now <= open.end) {
+    const gap = randomRange(s.rng, SIGNAL_GAP_MS.min, SIGNAL_GAP_MS.max);
+    return {
+      state: {
+        ...s,
+        rng: gap.rng,
+        litUntil: now + LIGHT_TIME_MS,
+        shake: { ...s.shake, open: null, nextAt: now + gap.value },
+      },
+      report: emptyReport(),
+    };
+  }
+  if (now < s.litUntil) return { state: s, report: emptyReport() };
+
+  // Off_Flash_Shake, then the end check (a cost can end the Round).
+  const candle = s.candle - OFF_FLASH_COST_MS;
+  const phase = phaseAfter(s, s.spelled, candle);
+  const report = emptyReport();
+  report.offFlash = 1;
+  if (phase !== "playing") report.ended = phase;
+  return {
+    state: { ...s, candle, phase, shake: { ...s.shake, offFlash: s.shake.offFlash + 1 } },
     report,
   };
 }

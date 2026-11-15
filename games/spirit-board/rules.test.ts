@@ -10,10 +10,14 @@ import {
   CANDLE_START_MS,
   DRIFT_CHANGE_MS,
   DRIFT_SPEED,
+  LIGHT_TIME_MS,
   LOCK_HOLD_MS,
   MISS_COST_MS,
   OFF_BEAT_COST_MS,
+  OFF_FLASH_COST_MS,
   POINTER_MAX_SPEED,
+  SHAKE_WINDOW_MS,
+  SIGNAL_GAP_MS,
   WRONG_LOCK_COST_MS,
 } from "./constants.ts";
 import { NAME_LIST } from "./names.ts";
@@ -1183,5 +1187,176 @@ describe("Requirements 8.2, 8.3, 8.4, 8.5, 8.6, 8.10, 8.16: Beat accounting is e
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+// ---- Medium_Signals, Shake_Windows and Medium shakes (task 7.14) ----
+
+const MEDIUM = 101;
+const SHAKE = { k: "shake" } as const;
+
+/** A Round at `BEAT_START` with no Beats due and a step length of 0 in use, so only the Shake_Window moves. */
+function signalRound(over: Partial<RoundState> = {}): RoundState {
+  return noBeats(beatRound(over));
+}
+
+/** `signalRound` with a Shake_Window open from `startAt`. */
+function openRound(startAt = at(1000), over: Partial<RoundState> = {}): RoundState {
+  return signalRound({
+    shake: { open: { start: startAt, end: startAt + SHAKE_WINDOW_MS }, nextAt: startAt, offFlash: 0 },
+    ...over,
+  });
+}
+
+describe("Requirements 7.1-7.5, 7.7, 7.10: Medium_Signals, Shake_Windows and Medium shakes", () => {
+  it("7.3: the Medium is the holder of the Medium Role in this Round", () => {
+    expect(signalRound().holders.medium).toBe(MEDIUM);
+  });
+
+  it("7.1: the first signal comes one gap after the start and not before", () => {
+    const s = noBeats({ ...start(1, "fill", 42, BEAT_START), drift: { angle: 0, nextAt: BEAT_START + 10_000_000 } });
+    const gap = s.shake.nextAt - BEAT_START;
+    expect(gap).toBeGreaterThanOrEqual(SIGNAL_GAP_MS.min);
+    expect(gap).toBeLessThan(SIGNAL_GAP_MS.max);
+    const before = step(s, s.shake.nextAt - 1, 0);
+    expect(before.report.signal).toBe(false);
+    expect(before.state.shake.open).toBeNull();
+    const due = step(s, s.shake.nextAt, 0);
+    expect(due.report.signal).toBe(true);
+    expect(due.state.shake.open).toEqual({ start: s.shake.nextAt, end: s.shake.nextAt + SHAKE_WINDOW_MS });
+  });
+
+  it("7.1: a later signal comes one gap after the window closed", () => {
+    const s = openRound(at(1000));
+    const end = at(1000) + SHAKE_WINDOW_MS;
+    const closed = step(s, end + 1, 0);
+    expect(closed.state.shake.open).toBeNull();
+    expect(closed.report.signal).toBe(false);
+    const gap = closed.state.shake.nextAt - end;
+    expect(gap).toBeGreaterThanOrEqual(SIGNAL_GAP_MS.min);
+    expect(gap).toBeLessThan(SIGNAL_GAP_MS.max);
+    const early = step(closed.state, closed.state.shake.nextAt - 1, 0);
+    expect(early.report.signal).toBe(false);
+    const due = step(closed.state, closed.state.shake.nextAt, 0);
+    expect(due.report.signal).toBe(true);
+    expect(due.state.shake.open?.start).toBe(closed.state.shake.nextAt);
+  });
+
+  it("7.2: no signal goes out while a window is open, even when the next time has passed", () => {
+    const s = openRound(at(1000)); // nextAt = the window start: long past
+    for (const now of [at(1000), at(2000), at(1000) + SHAKE_WINDOW_MS]) {
+      const r = step(s, now, 0);
+      expect(r.report.signal).toBe(false);
+      expect(r.state.shake.open).toEqual(s.shake.open);
+    }
+  });
+
+  it("7.2: the window opens at the Screen time of the signal, even when the step is late", () => {
+    const s = signalRound({ shake: { open: null, nextAt: at(2000), offFlash: 0 } });
+    const r = step(s, at(2400), 0);
+    expect(r.report.signal).toBe(true);
+    expect(r.state.shake.open).toEqual({ start: at(2400), end: at(2400) + SHAKE_WINDOW_MS });
+  });
+
+  it("7.3: a shake inside the window lights the Dark_Letters for 5000 ms and closes the window", () => {
+    const s = openRound(at(1000));
+    const now = at(2000);
+    const r = applyEvent(s, MEDIUM, SHAKE, now);
+    expect(r.state.litUntil).toBe(now + LIGHT_TIME_MS);
+    expect(r.state.shake.open).toBeNull();
+    const gap = r.state.shake.nextAt - now;
+    expect(gap).toBeGreaterThanOrEqual(SIGNAL_GAP_MS.min);
+    expect(gap).toBeLessThan(SIGNAL_GAP_MS.max);
+    expect(r.state.candle).toBe(s.candle);
+    expect(r.report).toEqual(EMPTY_REPORT);
+    // Lockable while now < litUntil: 4999 ms later yes, 5000 ms later no.
+    expect(now + 4999 < r.state.litUntil).toBe(true);
+    expect(now + 5000 < r.state.litUntil).toBe(false);
+  });
+
+  it("7.3: a shake exactly at the end of the window still counts", () => {
+    const s = openRound(at(1000));
+    const end = at(1000) + SHAKE_WINDOW_MS;
+    const r = applyEvent(s, MEDIUM, SHAKE, end);
+    expect(r.state.litUntil).toBe(end + LIGHT_TIME_MS);
+    expect(r.state.shake.open).toBeNull();
+    expect(r.state.candle).toBe(s.candle);
+    expect(r.report.offFlash).toBe(0);
+  });
+
+  it("7.3: a second shake right after the counted one changes nothing while the Dark_Letters are lit", () => {
+    const s = openRound(at(1000));
+    const first = applyEvent(s, MEDIUM, SHAKE, at(2000));
+    const second = applyEvent(first.state, MEDIUM, SHAKE, at(2100));
+    expect(second.state).toBe(first.state);
+  });
+
+  it("7.4: a window that passes with no shake closes and changes neither Lit_Until nor the Candle", () => {
+    const s = openRound(at(1000));
+    const end = at(1000) + SHAKE_WINDOW_MS;
+    const atEnd = step(s, end, 0);
+    expect(atEnd.state.shake.open).toEqual(s.shake.open); // the end still belongs to the window
+    const r = step(s, end + 1, 0);
+    expect(r.state.shake.open).toBeNull();
+    expect(r.state.litUntil).toBe(s.litUntil);
+    expect(r.state.candle).toBe(s.candle);
+    expect(r.state.shake.offFlash).toBe(0);
+    expect(r.report.signal).toBe(false);
+    expect(r.report.offFlash).toBe(0);
+    expect(r.report.ended).toBeNull();
+  });
+
+  it("7.5: a shake with no window costs 1000 ms once and leaves Lit_Until alone", () => {
+    const s = signalRound();
+    const r = applyEvent(s, MEDIUM, SHAKE, at(2000));
+    expect(r.state.candle).toBe(s.candle - OFF_FLASH_COST_MS);
+    expect(r.state.litUntil).toBe(s.litUntil);
+    expect(r.state.shake.open).toBeNull();
+    expect(r.state.shake.nextAt).toBe(s.shake.nextAt);
+    expect(r.state.shake.offFlash).toBe(1);
+    expect(r.report.offFlash).toBe(1);
+    expect(r.report.ended).toBeNull();
+  });
+
+  it("7.5: a shake after the end of the window but before the next step is an Off_Flash_Shake", () => {
+    const s = openRound(at(1000));
+    const r = applyEvent(s, MEDIUM, SHAKE, at(1000) + SHAKE_WINDOW_MS + 1);
+    expect(r.report.offFlash).toBe(1);
+    expect(r.state.candle).toBe(s.candle - OFF_FLASH_COST_MS);
+    expect(r.state.litUntil).toBe(s.litUntil);
+  });
+
+  it("7.5: an Off_Flash_Shake that takes the Candle to 0 ends the Round as Lost", () => {
+    const s = signalRound({ candle: OFF_FLASH_COST_MS });
+    const r = applyEvent(s, MEDIUM, SHAKE, at(2000));
+    expect(r.state.candle).toBe(0);
+    expect(r.state.phase).toBe("lost");
+    expect(r.report.ended).toBe("lost");
+  });
+
+  it("7.7: a shake from a player who does not hold the Medium Role changes nothing", () => {
+    for (const s of [signalRound(), openRound(at(1000))]) {
+      for (const from of [1, KEEPER, 999]) {
+        const r = applyEvent(s, from, SHAKE, at(2000));
+        expect(r.state).toBe(s);
+        expect(r.report).toEqual(EMPTY_REPORT);
+      }
+    }
+  });
+
+  it("7.10: a shake while the Dark_Letters are lit and no window is open changes nothing", () => {
+    const s = signalRound({ litUntil: at(2000) + 1 });
+    const r = applyEvent(s, MEDIUM, SHAKE, at(2000));
+    expect(r.state).toBe(s);
+    expect(r.report).toEqual(EMPTY_REPORT);
+    // At Lit_Until itself the lit time is over: an Off_Flash_Shake.
+    const over = applyEvent(signalRound({ litUntil: at(2000) }), MEDIUM, SHAKE, at(2000));
+    expect(over.report.offFlash).toBe(1);
+  });
+
+  it("7.3: a shake does nothing once the Round is over", () => {
+    const s = openRound(at(1000), { phase: "won" });
+    const r = applyEvent(s, MEDIUM, SHAKE, at(2000));
+    expect(r.state).toBe(s);
   });
 });
