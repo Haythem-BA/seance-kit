@@ -1,0 +1,208 @@
+// The Round_Host (pure): connects the Rules to a Screen_Link. The link, the clock,
+// the scheduler and the random source come in from the caller, so a test can run a
+// whole Round in Node with a test clock. It holds no socket, timer or DOM code.
+import { signalCommand } from "../../kit/inputs/commands.ts";
+import type { Cancel, Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
+import type { PlayerEntry, ScreenLink } from "../../kit/sync/screen-link.ts";
+import { HOST_TICK_MS, MAX_STEP_MS } from "./constants.ts";
+import { clueSet, phantomsNeeded, playersChanged, rolesOf, startRound, step } from "./rules.ts";
+import type { Phase, Report, RoundState, Seat, SeatMode } from "./rules.ts";
+import { cluesMsg, rolesMsg } from "./wire.ts";
+import type { HostMsg } from "./wire.ts";
+
+export type HostLink = Pick<
+  ScreenLink,
+  | "onInput"
+  | "onEvent"
+  | "onPlayers"
+  | "onStatus"
+  | "players"
+  | "room"
+  | "status"
+  | "sendPrivate"
+  | "broadcast"
+  | "lock"
+  | "unlock"
+  | "kick"
+>;
+
+export type RoundHostDeps = {
+  link: HostLink;
+  now: () => Ms;
+  every: (ms: Ms, fn: () => void) => Cancel; // the kit Scheduler shape
+  random: () => number; // [0, 1)
+};
+
+export type HostView = {
+  phase: Phase;
+  waiting: boolean; // Phantoms of a Start press are joining
+  joinFailed: boolean; // the Phantom join failure message, until the next Start press
+  state: RoundState | null; // null in Lobby
+};
+
+export type RoundHost = {
+  start(mode: SeatMode): "started" | "waiting" | "ignored";
+  playAgain(): void;
+  humans(): readonly PlayerEntry[]; // connected Players that are not own Phantoms
+  readonly view: HostView;
+  onReport(fn: (r: Report, at: Ms) => void): Cancel;
+  dispose(): void;
+};
+
+function blankReport(): Report {
+  return {
+    wrongLock: null,
+    offBeat: 0,
+    missed: 0,
+    offFlash: 0,
+    beat: null,
+    signal: false,
+    cluesChanged: false,
+    ended: null,
+  };
+}
+
+/** Add the report of one sub-step to the merged report of the tick. */
+function mergeInto(into: Report, r: Report): void {
+  if (r.beat !== null) into.beat = r.beat;
+  if (r.signal) into.signal = true;
+  if (r.cluesChanged) into.cluesChanged = true;
+  into.missed += r.missed;
+  into.offBeat += r.offBeat;
+  into.offFlash += r.offFlash;
+  if (r.wrongLock !== null) into.wrongLock = r.wrongLock;
+  if (r.ended !== null) into.ended = r.ended;
+}
+
+function isEmptyReport(r: Report): boolean {
+  return (
+    r.wrongLock === null &&
+    r.offBeat === 0 &&
+    r.missed === 0 &&
+    r.offFlash === 0 &&
+    r.beat === null &&
+    !r.signal &&
+    !r.cluesChanged &&
+    r.ended === null
+  );
+}
+
+export function createRoundHost(deps: RoundHostDeps): RoundHost {
+  const { link } = deps;
+  const reportListeners = new Set<(r: Report, at: Ms) => void>();
+  let state: RoundState | null = null; // null: the Phase is Lobby
+  let lastStep: Ms = 0;
+  let disposed = false;
+
+  /** Connected Players (every Player is a human until Phantom seats exist). */
+  function humans(): readonly PlayerEntry[] {
+    return link.players.filter((p) => p.st === "connected");
+  }
+
+  // Results of the send calls are ignored on purpose: a "not sent" is never retried.
+  function sendTo(to: PlayerId | null, msg: HostMsg | Json): void {
+    if (to === null) return;
+    link.sendPrivate(to, msg as Json);
+  }
+
+  function deal(mode: SeatMode): "started" | "ignored" {
+    const seats: Seat[] = humans().map((p) => ({ id: p.id, slot: p.slot }));
+    if (seats.length === 0) return "ignored";
+    if (phantomsNeeded(seats.length, mode) > 0) return "ignored"; // Phantom seats come with a later task
+
+    const now = deps.now();
+    const seed = Math.floor(deps.random() * 2 ** 32);
+    const started = startRound({ humans: seats, phantoms: [], mode, seed, now });
+    if (!started.ok) return "ignored";
+
+    link.lock();
+    let s = started.state;
+    state = s;
+    lastStep = now;
+
+    // One message per Role_Holder (in ROLES order of first appearance), then one per Watcher.
+    const holders: PlayerId[] = [];
+    for (const id of [s.holders.guide, s.holders.seer, s.holders.medium, s.holders.keeper]) {
+      if (id !== null && !holders.includes(id)) holders.push(id);
+    }
+    for (const id of holders) {
+      sendTo(id, rolesMsg(rolesOf(s, id), s.holders.seer === id ? clueSet(s) : undefined));
+    }
+    for (const p of link.players) {
+      if (p.st === "connected" && !holders.includes(p.id)) sendTo(p.id, { k: "watch" });
+    }
+
+    // A snapshot human may have left since the press.
+    s = playersChanged(s, link.players);
+    state = s;
+    return "started";
+  }
+
+  /** Send what a merged report asks for. An ended report sends only the end broadcast. */
+  function route(r: Report, s: RoundState): void {
+    if (r.ended !== null) {
+      link.broadcast({ k: "phase", ph: r.ended, name: s.name });
+      return;
+    }
+    if (r.beat !== null) sendTo(s.holders.keeper, { k: "beat" });
+    if (r.signal) sendTo(s.holders.medium, signalCommand());
+    if (r.cluesChanged) sendTo(s.holders.seer, cluesMsg(clueSet(s)));
+  }
+
+  function tick(): void {
+    if (disposed || state === null || state.phase !== "playing") return;
+    const at = deps.now();
+    if (!Number.isFinite(at)) return;
+
+    // Run the Rules from lastStep up to `at` in sub-steps of at most MAX_STEP_MS.
+    let s = state;
+    const merged = blankReport();
+    let t = lastStep;
+    while (t < at && s.phase === "playing") {
+      const next = at - t <= MAX_STEP_MS ? at : t + MAX_STEP_MS;
+      const result = step(s, next, next - t);
+      s = result.state;
+      mergeInto(merged, result.report);
+      t = next;
+    }
+    state = s;
+    lastStep = at;
+
+    route(merged, s);
+    if (!isEmptyReport(merged)) {
+      for (const fn of [...reportListeners]) fn(merged, at);
+    }
+  }
+
+  const cancelTick = deps.every(HOST_TICK_MS, tick);
+
+  return {
+    start(mode) {
+      if (disposed || state !== null) return "ignored";
+      if (link.status !== "ready" || link.room === null) return "ignored";
+      return deal(mode);
+    },
+    playAgain() {
+      if (disposed || state === null || state.phase === "playing") return;
+      state = null;
+      link.unlock();
+      link.broadcast({ k: "phase", ph: "lobby" });
+    },
+    humans,
+    get view(): HostView {
+      return { phase: state === null ? "lobby" : state.phase, waiting: false, joinFailed: false, state };
+    },
+    onReport(fn) {
+      reportListeners.add(fn);
+      return () => {
+        reportListeners.delete(fn);
+      };
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelTick();
+      reportListeners.clear();
+    },
+  };
+}

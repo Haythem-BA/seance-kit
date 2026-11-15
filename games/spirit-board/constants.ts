@@ -29,6 +29,7 @@ export const SIGNAL_GAP_MS = { min: 6000, max: 12_000 };
 export const FAKE_CLUE_CHANCE = 0.5;
 export const FAKE_CLUE_DELAY_MS = { min: 5000, max: 15_000 };
 export const HOST_TICK_MS = 20;
+export const MAX_STEP_MS = 100; // longest gap the Round_Host passes to one `step` call
 export const PHANTOM_JOIN_LIMIT_MS = 5000;
 export const BOT_MEDIUM = { delay: { min: 300, max: 1500 }, miss: 0.15 };
 export const BOT_KEEPER = { delay: { min: 30, max: 150 }, miss: 0.05 };
