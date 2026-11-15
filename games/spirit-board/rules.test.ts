@@ -34,6 +34,7 @@ import {
 import type { Role, RoundState, Seat, SeatMode } from "./rules.ts";
 import type { PlayerId } from "../../kit/sync/messages.ts";
 import {
+  beatScenarioArb,
   letterArb,
   nonClueTextArb,
   phantomIdsArb,
@@ -1107,5 +1108,80 @@ describe("Requirements 8.3-8.6, 8.9, 8.14, 8.16: Beats, Missed_Beats and Keeper 
       expect(r.state).toBe(s);
       expect(r.report).toEqual(EMPTY_REPORT);
     }
+  });
+});
+
+// Feature: spirit-board, Property 12: Beat accounting is exact
+// A reference model of the Beat_Windows, written from the requirements and not from rules.ts: it keeps no
+// state between calls and works out every number again from the list of calls made so far. Beat j (j >= 1)
+// is due `1000 * j` ms after the Round start and its window is `[1000 * j - 150, 1000 * j + 350]`.
+type RefCall = { kind: "step" | "tap"; rel: number };
+function refWindowOf(rel: number): number | null {
+  for (let j = 1; j <= 70; j += 1) {
+    if (rel >= 1000 * j - 150 && rel <= 1000 * j + 350) return j;
+  }
+  return null;
+}
+function refAccount(calls: readonly RefCall[]) {
+  const stepTimes = calls.filter((c) => c.kind === "step").map((c) => c.rel);
+  const lastStep = stepTimes.length === 0 ? null : Math.max(...stepTimes);
+  const tapWindows = calls.filter((c) => c.kind === "tap").map((c) => refWindowOf(c.rel));
+  const keptBeats = new Set(tapWindows.filter((w): w is number => w !== null));
+  const offBeat = tapWindows.filter((w) => w === null).length;
+  // A window is over for the Rules once a step is later than its end.
+  const over = (j: number) => lastStep !== null && 1000 * j + 350 < lastStep;
+  let missed = 0;
+  for (let j = 1; j <= 70; j += 1) if (over(j) && !keptBeats.has(j)) missed += 1;
+  const stillKept = [...keptBeats].filter((j) => !over(j)).sort((a, b) => a - b);
+  const elapsed = lastStep ?? 0;
+  return { candle: CANDLE_START_MS - elapsed - 1000 * missed - 1000 * offBeat, missed, offBeat, stillKept };
+}
+describe("Requirements 8.2, 8.3, 8.4, 8.5, 8.6, 8.10, 8.16: Beat accounting is exact", () => {
+  it("8.10: the Candle drops by exactly elapsed + 1000 * missed + 1000 * offBeat, against a reference Beat_Window model", () => {
+    fc.assert(
+      fc.property(beatScenarioArb, ({ state, ops }) => {
+        const keeper = state.holders.keeper as PlayerId;
+        let s = state;
+        let lastStepRel = 0;
+        const done: RefCall[] = [];
+        for (const op of ops) {
+          const now = state.startedAt + op.rel;
+          const before = refAccount(done);
+          const window = refWindowOf(op.rel);
+          const earlierTapInWindow =
+            window !== null && done.some((c) => c.kind === "tap" && refWindowOf(c.rel) === window);
+          done.push(op);
+          const after = refAccount(done);
+          if (op.kind === "step") {
+            const r = step(s, now, op.rel - lastStepRel);
+            lastStepRel = op.rel;
+            expect(r.report.missed).toBe(after.missed - before.missed);
+            expect(r.report.offBeat).toBe(0);
+            s = r.state;
+          } else {
+            const r = applyEvent(s, keeper, { k: "tap" }, now);
+            if (window === null) {
+              expect(r.report.offBeat).toBe(1); // 8.5: outside every window, including before 850 ms
+              expect(s.candle - r.state.candle).toBe(1000);
+            } else if (earlierTapInWindow) {
+              expect(r.state).toBe(s); // 8.16: an Extra_Tap changes nothing and is not counted
+              expect(r.report.offBeat).toBe(0);
+            } else {
+              expect(r.state.candle).toBe(s.candle); // 8.4: on the beat, costs nothing
+              expect(r.report.offBeat).toBe(0);
+            }
+            expect(r.report.missed).toBe(0);
+            s = r.state;
+          }
+          expect(s.phase).toBe("playing");
+          expect(s.candle).toBe(after.candle);
+          expect(s.beats.missed).toBe(after.missed);
+          expect(s.beats.offBeat).toBe(after.offBeat);
+          expect([...s.beats.kept].sort((a, b) => a - b)).toEqual(after.stillKept);
+          expect(new Set(s.beats.kept).size).toBe(s.beats.kept.length); // each Beat is kept at most once
+        }
+      }),
+      { numRuns: 300 },
+    );
   });
 });

@@ -137,3 +137,63 @@ export const roundStateArb: fc.Arbitrary<{ state: RoundState; now: number }> = f
     };
     return { state, now };
   });
+
+/** One call of a Beat scenario: a step or a Keeper Tap_Event, at `rel` ms after the Round start. */
+export type BeatOp = { kind: "step" | "tap"; rel: number };
+
+/** A Round for the Beat tests and the time-ordered calls to play on it. */
+export type BeatScenario = { state: RoundState; ops: readonly BeatOp[] };
+
+/** The longest Round time of a Beat scenario, in ms. */
+export const BEAT_SCENARIO_MS = 60_000;
+/** The most Keeper taps of a Beat scenario. */
+export const BEAT_SCENARIO_TAPS = 40;
+const BEAT_SCENARIO_STEPS = 120;
+
+/**
+ * A time inside the scenario: anywhere, or close to a Beat_Window edge (850 ms, 1000 ms,
+ * 1350 ms, ... with the values one ms either side drawn often).
+ */
+const beatTimeArb: fc.Arbitrary<number> = fc.oneof(
+  { arbitrary: fc.integer({ min: 0, max: BEAT_SCENARIO_MS }), weight: 2 },
+  {
+    arbitrary: fc
+      .tuple(fc.integer({ min: 0, max: 61 }), fc.constantFrom(-151, -150, -149, -1, 0, 1, 349, 350, 351))
+      .map(([beat, offset]) => Math.min(BEAT_SCENARIO_MS, Math.max(0, beat * 1000 + offset))),
+    weight: 3,
+  },
+);
+
+/**
+ * A Playing Round with every letter dark and unlit (so that no Lock can happen), and a
+ * time-ordered mix of steps and Keeper taps: at most 60 s of Round time and at most 40 taps.
+ * The calls are sorted by time; calls at the same time come in any order.
+ */
+export const beatScenarioArb: fc.Arbitrary<BeatScenario> = fc
+  .record({
+    seed: seedArb,
+    startedAt: fc.integer({ min: 0, max: 1_000_000 }),
+    steps: fc.array(beatTimeArb, { maxLength: BEAT_SCENARIO_STEPS }),
+    taps: fc.array(beatTimeArb, { maxLength: BEAT_SCENARIO_TAPS }),
+    ties: fc.array(fc.integer({ min: 0, max: 1000 }), {
+      minLength: BEAT_SCENARIO_STEPS + BEAT_SCENARIO_TAPS,
+      maxLength: BEAT_SCENARIO_STEPS + BEAT_SCENARIO_TAPS,
+    }),
+  })
+  .map(({ seed, startedAt, steps, taps, ties }) => {
+    const started = startRound({ humans: [{ id: 1, slot: 1 }], phantoms: [101, 102], mode: "fill", seed, now: startedAt });
+    if (!started.ok) throw new Error(started.why);
+    const state: RoundState = {
+      ...started.state,
+      dark: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),
+      litUntil: startedAt,
+    };
+    const ops = [
+      ...steps.map((rel): BeatOp => ({ kind: "step", rel })),
+      ...taps.map((rel): BeatOp => ({ kind: "tap", rel })),
+    ]
+      .map((op, i) => ({ op, tie: ties[i] as number }))
+      .sort((a, b) => a.op.rel - b.op.rel || a.tie - b.tie)
+      .map(({ op }) => op);
+    return { state, ops };
+  });

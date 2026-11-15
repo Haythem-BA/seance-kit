@@ -156,7 +156,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `rules.test.ts` examples, each with the criterion number in its title: taps are judged by the received Screen time in order (8.3); taps at exactly Beat − 150 and Beat + 350 are on the beat (8.4); a tap at 849 ms and a tap outside every window each cost 1000 ms (8.5); a second tap in a kept window returns the state unchanged, costs nothing and reports `offBeat: 0` (8.16); a Missed_Beat costs 1000 ms on the first step after Beat + 350, and one step passing 3 windows counts 3 misses and reports one cue for the latest Beat (8.6, 8.9); a tap from a non-Keeper changes nothing (8.7); each report's `offBeat` and `missed` equal the costs subtracted in that call (8.14)
     - _Requirements: 8.3, 8.4, 8.5, 8.6, 8.7, 8.9, 8.14, 8.16_
 
-  - [ ] 7.12 Add property test for Beat accounting
+  - [x] 7.12 Add property test for Beat accounting
     - Add a generator for time-ordered steps and Keeper taps (at most 60 s, at most 40 taps) to `games/spirit-board/test-arbitraries.ts`, with every letter dark and unlit; test in `games/spirit-board/rules.test.ts` with a title that contains "8.10", against a reference Beat_Window model
     - **Property 12: Beat accounting is exact**
     - **Validates: Requirements 8.2, 8.3, 8.4, 8.5, 8.6, 8.10, 8.16**
