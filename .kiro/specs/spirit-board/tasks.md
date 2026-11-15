@@ -68,7 +68,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 5. Pure game basics (`games/spirit-board`)
-  - [ ] 5.1 Add the constants and the seeded random generator
+  - [x] 5.1 Add the constants and the seeded random generator
     - `games/spirit-board/constants.ts` with every constant of the design section "constants.ts (pure)"
     - `games/spirit-board/random.ts` with `Rng`, `seedRng`, `nextRandom`, `randomInt`, `randomRange`, `shuffle` (mulberry32, Fisher–Yates, new array) as in the design section "random.ts (pure)"
     - `games/spirit-board/random.test.ts`: the same seed gives the same sequence; values in [0, 1); `seedRng` of NaN and Infinity gives 0; `randomInt` stays in 0..n−1; `shuffle` keeps the elements and does not change its input

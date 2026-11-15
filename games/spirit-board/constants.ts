@@ -1,0 +1,35 @@
+// Tunable constants of Spirit Board. Times are in ms of Screen time.
+
+export const LOCK_HOLD_MS = 2000;
+export const CANDLE_START_MS = 180_000;
+export const BURN_RATE = 1; // ms of Candle_Time per ms of Screen time
+export const BEAT_INTERVAL_MS = 1000;
+export const BEAT_EARLY_MS = 150;
+export const BEAT_LATE_MS = 350;
+export const MISS_COST_MS = 1000;
+export const OFF_BEAT_COST_MS = 1000;
+export const WRONG_LOCK_COST_MS = 10_000;
+export const SHAKE_WINDOW_MS = 3000;
+export const LIGHT_TIME_MS = 5000;
+export const OFF_FLASH_COST_MS = 1000;
+export const CLUE_MAX_MATCHES = 3;
+export const CLUE_MAX_LENGTH = 40;
+export const JUMP_SCARE_MS = 2000;
+export const WRONG_FLASH_MS = 500;
+export const CANDLE_FLICKER_MS = 300;
+
+// Design values
+export const TILT_DEAD_ZONE = 4; // degrees
+export const TILT_FULL_SPEED = 30; // degrees
+export const POINTER_MAX_SPEED = 0.4; // Board units per ms
+export const DRIFT_SPEED = 0.03; // at most 0.5 * POINTER_MAX_SPEED
+export const DRIFT_CHANGE_MS = 4000;
+export const DARK_LETTER_COUNT = 6;
+export const SIGNAL_GAP_MS = { min: 6000, max: 12_000 };
+export const FAKE_CLUE_CHANCE = 0.5;
+export const FAKE_CLUE_DELAY_MS = { min: 5000, max: 15_000 };
+export const HOST_TICK_MS = 20;
+export const PHANTOM_JOIN_LIMIT_MS = 5000;
+export const BOT_MEDIUM = { delay: { min: 300, max: 1500 }, miss: 0.15 };
+export const BOT_KEEPER = { delay: { min: 30, max: 150 }, miss: 0.05 };
+export const POINTER_SMOOTHING = 0.3;
