@@ -1,5 +1,7 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Cycles } from "./motion-paths.ts";
+import { advanceCycle } from "./blend.ts";
 import { DUST_RADIUS_MAX, dustMotes, fogOffset, fogOpacity, loopLengths } from "./motion-paths.ts";
 import {
   DUST_COUNT,
@@ -95,5 +97,29 @@ describe("Dust_Motes (Requirement 7.3)", () => {
       }
     }
     expect(dustMotes(0)[0]!.alpha).toBe(0);
+  });
+});
+
+// Feature: spirit-board-look, Property 17: The room is never still
+describe("Property 17: the room is never still (Requirement 7.4)", () => {
+  it("moves the Fog or at least one Dust_Mote by 1 Scene_Unit or more in any 500 ms (7.4)", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 1_000_000, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.double({ min: 0, max: 0.999999, noNaN: true }),
+        fc.nat(1000),
+        (t, drawnI, fogPos, fogLoop) => {
+          const loop = loopLengths(drawnI, fogLoop).fog;
+          const fogBefore = fogOffset({ ...at(fogPos), fogLoop });
+          const fogAfter = fogOffset({ ...at(advanceCycle(fogPos, 500, loop)), fogLoop });
+          const a = dustMotes(t);
+          const b = dustMotes(t + 500);
+          const moteMoved = a.some((m, k) => Math.hypot(b[k]!.x - m.x, b[k]!.y - m.y) >= 1);
+          expect(Math.abs(fogAfter - fogBefore) >= 1 || moteMoved).toBe(true);
+        },
+      ),
+      { numRuns: 200 },
+    );
   });
 });

@@ -304,6 +304,18 @@
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794849148597
       }
+    ],
+    "5.2 Add property test for a room that is never still": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849197136
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849246470
+      }
     ]
   }
 }

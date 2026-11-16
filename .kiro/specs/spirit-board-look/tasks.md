@@ -126,7 +126,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/motion-paths.test.ts` examples: the Calm Fog drifts 200 units over 28 s and back (7.2); the Frenzy leg lies in 7–9 s; the Fog opacity is the Blend of its two values (7.2); `dustMotes` gives 5 motes that each rise 90 units over 9 s at every Drawn_Intensity (7.3)
     - _Requirements: 7.2, 7.3_
 
-  - [ ] 5.2 Add property test for a room that is never still
+  - [x] 5.2 Add property test for a room that is never still
     - Test in `games/spirit-board/motion-paths.test.ts`
     - **Property 17: The room is never still**
     - **Validates: Requirements 7.4**
