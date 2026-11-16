@@ -1,4 +1,4 @@
-import type { SoundSpec } from "./sounds.ts";
+import type { LoopSpec, SoundSpec } from "./sounds.ts";
 
 /** The parts of AudioContext that AudioOut uses, so tests can pass a fake. */
 export type AudioContextLike = {
@@ -24,6 +24,15 @@ export type AudioOut = {
   isRunning(): boolean;
   /** Starts one sound now. Throws when there is no context or a node call throws. */
   play(spec: SoundSpec, level?: number): void;
+  /** Starts a looping sound at level 0. Throws when there is no context or a node call throws. */
+  loop(spec: LoopSpec): SoundLoop;
+};
+
+export type SoundLoop = {
+  /** Ramps the loudness (0..1) toward `level`, reaching about 95 % within rampMs. */
+  setLevel(level: number, rampMs: number): void;
+  /** Ramps to 0, then stops and disconnects every node. */
+  stop(rampMs: number): void;
 };
 
 const SILENT_BUFFER_RATE = 22050;
@@ -129,6 +138,79 @@ export function createAudioOut(makeContext: (() => AudioContextLike) | null): Au
       };
       source.start(t);
       source.stop(end);
+    },
+    loop(spec) {
+      if (ctx === null) throw new Error("no audio context");
+      const c = ctx;
+      const t = c.currentTime;
+      const master = c.createGain();
+      master.gain.setValueAtTime(0, t);
+      master.connect(c.destination);
+      const sources: (OscillatorNode | AudioBufferSourceNode)[] = [];
+      const nodes: AudioNode[] = [master];
+      for (const layer of spec.layers) {
+        let source: OscillatorNode | AudioBufferSourceNode;
+        if (layer.wave === "noise") {
+          const src = c.createBufferSource();
+          src.buffer = getNoiseBuffer(c);
+          src.loop = true;
+          source = src;
+        } else {
+          const osc = c.createOscillator();
+          osc.type = layer.wave;
+          osc.frequency.value = layer.hz;
+          source = osc;
+        }
+        const layerGain = c.createGain();
+        layerGain.gain.value = layer.gain;
+        if (layer.filterHz !== undefined) {
+          const filter = c.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = layer.filterHz;
+          source.connect(filter);
+          filter.connect(layerGain);
+          nodes.push(filter);
+        } else {
+          source.connect(layerGain);
+        }
+        layerGain.connect(master);
+        sources.push(source);
+        nodes.push(source, layerGain);
+        if (layer.wobbleHz !== undefined && layer.wobble !== undefined) {
+          const lfo = c.createOscillator();
+          lfo.frequency.value = layer.wobbleHz;
+          const lfoGain = c.createGain();
+          lfoGain.gain.value = layer.wobble;
+          lfo.connect(lfoGain);
+          lfoGain.connect(layerGain.gain);
+          sources.push(lfo);
+          nodes.push(lfo, lfoGain);
+        }
+      }
+      for (const s of sources) s.start(t);
+      let stopped = false;
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
+        for (const n of nodes) n.disconnect();
+      };
+      return {
+        setLevel(level, rampMs) {
+          if (stopped) return;
+          master.gain.setTargetAtTime(clamp01(level), c.currentTime, rampMs / 3000);
+        },
+        stop(rampMs) {
+          if (stopped) return;
+          stopped = true;
+          const now = c.currentTime;
+          master.gain.setTargetAtTime(0, now, rampMs / 3000);
+          for (const s of sources) {
+            s.onended = release;
+            s.stop(now + rampMs / 1000);
+          }
+        },
+      };
     },
   };
 }

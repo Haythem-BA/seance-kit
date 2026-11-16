@@ -519,7 +519,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `kit/outputs/audio.test.ts` with the fake context: level 0.5 halves the peak; level 2 and −1 clamp; a noise spec uses the buffer and a filter; an `endHz` glides the pitch; old cases pass unchanged
     - _Requirements: 19.8, 20.10_
 
-  - [ ] 16.2 Add the sound loop
+  - [x] 16.2 Add the sound loop
     - `kit/outputs/audio.ts`: `SoundLoop` and `loop(spec)`: layers into one gain node at level 0, `setLevel` with `setTargetAtTime(level, now, rampMs / 3000)`, `stop` ramps to 0 and then stops and disconnects every node
     - `audio.test.ts`: the loop builds one source per layer, starts at level 0, ramps with `setTargetAtTime`, and `stop` disconnects every node (19.8)
     - _Requirements: 19.3, 19.8, 20.4_

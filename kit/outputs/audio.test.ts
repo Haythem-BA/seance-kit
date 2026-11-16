@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createAudioOut } from "./audio.ts";
 import type { AudioContextLike } from "./audio.ts";
 import { SIGNAL_SOUND, TAP_SOUND } from "./sounds.ts";
-import type { SoundSpec } from "./sounds.ts";
+import type { LoopSpec, SoundSpec } from "./sounds.ts";
 
 type Call = [string, ...unknown[]];
 
@@ -72,6 +72,7 @@ function makeFake(initialState = "suspended") {
           setValueAtTime: (v: number, t: number) => calls.push(["gain.set", v, t]),
           linearRampToValueAtTime: (v: number, t: number) => calls.push(["gain.linear", v, t]),
           exponentialRampToValueAtTime: (v: number, t: number) => calls.push(["gain.exp", v, t]),
+          setTargetAtTime: (v: number, t: number, k: number) => calls.push(["gain.target", v, t, k]),
         },
         connect: (n: unknown) => calls.push(["gain.connect", n]),
         disconnect: () => calls.push(["gain.disconnect"]),
@@ -185,6 +186,54 @@ describe("createAudioOut", () => {
     const ramp = f.calls.find((c) => c[0] === "freq.exp") as Call;
     expect(ramp[1]).toBe(50);
     expect(ramp[2] as number).toBeCloseTo(2.5, 10);
+  });
+
+  describe("loop", () => {
+    const spec: LoopSpec = {
+      layers: [
+        { wave: "sine", hz: 60, gain: 0.5 },
+        { wave: "noise", hz: 0, gain: 0.2, filterHz: 400 },
+      ],
+    };
+    const start = () => {
+      const f = makeFake("running");
+      const audio = createAudioOut(() => f.ctx);
+      void audio.unlock();
+      f.calls.length = 0;
+      return { f, audio };
+    };
+
+    it("builds one source per layer and starts at level 0", () => {
+      const { f, audio } = start();
+      audio.loop(spec);
+      expect(f.oscillators).toHaveLength(1);
+      expect(f.calls.filter((c) => c[0] === "createBufferSource")).toHaveLength(1);
+      expect(f.calls.filter((c) => c[0] === "createBiquadFilter")).toHaveLength(1);
+      expect(f.calls.filter((c) => c[0] === "osc.start" || c[0] === "source.start")).toHaveLength(2);
+      expect(f.calls).toContainEqual(["gain.set", 0, 2]);
+      expect(f.calls.filter((c) => c[0] === "gain.target")).toHaveLength(0);
+    });
+
+    it("setLevel ramps with setTargetAtTime over rampMs / 3000", () => {
+      const { f, audio } = start();
+      const l = audio.loop(spec);
+      l.setLevel(0.4, 600);
+      expect(f.calls).toContainEqual(["gain.target", 0.4, 2, 0.2]);
+    });
+
+    it("stop ramps to 0, stops every source and disconnects every node", () => {
+      const { f, audio } = start();
+      const l = audio.loop(spec);
+      l.stop(300);
+      expect(f.calls).toContainEqual(["gain.target", 0, 2, 0.1]);
+      expect(f.calls).toContainEqual(["osc.stop", 2.3]);
+      expect(f.calls).toContainEqual(["source.stop", 2.3]);
+      f.oscillators[0]!.onended?.();
+      for (const name of ["osc.disconnect", "source.disconnect", "filter.disconnect"]) {
+        expect(f.calls.filter((c) => c[0] === name)).toHaveLength(1);
+      }
+      expect(f.calls.filter((c) => c[0] === "gain.disconnect")).toHaveLength(3);
+    });
   });
 
   it("play throws when there is no context yet", () => {
