@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ROLES } from "./rules.ts";
 import type { ShownClue } from "./rules.ts";
-import { cluesMsg, isStateRequest, parseHostMsg, rolesMsg } from "./wire.ts";
+import { cluesMsg, intensityMsg, isStateRequest, parseHostMsg, rolesMsg, wrongMsg } from "./wire.ts";
 import type { HostMsg } from "./wire.ts";
 
 const real: ShownClue = { text: "starts with a vowel", letters: ["A"], fake: false };
@@ -111,6 +111,32 @@ describe("parseHostMsg", () => {
 
   it("never throws on non-object input", () => {
     for (const p of [null, undefined, 1, "x", [], [{ k: "beat" }]]) expect(parseHostMsg(p)).toBeNull();
+  });
+});
+
+describe("Wrong_Notice and Intensity_Notice", () => {
+  it("20.8: each new message parses", () => {
+    expect(roundTrip(wrongMsg())).toEqual({ k: "wrong" });
+    expect(roundTrip(intensityMsg(0))).toEqual({ k: "intensity", i: 0 });
+    expect(roundTrip(intensityMsg(20))).toEqual({ k: "intensity", i: 20 });
+    expect(roundTrip(rolesMsg(["guide"], undefined, 7))).toEqual({ k: "roles", r: ["guide"], i: 7 });
+    const both = rolesMsg(["guide", "seer"], { clues: [real], ln }, 20);
+    expect(roundTrip(both)).toEqual(both);
+  });
+
+  it("20.11: a bad i, i without the Guide, or an extra field is unreadable", () => {
+    for (const i of [0.5, -1, 21, "3", null]) {
+      expect(parseHostMsg({ k: "intensity", i })).toBeNull();
+      expect(parseHostMsg({ k: "roles", r: ["guide"], i })).toBeNull();
+    }
+    expect(parseHostMsg({ k: "roles", r: ["medium", "seer"], i: 3 })).toBeNull();
+    expect(parseHostMsg({ k: "intensity" })).toBeNull();
+  });
+
+  it("20.14: extra fields on the new messages are unreadable", () => {
+    expect(parseHostMsg({ k: "wrong", x: 1 })).toBeNull();
+    expect(parseHostMsg({ k: "intensity", i: 3, x: 1 })).toBeNull();
+    expect(parseHostMsg({ k: "roles", r: ["guide"], i: 3, x: 1 })).toBeNull();
   });
 });
 

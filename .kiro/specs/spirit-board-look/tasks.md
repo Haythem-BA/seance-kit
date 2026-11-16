@@ -433,7 +433,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - _Requirements: 7.3; design subsection "Look check fixes (task 13)", item 7_
 
 - [ ] 14. Messages, Round_Host and Phantom names
-  - [ ] 14.1 Add the Wrong_Notice and the Intensity_Notice to the payloads
+  - [x] 14.1 Add the Wrong_Notice and the Intensity_Notice to the payloads
     - `games/spirit-board/wire.ts`: `{ k: "wrong" }`, `{ k: "intensity"; i }` and optional `i` in `roles`; `wrongMsg`, `intensityMsg` and the `intensity` argument of `rolesMsg`; `parseHostMsg` accepts exactly the key sets of the design section "wire.ts (pure)" (`i` a whole number 0 to 20, only with `"guide"` in `r`)
     - `wire.test.ts` examples: each new message parses (20.8); `i` of 0.5, −1 or 21, `i` without the Guide, and an extra field give null (20.11, 20.14); old cases still pass
     - _Requirements: 20.8, 20.11, 20.14_
