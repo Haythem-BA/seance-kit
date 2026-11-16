@@ -23,6 +23,10 @@
     "3.2 Add property test for the Scene_Layout": {
       "status": "passed",
       "lastRunTimestamp": 1794845872069
+    },
+    "3.4 Add property test for dark effects": {
+      "status": "passed",
+      "lastRunTimestamp": 1794846468381
     }
   },
   "executionHistory": {
@@ -199,6 +203,18 @@
         "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
         "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
         "timestamp": 1794846316601
+      }
+    ],
+    "3.4 Add property test for dark effects": [
+      {
+        "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
+        "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
+        "timestamp": 1794846332641
+      },
+      {
+        "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
+        "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
+        "timestamp": 1794846494244
       }
     ]
   }

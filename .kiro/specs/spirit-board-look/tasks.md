@@ -91,7 +91,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/flash-guard.test.ts` examples: a wrong Lock frame (wrong flash plus Candle_Flicker) counts as no Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.7); the scare and a Blackout count (4.7); a dark effect whose colour is changed to white in a test copy of the Theme gets its whole box (4.7); `startsInSpan` counts by `t < floor(c) + 1000`; the Glow and the Board_Light have no kind (4.10)
     - _Requirements: 4.5, 4.7, 4.10_
 
-  - [ ] 3.4 Add property test for dark effects
+  - [x] 3.4 Add property test for dark effects
     - Add `levelPairArb` (per dark effect) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/flash-guard.test.ts`
     - **Property 39: Dark effects stay under the counted change**
     - **Validates: Requirements 4.7, 4.1, 4.2**

@@ -7,7 +7,18 @@ import { CANDLE_START_MS } from "./constants.ts";
 import type { Rgba } from "./colour.ts";
 import { over, parseHex } from "./colour.ts";
 import type { IntensityInput } from "./intensity.ts";
-import { BOARD_LIGHT_OPACITY, CRACK_GLOW_FRENZY, CRACK_OPACITY_FRENZY, FOG_OPACITY_FRENZY } from "./motion.ts";
+import type { DarkEffect } from "./flash-guard.ts";
+import {
+  BOARD_LIGHT_OPACITY,
+  CRACK_GLOW_FRENZY,
+  CRACK_OPACITY_FRENZY,
+  FOG_OPACITY_FRENZY,
+  HEART_PEAK_GLOW_CALM_PCT,
+  HEART_PEAK_GLOW_FRENZY_PCT,
+  HEART_RESTING_GLOW,
+  RED_EDGE_PEAK_FRENZY,
+  WOOD_FACE_KEYS_PCT,
+} from "./motion.ts";
 import { THEME } from "./theme.ts";
 import { startRound } from "./rules.ts";
 import type { Phase, RoundState, Seat, SeatMode } from "./rules.ts";
@@ -174,6 +185,53 @@ export function underColourArb(list: UnderColourList): fc.Arbitrary<UnderColour>
       );
     case "screen-heart-glow":
       return roomUnders;
+  }
+}
+
+/** One level pair of a dark effect: its colour at two levels `a1`, `a2` over one under-colour. */
+export type LevelPair = { top: ThemeColourName; a1: number; a2: number; under: UnderColour };
+
+/** An opacity from `lo` to `hi`, both ends drawn often. */
+const levelArb = (lo: number, hi: number): fc.Arbitrary<number> =>
+  fc.oneof(fc.constantFrom(lo, hi), fc.double({ min: lo, max: hi, noNaN: true }));
+
+/** Two levels from `lo` to `hi` of `top` over an under-colour of `under`. */
+const pairOver = (top: ThemeColourName, lo: number, hi: number, under: fc.Arbitrary<UnderColour>): fc.Arbitrary<LevelPair> =>
+  fc.record({ a1: levelArb(lo, hi), a2: levelArb(lo, hi), under }).map(({ a1, a2, under: u }) => ({ top, a1, a2, under: u }));
+
+/** The peak Heart glow opacity at a peak glow percent: resting × (1 + percent / 100). */
+const heartGlowAt = (pct: number): number => HEART_RESTING_GLOW * (1 + pct / 100);
+
+/**
+ * A level pair of one dark effect, from the lists of Property 39, read from the Theme and the
+ * Motion_File. Each range is the effect's whole range over every Drawn_Intensity, so it holds the
+ * range at any one Drawn_Intensity; mixed under-colour layers are at 0 to their top opacity:
+ * - `red-edge`: `redEdge` at 0 to `RED_EDGE_PEAK_FRENZY`, over `room`, `room` with `fog` at up to
+ *   `FOG_OPACITY_FRENZY`, and both of those lit by `glow` at up to `BOARD_LIGHT_OPACITY`;
+ * - `screen-heart-glow`: `heartGlow` from `HEART_RESTING_GLOW` to its Frenzy peak, over the same list;
+ * - `crack-glow`: `crack` at up to `CRACK_OPACITY_FRENZY`, or `danger` at up to `CRACK_GLOW_FRENZY`, over `wood`;
+ * - `wood-face`: `woodFace` at up to the loop peak (95 %), over `wood`;
+ * - `phone-heart-glow`: `heartGlow` from `HEART_RESTING_GLOW` to its Calm peak, over `phoneBg` and `phoneGlow`.
+ */
+export function levelPairArb(effect: DarkEffect): fc.Arbitrary<LevelPair> {
+  const roomLayers = fc.oneof(roomUnders, litUnder("glow", BOARD_LIGHT_OPACITY, roomUnders));
+  const wood = themeUnder("wood");
+  switch (effect) {
+    case "red-edge":
+      return pairOver("redEdge", 0, RED_EDGE_PEAK_FRENZY, roomLayers);
+    case "screen-heart-glow":
+      return pairOver("heartGlow", HEART_RESTING_GLOW, heartGlowAt(HEART_PEAK_GLOW_FRENZY_PCT), roomLayers);
+    case "crack-glow":
+      return fc.oneof(pairOver("crack", 0, CRACK_OPACITY_FRENZY, wood), pairOver("danger", 0, CRACK_GLOW_FRENZY, wood));
+    case "wood-face":
+      return pairOver("woodFace", 0, Math.max(...WOOD_FACE_KEYS_PCT) / 100, wood);
+    case "phone-heart-glow":
+      return pairOver(
+        "heartGlow",
+        HEART_RESTING_GLOW,
+        heartGlowAt(HEART_PEAK_GLOW_CALM_PCT),
+        fc.oneof(themeUnder("phoneBg"), themeUnder("phoneGlow")),
+      );
   }
 }
 

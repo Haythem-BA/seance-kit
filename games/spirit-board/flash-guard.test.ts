@@ -1,4 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { over, parseHex, relLum } from "./colour.ts";
 import { FLASH_MIN_CHANGE, FLASH_SPAN_MS } from "./constants.ts";
 import type { DarkEffect, PhoneFlashKind, ScreenFlashKind, ThemeColours } from "./flash-guard.ts";
 import {
@@ -12,6 +14,7 @@ import {
 } from "./flash-guard.ts";
 import { DUST_COUNT } from "./motion.ts";
 import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, sceneLayout } from "./scene-layout.ts";
+import { levelPairArb } from "./test-arbitraries.ts";
 import { THEME } from "./theme.ts";
 
 const WINDOWS = [
@@ -129,4 +132,33 @@ describe("the Glow and the Board_Light have no kind (4.10)", () => {
     const phoneGlow: PhoneFlashKind = "glow";
     expect([glow, light, phoneGlow]).toHaveLength(3);
   });
+});
+// Feature: spirit-board-look, Property 39: Dark effects stay under the counted change
+describe("Property 39: dark effects stay under the counted change (4.7, 4.1, 4.2)", () => {
+  /** Each dark effect with the flash kind whose footprint it gets on its display. */
+  const DARK: readonly { effect: DarkEffect; screen: ScreenFlashKind | null }[] = [
+    { effect: "red-edge", screen: "red-edge" },
+    { effect: "screen-heart-glow", screen: "heart-glow" },
+    { effect: "crack-glow", screen: "crack-glow" },
+    { effect: "wood-face", screen: "wood-face" },
+    { effect: "phone-heart-glow", screen: null },
+  ];
+  for (const { effect, screen } of DARK) {
+    it(`${effect}: any two levels over any of its under-colours change Relative_Luminance by under FLASH_MIN_CHANGE, and the footprint stays at most the Dust_Mote area (0 on the phone)`, () => {
+      fc.assert(
+        fc.property(levelPairArb(effect), fc.constantFrom(...WINDOWS), fc.constantFrom(...PAGES), (pair, win, page) => {
+          const c = parseHex(THEME.colours[pair.top]);
+          const change = Math.abs(relLum(over(c, pair.a2, pair.under.colour)) - relLum(over(c, pair.a1, pair.under.colour)));
+          expect(change, `${pair.top} at ${pair.a1} → ${pair.a2} over ${pair.under.name}`).toBeLessThan(FLASH_MIN_CHANGE);
+          if (screen === null) {
+            expect(phoneFootprint("heart-glow", page)).toBe(0);
+          } else {
+            const layout = sceneLayout(win.w, win.h);
+            expect(screenFootprint(screen, layout)).toBeLessThanOrEqual(DUST_AREA * layout.scale ** 2);
+          }
+        }),
+        { numRuns: 200 },
+      );
+    });
+  }
 });
