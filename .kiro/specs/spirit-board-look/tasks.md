@@ -328,7 +328,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Create `games/spirit-board/draw-candle.ts` with the extended `Ctx2D` type of the design section "Drawing modules (draw-*.ts)" (exported for the other draw files; `board-draw.ts` keeps its own until 11.11) and the drawing of wax, drips, dish, the three Flame_Layers on the blue base (gradient soft edge, no `ctx.filter`), Glow, Smoke_Wisps, Stub, Wick_Ember and Cost_Text from the `SceneFrame`, in Theme colours and the Theme font stacks
     - _Requirements: 1.6, 10.1, 10.3, 10.5, 10.7, 10.8, 10.9_
 
-  - [ ] 11.4 Add the room drawing
+  - [x] 11.4 Add the room drawing
     - Create `games/spirit-board/draw-room.ts`: room colour (normal or Lost), Fog, Dust_Motes, Board_Light (radial light from the flame, 0 beyond `BOARD_LIGHT_REACH`; round the Lobby_Candle in the Lobby) and the Lobby_Candle with the flame drawing of `draw-candle.ts`
     - _Requirements: 7.1, 7.6, 7.7, 14.3_
 
