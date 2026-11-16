@@ -448,6 +448,18 @@
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794850361038
       }
+    ],
+    "5.13 Add the Seat_Row list": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794850404306
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794850442628
+      }
     ]
   }
 }

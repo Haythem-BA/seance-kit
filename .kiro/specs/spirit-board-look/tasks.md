@@ -181,7 +181,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 40: The Red_Edge_Pulse alone keeps the red flash limit**
     - **Validates: Requirements 4.14, 4.13**
 
-  - [ ] 5.13 Add the Seat_Row list
+  - [x] 5.13 Add the Seat_Row list
     - Create `games/spirit-board/seat-rows.ts` with `SeatRow`, `PhantomView` and `seatRows(players, phantoms)` as in the design section "Lobby_Screen: lobby-view.ts and seat-rows.ts"; add it to `PURE_FILES`
     - `games/spirit-board/seat-rows.test.ts` examples: an empty list gives four empty rows (6.5); a Player in Slot 6 adds one row after Slot 4 (6.5); `"dropped"` and `"unknown"` statuses are kept (6.6, 6.14); only `live` Players get `phantom: true` (6.16); a Player in `gone` is left out (15.8)
     - _Requirements: 6.5, 6.6, 6.14, 6.16, 15.8_
