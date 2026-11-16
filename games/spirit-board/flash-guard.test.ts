@@ -1,18 +1,24 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { over, parseHex, relLum } from "./colour.ts";
-import { FLASH_MIN_CHANGE, FLASH_SPAN_MS } from "./constants.ts";
-import type { DarkEffect, PhoneFlashKind, ScreenFlashKind, ThemeColours } from "./flash-guard.ts";
+import { isSaturatedRed, over, parseHex, redMeasure, relLum } from "./colour.ts";
+import { FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
+import type { DarkEffect, PhoneFlashKind, RedPart, ScreenFlashKind, ScreenRedKind, ThemeColours } from "./flash-guard.ts";
 import {
   PHONE_FLASH_KINDS,
+  PHONE_RED_KINDS,
   SCREEN_FLASH_KINDS,
   countsAsFlash,
+  countsAsRedFlash,
   darkChange,
+  fieldCover,
   phoneFootprint,
+  phoneRedParts,
+  redChange,
   screenFootprint,
+  screenRedParts,
   startsInSpan,
 } from "./flash-guard.ts";
-import { DUST_COUNT } from "./motion.ts";
+import { DUST_COUNT, RED_EDGE_PEAK_FRENZY } from "./motion.ts";
 import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, sceneLayout } from "./scene-layout.ts";
 import { levelPairArb } from "./test-arbitraries.ts";
 import { THEME } from "./theme.ts";
@@ -161,4 +167,102 @@ describe("Property 39: dark effects stay under the counted change (4.7, 4.1, 4.2
       );
     });
   }
+});
+
+/** The red parts of several Screen kinds together; `"whole"` when any of them is. */
+function redPartsOf(kinds: readonly ScreenRedKind[], layout: ReturnType<typeof sceneLayout>): readonly RedPart[] | "whole" {
+  const all: RedPart[] = [];
+  for (const k of kinds) {
+    const p = screenRedParts(k, layout);
+    if (p === "whole") return "whole";
+    all.push(...p);
+  }
+  return all;
+}
+
+describe("screenRedParts and countsAsRedFlash (4.11, 4.13)", () => {
+  for (const { w, h } of WINDOWS) {
+    const layout = sceneLayout(w, h);
+
+    it(`a frame with a Beat and a wrong Lock flash counts as no Red_Flash_Cycle at ${w} × ${h} (4.11)`, () => {
+      // A Beat starts the Heart_Pulse (Heart and its glow), the Red_Edge_Pulse and the Crack glow;
+      // a wrong Lock starts the wrong Lock flash and the Cost_Text.
+      const kinds = ["red-edge", "heart", "heart-glow", "crack-glow", "wrong-flash", "cost-text"] as const;
+      // The red colours do count by colour, so the area rule is what keeps the frame out.
+      for (const k of ["red-edge", "heart", "wrong-flash", "cost-text"] as const) {
+        expect(screenRedParts(k, layout), k).not.toHaveLength(0);
+      }
+      expect(countsAsRedFlash(redPartsOf(kinds, layout), layout.win)).toBe(false);
+    });
+
+    it(`the scare and a Blackout count as a Red_Flash_Cycle at ${w} × ${h} (4.13)`, () => {
+      for (const k of ["scare", "blackout"] as const) {
+        expect(screenRedParts(k, layout), k).toBe("whole");
+        expect(countsAsRedFlash(screenRedParts(k, layout), layout.win), k).toBe(true);
+      }
+    });
+
+    it(`the Heart glow and the Crack glow have red footprint 0 at ${w} × ${h} (4.13)`, () => {
+      expect(screenRedParts("heart-glow", layout)).toEqual([]);
+      expect(screenRedParts("crack-glow", layout)).toEqual([]);
+      // A pure red glow in a test copy of the Theme is checked by the same rule and gets its box.
+      expect(screenRedParts("heart-glow", layout, withColour("heartGlow", "#ff0000"))).toEqual([
+        { box: layout.heart, area: layout.heart.w * layout.heart.h },
+      ]);
+    });
+  }
+
+  it("the Red_Edge colour at the Frenzy peak is a Saturated_Red with a Red_Measure change above 20 (4.14)", () => {
+    const room = parseHex(THEME.colours.room);
+    const peak = over(parseHex(THEME.colours.redEdge), RED_EDGE_PEAK_FRENZY, room);
+    expect(isSaturatedRed(peak)).toBe(true);
+    expect(redMeasure(peak) - redMeasure(room)).toBeGreaterThan(RED_MIN_CHANGE);
+    expect(redChange("screen-red-edge")).toBeGreaterThan(RED_MIN_CHANGE);
+  });
+});
+
+describe("phoneRedParts (4.12)", () => {
+  for (const page of PAGES) {
+    // A Heart_Button of 60 % of the page width, centred low on the page.
+    const side = 0.6 * page.w;
+    const heartButton = { x: (page.w - side) / 2, y: page.h - side - 0.1 * page.h, w: side, h: side };
+
+    it(`the Heart_Button pulse and, with Medium and Keeper, the Flash count at ${page.w} × ${page.h}`, () => {
+      expect(countsAsRedFlash(phoneRedParts("heart-button", page, heartButton), page)).toBe(true);
+      expect(phoneRedParts("flash", page, heartButton)).toBe("whole");
+      expect(countsAsRedFlash(phoneRedParts("flash", page, heartButton), page)).toBe(true);
+    });
+
+    it(`without a Heart_Button the Flash is not red, and the other phone effects never are, at ${page.w} × ${page.h}`, () => {
+      expect(phoneRedParts("flash", page, null)).toEqual([]);
+      expect(phoneRedParts("heart-button", page, null)).toEqual([]);
+      for (const k of PHONE_RED_KINDS.filter((k) => k !== "heart-button" && k !== "flash")) {
+        expect(phoneRedParts(k, page, heartButton), k).toEqual([]);
+        expect(countsAsRedFlash(phoneRedParts(k, page, heartButton), page), k).toBe(false);
+      }
+    });
+  }
+});
+
+describe("fieldCover", () => {
+  const display = { w: 300, h: 300 }; // Flash_Fields of 100 × 100
+  const part = (x: number, y: number, w: number, h: number, area = w * h): RedPart => ({ box: { x, y, w, h }, area });
+
+  it("gives the largest overlap of one box with a Flash_Field, capped by the part's area", () => {
+    expect(fieldCover([], display)).toBe(0);
+    expect(fieldCover([part(0, 0, 300, 10)], display)).toBeCloseTo(1000, 9);
+    expect(fieldCover([part(0, 0, 300, 10, 400)], display)).toBeCloseTo(400, 9);
+  });
+
+  it("adds parts that one Flash_Field can hold together, but not parts too far apart", () => {
+    expect(fieldCover([part(0, 0, 50, 50), part(60, 60, 40, 40)], display)).toBeCloseTo(2500 + 1600, 9);
+    expect(fieldCover([part(0, 0, 50, 50), part(250, 250, 50, 50)], display)).toBeCloseTo(2500, 9);
+  });
+
+  it("countsAsRedFlash compares with FLASH_FIELD_SHARE of a Flash_Field", () => {
+    expect(countsAsRedFlash([part(0, 0, 50, 50)], display)).toBe(true); // 2500 = 25 % of 10 000
+    expect(countsAsRedFlash([part(0, 0, 50, 49)], display)).toBe(false);
+    expect(countsAsRedFlash([], display)).toBe(false);
+    expect(countsAsRedFlash("whole", display)).toBe(true);
+  });
 });

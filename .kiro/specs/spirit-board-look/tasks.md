@@ -96,7 +96,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 39: Dark effects stay under the counted change**
     - **Validates: Requirements 4.7, 4.1, 4.2**
 
-  - [ ] 3.5 Add the red model
+  - [x] 3.5 Add the red model
     - `flash-guard.ts`: `RedPart`, `ScreenRedKind`, `PhoneRedKind`, `screenRedParts`, `phoneRedParts`, `fieldCover` (the grid-corner upper bound) and `countsAsRedFlash`, as in the design subsection "Red flash rule"; a red footprint is 0 when no level pair gives a Saturated_Red with a change above 20
     - `flash-guard.test.ts` examples: a frame with a Beat and a wrong Lock flash counts as no Red_Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.11); the scare and a Blackout count as red (4.13); the Heart glow and the Crack glow have red footprint 0 (4.13); the Red_Edge colour at the Frenzy peak is a Saturated_Red with a Red_Measure change above 20 (4.14); the Heart_Button pulse and, with Medium and Keeper, the Flash count on the phone (4.12)
     - _Requirements: 4.5, 4.11, 4.12, 4.13, 4.14_
