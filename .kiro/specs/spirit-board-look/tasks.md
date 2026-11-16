@@ -201,7 +201,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `screen-fx.test.ts` cases: a wrong Lock and an Off_Beat_Tap report give `flicker` in the frame that drains them (10.6, 4.6); a frame that passes several Beats gives one `beat`, the latest (11.2); no `beat` outside Playing (11.5, 11.6); a Lost report gives no `flicker`
     - _Requirements: 4.6, 10.6, 11.2, 11.5, 11.6_
 
-  - [ ] 7.2 Add the frame state and the base scene
+  - [x] 7.2 Add the frame state and the base scene
     - Create `games/spirit-board/screen-frame.ts` with `FrameInput`, `FrameOut`, `FrameState`, `RoundLook`, `SceneFrame`, `DomFrame`, `ScenePart`, `initialFrameState`, `scenePartsFor` (the Phase table) and `stepFrame` steps 1, 2, 3, 6 and 7 of the design section "Frame loop on the Game_Screen": layout only when the window size changes, one Intensity and one Drawn_Intensity per frame (the target itself on a new Round's first frame), cycle positions, and a `SceneFrame` for the room, Fog, Dust_Motes, Lobby_Candle, Board, letters (Dark_Letter look by `litUntil`), YES and NO, blanks, Spelled_Letters, hold mark, Planchette on the smoothed Pointer, resting Heart, Candle (wax, flame, Glow, Board_Light, Smoke_Wisps, Stub), Cost_Text, and the Ambience and heart levels; add it to `PURE_FILES`
     - Move `holdMark` and `candleFraction` from `board-draw.ts` into `screen-frame.ts`; `board-draw.ts` imports them from there
     - Add `MAX_FRAME_MS = 100` to `games/spirit-board/constants.ts`; `stepFrame` caps the frame time with `min(now − prev.at, MAX_FRAME_MS)` before it uses it for `easeIntensity` and every `advanceCycle` (design "Frame time"); `blend.ts` stays as it is

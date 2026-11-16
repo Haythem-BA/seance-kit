@@ -1,0 +1,478 @@
+// The Game_Screen's frame state (pure). One `stepFrame` call per animation frame turns the previous
+// frame state and this frame's input into the next state, a plain `SceneFrame` (what to draw), a
+// `DomFrame` (what the DOM views show), the sounds to start and the sound levels. It reads no clock,
+// random source, DOM or network: time and window size come in as arguments.
+//
+// This file holds steps 1, 2, 3, 6 and 7 of the design section "Frame loop on the Game_Screen":
+// layout, Intensity, cycles, the base scene and the sound levels. `fxFrame` is called only to drain
+// the reports (Cost_Text, pointer reset, sounds); the feedback effects join in later tasks.
+//
+// Requirements: 2.8, 3.7, 3.8, 3.12, 3.13, 3.15, 5.1, 5.6, 5.7, 7.1 to 7.3, 8.1, 8.7 to 8.11, 9.5,
+// 10.1 to 10.4, 10.7, 10.9, 11.1, 13.3, 14.3 to 14.7, 15.1, 15.4, 15.5, 22.4.
+import type { Ms } from "../../kit/sync/messages.ts";
+import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
+import { blend, advanceCycle, easeIntensity } from "./blend.ts";
+import { BOARD_W, FIELDS, POINTER_START, letterAt } from "./board.ts";
+import { CANDLE_START_MS, LOCK_HOLD_MS, MAX_FRAME_MS } from "./constants.ts";
+import { intensityOf } from "./intensity.ts";
+import {
+  crackPaths,
+  dustMotes,
+  flameShape,
+  fogOffset,
+  fogOpacity,
+  glowLevel,
+  loopLengths,
+  pickJitter,
+  blackoutPlan,
+  smokeWisps,
+} from "./motion-paths.ts";
+import type { Cycles, FlickerState, JitterLetter } from "./motion-paths.ts";
+import {
+  AMBIENCE_LEVEL_CALM,
+  AMBIENCE_LEVEL_FRENZY,
+  BOARD_LIGHT_OPACITY,
+  HEART_RESTING_GLOW,
+  HEART_SOUND_LEVEL_CALM,
+  HEART_SOUND_LEVEL_FRENZY,
+  INTENSITY_EASE_MS,
+} from "./motion.ts";
+import { lobbyCandlePlace, sceneLayout, CANDLE_DISH_H, HEART_REST_H, HEART_REST_W, WAX_FULL_H, WAX_STUB_H, WICK_H } from "./scene-layout.ts";
+import type { Box, SceneLayout } from "./scene-layout.ts";
+import { seatRows } from "./seat-rows.ts";
+import type { PhantomView, SeatRow } from "./seat-rows.ts";
+import { fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothToward } from "./screen-fx.ts";
+import type { Fx } from "./screen-fx.ts";
+import type { HostView } from "./round-host.ts";
+import type { Phase, Report, RoundState, Vec } from "./rules.ts";
+import type { ScreenFlash } from "./flash-guard.ts";
+import { THEME } from "./theme.ts";
+
+// ---- types ----
+
+/** What the Screen_Shell tells the game (the design's `ShellInfo`). */
+export type ShellInfo = {
+  status: string; // the status line text, "" when none
+  retry: boolean; // "Try again" applies
+  room: { code: string; url: string; warnings: readonly string[] } | null;
+  serverFull: boolean;
+};
+
+export type ScenePart =
+  | "room" | "fog" | "dust" | "lobby-candle" | "board" | "letters" | "planchette" | "heart"
+  | "candle" | "cost-text" | "cracks" | "wood-face" | "red-edge" | "blackout" | "ghost"
+  | "won-text" | "ghost-name" | "lost-text" | "wick-ember" | "lost-smoke" | "scare";
+
+export type FrameInput = {
+  now: Ms;
+  win: { w: number; h: number };
+  view: HostView;
+  reports: readonly Report[];
+  shell: ShellInfo;
+  phantoms: PhantomView;
+  players: readonly PlayerEntry[]; // the Players of the Screen_Link, for the Seat_Rows
+  humans: number;
+};
+
+/** The per-Round picks, made on the first frame of a new `startedAt` and dropped in the Lobby. */
+export type RoundLook = {
+  startedAt: Ms;
+  seed: number;
+  jitter: readonly JitterLetter[];
+  cracks: readonly (readonly Vec[])[];
+  blackoutK: number; // index of the next planned Blackout
+  nextBlackout: { at: Ms; len: number; depth: number };
+  blackout: { start: Ms; len: number; depth: number } | null; // the dip that shows
+};
+
+export type FrameState = {
+  at: Ms | null; // previous frame time
+  win: { w: number; h: number } | null; // the window size the layout was made for (as given)
+  layout: SceneLayout | null;
+  lobbyPlace: ReturnType<typeof lobbyCandlePlace> | null;
+  drawnI: number; // Drawn_Intensity
+  cycles: Cycles;
+  pointer: Vec; // drawn Pointer
+  fx: Fx;
+  flicker: FlickerState | null;
+  flash: ScreenFlash;
+  heart: { beatAt: Ms; peakScale: number; peakGlowPct: number } | null;
+  round: RoundLook | null;
+  ends: { wonAt: Ms | null; scareFrom: Ms | null };
+  lobbyDirty: boolean;
+};
+
+type FlameLook = ReturnType<typeof flameShape>;
+
+export type CandleLook = {
+  flame: FlameLook;
+  flameLevel: number; // 1 = full brightness
+  glow: number; // Glow level, 0 to 1
+  boardLight: number; // Board_Light opacity
+  smoke: readonly { rise: number; alpha: number; wave: number }[];
+};
+
+/** One field of letters: centre in CSS pixels, font size in CSS pixels. */
+export type LetterLook = { id: string; x: number; y: number; size: number; colour: string; dull: boolean };
+
+/** A plain object, one optional field per part that shows in this frame. Positions are CSS pixels. */
+export type SceneFrame = {
+  parts: ReadonlySet<ScenePart>;
+  layout: SceneLayout;
+  drawnI: number;
+  room?: { colour: string };
+  fog?: { offset: number; opacity: number };
+  dust?: readonly { x: number; y: number; alpha: number }[];
+  lobbyCandle?: CandleLook & { base: { x: number; y: number }; scale: number };
+  board?: { box: Box; colour: string };
+  letters?: readonly LetterLook[];
+  blanks?: {
+    underlines: readonly { x: number; y: number; w: number }[];
+    spelled: readonly { x: number; y: number; text: string; index: number }[];
+  };
+  holdMark?: { letter: string; fill: number; box: Box } | null;
+  planchette?: { cx: number; cy: number };
+  heart?: { box: Box; scale: number; glow: number };
+  candle?: CandleLook & { box: Box; waxHeight: number; wickY: number; lit: boolean };
+  costText?: { text: string; box: Box } | null;
+};
+
+export type DomFrame = {
+  layoutChanged: boolean;
+  layout: SceneLayout;
+  lobby: {
+    rows: readonly SeatRow[];
+    shell: ShellInfo;
+    showSeatChoice: boolean;
+    startEnabled: boolean;
+    joinFailed: boolean;
+    column: number;
+  } | null;
+  round: { status: string; roomCode: string | null; playAgain: boolean } | null;
+};
+
+export type FrameOut = {
+  state: FrameState;
+  scene: SceneFrame;
+  dom: DomFrame;
+  sounds: readonly ("heart" | "wrong" | "scare")[];
+  levels: { ambience: number; heart: number };
+};
+
+// ---- parts of each Phase ----
+
+const LOBBY_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>(["room", "fog", "dust", "lobby-candle"]);
+const PLAYING_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
+  "room", "fog", "dust", "board", "letters", "planchette", "heart", "candle", "cost-text", "cracks",
+  "wood-face", "red-edge", "blackout",
+]);
+const WON_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
+  "room", "fog", "dust", "board", "letters", "planchette", "heart", "candle", "cracks", "wood-face",
+  "ghost", "won-text", "ghost-name",
+]);
+const SCARE_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>(["scare"]);
+const LOST_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
+  "room", "fog", "dust", "board", "letters", "planchette", "heart", "candle", "wick-ember", "lost-smoke",
+  "ghost-name", "lost-text",
+]);
+
+/** The one table of which parts show in each Phase (Requirements 5.1, 13.3, 14.1, 14.3 to 14.7, 15.1). */
+export function scenePartsFor(phase: Phase, scareOn: boolean): ReadonlySet<ScenePart> {
+  switch (phase) {
+    case "lobby":
+      return LOBBY_PARTS;
+    case "playing":
+      return PLAYING_PARTS;
+    case "won":
+      return WON_PARTS;
+    case "lost":
+      return scareOn ? SCARE_PARTS : LOST_PARTS;
+  }
+}
+
+// ---- helpers moved from board-draw.ts ----
+
+/** Share of the Candle left, from 0 (fully burned) to 1. Anything not a positive number counts as 0. */
+export function candleFraction(candle: number): number {
+  if (!Number.isFinite(candle) || candle <= 0) return 0;
+  return Math.min(1, candle / CANDLE_START_MS);
+}
+
+/** A Lockable_Letter: not a Dark_Letter, or a Dark_Letter while lit. */
+export function isLockable(s: RoundState, letter: string, now: Ms): boolean {
+  return !s.dark.includes(letter) || now < s.litUntil;
+}
+
+/**
+ * The hold mark to show: the Letter_Field the Rules' Pointer is in, if its letter is a
+ * Lockable_Letter that the last Lock does not block, with how full the mark is (0 to 1).
+ * Null at every other time.
+ */
+export function holdMark(s: RoundState, now: Ms): { letter: string; fill: number } | null {
+  if (s.phase !== "playing") return null;
+  const letter = letterAt(s.pointer);
+  if (letter === null || letter === s.blocked || !isLockable(s, letter, now)) return null;
+  const ms = s.hold.letter === letter && Number.isFinite(s.hold.ms) ? s.hold.ms : 0;
+  return { letter, fill: Math.min(1, Math.max(0, ms / LOCK_HOLD_MS)) };
+}
+
+// ---- state ----
+
+const ZERO_CYCLES: Cycles = { flameOuter: 0, flameMiddle: 0, flameCore: 0, sway: 0, lean: 0, glow: 0, fog: 0, fogLoop: 0 };
+
+export function initialFrameState(): FrameState {
+  return {
+    at: null,
+    win: null,
+    layout: null,
+    lobbyPlace: null,
+    drawnI: 0,
+    cycles: ZERO_CYCLES,
+    pointer: { x: POINTER_START.x, y: POINTER_START.y },
+    fx: initialFx(),
+    flicker: null,
+    flash: { starts: [], redStarts: [] },
+    heart: null,
+    round: null,
+    ends: { wonAt: null, scareFrom: null },
+    lobbyDirty: false,
+  };
+}
+
+// Layout numbers of the parts that are not fields, in Board units.
+const LETTER_FONT_UNITS = 50;
+const BLANK_Y = 410; // baseline of the blanks, between row 2 and YES / NO
+const BLANK_W = 60;
+const BLANK_PITCH = 90;
+
+function advanceAll(c: Cycles, i: number, dt: number): Cycles {
+  const len = loopLengths(i, c.fogLoop);
+  const fog = advanceCycle(c.fog, dt, len.fog);
+  return {
+    flameOuter: advanceCycle(c.flameOuter, dt, len.flameOuter),
+    flameMiddle: advanceCycle(c.flameMiddle, dt, len.flameMiddle),
+    flameCore: advanceCycle(c.flameCore, dt, len.flameCore),
+    sway: advanceCycle(c.sway, dt, len.sway),
+    lean: advanceCycle(c.lean, dt, len.lean),
+    glow: advanceCycle(c.glow, dt, len.glow),
+    fog,
+    fogLoop: fog < c.fog ? c.fogLoop + 1 : c.fogLoop,
+  };
+}
+
+function newRoundLook(startedAt: Ms): RoundLook {
+  const seed = Number.isFinite(startedAt) ? Math.trunc(startedAt) : 0;
+  return {
+    startedAt,
+    seed,
+    jitter: pickJitter(seed),
+    cracks: crackPaths(seed),
+    blackoutK: 0,
+    nextBlackout: blackoutPlan(seed, startedAt, 0),
+    blackout: null,
+  };
+}
+
+function candleLook(c: Cycles, i: number, round: Ms): CandleLook {
+  const glow = glowLevel(c, i);
+  return {
+    flame: flameShape(c, i, 1),
+    flameLevel: 1,
+    glow,
+    boardLight: BOARD_LIGHT_OPACITY * glow,
+    smoke: smokeWisps(round, false),
+  };
+}
+
+/** The letters, YES and NO at their field centres (Requirement 5.7). */
+function lettersOf(layout: SceneLayout, s: RoundState, now: Ms): LetterLook[] {
+  const k = layout.scale;
+  return FIELDS.map((f) => {
+    const r = f.rect;
+    const dull = f.row !== null && s.dark.includes(f.id) && !(now < s.litUntil);
+    return {
+      id: f.id,
+      x: layout.board.x + ((r.x0 + r.x1) / 2) * k,
+      y: layout.board.y + ((r.y0 + r.y1) / 2) * k,
+      size: LETTER_FONT_UNITS * k,
+      colour: f.row === null ? THEME.colours.gold : dull ? THEME.colours.darkLetter : THEME.colours.goldCream,
+      dull,
+    };
+  });
+}
+
+function blanksOf(layout: SceneLayout, s: RoundState): NonNullable<SceneFrame["blanks"]> {
+  const k = layout.scale;
+  const n = s.name.length;
+  const x0 = BOARD_W / 2 - ((n - 1) * BLANK_PITCH) / 2;
+  const underlines: { x: number; y: number; w: number }[] = [];
+  const spelled: { x: number; y: number; text: string; index: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = layout.board.x + (x0 + i * BLANK_PITCH) * k;
+    const y = layout.board.y + BLANK_Y * k;
+    underlines.push({ x, y, w: BLANK_W * k });
+    if (i < s.spelled.length) spelled.push({ x, y, text: s.spelled.charAt(i), index: i });
+  }
+  return { underlines, spelled };
+}
+
+function holdBox(layout: SceneLayout, letter: string): Box | null {
+  const f = FIELDS.find((x) => x.id === letter);
+  if (f === undefined) return null;
+  const k = layout.scale;
+  return {
+    x: layout.board.x + f.rect.x0 * k,
+    y: layout.board.y + f.rect.y0 * k,
+    w: (f.rect.x1 - f.rect.x0) * k,
+    h: (f.rect.y1 - f.rect.y0) * k,
+  };
+}
+
+/** One animation frame. */
+export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
+  const { now, view } = input;
+  const state = view.state;
+
+  // 1. Layout: only when the window size changed.
+  const sizeChanged = prev.layout === null || prev.win === null || prev.win.w !== input.win.w || prev.win.h !== input.win.h;
+  const layout = sizeChanged || prev.layout === null ? sceneLayout(input.win.w, input.win.h) : prev.layout;
+  const lobbyPlace = sizeChanged || prev.lobbyPlace === null ? lobbyCandlePlace(input.win.w, input.win.h) : prev.lobbyPlace;
+
+  // Drain the reports (Cost_Text, pointer reset, sounds).
+  let fx = prev.fx;
+  for (const r of input.reports) fx = fxReport(fx, r);
+  const f = fxFrame(fx, now, state);
+
+  // Per-Round picks: made on the first frame of a new `startedAt`, dropped in the Lobby.
+  const newRound = state !== null && prev.round?.startedAt !== state.startedAt;
+  const round = state === null ? null : newRound ? newRoundLook(state.startedAt) : prev.round;
+
+  // 2. Intensity. One target and one Drawn_Intensity per frame; the capped frame time.
+  const dt = prev.at === null ? Number.NaN : Math.min(now - prev.at, MAX_FRAME_MS);
+  const target =
+    state === null
+      ? 0
+      : intensityOf({
+          phase: state.phase,
+          spelled: state.spelled.length,
+          nameLength: state.name.length,
+          candle: state.candle,
+          candleStart: CANDLE_START_MS,
+        });
+  const drawnI = newRound ? target : easeIntensity(prev.drawnI, target, dt, INTENSITY_EASE_MS);
+
+  // 3. Cycles.
+  const cycles = advanceAll(prev.cycles, drawnI, dt);
+
+  // The drawn Pointer moves part of the way to the Rules' Pointer; a new Round starts on it.
+  let pointer = prev.pointer;
+  if (state !== null) pointer = newRound ? { x: state.pointer.x, y: state.pointer.y } : smoothToward(prev.pointer, state.pointer);
+
+  const phase: Phase = state === null ? view.phase : state.phase;
+  const scareOn = phase === "lost" && now < f.fx.scareUntil;
+  const parts = scenePartsFor(phase, scareOn);
+
+  // 6. Scene.
+  const scene: SceneFrame = { parts, layout, drawnI };
+  if (parts.has("room")) scene.room = { colour: phase === "lost" ? THEME.colours.roomLost : THEME.colours.room };
+  if (parts.has("fog")) scene.fog = { offset: fogOffset(cycles), opacity: fogOpacity(drawnI) };
+  if (parts.has("dust")) {
+    const k = layout.scale;
+    scene.dust = dustMotes(now).map((m) => ({ x: m.x * layout.win.w, y: layout.win.h - m.y * k, alpha: m.alpha }));
+  }
+  if (parts.has("lobby-candle")) {
+    scene.lobbyCandle = { ...candleLook(cycles, drawnI, now), base: lobbyPlace.base, scale: lobbyPlace.scale };
+  }
+  if (state !== null && parts.has("board")) {
+    scene.board = { box: layout.board, colour: phase === "lost" ? THEME.colours.woodLost : THEME.colours.wood };
+    if (parts.has("letters")) {
+      scene.letters = lettersOf(layout, state, now);
+      if (phase === "playing") {
+        scene.blanks = blanksOf(layout, state);
+        const mark = holdMark(state, now);
+        const box = mark === null ? null : holdBox(layout, mark.letter);
+        scene.holdMark = mark === null || box === null ? null : { ...mark, box };
+      }
+    }
+    if (parts.has("planchette")) {
+      scene.planchette = { cx: layout.board.x + pointer.x * layout.scale, cy: layout.board.y + pointer.y * layout.scale };
+    }
+    if (parts.has("heart")) {
+      const rest = { w: HEART_REST_W * layout.scale, h: HEART_REST_H * layout.scale };
+      const hb = layout.heart;
+      scene.heart = {
+        box: { x: hb.x + (hb.w - rest.w) / 2, y: hb.y + (hb.h - rest.h) / 2, w: rest.w, h: rest.h },
+        scale: 1,
+        glow: HEART_RESTING_GLOW,
+      };
+    }
+    if (parts.has("candle")) {
+      const k = layout.scale;
+      const frac = candleFraction(state.candle);
+      const waxUnits = frac > 0 ? Math.max(WAX_STUB_H, WAX_FULL_H * frac) : WAX_STUB_H;
+      const cb = layout.candle;
+      const wickY = cb.y + cb.h - (CANDLE_DISH_H + waxUnits + WICK_H) * k;
+      scene.candle = {
+        ...candleLook(cycles, drawnI, now - state.startedAt),
+        box: cb,
+        waxHeight: waxUnits * k,
+        wickY,
+        lit: frac > 0,
+      };
+    }
+    if (parts.has("cost-text")) {
+      const c = f.fx.costText;
+      scene.costText = c !== null && now < c.until ? { text: c.text, box: layout.costText } : null;
+    }
+  }
+
+  // DOM view.
+  const inLobby = view.phase === "lobby";
+  const dom: DomFrame = {
+    layoutChanged: sizeChanged,
+    layout,
+    lobby: inLobby
+      ? {
+          rows: seatRows(input.players, input.phantoms),
+          shell: input.shell,
+          showSeatChoice: showSeatChoice(input.humans),
+          startEnabled: input.humans > 0 && !view.waiting,
+          joinFailed: view.joinFailed,
+          column: lobbyPlace.column,
+        }
+      : null,
+    round: inLobby
+      ? null
+      : {
+          status: roundStatus(input.shell),
+          roomCode: input.shell.room === null ? null : input.shell.room.code,
+          playAgain: state !== null && playAgainShown(state.phase, f.fx, now),
+        },
+  };
+
+  // 7. Sound levels, at this frame's one Drawn_Intensity.
+  const levels = {
+    ambience: scareOn ? 0 : blend(AMBIENCE_LEVEL_CALM, AMBIENCE_LEVEL_FRENZY, drawnI),
+    heart: blend(HEART_SOUND_LEVEL_CALM, HEART_SOUND_LEVEL_FRENZY, drawnI),
+  };
+
+  const next: FrameState = {
+    ...prev,
+    at: now,
+    win: { w: input.win.w, h: input.win.h },
+    layout,
+    lobbyPlace,
+    drawnI,
+    cycles,
+    pointer,
+    fx: f.fx,
+    round,
+  };
+  return { state: next, scene, dom, sounds: f.sounds, levels };
+}
+
+/** The Round_Status_Line: the warnings and the status text joined with " · " (Requirement 5.8). */
+function roundStatus(shell: ShellInfo): string {
+  const warnings = shell.room === null ? [] : shell.room.warnings;
+  return [...warnings, ...(shell.status === "" ? [] : [shell.status])].join(" \u00b7 ");
+}

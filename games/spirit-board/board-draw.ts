@@ -3,12 +3,14 @@
 // Won and Lost the Ghost_Name. It never draws Clue text or anything tied to a
 // Player's Role: it reads only the fields of the Round_State named here.
 import type { Ms } from "../../kit/sync/messages.ts";
-import { BOARD_H, BOARD_W, FIELDS, letterAt } from "./board.ts";
-import { CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
+import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
 import { BACKGROUND, FONT_STACK } from "./look.ts";
 import type { RoundState, Vec } from "./rules.ts";
 import { endText } from "./screen-fx.ts";
 import type { Fx } from "./screen-fx.ts";
+import { candleFraction, holdMark, isLockable } from "./screen-frame.ts";
+
+export { candleFraction, holdMark, isLockable };
 
 /** The part of a 2D canvas context the drawing uses (a fake can implement it). */
 export type Ctx2D = Pick<
@@ -107,33 +109,9 @@ export function scareRunning(fx: Pick<Fx, "scareUntil">, now: Ms): boolean {
   return now < fx.scareUntil;
 }
 
-/** Share of the Candle left, from 0 (fully burned) to 1. Anything not a positive number counts as 0. */
-export function candleFraction(candle: number): number {
-  if (!Number.isFinite(candle) || candle <= 0) return 0;
-  return Math.min(1, candle / CANDLE_START_MS);
-}
-
 /** Dark_Letters are lit while the Screen time is before Lit_Until. */
 function isLit(s: RoundState, now: Ms): boolean {
   return now < s.litUntil;
-}
-
-/** A Lockable_Letter: not a Dark_Letter, or a Dark_Letter while lit. */
-export function isLockable(s: RoundState, letter: string, now: Ms): boolean {
-  return !s.dark.includes(letter) || isLit(s, now);
-}
-
-/**
- * The hold mark to show: the Letter_Field the Rules' Pointer is in, if its letter is a
- * Lockable_Letter that the last Lock does not block, with how full the mark is (0 to 1).
- * Null at every other time.
- */
-export function holdMark(s: RoundState, now: Ms): { letter: string; fill: number } | null {
-  if (s.phase !== "playing") return null;
-  const letter = letterAt(s.pointer);
-  if (letter === null || letter === s.blocked || !isLockable(s, letter, now)) return null;
-  const ms = s.hold.letter === letter && Number.isFinite(s.hold.ms) ? s.hold.ms : 0;
-  return { letter, fill: Math.min(1, Math.max(0, ms / LOCK_HOLD_MS)) };
 }
 
 /** The board itself: dark wood with a double brass border and a moon between YES and NO. */

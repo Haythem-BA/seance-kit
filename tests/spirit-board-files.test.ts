@@ -186,6 +186,7 @@ const PURE_FILES = [
   "flash-guard.ts",
   "motion-paths.ts",
   "seat-rows.ts",
+  "screen-frame.ts",
 ].map((f) => `${GAME_FOLDER}/${f}`);
 
 const BANNED_WORDS: ReadonlyArray<readonly [string, RegExp]> = [

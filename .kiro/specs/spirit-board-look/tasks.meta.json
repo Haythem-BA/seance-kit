@@ -503,6 +503,18 @@
         "chatSessionId": "sess_00804689-8813-41d0-a39b-9f5ffaf36d88",
         "timestamp": 1794851148773
       }
+    ],
+    "7.2 Add the frame state and the base scene": [
+      {
+        "executionId": "ff978eab-8c38-44ed-a7b8-3f14b2d6de6a",
+        "chatSessionId": "sess_00804689-8813-41d0-a39b-9f5ffaf36d88",
+        "timestamp": 1794851185961
+      },
+      {
+        "executionId": "ff978eab-8c38-44ed-a7b8-3f14b2d6de6a",
+        "chatSessionId": "sess_00804689-8813-41d0-a39b-9f5ffaf36d88",
+        "timestamp": 1794851459788
+      }
     ]
   }
 }

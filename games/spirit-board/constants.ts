@@ -52,3 +52,4 @@ export const FLASH_FIELD_SHARE = 0.25; // share of a Flash_Field the changed pix
 export const RED_SATURATED_SHARE = 0.8; // R / (R + G + B) in Linear_RGB at or above this is Saturated_Red
 export const RED_MEASURE_FACTOR = 320; // Red_Measure = (R - G - B) * this, in Linear_RGB
 export const RED_MIN_CHANGE = 20; // a change in Red_Measure counts when it is above this
+export const MAX_FRAME_MS = 100; // longest frame time the Game_Screen's frame step uses (Requirement 3.15)
