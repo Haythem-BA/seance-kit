@@ -116,7 +116,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `flash-guard.test.ts` examples: a flick due 500 ms after the last one waits and starts at the first call at 1000 ms (4.9); two due flicks while one waits give one flick (4.9); flicks 1300 ms apart pass at once
     - _Requirements: 4.2, 4.9_
 
-- [ ] 4. Checkpoint - Scene_Layout and the flash model
+- [x] 4. Checkpoint - Scene_Layout and the flash model
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
