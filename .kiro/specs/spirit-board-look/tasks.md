@@ -514,7 +514,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 16. Kit outputs
-  - [ ] 16.1 Add wave types, glide, filter and a loudness level to play
+  - [x] 16.1 Add wave types, glide, filter and a loudness level to play
     - `kit/outputs/sounds.ts`: `Wave` with `"sawtooth"`, `"square"` and `"noise"`, optional `endHz` and `filterHz`, `LoopLayer` and `LoopSpec`; `kit/outputs/audio.ts`: `play(spec, level = 1)` multiplies `peak` by the clamped level; one 1-second noise buffer per context from a small fixed generator; `createBiquadFilter` in `AudioContextLike`, as in the design section "kit/outputs additions"
     - `kit/outputs/audio.test.ts` with the fake context: level 0.5 halves the peak; level 2 and −1 clamp; a noise spec uses the buffer and a filter; an `endHz` glides the pitch; old cases pass unchanged
     - _Requirements: 19.8, 20.10_

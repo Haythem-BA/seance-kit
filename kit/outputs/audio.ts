@@ -8,6 +8,7 @@ export type AudioContextLike = {
   resume(): Promise<void>;
   createOscillator(): OscillatorNode;
   createGain(): GainNode;
+  createBiquadFilter(): BiquadFilterNode;
   createBuffer(channels: number, length: number, rate: number): AudioBuffer;
   createBufferSource(): AudioBufferSourceNode;
 };
@@ -22,13 +23,33 @@ export type AudioOut = {
   /** Audio_Running: a context exists and its state is "running". */
   isRunning(): boolean;
   /** Starts one sound now. Throws when there is no context or a node call throws. */
-  play(spec: SoundSpec): void;
+  play(spec: SoundSpec, level?: number): void;
 };
 
 const SILENT_BUFFER_RATE = 22050;
+const NOISE_RATE = 22050;
+
+function clamp01(x: number): number {
+  return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
+}
 
 export function createAudioOut(makeContext: (() => AudioContextLike) | null): AudioOut {
   let ctx: AudioContextLike | null = null;
+  let noise: AudioBuffer | null = null; // one 1-second noise buffer per context
+
+  function getNoiseBuffer(c: AudioContextLike): AudioBuffer {
+    if (noise !== null) return noise;
+    const buf = c.createBuffer(1, NOISE_RATE, NOISE_RATE);
+    const data = buf.getChannelData(0);
+    // Fixed linear congruential generator, so the noise is the same every run.
+    let s = 12345;
+    for (let i = 0; i < data.length; i++) {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      data[i] = (s / 0xffffffff) * 2 - 1;
+    }
+    noise = buf;
+    return buf;
+  }
 
   // One context per page. A throwing factory leaves ctx null, so the next call tries again.
   function getContext(): AudioContextLike {
@@ -63,27 +84,51 @@ export function createAudioOut(makeContext: (() => AudioContextLike) | null): Au
     unlock: () => start(true),
     resume: () => start(false),
     isRunning: () => ctx !== null && ctx.state === "running",
-    play(spec) {
+    play(spec, level = 1) {
       if (ctx === null) throw new Error("no audio context");
       const c = ctx;
       const t = c.currentTime;
       const attack = spec.attackMs / 1000;
       const end = t + attack + spec.releaseMs / 1000;
-      const osc = c.createOscillator();
+      const peak = spec.peak * clamp01(level);
       const gain = c.createGain();
-      osc.type = spec.wave;
-      osc.frequency.value = spec.hz;
-      osc.connect(gain);
+      // The source is an oscillator, or the shared noise buffer for "noise".
+      let source: OscillatorNode | AudioBufferSourceNode;
+      if (spec.wave === "noise") {
+        const src = c.createBufferSource();
+        src.buffer = getNoiseBuffer(c);
+        src.loop = true;
+        source = src;
+      } else {
+        const osc = c.createOscillator();
+        osc.type = spec.wave;
+        osc.frequency.value = spec.hz;
+        if (spec.endHz !== undefined) {
+          osc.frequency.setValueAtTime(spec.hz, t);
+          osc.frequency.exponentialRampToValueAtTime(spec.endHz, end);
+        }
+        source = osc;
+      }
+      let last: AudioNode = source;
+      const filter = spec.filterHz === undefined ? null : c.createBiquadFilter();
+      if (filter !== null) {
+        filter.type = "bandpass";
+        filter.frequency.value = spec.filterHz as number;
+        source.connect(filter);
+        last = filter;
+      }
+      last.connect(gain);
       gain.connect(c.destination);
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(spec.peak, t + attack);
+      gain.gain.linearRampToValueAtTime(peak, t + attack);
       gain.gain.exponentialRampToValueAtTime(0.0001, end);
-      osc.onended = () => {
-        osc.disconnect();
+      source.onended = () => {
+        source.disconnect();
+        filter?.disconnect();
         gain.disconnect();
       };
-      osc.start(t);
-      osc.stop(end);
+      source.start(t);
+      source.stop(end);
     },
   };
 }

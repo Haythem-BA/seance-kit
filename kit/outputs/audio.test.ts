@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createAudioOut } from "./audio.ts";
 import type { AudioContextLike } from "./audio.ts";
 import { SIGNAL_SOUND, TAP_SOUND } from "./sounds.ts";
+import type { SoundSpec } from "./sounds.ts";
 
 type Call = [string, ...unknown[]];
 
@@ -23,12 +24,26 @@ function makeFake(initialState = "suspended") {
     },
     createBuffer(channels: number, length: number, rate: number) {
       calls.push(["createBuffer", channels, length, rate]);
-      return { id: "buffer" };
+      return { id: "buffer", length, getChannelData: () => new Float32Array(length) };
+    },
+    createBiquadFilter() {
+      const filter = {
+        type: "",
+        frequency: { value: 0 },
+        connect: (n: unknown) => calls.push(["filter.connect", n]),
+        disconnect: () => calls.push(["filter.disconnect"]),
+      };
+      calls.push(["createBiquadFilter"]);
+      return filter;
     },
     createBufferSource() {
       const source = {
         buffer: null as unknown,
         connect: (d: unknown) => calls.push(["source.connect", d]),
+        loop: false,
+        onended: null as (() => void) | null,
+        disconnect: () => calls.push(["source.disconnect"]),
+        stop: (when: number) => calls.push(["source.stop", when]),
         start: (when: number) => calls.push(["source.start", when, source.buffer]),
       };
       calls.push(["createBufferSource"]);
@@ -37,7 +52,11 @@ function makeFake(initialState = "suspended") {
     createOscillator() {
       const osc = {
         type: "",
-        frequency: { value: 0 },
+        frequency: {
+          value: 0,
+          setValueAtTime: (v: number, t: number) => calls.push(["freq.set", v, t]),
+          exponentialRampToValueAtTime: (v: number, t: number) => calls.push(["freq.exp", v, t]),
+        },
         onended: null as (() => void) | null,
         connect: (n: unknown) => calls.push(["osc.connect", n]),
         disconnect: () => calls.push(["osc.disconnect"]),
@@ -121,6 +140,51 @@ describe("createAudioOut", () => {
     f.oscillators[0]!.onended?.();
     expect(f.calls).toContainEqual(["osc.disconnect"]);
     expect(f.calls).toContainEqual(["gain.disconnect"]);
+  });
+
+  it("play multiplies the peak by the level and clamps it to 0..1", () => {
+    const f = makeFake("running");
+    const audio = createAudioOut(() => f.ctx);
+    void audio.unlock();
+    const peakOf = (level?: number) => {
+      f.calls.length = 0;
+      audio.play(SIGNAL_SOUND, level);
+      return (f.calls.find((c) => c[0] === "gain.linear") as Call)[1];
+    };
+    expect(peakOf()).toBe(0.5);
+    expect(peakOf(0.5)).toBe(0.25);
+    expect(peakOf(2)).toBe(0.5);
+    expect(peakOf(-1)).toBe(0);
+  });
+
+  it("a noise spec uses the shared noise buffer and a band-pass filter", () => {
+    const f = makeFake("running");
+    const audio = createAudioOut(() => f.ctx);
+    void audio.unlock();
+    f.calls.length = 0;
+    const noise: SoundSpec = { wave: "noise", hz: 0, peak: 0.2, attackMs: 10, releaseMs: 100, filterHz: 900 };
+    audio.play(noise);
+    audio.play(noise);
+    expect(f.calls.filter((c) => c[0] === "createBuffer")).toEqual([["createBuffer", 1, 22050, 22050]]);
+    expect(f.calls.filter((c) => c[0] === "createBufferSource")).toHaveLength(2);
+    expect(f.calls.filter((c) => c[0] === "createBiquadFilter")).toHaveLength(2);
+    expect(f.calls.filter((c) => c[0] === "createOscillator")).toHaveLength(0);
+    const starts = f.calls.filter((c) => c[0] === "source.start") as Call[];
+    expect(starts[0]![2]).toEqual(expect.objectContaining({ id: "buffer" }));
+    expect(starts[0]![2]).toBe(starts[1]![2]);
+  });
+
+  it("an endHz glides the pitch from hz to endHz over the sound", () => {
+    const f = makeFake("running");
+    const audio = createAudioOut(() => f.ctx);
+    void audio.unlock();
+    f.calls.length = 0;
+    audio.play({ wave: "sawtooth", hz: 200, peak: 0.3, attackMs: 5, releaseMs: 495, endHz: 50 });
+    expect(f.oscillators[0]).toMatchObject({ type: "sawtooth" });
+    expect(f.calls).toContainEqual(["freq.set", 200, 2]);
+    const ramp = f.calls.find((c) => c[0] === "freq.exp") as Call;
+    expect(ramp[1]).toBe(50);
+    expect(ramp[2] as number).toBeCloseTo(2.5, 10);
   });
 
   it("play throws when there is no context yet", () => {
