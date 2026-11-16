@@ -4,8 +4,9 @@
 import type { AudioOut } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import type { Ms } from "../../kit/sync/messages.ts";
-import { drawBoard, drawScare, scareRunning } from "./board-draw.ts";
+import { drawBoard, scareRunning } from "./board-draw.ts";
 import type { Ctx2D } from "./board-draw.ts";
+import { drawScare } from "./draw-ends.ts";
 import { POINTER_START } from "./board.ts";
 import { HEART_PULSE_MS, SCREEN_CSS, themeVars } from "./look.ts";
 import { loadThemeFonts } from "./fonts.ts";
