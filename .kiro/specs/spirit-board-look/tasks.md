@@ -607,7 +607,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/guide-dial.test.ts` examples: `null` and `[0, 0]` give the centre; a tilt of 4° lies on the inner circle and 30° or more on the rim; `x > 0` goes right and `y > 0` goes down (18.2)
     - _Requirements: 18.2, 18.3_
 
-  - [ ] 20.7 Add property test for the Guide_Dial place
+  - [ ]* 20.7 Add property test for the Guide_Dial place
     - Add `tiltArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/guide-dial.test.ts`
     - **Property 30: The Guide_Dial shows the tilt**
     - **Validates: Requirements 18.2, 18.3**
@@ -617,7 +617,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts` with a fake frame scheduler: two tilts before a frame give one drawing at the latest place (22.8); no drawing in the input handler (22.8); the dial sends nothing (18.5, 22.7); the Drag_Pad shows with the dial (18.4)
     - _Requirements: 18.2, 18.4, 18.5, 22.7, 22.8_
 
-  - [ ] 20.9 Add property test for the unchanged tilt
+  - [ ]* 20.9 Add property test for the unchanged tilt
     - Test in `games/spirit-board/phone.test.ts`, with Tilt_Value sequences from `tiltArb` passed through a fake Tilt_Input
     - **Property 31: The Guide's tilt passes through unchanged**
     - **Validates: Requirements 18.5, 22.7**
