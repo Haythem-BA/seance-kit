@@ -597,7 +597,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts` or a new `phone-parts.test.ts`: the header holds the candle and the title, set with `textContent` (17.4)
     - _Requirements: 17.4_
 
-  - [ ] 20.5 Add the Role_Headers
+  - [x] 20.5 Add the Role_Headers
     - `phone-parts.ts`: `roleHeader(role)` (`p.role-label` "Your role", `h2.role-name`, `div.role-divider`, `p.role-instruction`); `phone.ts`: one `section.role` per held Role in `ROLES` order, header followed directly by the Role part
     - `phone.test.ts`: the role-block markup cases become Role_Header cases, titled with 18.1; a Guide and Seer phone shows two headers in order and nothing of the other Roles (18.1)
     - _Requirements: 18.1_

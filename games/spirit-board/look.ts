@@ -577,7 +577,7 @@ section > button:disabled, .join-form button:disabled {
 }
 
 /* Phone: one block per held Role */
-.role-block {
+.role {
   margin: 0 0 20px;
   padding: 14px;
   border: 1px solid var(--c-brass);
@@ -585,8 +585,25 @@ section > button:disabled, .join-form button:disabled {
   background: var(--c-control-fill);
   box-shadow: inset 0 0 0 3px var(--c-phone-bg), inset 0 0 0 4px var(--c-brass);
 }
-.role-block h2 {
+.role-label {
+  margin: 0;
+  color: var(--c-muted);
+  font-family: var(--f-caps);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.role-name {
+  margin: 4px 0;
   font-size: 1.2rem;
+}
+.role-divider {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--c-brass);
+}
+.role-instruction {
+  margin: 0 0 8px;
 }
 .letter-line {
   margin: 8px 0 0;

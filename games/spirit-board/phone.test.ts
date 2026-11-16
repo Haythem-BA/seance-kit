@@ -132,31 +132,58 @@ function setup() {
 const roles = (r: Role[], c?: { t: string; f?: 1 }[]): Json => (c === undefined ? { k: "roles", r } : { k: "roles", r, c, n: 1, m: 5 });
 
 describe("Role_View", () => {
-  it("shows one block per held Role in Roles order with name, sentence and part (10.2)", () => {
+  it("18.1: each held Role has a section.role with a Role_Header followed directly by its part, in Roles order", () => {
     const t = setup();
     t.joined();
     t.priv(roles(["guide", "seer", "medium", "keeper"], [{ t: "top row" }]));
-    const blocks = t.byClass("role-block");
-    expect(blocks.map((b) => b.children[0]!.textContent)).toEqual(["Guide", "Seer", "Medium", "Keeper"]);
-    expect(blocks.map((b) => b.children[1]!.textContent)).toEqual([
+    const blocks = t.byClass("role");
+    expect(blocks.every((b) => b.tag === "section")).toBe(true);
+    for (const b of blocks) {
+      expect(b.children.slice(0, 4).map((c) => [c.tag, c.className])).toEqual([
+        ["p", "role-label"],
+        ["h2", "role-name"],
+        ["div", "role-divider"],
+        ["p", "role-instruction"],
+      ]);
+      expect(b.children[0]!.textContent).toBe("Your role");
+    }
+    expect(blocks.map((b) => b.children[1]!.textContent)).toEqual(["Guide", "Seer", "Medium", "Keeper"]);
+    expect(blocks.map((b) => b.children[3]!.textContent)).toEqual([
       ROLE_SENTENCES.guide,
       ROLE_SENTENCES.seer,
       ROLE_SENTENCES.medium,
       ROLE_SENTENCES.keeper,
     ]);
-    expect(blocks[0]!.children[2]!.hasClass("drag-pad")).toBe(true);
-    expect(blocks[1]!.children[2]!.hasClass("letter-line")).toBe(true);
-    expect(blocks[1]!.children[3]!.hasClass("clue-list")).toBe(true);
-    expect(blocks[2]!.children[2]!.hasClass("shake-button")).toBe(true);
-    expect(blocks[3]!.children[2]!.hasClass("tap-button")).toBe(true);
-    expect(blocks[3]!.children[2]!.textContent).toBe(HEART_TEXT);
+    expect(blocks[0]!.children[4]!.hasClass("drag-pad")).toBe(true);
+    expect(blocks[1]!.children[4]!.hasClass("letter-line")).toBe(true);
+    expect(blocks[1]!.children[5]!.hasClass("clue-list")).toBe(true);
+    expect(blocks[2]!.children[4]!.hasClass("shake-button")).toBe(true);
+    expect(blocks[3]!.children[4]!.hasClass("tap-button")).toBe(true);
+    expect(blocks[3]!.children[4]!.textContent).toBe(HEART_TEXT);
   });
 
-  it("holds nothing of a Role that is not listed (10.2)", () => {
+  it("18.1: a Guide and Seer phone shows two Role_Headers in order and nothing of the other Roles", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide", "seer"], [{ t: "top row" }]));
+    expect(t.byClass("role-name").map((h) => h.textContent)).toEqual(["Guide", "Seer"]);
+    expect(t.byClass("role-label")).toHaveLength(2);
+    expect(t.byClass("role-divider")).toHaveLength(2);
+    expect(t.byClass("role-instruction").map((h) => h.textContent)).toEqual([ROLE_SENTENCES.guide, ROLE_SENTENCES.seer]);
+    const page = t.text().join("\n");
+    for (const other of ["medium", "keeper"] as const) {
+      expect(page).not.toContain(ROLE_NAMES[other]);
+      expect(page).not.toContain(ROLE_SENTENCES[other]);
+    }
+    expect(t.byClass("shake-button")).toHaveLength(0);
+    expect(t.byClass("heart-button")).toHaveLength(0);
+  });
+
+  it("18.1: holds nothing of a Role that is not listed (10.2)", () => {
     const t = setup();
     t.joined();
     t.priv(roles(["guide", "keeper"]));
-    expect(t.byClass("role-block").map((b) => b.children[0]!.textContent)).toEqual(["Guide", "Keeper"]);
+    expect(t.byClass("role-name").map((b) => b.textContent)).toEqual(["Guide", "Keeper"]);
     const page = t.text().join("\n");
     for (const other of ["seer", "medium"] as const) {
       expect(page).not.toContain(ROLE_NAMES[other]);
@@ -300,7 +327,7 @@ describe("Letter_Line and Clue_Blink", () => {
     t.joined();
     t.priv(seerRoles(2, 5, [{ t: "a" }, { t: "b", f: 1 }]));
     expect(line(t).textContent).toBe("Letter 2 of 5");
-    const block = t.byClass("role-block")[0]!;
+    const block = t.byClass("role")[0]!;
     expect(block.children.indexOf(line(t))).toBeLessThan(block.children.indexOf(list(t)));
     expect(list(t).children.map((c) => c.textContent)).toEqual(["a", "b"]);
   });
@@ -420,7 +447,7 @@ describe("other views", () => {
     t.priv(roles(["guide", "seer", "medium"], [{ t: "a clue" }]));
     t.priv({ k: "watch" });
     expect(t.inputs()).toHaveLength(0);
-    expect(t.byClass("role-block")).toHaveLength(0);
+    expect(t.byClass("role")).toHaveLength(0);
     expect(t.text().join("\n")).not.toContain("a clue");
     expect(t.w.count("deviceorientation")).toBe(0);
     expect(t.w.count("devicemotion")).toBe(0);
@@ -472,7 +499,7 @@ describe("Game_Phone page style (17.1, 17.2)", () => {
     t.priv({ k: "phase", ph: "lost", name: "Ada" });
     expect(t.byClass("end-view")[0]!.textContent).toMatch(/^Lost/);
     t.priv(roles(["keeper"]));
-    expect(t.byClass("role-block")).toHaveLength(1);
+    expect(t.byClass("role")).toHaveLength(1);
     expect(t.byClass("end-view")).toHaveLength(0);
   });
 });

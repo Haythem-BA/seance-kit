@@ -15,6 +15,7 @@ import type { PhoneLink } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { loadThemeFonts } from "./fonts.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
+import { roleHeader } from "./phone-parts.ts";
 import { nextPhoneView } from "./phone-view.ts";
 import type { PhoneEvent, PhoneView, SeerSet } from "./phone-view.ts";
 import { ROLES } from "./rules.ts";
@@ -22,22 +23,10 @@ import type { Role } from "./rules.ts";
 import type { WireClue } from "./wire.ts";
 
 export { createGrantDots } from "./grant-dots.ts";
-export { buildJoinHeader } from "./phone-parts.ts";
+export { ROLE_NAMES, ROLE_SENTENCES, buildJoinHeader } from "./phone-parts.ts";
 
 export const WAITING_TEXT = "Waiting for the host to start";
 export const WATCHING_TEXT = "You are watching this round.";
-export const ROLE_NAMES: Readonly<Record<Role, string>> = {
-  guide: "Guide",
-  seer: "Seer",
-  medium: "Medium",
-  keeper: "Keeper",
-};
-export const ROLE_SENTENCES: Readonly<Record<Role, string>> = {
-  guide: "Tilt your phone to move the pointer.",
-  seer: "Say the clues out loud.",
-  medium: "Shake your phone when it flashes.",
-  keeper: "Tap the heart with the heartbeat.",
-};
 export const HEART_TEXT = "\u2665";
 
 export type PhoneParts = {
@@ -150,8 +139,8 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   }
 
   function roleBlock(role: Role, seer: SeerSet | null): HTMLElement {
-    const block = el("div", "role-block");
-    block.append(text("h2", ROLE_NAMES[role]), text("p", ROLE_SENTENCES[role]));
+    const block = el("section", "role");
+    block.append(...roleHeader(doc, role));
     if (role === "guide") {
       const m = mountTiltInput(doc, win, {
         grant: grants.tilt,
