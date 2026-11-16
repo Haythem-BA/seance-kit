@@ -647,6 +647,24 @@ section > button:disabled, .join-form button:disabled {
   100% { filter: brightness(1); }
 }
 
+/* Guide: the dial canvas and the Drag_Pad (the kit's inline border is replaced) */
+.guide-dial {
+  display: block;
+  width: 12.5rem;
+  max-width: 100%;
+  height: auto;
+  margin: 12px auto;
+}
+.drag-pad {
+  border: 2px solid var(--c-brass) !important;
+  border-radius: 12px !important;
+  background: var(--c-control-fill);
+  color: var(--c-muted);
+  font-family: var(--f-caps);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 /* Heart button: a round blood-red button. A pulse scales it up and brightens its glow, then back. */
 .heart-button {
   display: block;

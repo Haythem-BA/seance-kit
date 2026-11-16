@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
-import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS } from "./look.ts";
+import { dialPlace } from "./guide-dial.ts";
+import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS } from "./phone-parts.ts";
+import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS } from "./look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
 import type { Role } from "./rules.ts";
@@ -30,6 +32,16 @@ class FakeEl {
   hasClass(name: string): boolean {
     return this.className.split(" ").includes(name);
   }
+  // A canvas context that logs every call: [method, args].
+  calls: [string, unknown[]][] = [];
+  width = 0;
+  height = 0;
+  getContext(): unknown {
+    const target: Record<string, unknown> = {};
+    return new Proxy(target, {
+      get: (t, p) => (p in t ? t[p as string] : (...a: unknown[]) => void this.calls.push([String(p), a])),
+    });
+  }
   all(): FakeEl[] {
     return [this, ...this.children.flatMap((c) => c.all())];
   }
@@ -51,18 +63,27 @@ function fakeWin() {
       listeners.get(t)?.delete(fn);
     },
   };
-  return { win: win as unknown as Window, count: (t: string) => listeners.get(t)?.size ?? 0, vibrations };
+  return {
+    win: win as unknown as Window,
+    count: (t: string) => listeners.get(t)?.size ?? 0,
+    vibrations,
+    fire: (t: string, ev: unknown) => {
+      for (const fn of [...(listeners.get(t) ?? [])]) (fn as (e: unknown) => void)(ev);
+    },
+  };
 }
 
-function setup() {
+function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
   const w = fakeWin();
   const doc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
   const root = new FakeEl("section");
   let handler: ((ev: LinkEvent) => void) | null = null;
   const sent: Json[] = [];
+  const setInputs: unknown[] = [];
   const timers: { ms: number; fn: () => void; live: boolean }[] = [];
   let signals = 0;
   let taps = 0;
+  const frames: { fn: () => void; live: boolean }[] = [];
   const parts: PhoneParts = {
     doc,
     win: w.win,
@@ -73,14 +94,16 @@ function setup() {
           handler = null;
         };
       },
-      setInput: () => {},
+      setInput: (v) => {
+        setInputs.push(v);
+      },
       sendEvent(p) {
         sent.push(p);
         return "sent";
       },
     },
     view: asEl(root),
-    grants: { tilt: "granted", shake: "granted" },
+    grants: { tilt: tiltGrant, shake: "granted" },
     feedback: {
       controllerTap: () => {
         taps += 1;
@@ -92,6 +115,13 @@ function setup() {
     audio: {} as PhoneParts["audio"],
     onFlash: () => () => {},
     now: () => 0,
+    frame: (fn) => {
+      const f = { fn, live: true };
+      frames.push(f);
+      return () => {
+        f.live = false;
+      };
+    },
     setTimer: (ms, fn) => {
       const t = { ms, fn, live: true };
       timers.push(t);
@@ -111,6 +141,11 @@ function setup() {
     emit,
     signals: () => signals,
     taps: () => taps,
+    // Runs the frame callbacks that are waiting now; the ones they schedule wait for the next call.
+    runFrame: () => {
+      for (const f of frames.splice(0)) if (f.live) f.fn();
+    },
+    orient: (gamma: number, beta: number) => w.fire("deviceorientation", { gamma, beta }),
     joined: () => emit({ e: "joined", room: "ABCD", id: 1, name: "Ann", slot: 0 }),
     priv: (p: Json) => emit({ e: "private", p }),
     status: (status: "connected" | "screen-away" | "reconnecting") => emit({ e: "status", status }),
@@ -124,6 +159,7 @@ function setup() {
         .filter((e) => e.tag !== "style")
         .map((e) => (e.children.length === 0 ? e.textContent : ""))
         .filter((s) => s !== ""),
+    setInputs,
     byClass: (name: string) => root.all().filter((e) => e.hasClass(name)),
     inputs: () => root.all().filter((e) => ["drag-pad", "shake-button", "tap-button"].some((c) => e.hasClass(c))),
   };
@@ -501,5 +537,91 @@ describe("Game_Phone page style (17.1, 17.2)", () => {
     t.priv(roles(["keeper"]));
     expect(t.byClass("role")).toHaveLength(1);
     expect(t.byClass("end-view")).toHaveLength(0);
+  });
+});
+
+describe("Guide_Dial", () => {
+  const dialOf = (t: ReturnType<typeof setup>) => t.byClass("guide-dial")[0]!;
+  const drawCount = (d: FakeEl) => d.calls.filter(([m]) => m === "clearRect").length;
+  const planchette = (d: FakeEl) => {
+    const arcs = d.calls.filter(([m, a]) => m === "arc" && a[2] === DIAL_PLANCHETTE_RADIUS);
+    const last = arcs[arcs.length - 1]![1];
+    return { x: last[0], y: last[1] };
+  };
+
+  it("22.8: two tilts before a frame give one drawing, at the place of the latest tilt", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide"]));
+    const d = dialOf(t);
+    const before = drawCount(d);
+    t.orient(10, 5);
+    t.orient(20, 15);
+    expect(drawCount(d)).toBe(before);
+    t.runFrame();
+    expect(drawCount(d)).toBe(before + 1);
+    expect(planchette(d)).toEqual(dialPlace([20, 15], DIAL_GEOMETRY));
+    t.runFrame(); // no new tilt: no new drawing
+    expect(drawCount(d)).toBe(before + 1);
+  });
+
+  it("22.8: the input handler draws nothing and hands the values to setInput in order", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide"]));
+    const d = dialOf(t);
+    const callsBefore = d.calls.length;
+    t.orient(3, 4);
+    t.orient(-8, 9);
+    expect(d.calls.length).toBe(callsBefore);
+    expect(t.setInputs).toEqual([
+      [3, 4],
+      [-8, 9],
+    ]);
+  });
+
+  it("18.5, 22.7: the dial sends no event and no extra input", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide"]));
+    const sentBefore = t.sent.length;
+    t.orient(25, -25);
+    t.runFrame();
+    t.runFrame();
+    expect(t.sent.length).toBe(sentBefore);
+    expect(t.setInputs).toHaveLength(1);
+  });
+
+  it("18.2: the dial is a canvas that draws its parts at the first drawing", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide"]));
+    const d = dialOf(t);
+    expect(d.tag).toBe("canvas");
+    const methods = new Set(d.calls.map(([m]) => m));
+    for (const m of ["arc", "moveTo", "lineTo", "stroke", "fill"]) expect(methods.has(m)).toBe(true);
+    expect(planchette(d)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("18.4: the Drag_Pad shows with the dial and gets the Theme look by its class", () => {
+    const t = setup("denied");
+    t.joined();
+    t.priv(roles(["guide"]));
+    const block = t.byClass("role")[0]!;
+    const pad = block.children.find((c) => c.hasClass("drag-pad"))!;
+    expect(pad.style.display).toBe("flex");
+    expect(block.children.some((c) => c.hasClass("guide-dial"))).toBe(true);
+    expect(PHONE_CSS).toMatch(/\.drag-pad\s*\{/);
+  });
+
+  it("22.8: a rebuild or dispose stops the frame loop", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide"]));
+    const d = dialOf(t);
+    t.priv(roles(["keeper"]));
+    t.orient(1, 1);
+    t.runFrame();
+    expect(drawCount(d)).toBe(1);
   });
 });

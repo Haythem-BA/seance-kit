@@ -612,7 +612,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 30: The Guide_Dial shows the tilt**
     - **Validates: Requirements 18.2, 18.3**
 
-  - [ ] 20.8 Show the Guide_Dial
+  - [x] 20.8 Show the Guide_Dial
     - `phone-parts.ts`: `guideDial` (canvas with wooden dial, brass rim, crosshair, inner circle and small Planchette, and `draw(place)`); `phone.ts`: mount the Tilt_Input with `setInput: (v) => { latestTilt = v; link.setInput(v); }`; a phone frame loop redraws the dial at most once per animation frame and only when `latestTilt` changed; the Drag_Pad gets the Theme look by its class
     - `phone.test.ts` with a fake frame scheduler: two tilts before a frame give one drawing at the latest place (22.8); no drawing in the input handler (22.8); the dial sends nothing (18.5, 22.7); the Drag_Pad shows with the dial (18.4)
     - _Requirements: 18.2, 18.4, 18.5, 22.7, 22.8_

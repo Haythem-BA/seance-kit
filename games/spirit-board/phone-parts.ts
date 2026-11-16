@@ -1,6 +1,7 @@
 // DOM builders for the Game_Phone. They set text with `textContent` only. The styles are in PHONE_CSS.
 
 import type { Role } from "./rules.ts";
+import { THEME } from "./theme.ts";
 
 export const JOIN_TITLE_TEXT = "Spirit Board";
 
@@ -56,4 +57,76 @@ export function roleHeader(doc: Document, role: Role): HTMLElement[] {
   instruction.className = "role-instruction";
   instruction.textContent = ROLE_SENTENCES[role];
   return [label, name, divider, instruction];
+}
+
+// Guide_Dial geometry in canvas pixels. `inner` is the inner circle (the dead zone) and `rim` is the
+// farthest distance of the small Planchette's centre from the middle.
+export const DIAL_SIZE = 200;
+export const DIAL_GEOMETRY = { inner: 28, rim: 80 } as const;
+export const DIAL_DISC_RADIUS = 96;
+export const DIAL_PLANCHETTE_RADIUS = 14;
+
+export type GuideDial = {
+  element: HTMLCanvasElement;
+  /** Clears the canvas and draws the dial with the small Planchette at `place` (from the centre, y down). */
+  draw(place: { x: number; y: number }): void;
+};
+
+/**
+ * The Guide_Dial (18.2): a canvas with a wooden dial, a brass rim, a crosshair, the inner circle and a
+ * small Planchette. It only draws; it sends nothing. The first drawing happens here, at the centre.
+ */
+export function guideDial(doc: Document): GuideDial {
+  const element = doc.createElement("canvas");
+  element.className = "guide-dial";
+  element.width = DIAL_SIZE;
+  element.height = DIAL_SIZE;
+  const c = THEME.colours;
+  const mid = DIAL_SIZE / 2;
+  const draw = (place: { x: number; y: number }): void => {
+    const ctx = element.getContext("2d");
+    if (ctx === null || ctx === undefined) return;
+    ctx.clearRect(0, 0, DIAL_SIZE, DIAL_SIZE);
+    ctx.save();
+    ctx.translate(mid, mid);
+    ctx.fillStyle = c.wood;
+    ctx.beginPath();
+    ctx.arc(0, 0, DIAL_DISC_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = c.woodGrain;
+    ctx.lineWidth = 1;
+    for (const r of [DIAL_GEOMETRY.inner * 2, DIAL_GEOMETRY.rim - 8]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = c.brass;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, DIAL_DISC_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-DIAL_GEOMETRY.rim, 0);
+    ctx.lineTo(DIAL_GEOMETRY.rim, 0);
+    ctx.moveTo(0, -DIAL_GEOMETRY.rim);
+    ctx.lineTo(0, DIAL_GEOMETRY.rim);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, DIAL_GEOMETRY.inner, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = c.gold;
+    ctx.beginPath();
+    ctx.arc(place.x, place.y, DIAL_PLANCHETTE_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = c.brass;
+    ctx.stroke();
+    ctx.fillStyle = c.goldCream;
+    ctx.beginPath();
+    ctx.arc(place.x - 4, place.y - 4, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  draw({ x: 0, y: 0 });
+  return { element, draw };
 }

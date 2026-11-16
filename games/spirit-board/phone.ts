@@ -15,7 +15,9 @@ import type { PhoneLink } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { loadThemeFonts } from "./fonts.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
-import { roleHeader } from "./phone-parts.ts";
+import { dialPlace } from "./guide-dial.ts";
+import { DIAL_GEOMETRY, guideDial, roleHeader } from "./phone-parts.ts";
+import type { GuideDial } from "./phone-parts.ts";
 import { nextPhoneView } from "./phone-view.ts";
 import type { PhoneEvent, PhoneView, SeerSet } from "./phone-view.ts";
 import { ROLES } from "./rules.ts";
@@ -46,6 +48,8 @@ export type PhoneParts = {
   signal: (sound?: SoundSpec) => void;
   now: () => Ms;
   setTimer: Timer;
+  /** Runs `fn` once at the next animation frame. Defaults to `win.requestAnimationFrame`. */
+  frame?: (fn: () => void) => Cancel;
 };
 
 /**
@@ -79,6 +83,10 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   let clueList: HTMLElement | null = null;
   let letterLine: HTMLElement | null = null;
   let heart: HTMLElement | null = null;
+  let dial: GuideDial | null = null;
+  let latestTilt: readonly number[] | null = null; // newest Tilt_Value from the Tilt_Input
+  let drawnTilt: readonly number[] | null = null; // the Tilt_Value the dial shows
+  let cancelFrame: Cancel | null = null;
   let cancelBlink: Cancel | null = null; // the Clue_Blink timer; null while no blink runs
   let cancelPulse: Cancel | null = null;
   let awaySeen = false;
@@ -102,6 +110,11 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     shake = null;
     cancelPulse?.();
     cancelPulse = null;
+    cancelFrame?.();
+    cancelFrame = null;
+    dial = null;
+    latestTilt = null;
+    drawnTilt = null;
     clueList = null;
     letterLine = null;
     heart = null;
@@ -129,6 +142,24 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     });
   }
 
+  const requestFrame = (fn: () => void): Cancel | null => {
+    if (parts.frame !== undefined) return parts.frame(fn);
+    if (typeof win.requestAnimationFrame !== "function") return null;
+    const id = win.requestAnimationFrame(() => fn());
+    return () => win.cancelAnimationFrame(id);
+  };
+  // The phone frame loop: draws the dial at most once per frame, and only for a new Tilt_Value (22.8).
+  function dialFrame(): void {
+    cancelFrame = null;
+    if (dial === null) return;
+    if (latestTilt !== drawnTilt) {
+      drawnTilt = latestTilt;
+      const t = latestTilt;
+      dial.draw(dialPlace(t === null ? null : [t[0] ?? 0, t[1] ?? 0], DIAL_GEOMETRY));
+    }
+    cancelFrame = requestFrame(dialFrame);
+  }
+
   function fillClues(list: HTMLElement, clues: readonly WireClue[]): void {
     const items = clues.map((c) => {
       const li = el("li", c.f === 1 ? FAKE_TELL_CLASS : undefined);
@@ -146,10 +177,16 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
         grant: grants.tilt,
         now,
         setTimer,
-        setInput: (v) => link.setInput(v),
+        setInput: (v) => {
+          latestTilt = v; // the dial draws it at the next frame, never here
+          link.setInput(v);
+        },
       });
       tilt = m.input;
-      block.append(m.element);
+      const d = guideDial(doc);
+      dial = d;
+      block.append(m.element, d.element);
+      cancelFrame = requestFrame(dialFrame);
     } else if (role === "seer") {
       const line = text("p", letterText(seer), "letter-line");
       const list = el("ul", "clue-list");
