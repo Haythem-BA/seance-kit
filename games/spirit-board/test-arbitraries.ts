@@ -1,6 +1,7 @@
 // fast-check generators for the Spirit Board tests.
 import fc from "fast-check";
 import type { PlayerId } from "../../kit/sync/messages.ts";
+import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
 import { NAME_LIST } from "./names.ts";
 import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
 import { BEAT_INTERVAL_MS, CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
@@ -735,3 +736,33 @@ export const drawnIPathArb: fc.Arbitrary<(t: number) => number> = fc.oneof(
     weight: 3,
   },
 );
+
+/** A Player list for the Seat_Rows, with the Phantom ids of its `PhantomView`. */
+export type PlayerListCase = { players: PlayerEntry[]; live: Set<PlayerId>; gone: Set<PlayerId> };
+
+/**
+ * A Player list of 0 to 8 Players with distinct Slots from 1 to 8, distinct ids from 1 to 999, any
+ * names and any status, in any order; and any `live` and `gone` sets of ids, drawn from the listed
+ * ids and a few unlisted ones (the two sets may overlap).
+ */
+export const playerListArb: fc.Arbitrary<PlayerListCase> = fc
+  .tuple(
+    fc.uniqueArray(fc.integer({ min: 1, max: 8 }), { maxLength: 8 }),
+    fc.uniqueArray(fc.integer({ min: 1, max: 999 }), { minLength: 8, maxLength: 8 }),
+    fc.array(fc.string({ minLength: 1, maxLength: 12 }), { minLength: 8, maxLength: 8 }),
+    fc.array(fc.constantFrom<PlayerEntry["st"]>("connected", "dropped", "unknown"), { minLength: 8, maxLength: 8 }),
+  )
+  .chain(([slots, ids, names, sts]) => {
+    const players = slots.map((slot, i): PlayerEntry => ({
+      id: ids[i] as number,
+      name: names[i] as string,
+      slot,
+      st: sts[i] as PlayerEntry["st"],
+    }));
+    const pool = fc.constantFrom(...players.map((p) => p.id), 1000, 1001, 1002);
+    return fc.record({
+      players: fc.constant(players),
+      live: fc.uniqueArray(pool, { maxLength: 8 }).map((a) => new Set(a)),
+      gone: fc.uniqueArray(pool, { maxLength: 8 }).map((a) => new Set(a)),
+    });
+  });
