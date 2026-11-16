@@ -2,6 +2,8 @@
 
 ## Overview
 
+Changed by spirit-board-look — see its design.md.
+
 This design covers Game 1, Spirit Board, in `games/spirit-board/`, plus the small shell, server and kit changes the requirements list: two game pages, a Screen_Shell and a Phone_Shell split out of the kit demo clients, two more server redirects, and the move of the Phantom class to `kit/phantoms/phantom.ts`.
 
 It builds on the lobby-sync design (`.kiro/specs/lobby-sync/design.md`) and the controller design (`.kiro/specs/controller/design.md`). Nothing in `kit/lobby/`, `kit/sync/`, `kit/inputs/` or `kit/outputs/` changes. The game only uses the existing Screen_Link calls (`onInput`, `onEvent`, `onPlayers`, `onStatus`, `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`), the existing Phone_Link calls (`on`, `setInput`, `sendEvent`), the kit inputs and outputs, and the Phantom class as it is.
@@ -15,6 +17,8 @@ Main decisions:
 - **Phantoms stay dumb.** The Phantom_Bot is a pure function of received payloads, the time and random numbers. A small driver reads new entries of `Phantom.privates` on each Round_Host tick and calls `Phantom.shake()` / `Phantom.tap()`. No new Phantom API is needed.
 
 ### Values chosen in design
+
+Changed by spirit-board-look — see its design.md.
 
 The requirements leave these values to design. All are named constants in `games/spirit-board/constants.ts` (or the file named), so tuning changes one line.
 
@@ -82,6 +86,8 @@ flowchart LR
 ```
 
 ### Round flow
+
+Changed by spirit-board-look — see its design.md.
 
 ```mermaid
 sequenceDiagram
@@ -391,6 +397,8 @@ A shake that arrives after `open.end` but before the next step closed the window
 
 ### wire.ts (pure)
 
+Changed by spirit-board-look — see its design.md.
+
 Payload builders and one parser per direction. Parsers never throw and accept only the exact shapes below. The `k` values are kebab-case and do not clash with the kit's `signal`, `vote-open`, `vote-close`, `tap`, `shake` and `vote`.
 
 ```ts
@@ -418,9 +426,13 @@ Role and Phase values are short strings rather than numbers. They go out a few t
 
 ### phantom-names.ts (pure)
 
+Changed by spirit-board-look — see its design.md.
+
 `phantomNames(list: readonly { name: string }[], count: number): string[]` returns `count` names "Phantom N", each with the lowest N ≥ 1 not used by `list` or by an earlier name in the result, compared case-insensitively.
 
 ### round-host.ts (pure)
+
+Changed by spirit-board-look — see its design.md.
 
 ```ts
 export type HostLink = Pick<ScreenLink,
@@ -490,6 +502,8 @@ The driver sees a message at the first poll after it arrives, at most one tick l
 
 ### screen-fx.ts (pure)
 
+Changed by spirit-board-look — see its design.md.
+
 Turns reports and frame times into what to draw and play, so the timing rules are tested in Node.
 
 ```ts
@@ -528,6 +542,8 @@ A frame clears `costText` once `now ≥ until`, and on the first frame of a new 
 
 ### screen.ts, board-draw.ts, look.ts, screen-sounds.ts
 
+Changed by spirit-board-look — see its design.md.
+
 ```ts
 export type ScreenParts = {
   doc: Document; win: Window; app: HTMLElement;
@@ -548,6 +564,8 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void };
 - `look.ts` holds `BACKGROUND = "#07060a"` and the CSS text, injected as one `<style>` element by each page module. The phone CSS has two separate classes for the Seer's clues: the Fake_Tell class on a single Fake_Clue item (a flicker of that line only), and `clue-blink` on the whole clue list, a keyframe animation of `filter: brightness(1)` → `brightness(1.8)` → `brightness(1)` that runs once for `CLUE_BLINK_MS` (the CSS text is built from the constant, so the two cannot disagree). The blink only brightens, so every Clue stays readable, and it has a different name, element and effect than the Fake_Tell (Requirement 6.16).
 
 ### phone-view.ts (pure) and phone.ts
+
+Changed by spirit-board-look — see its design.md.
 
 ```ts
 export type PhoneView =
@@ -598,9 +616,13 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void };
 
 ### game.yaml
 
+Changed by spirit-board-look — see its design.md.
+
 Plain YAML with the nine top-level keys of Requirement 14.4 at column 1, each once: `id: spirit-board`, `title: Spirit Board`, `players` (min 1, max 8, roles 4), `roles` (guide, seer, medium, keeper with one line each), `inputs` (guide: tilt, medium: shake, keeper: tap), `outputs` (medium: signal, keeper: heart pulse, seer: clue text), `screens` (game-screen, waiting, role, watcher, end), `win` (spelled letters equal the ghost name) and `lose` (candle time reaches 0 or less). No checker; the game-spec spec will add one.
 
 ### Screen_Shell: clients/screen/shell.ts
+
+Changed by spirit-board-look — see its design.md.
 
 The parts of today's `clients/screen/main.ts` that both pages need move here unchanged: the session store, `wsUrl`, the Screen_Link with its socket, timer and wake ports, the status texts and the room-lost banner, the "Try again" button, the room view, the Player list view, `pagehide` / `pageshow`, the `?new=1` handling and the first `start()`.
 
@@ -626,6 +648,8 @@ export function startScreenShell(opts: {
 
 ### Phone_Shell: clients/phone/shell.ts
 
+Changed by spirit-board-look — see its design.md.
+
 The parts of today's `clients/phone/main.ts` that both pages need move here unchanged: the token store, the Phone_Link, the AudioOut, Flash, haptics, the start / join / joining / reconnecting / ended views, the Away overlay, the Upright_Note, the grants lines, the Start_Tap handler with `keepWakeLock`, the `room` query parameter rejoin (Requirement 1.9), and `pagehide` / `pageshow`.
 
 ```ts
@@ -645,6 +669,8 @@ The game is created after the Start_Tap and before the first join or rejoin, so 
 `clients/phone/main.ts` keeps the demo: its `createGame` wraps today's Demo_Controller logic (create on `joined`, dispose on `joining`, `reconnecting` and `ended`, `delay` → `showDelay`, `private` / `broadcast` → `command`). `clients/phone/spirit-board.ts` passes `mountSpiritBoardPhone` as `createGame`. `PhoneShellParts` is a structural superset of the game's `PhoneParts`, so `games/` needs no type from `clients/`.
 
 ### Pages, Vite and the Server
+
+Changed by spirit-board-look — see its design.md.
 
 - `clients/spirit-board/index.html`: `<title>Spirit Board</title>`, `<body style="background:#07060a">`, `<div id="app">`, `<script type="module" src="/screen/spirit-board.ts">`. The phone page is the same with the title "Spirit Board – phone" and `/phone/spirit-board.ts`. Neither loads a stylesheet; the demo pages load none either (Requirement 1.7).
 - `vite.config.ts`: two more `rolldownOptions.input` entries. Vite serves nested `index.html` files at their folder path in dev and keeps the folder structure in `dist/` ([Vite: Multi-Page App](https://vite.dev/guide/build.html#multi-page-app)), so `/spirit-board/` and `/spirit-board/phone/` need no middleware (Requirement 1.2).
@@ -701,6 +727,8 @@ export type CallResult = { state: RoundState; report: Report };
 ```
 
 ### Payloads
+
+Changed by spirit-board-look — see its design.md.
 
 | Direction | Payload | When |
 |---|---|---|
@@ -837,6 +865,8 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 17: Host payloads round-trip and the parser is exact
 
+Changed by spirit-board-look — see its design.md.
+
 *For any* valid `HostMsg` (Role lists of 1–4 distinct Roles in `ROLES` order, Clue lists with and without the Fake mark, `n` and `m` with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m` in every Seer `roles` and every `clues` message, every Phase), `parseHostMsg(JSON.parse(JSON.stringify(msg)))` deep-equals `msg`; and *for any* JSON value and any valid payload with one change (field added, removed or retyped, unknown `k`, unknown Role, `f` other than 1, `c`, `n` or `m` missing, present without Seer in `r`, fractional, or out of range), `parseHostMsg` does not throw and returns `null` exactly when a reference predicate rejects the value.
 
 **Validates: Requirements 6.3, 6.12, 6.13, 10.11**
@@ -854,6 +884,8 @@ Several criteria are merged into one property where one check covers them all. "
 **Validates: Requirements 12.4, 12.5, 12.6, 12.8**
 
 ### Property 20: Phantom_Names are the lowest free numbers
+
+Changed by spirit-board-look — see its design.md.
 
 *For any* Player list of up to 8 names (including "Phantom N" names in any letter case) and a count of 1 or 2, `phantomNames` returns distinct names "Phantom N", each unused by the list when compared case-insensitively, each with the lowest N that is free once the earlier names in the result are counted as used.
 
@@ -938,6 +970,8 @@ The game tests need many Screen seconds in a few real seconds, and real sockets 
 
 ### Test files
 
+Changed by spirit-board-look — see its design.md.
+
 | File | What it covers |
 |---|---|
 | `games/spirit-board/rules.test.ts` | Properties 1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 14, 15, 16, 22; Properties 8 and 9 for the 6.6 / 6.7 titles; examples: the deal of 2 and of 3 humans in "share" with the new Role_Pairs for several seeds (3.4, 3.13), 0 humans (3.11), `letterNumber` for a 5-letter name after 0, 1 and 4 Spelled_Letters and unchanged after a wrong Lock (6.12), each Beat_Window edge (8.4), a tap at 849 and 850 ms, a second tap in a kept window that changes nothing and reports nothing (8.16), a step that passes 3 windows (3 misses, 1 cue), shake inside, at the end of, and after a window (7.3, 7.4, 7.5), shake while lit with no window (7.10), wrong Lock (5.3), OTTO's double T (5.4), the last letter and the Candle reaching 0 in one call (9.3), tilt reset on drop, leave and `linkDown` (4.10), unheld Roles (11.10). |
@@ -973,6 +1007,8 @@ Run with a laptop as Screen and one iPhone and one Android phone over the cloudf
 7. Win shows the ghost, the name and "You found the spirit: NAME"; losing shows the jump scare for 2 s with no other text, then the name, "The candle died" and "Play again"; Play again removes the Phantoms and returns every phone to "Waiting".
 
 ## Risks
+
+Changed by spirit-board-look — see its design.md.
 
 - **Difficulty is a first guess.** Drift speed, gap range, Dark_Letter count and the Phantom miss chances come from reasoning, not play. All are constants in `constants.ts`; tune after the first real games.
 - **A Dark Next_Letter can stall the team** for up to one gap plus one window (about 15 s). That is part of the design (the Medium matters), but if it feels slow, shorten `SIGNAL_GAP_MS` first.
