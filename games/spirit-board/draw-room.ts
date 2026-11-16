@@ -65,7 +65,11 @@ function drawFog(ctx: Ctx2D, scene: SceneFrame, fog: NonNullable<SceneFrame["fog
   ctx.restore();
 }
 
-/** The Dust_Motes: small dots at their CSS pixel places, each with its own opacity. */
+/**
+ * The Dust_Motes: small dots at their CSS pixel places, each with its own opacity. The places
+ * cover the whole window height (a mote rises from the bottom edge to the top edge), so nothing
+ * here clips them to a strip.
+ */
 function drawDust(ctx: Ctx2D, scene: SceneFrame, dust: NonNullable<SceneFrame["dust"]>): void {
   const r = DUST_MOTE_R * scene.layout.scale;
   if (!(r > 0)) return;

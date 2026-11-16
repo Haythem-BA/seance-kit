@@ -516,7 +516,8 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
   if (parts.has("fog")) scene.fog = { offset: fogOffset(cycles), opacity: fogOpacity(drawnI) };
   if (parts.has("dust")) {
     const k = layout.scale;
-    scene.dust = dustMotes(now).map((m) => ({ x: m.x * layout.win.w, y: layout.win.h - m.y * k, alpha: m.alpha }));
+    // The motes cross the whole window height, from the bottom edge to the top edge.
+    scene.dust = dustMotes(now, k > 0 ? layout.win.h / k : undefined).map((m) => ({ x: m.x * layout.win.w, y: layout.win.h - m.y * k, alpha: m.alpha }));
   }
   if (parts.has("lobby-candle")) {
     scene.lobbyCandle = { ...candleLook(cycles, drawnI, now), base: lobbyPlace.base, scale: lobbyPlace.scale };

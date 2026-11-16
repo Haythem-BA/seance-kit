@@ -159,15 +159,22 @@ const DUST_FADE_SHARE = 0.1;
  * The Dust_Motes at time `t`. Mote `k` has life position `wrap01(t / DUST_LIFE_MS + k / DUST_COUNT)`
  * and rises `DUST_RISE × life`. Its `x` is a hash of `k` and its life number, in [0, 1) of the
  * Scene width. The rise does not depend on the Drawn_Intensity.
+ *
+ * `span` is the height, in Scene_Units, that a mote crosses from the bottom edge to the top edge
+ * (default `DUST_RISE`). The screen passes the window height, so the motes fill the whole window.
+ * The speed stays `DUST_RISE / DUST_LIFE_MS` units per ms: a larger span lengthens the life, and
+ * the start phases `k / DUST_COUNT` spread the motes over the whole cycle.
  */
-export function dustMotes(t: Ms): readonly { x: number; y: number; alpha: number }[] {
+export function dustMotes(t: Ms, span: number = DUST_RISE): readonly { x: number; y: number; alpha: number }[] {
   const motes: { x: number; y: number; alpha: number }[] = [];
+  const height = span > 0 && Number.isFinite(span) ? span : DUST_RISE;
+  const lifeMs = (DUST_LIFE_MS * height) / DUST_RISE;
   for (let k = 0; k < DUST_COUNT; k++) {
-    const raw = t / DUST_LIFE_MS + k / DUST_COUNT;
+    const raw = t / lifeMs + k / DUST_COUNT;
     const life = wrap01(raw);
     const lifeNumber = Math.floor(raw);
     const fade = Math.min(1, life / DUST_FADE_SHARE, (1 - life) / DUST_FADE_SHARE);
-    motes.push({ x: hash01(k, lifeNumber), y: DUST_RISE * life, alpha: DUST_OPACITY * fade });
+    motes.push({ x: hash01(k, lifeNumber), y: height * life, alpha: DUST_OPACITY * fade });
   }
   return motes;
 }

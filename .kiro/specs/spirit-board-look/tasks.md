@@ -377,7 +377,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 13. Look check vs the reference pictures (the user's look check is done; the fixes below came from it)
+- [x] 13. Look check vs the reference pictures (the user's look check is done; the fixes below came from it)
   - The user has run the look check: they started the Server and the Vite dev server, played Rounds with Phantoms in the empty seats, and compared the running Game_Screen with the reference pictures (the Board, the Candle, the Heart, the Planchette, the effects as the Intensity rises, and the Won and Lost looks). The Lobby_Screen, the Round_Screen DOM, the Game_Phone and the new sounds come in later groups and were not part of this check.
   - Sub-tasks 13.1 to 13.7 are the seven fixes from that check, described in the design subsection "Look check fixes (task 13)" in the section "Drawing modules (draw-*.ts)". Run them in order. Task 13 is ticked after 13.7.
   - No later task starts until task 13 is done.
@@ -425,7 +425,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: design subsection "Look check fixes (task 13)", item 6_
 
-  - [ ] 13.7 Let the Dust_Motes rise over the whole window height
+  - [x] 13.7 Let the Dust_Motes rise over the whole window height
     - `games/spirit-board/motion-paths.ts` (`dustMotes`): spread the motes over the full window height; each rises from the bottom edge and wraps to the bottom after it leaves the top edge, with a start phase spread over the whole cycle so the first frame already fills the window; speed, size, count and brightness stay as they are
     - `games/spirit-board/draw-room.ts`: draw the motes over the whole window height
     - No new test; existing tests that the change breaks are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
