@@ -373,7 +373,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/draw-effects.test.ts` with a fake context: nothing is drawn at level 0 (12.2); the bands lie inside `redEdgeW` of the edges
     - `games/spirit-board/draw-ends.test.ts` with a fake context: the Ghost_Figure opacity stays below 1 (13.2); the Lost text uses the caps stack (14.6); the scare face fills the given size (14.1)
 
-- [ ] 12. Checkpoint - Game_Screen drawing
+- [x] 12. Checkpoint - Game_Screen drawing
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
