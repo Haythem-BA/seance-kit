@@ -51,7 +51,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 4: Ease moves toward the target at a bounded speed**
     - **Validates: Requirements 3.10, 3.11**
 
-  - [ ] 1.7 Add the Intensity_Function
+  - [x] 1.7 Add the Intensity_Function
     - Create `games/spirit-board/intensity.ts` with `IntensityInput`, `letterPart`, `candlePart`, `intensityOf` and `toTwentieths` as in the design section "intensity.ts (pure)"; add it to `PURE_FILES`
     - `games/spirit-board/intensity.test.ts` examples, each with the criterion in its title: 0 in Lobby, Won and Lost (3.2); 0 at the Round start and at every Candle_Time from 45000 ms with 0 letters (3.3); 1 with one letter left at any Candle_Time (3.4); 45000 → 0, 22500 → 0.5, 0 and −5 → 1 with 0 letters (3.9); a NaN Candle_Time gives the Letter_Part (3.5); `toTwentieths` gives whole numbers 0 to 20
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.9_
