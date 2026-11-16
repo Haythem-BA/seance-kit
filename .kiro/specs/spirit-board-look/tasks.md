@@ -293,7 +293,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 9. Fonts
-  - [ ] 9.1 Download the Theme_Font files and the licence text
+  - [x] 9.1 Download the Theme_Font files and the licence text
     - Follow the design section "Font files and the font download task". The source is the Google Fonts repository, family folders for IM Fell English and IM Fell English SC. Pick one fixed commit of that repository and fetch, with `curl -fL` or a short `node -e` script using the built-in `fetch`, the raw files of that commit: the regular TTF of IM Fell English (not its italic file), the TTF of IM Fell English SC, and the `OFL.txt` of each folder. No npm package
     - Save them in `clients/public/fonts/` as `IMFeENrm28P.ttf`, `IMFeENsc28P.ttf` and `OFL.txt` (one copy if the two licence texts are byte-equal, else both texts in full, the IM Fell English text first)
     - Check before saving: each TTF starts with the bytes `00 01 00 00`; its `name` table, read by a short Node script with `node:fs` only, gives the face's family name (case-insensitive); `git hash-object` of each of the four fetched files equals the blob hash the repository lists for that path at that commit; `OFL.txt` contains "SIL Open Font License" and a line that starts with "Copyright"
