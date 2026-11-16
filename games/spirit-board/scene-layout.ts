@@ -27,14 +27,24 @@ export type SceneLayout = {
 
 // Layout sizes in Board units (not Motion_Values).
 export const HEART_W = 150;
-/** The Planchette reach: room kept free round the Board on every side. */
-export const REACH = 100;
+/**
+ * The room kept free round the Board on every side: the Planchette's shadow margin. The Board sits
+ * inside the window with at least this margin, and the Heart and the Cost_Text keep it clear too.
+ */
+export const REACH = 15;
 // The Planchette body: 110 × 140 units, with the Glass_Window centre 45 below its top. Its shadow
 // stays inside PLANCHETTE_SHADOW units round the body on every side.
 export const PLANCHETTE_W = 110;
 export const PLANCHETTE_H = 140;
 export const PLANCHETTE_WINDOW_TOP = 45;
 export const PLANCHETTE_SHADOW = 15;
+/**
+ * How far the Planchette box reaches past the Board's edge at the Pointer's extreme places, with the
+ * Board_Shake and the Pointer_Tremble (13 units), plus one unit of room: up, down and sideways.
+ */
+export const PLANCHETTE_ABOVE = PLANCHETTE_WINDOW_TOP + PLANCHETTE_SHADOW + 13 + 1; // 74
+export const PLANCHETTE_BELOW = PLANCHETTE_H - PLANCHETTE_WINDOW_TOP + PLANCHETTE_SHADOW + 13 + 1; // 124
+export const PLANCHETTE_SIDE = PLANCHETTE_W / 2 + PLANCHETTE_SHADOW + 13 + 1; // 84
 export const COST_W = 160;
 export const CANDLE_W = 150;
 export const CANDLE_H = 420;
@@ -75,12 +85,13 @@ export const RED_EDGE_MAX_PX = 24;
 export const FLAME_ROOM = (FLAME_BOX_W - CANDLE_W) / 2; // 25
 
 /**
- * The group, left to right: Heart, reach, Board, reach, Cost_Text column, Candle, and the flame
- * room. Its right end is the right edge of the flame box.
+ * The Board's centre is the window's centre, so the width is set by the wider side: from the Board's
+ * centre to the right end of the flame box (half the Board, reach, Cost_Text column, Candle, flame
+ * room). The Heart on the left needs less than this.
  */
-export const GROUP_W = HEART_W + REACH + BOARD_W + REACH + COST_W + CANDLE_W + FLAME_ROOM; // 1685
+export const HALF_GROUP_W = BOARD_W / 2 + REACH + COST_W + CANDLE_W + FLAME_ROOM; // 850
 /** The Board with its reach above and below. */
-export const GROUP_H = BOARD_H + 2 * REACH; // 800
+export const GROUP_H = BOARD_H + 2 * REACH; // 630
 
 /** A window size that is not finite or is below 1 counts as 1 (Requirement 5.11). */
 function size(v: number): number {
@@ -94,7 +105,8 @@ function box(x: number, y: number, w: number, h: number): Box {
 /**
  * The Scene_Layout for a window of `w` × `h` CSS pixels: the largest scale at which the group fits
  * between the margins and between the top row (Corner_Title, Corner_Room) and the bottom row
- * ("Play again", Round_Status_Line), with the group centred in that space.
+ * ("Play again", Round_Status_Line). The Board's centre is the window's centre across and the
+ * centre of the space between those rows down.
  */
 export function sceneLayout(w: number, h: number): SceneLayout {
   const W = size(w);
@@ -113,17 +125,34 @@ export function sceneLayout(w: number, h: number): SceneLayout {
   const bottom = MARGIN + PLAY_AGAIN_H + MARGIN;
   const availW = Math.max(0, W - 2 * MARGIN);
   const availH = Math.max(0, H - top - bottom);
-  const scale = Math.max(0, Math.min(availW / GROUP_W, availH / GROUP_H));
-
-  const x0 = MARGIN + (availW - GROUP_W * scale) / 2;
+  // The Board is centred in the space between the rows (cy) and in the window across, so the
+  // Planchette box (with the Board_Shake and Pointer_Tremble) at the Board's edge must stay clear
+  // of the Red_Edge band on every side. Its reach past the Board's edge, in Board units, is
+  // PLANCHETTE_ABOVE up, PLANCHETTE_BELOW down and PLANCHETTE_SIDE sideways, plus the band.
+  const cy = top + availH / 2;
+  const scale = Math.max(
+    0,
+    Math.min(
+      availW / 2 / HALF_GROUP_W,
+      availH / GROUP_H,
+      cy / (BOARD_H / 2 + PLANCHETTE_ABOVE + RED_EDGE_UNITS),
+      (H - cy) / (BOARD_H / 2 + PLANCHETTE_BELOW + RED_EDGE_UNITS),
+      W / 2 / (BOARD_W / 2 + PLANCHETTE_SIDE + RED_EDGE_UNITS),
+    ),
+  );
+  // The Board's centre is the centre of the window across, and the centre of the space between the
+  // top row and the bottom row down.
   const y0 = top + (availH - GROUP_H * scale) / 2;
-
-  const board = box(x0 + (HEART_W + REACH) * scale, y0 + REACH * scale, BOARD_W * scale, BOARD_H * scale);
+  const board = box(W / 2 - (BOARD_W / 2) * scale, y0 + REACH * scale, BOARD_W * scale, BOARD_H * scale);
   const boardBottom = board.y + board.h;
-  const heart = box(x0, board.y + ((BOARD_H - HEART_W) / 2) * scale, HEART_W * scale, HEART_W * scale);
-  const candleX = x0 + (GROUP_W - FLAME_ROOM - CANDLE_W) * scale;
+  const heart = box(
+    board.x - (REACH + HEART_W) * scale,
+    board.y + ((BOARD_H - HEART_W) / 2) * scale,
+    HEART_W * scale,
+    HEART_W * scale,
+  );
+  const candleX = board.x + (BOARD_W + REACH + COST_W) * scale;
   const candle = box(candleX, boardBottom - CANDLE_H * scale, CANDLE_W * scale, CANDLE_H * scale);
-
   // The Cost_Text column: its text is centred halfway between the wax top and the Calm flame top,
   // which lies (WICK_H + FLAME_CALM_H) / 2 above the wax top. The column runs from that centre at
   // full wax down to that centre at the Stub, half a text height above and below.

@@ -14,8 +14,12 @@ export const THEME = {
     brass: "#a8833f", // border, divider, moon, ring, dish
     gold: "#d9b86a", // titles, YES, NO, corners, Slot numbers, Option_Row
     goldBright: "#f2d58a", // focus mark, selected border
-    goldCream: "#ead7a0", // letters A–Z
-    letterGlow: "#f5d78a66", // glow round the letters
+    goldCream: "#ead7a0", // Planchette glass highlight
+    boardGold: "#e8bd4a", // letters A–Z on the Board
+    letterGlow: "#ffcf5a99", // soft glow round the Board letters
+    woodLight: "#a8672e66", // lighter wood on the Candle side of the Board
+    woodEdge: "#0a0503b3", // darker wood at the Board edges (vignette)
+    woodGrainLine: "#6a4528", // visible grain lines on the Board
     darkLetter: "#7a6f66", // unlit Dark_Letter
     wonLetter: "#8a7d62", // dimmed letters in Won
     cream: "#eadfc4", // body text, Player_Names

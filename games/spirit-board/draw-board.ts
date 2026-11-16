@@ -28,9 +28,13 @@ const BORDER_GLOW_BLUR = 12;
 const BORDER_GLOW_ALPHA = 0.5;
 const GRAIN_PITCH = 9;
 const GRAIN_WANDER = 2;
-const GRAIN_MIN_ALPHA = 0.2;
-const GRAIN_ALPHA_SPAN = 0.35;
-const GRAIN_MIN_W = 0.5;
+const GRAIN_MIN_ALPHA = 0.45;
+const GRAIN_ALPHA_SPAN = 0.45;
+const GRAIN_MIN_W = 0.8;
+const LIGHT_X = 0.82; // centre of the lighter wood, as a share of the width (the Candle side)
+const LIGHT_Y = 0.62; // and of the height
+const LIGHT_REACH = 0.75; // its radius, as a share of the width
+const VIGNETTE_INNER = 0.45; // share of the half-diagonal that stays clear of the dark edge
 const HASH_MUL = 2654435761;
 const HASH_RANGE = 4294967296;
 const LETTER_GLOW_BLUR = 0.3; // share of the font size
@@ -127,7 +131,7 @@ function paintWood(ctx: BoardCtx, w: number, h: number, colour: string, k: numbe
   ctx.clip();
   const pitch = GRAIN_PITCH * k;
   const n = Math.ceil(w / pitch);
-  ctx.strokeStyle = THEME.colours.woodGrain;
+  ctx.strokeStyle = THEME.colours.woodGrainLine;
   for (let i = 0; i < n; i++) {
     const x = (i + hash01(i)) * pitch;
     const wander = (hash01(i + n) - 0.5) * 2 * GRAIN_WANDER * k;
@@ -138,6 +142,20 @@ function paintWood(ctx: BoardCtx, w: number, h: number, colour: string, k: numbe
     ctx.quadraticCurveTo(x + wander, h / 2, x, h);
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
+  // Lighter wood on the side nearest the Candle.
+  const light = ctx.createRadialGradient(w * LIGHT_X, h * LIGHT_Y, 0, w * LIGHT_X, h * LIGHT_Y, w * LIGHT_REACH);
+  light.addColorStop(0, THEME.colours.woodLight);
+  light.addColorStop(1, withAlpha(THEME.colours.woodLight, 0));
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, w, h);
+  // Darker edges (vignette).
+  const half = Math.hypot(w, h) / 2;
+  const edge = ctx.createRadialGradient(w / 2, h / 2, half * VIGNETTE_INNER, w / 2, h / 2, half);
+  edge.addColorStop(0, withAlpha(THEME.colours.woodEdge, 0));
+  edge.addColorStop(1, THEME.colours.woodEdge);
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, w, h);
   ctx.restore();
 }
 
@@ -269,7 +287,7 @@ function drawLetter(ctx: BoardCtx, l: LetterLook, dpr: number): void {
     drawGlyph(ctx, text, { ...l, size: l.size * YES_NO_SHARE }, false, dpr, undefined, THEME.fonts.caps);
     return;
   }
-  const lit = !l.dull && l.colour === THEME.colours.goldCream;
+  const lit = !l.dull && l.colour === THEME.colours.boardGold;
   drawGlyph(ctx, l.id, l, lit, dpr, l.jitter);
 }
 

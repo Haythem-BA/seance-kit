@@ -390,7 +390,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 12.5, 12.7; design subsection "Look check fixes (task 13)", item 1_
 
-  - [ ] 13.2 Make the Board bigger and centred, with warm candle-lit wood and gold letters
+  - [x] 13.2 Make the Board bigger and centred, with warm candle-lit wood and gold letters
     - `games/spirit-board/scene-layout.ts` (`sceneLayout`): a bigger Board whose centre is the centre of the window (apart from the Corner_Title and Round_Status_Line strips), kept inside the Planchette's 15-unit margin of the window
     - `games/spirit-board/draw-board.ts`: the cached wood image gets a lighter area on the Candle side, darker edges (vignette) and visible grain lines; the letters are gold with a soft glow from the cached per-letter glow canvas; gold and glow stay fixed per layout and per font load
     - `games/spirit-board/theme.ts`: add or change the Board gold, glow and wood colours; no colour literal in the draw code

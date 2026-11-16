@@ -360,7 +360,7 @@ function lettersOf(layout: SceneLayout, s: RoundState, now: Ms): LetterLook[] {
       size: LETTER_FONT_UNITS * k,
       colour: ends
         ? s.phase === "won" ? THEME.colours.wonLetter : THEME.colours.lostLetter
-        : f.row === null ? THEME.colours.gold : dull ? THEME.colours.darkLetter : THEME.colours.goldCream,
+        : f.row === null ? THEME.colours.gold : dull ? THEME.colours.darkLetter : THEME.colours.boardGold,
       dull,
     };
   });
