@@ -191,7 +191,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 26: Seat_Rows list the seats as specified**
     - **Validates: Requirements 6.5, 6.6, 6.14, 6.16, 15.8**
 
-- [ ] 6. Checkpoint - motion paths and Seat_Rows
+- [x] 6. Checkpoint - motion paths and Seat_Rows
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
