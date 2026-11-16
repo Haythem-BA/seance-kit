@@ -6,7 +6,9 @@ import type { ShakeInput } from "../../kit/inputs/shake-input.ts";
 import { mountTapInput } from "../../kit/inputs/tap-input.ts";
 import { mountTiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { TiltInput } from "../../kit/inputs/tilt-input.ts";
+import type { AudioOut } from "../../kit/outputs/audio.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
+import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import type { PhoneLink } from "../../kit/sync/phone-link.ts";
@@ -44,8 +46,12 @@ export type PhoneParts = {
   /** From the page's one Start_Tap. */
   grants: { tilt: Grant; shake: Grant };
   feedback: TapFeedback;
-  /** Shell: Signal_Output plus the Sound_Status update. */
-  signal: () => void;
+  /** The page's one AudioOut. */
+  audio: AudioOut;
+  /** True when the Flash layer shows, false when it hides. */
+  onFlash: (fn: (lit: boolean) => void) => Cancel;
+  /** Shell: Signal_Output with the given sound, plus the Sound_Status update. */
+  signal: (sound?: SoundSpec) => void;
   now: () => Ms;
   setTimer: Timer;
 };

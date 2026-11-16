@@ -89,6 +89,8 @@ function setup() {
     signal: () => {
       signals += 1;
     },
+    audio: {} as PhoneParts["audio"],
+    onFlash: () => () => {},
     now: () => 0,
     setTimer: (ms, fn) => {
       const t = { ms, fn, live: true };

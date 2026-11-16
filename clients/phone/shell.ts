@@ -1,15 +1,16 @@
 import { createPhoneLink } from "../../kit/sync/phone-link.ts";
 import type { PhoneLink, SocketLike, TokenStore } from "../../kit/sync/phone-link.ts";
-import type { Ms } from "../../kit/sync/messages.ts";
+import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import { createAwayOverlay } from "./away-overlay.ts";
 import { createJoinForm, roomFromSearch } from "./join-form.ts";
 import { keepWakeLock, startTap } from "./start-tap.ts";
 import type { StartGrants } from "./start-tap.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import { createAudioOut } from "../../kit/outputs/audio.ts";
-import type { AudioContextLike } from "../../kit/outputs/audio.ts";
+import type { AudioContextLike, AudioOut } from "../../kit/outputs/audio.ts";
 import { createFlash, mountFlash } from "../../kit/outputs/flash.ts";
-import type { Timer } from "../../kit/outputs/flash.ts";
+import type { FlashView, Timer } from "../../kit/outputs/flash.ts";
+import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import { createTapHaptic, mountSwitchHaptic } from "../../kit/outputs/haptic.ts";
 import { createSignalOutput } from "../../kit/outputs/signal-output.ts";
 import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
@@ -93,6 +94,9 @@ function grantLine(label: string, g: Grant): string {
   return `${label}: ${g}`;
 }
 
+/** The Grant_Dots a game supplies: one element, and one `set` per grant. Structural, so `games/` needs no type from here. */
+export type GrantDotsView = { element: HTMLElement; set(k: keyof StartGrants, g: Grant): void };
+
 /** What the shell hands to a game after the Start_Tap. */
 export type PhoneShellParts = {
   doc: Document;
@@ -103,8 +107,12 @@ export type PhoneShellParts = {
   grants: StartGrants;
   feedback: TapFeedback;
   soundStatus: SoundStatus;
-  /** Runs the Signal_Output and applies `signal-not-running` to the Sound_Status. */
-  signal: () => void;
+  /** The page's one AudioOut. */
+  audio: AudioOut;
+  /** Tells `fn` true when the Flash layer shows and false when it hides. */
+  onFlash: (fn: (lit: boolean) => void) => Cancel;
+  /** Runs the Signal_Output with the given sound and applies `signal-not-running` to the Sound_Status. */
+  signal: (sound?: SoundSpec) => void;
   now: () => Ms;
   setTimer: Timer;
 };
@@ -114,6 +122,10 @@ export function startPhoneShell(opts: {
   win: Window;
   /** Called once, after the Start_Tap and before the first join or rejoin. */
   createGame: (parts: PhoneShellParts) => { dispose(): void };
+  /** Shown after every section instead of the four grant text lines. */
+  grantDots?: (doc: Document) => GrantDotsView;
+  /** Put before the join form. */
+  joinHeader?: (doc: Document) => HTMLElement;
 }): void {
   const { doc, win, createGame } = opts;
   const app = doc.getElementById("app");
@@ -136,6 +148,8 @@ export function startPhoneShell(opts: {
   const wakeEl = doc.createElement("p");
   const soundEl = doc.createElement("p");
   grantsEl.append(tiltEl, shakeEl, wakeEl, soundEl);
+  const dots = opts.grantDots?.(doc) ?? null;
+  if (dots !== null) dots.element.hidden = true;
   app.append(
     sections.start,
     sections.join,
@@ -143,7 +157,7 @@ export function startPhoneShell(opts: {
     sections.joined,
     sections.reconnecting,
     sections.ended,
-    grantsEl,
+    dots === null ? grantsEl : dots.element,
   );
 
   // Screen-away overlay: covers the page and swallows taps (11.12).
@@ -206,7 +220,31 @@ export function startPhoneShell(opts: {
   // Once per page: the Flash layer and the hidden haptic switch (7.3, 8.7).
   const flashLayer = mountFlash(doc);
   doc.body.append(flashLayer.element);
-  const flash = createFlash(flashLayer.view, setTimer);
+  const flashListeners = new Set<(lit: boolean) => void>();
+  let flashLit = false;
+  const setLit = (lit: boolean): void => {
+    if (lit === flashLit) return;
+    flashLit = lit;
+    for (const fn of [...flashListeners]) fn(lit);
+  };
+  const flashView: FlashView = {
+    show() {
+      flashLayer.view.show();
+      setLit(true);
+    },
+    hide() {
+      flashLayer.view.hide();
+      setLit(false);
+    },
+  };
+  const onFlash = (fn: (lit: boolean) => void): Cancel => {
+    const entry = (lit: boolean): void => fn(lit);
+    flashListeners.add(entry);
+    return () => {
+      flashListeners.delete(entry);
+    };
+  };
+  const flash = createFlash(flashView, setTimer);
   const switchHaptic = mountSwitchHaptic(doc);
   const nav = win.navigator;
   const tapHaptic = createTapHaptic({
@@ -246,6 +284,7 @@ export function startPhoneShell(opts: {
     },
   });
   const joinBtn = form.element.querySelector("button") as HTMLButtonElement;
+  if (opts.joinHeader !== undefined) sections.join.append(opts.joinHeader(doc));
   sections.join.append(form.element);
 
   function showJoin(): void {
@@ -320,14 +359,24 @@ export function startPhoneShell(opts: {
       const soundStatus = createSoundStatus(g.sound);
       const feedback = createTapFeedback({ haptic: tapHaptic, audio, soundStatus });
       const signalOutput = createSignalOutput({ audio, flash });
-      tiltEl.textContent = grantLine("Tilt", g.tilt);
-      shakeEl.textContent = grantLine("Shake", g.shake);
-      soundEl.textContent = grantLine("Sound", g.sound);
-      wakeEl.textContent = grantLine("Wake lock", g.wakeLock);
-      grantsEl.hidden = false;
-      keepWakeLock((w) => {
-        wakeEl.textContent = grantLine("Wake lock", w);
-      });
+      if (dots !== null) {
+        dots.set("tilt", g.tilt);
+        dots.set("shake", g.shake);
+        dots.set("wakeLock", g.wakeLock);
+        dots.set("sound", g.sound);
+        dots.element.hidden = false;
+        soundStatus.onChange((s) => dots.set("sound", s));
+        keepWakeLock((w) => dots.set("wakeLock", w));
+      } else {
+        tiltEl.textContent = grantLine("Tilt", g.tilt);
+        shakeEl.textContent = grantLine("Shake", g.shake);
+        soundEl.textContent = grantLine("Sound", g.sound);
+        wakeEl.textContent = grantLine("Wake lock", g.wakeLock);
+        grantsEl.hidden = false;
+        keepWakeLock((w) => {
+          wakeEl.textContent = grantLine("Wake lock", w);
+        });
+      }
       // The game exists before the first join or rejoin, so it sees every `joined`.
       game = createGame({
         doc,
@@ -337,8 +386,10 @@ export function startPhoneShell(opts: {
         grants: g,
         feedback,
         soundStatus,
-        signal: () => {
-          if (signalOutput.signal() === "not running") soundStatus.apply({ k: "signal-not-running" });
+        audio,
+        onFlash,
+        signal: (sound) => {
+          if (signalOutput.signal(sound) === "not running") soundStatus.apply({ k: "signal-not-running" });
         },
         now: () => win.performance.now(),
         setTimer,

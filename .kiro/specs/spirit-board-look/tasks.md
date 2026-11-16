@@ -581,7 +581,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `look.test.ts`: the case "has the Fake_Tell flicker class and the heart pulse class" now checks the classes use `--m-heart-peak`, `--m-pulse-ms` and the Fake_Tell variables (18.14, 18.7); every `var(--…)` in `PHONE_CSS` has an entry in `themeVars()`; `phone.test.ts`: the style is installed once before the first view (17.2); which view shows for each view of 17.1 (17.1)
     - _Requirements: 1.1, 1.4, 1.5, 17.1, 17.2, 17.3, 17.12, 17.13, 17.14, 17.15_
 
-  - [ ] 20.2 Add the Phone_Shell parts and options
+  - [x] 20.2 Add the Phone_Shell parts and options
     - `clients/phone/shell.ts`: `PhoneShellParts` gets `audio`, `onFlash(fn)` (true when the Flash layer shows, false when it hides) and `signal(sound?)`; `startPhoneShell` gets the options `grantDots` and `joinHeader`, as in the design section "Phone_Shell: clients/phone/shell.ts"; `phone.ts` `PhoneParts` follows the new shape
     - New `clients/phone/shell.test.ts` with the fake `Document`: without the options the four grant lines show as today (17.9); with `grantDots` the view is placed after every section and gets four `set` calls after the Start_Tap and none before (17.5, 17.10); `set("wakeLock", …)` and `set("sound", …)` follow later changes (17.7); the join header comes before the join form (17.4); `onFlash` hears true and false around the Flash
     - _Requirements: 17.4, 17.5, 17.7, 17.9, 17.10, 23.6_
