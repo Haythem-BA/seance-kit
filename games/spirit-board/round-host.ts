@@ -23,7 +23,7 @@ import {
 } from "./rules.ts";
 import type { Phase, Report, RoundState, Seat, SeatMode } from "./rules.ts";
 import type { PhantomView } from "./seat-rows.ts";
-import { cluesMsg, isStateRequest, rolesMsg } from "./wire.ts";
+import { cluesMsg, isStateRequest, rolesMsg, wrongMsg } from "./wire.ts";
 import type { HostMsg } from "./wire.ts";
 
 export type HostLink = Pick<
@@ -231,6 +231,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       link.broadcast({ k: "phase", ph: r.ended, name: s.name });
       return;
     }
+    if (r.wrongLock !== null) link.broadcast(wrongMsg());
     if (r.beat !== null) sendTo(s.holders.keeper, { k: "beat" });
     if (r.signal) sendTo(s.holders.medium, signalCommand());
     if (r.cluesChanged) sendTo(s.holders.seer, cluesMsg(clueSet(s), letterNumber(s)));

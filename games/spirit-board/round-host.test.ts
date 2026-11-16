@@ -633,6 +633,95 @@ describe("Round_Host core", () => {
   });
 });
 
+describe("Round_Host Wrong_Notice", () => {
+  /** A started Round, the Guide's id and a letter that is wrong to Lock (not the first, not dark). */
+  function wrongRound() {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const s0 = e.state();
+    const guide = s0.holders.guide as PlayerId;
+    const letter = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((l) => l !== s0.name.charAt(0) && !s0.dark.includes(l)) as string;
+    return { e, guide, letter };
+  }
+
+  /** Tilt the Pointer onto `letter`, then stop tilting. Returns when the Pointer is on it. */
+  function steerTo(e: ReturnType<typeof makeEnv>, guide: PlayerId, letter: string): void {
+    const r = (FIELDS.find((f) => f.id === letter) as (typeof FIELDS)[number]).rect;
+    const target = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
+    for (let i = 0; i < 1000; i++) {
+      const cur = e.state().pointer;
+      const dx = target.x - cur.x;
+      const dy = target.y - cur.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.002) break;
+      const speed = Math.min(0.4, dist / HOST_TICK_MS);
+      const size = speed > 0.001 ? 5 + (speed / 0.4) * 25 : 0;
+      e.input(guide, size === 0 ? [0, 0] : [Math.round((dx / dist) * size), Math.round((dy / dist) * size)]);
+      e.run(HOST_TICK_MS);
+    }
+    e.input(guide, [0, 0]);
+  }
+
+  const wrongBroadcasts = (e: ReturnType<typeof makeEnv>) => e.broadcasts().filter((c) => kinds([c])[0] === "wrong");
+
+  it("20.5, 20.8: one Wrong_Notice per wrong Lock, holding only k", () => {
+    const { e, guide, letter } = wrongRound();
+    let locks = 0;
+    e.host.onReport((r) => {
+      if (r.wrongLock !== null) locks++;
+    });
+    steerTo(e, guide, letter);
+    for (let i = 0; i < 500 && locks === 0; i++) e.run(HOST_TICK_MS);
+    expect(locks).toBe(1);
+    expect(wrongBroadcasts(e)).toHaveLength(1);
+    expect(wrongBroadcasts(e)[0]?.p).toEqual({ k: "wrong" });
+    expect(Object.keys(wrongBroadcasts(e)[0]?.p as object)).toEqual(["k"]);
+    // The Pointer stays on the letter: a second wrong Lock gives a second notice.
+    for (let i = 0; i < 500 && locks < 2 && e.state().phase === "playing"; i++) e.run(HOST_TICK_MS);
+    expect(wrongBroadcasts(e)).toHaveLength(locks - (e.state().phase === "lost" ? 1 : 0));
+  });
+
+  it("20.5: a report with no wrong Lock sends no Wrong_Notice", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    e.run(10_000);
+    expect(e.state().phase).toBe("playing");
+    expect(wrongBroadcasts(e)).toEqual([]);
+  });
+
+  it("20.5, 20.15: a tick whose sub-steps make a wrong Lock and then Lost sends only the end broadcast", () => {
+    const { e, guide, letter } = wrongRound();
+    steerTo(e, guide, letter);
+    const reports: Report[] = [];
+    e.host.onReport((r) => reports.push(r));
+    const noticesBefore = wrongBroadcasts(e).length;
+    const callsBefore = e.calls.length;
+    reports.length = 0;
+    e.jump(300_000);
+    expect(e.host.view.phase).toBe("lost");
+    expect(reports).toHaveLength(1);
+    expect(reports[0]?.wrongLock).not.toBeNull();
+    expect(reports[0]?.ended).toBe("lost");
+    expect(wrongBroadcasts(e)).toHaveLength(noticesBefore);
+    expect(e.calls.slice(callsBefore).filter((c) => c.op === "broadcast").map((c) => (c as { p: Json }).p)).toEqual([
+      { k: "phase", ph: "lost", name: e.state().name },
+    ]);
+  });
+
+  it("20.15: no Wrong_Notice in Lobby or after Lost", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.run(5000);
+    expect(wrongBroadcasts(e)).toEqual([]);
+    e.host.start("share");
+    e.run(200_000);
+    expect(e.host.view.phase).toBe("lost");
+    const after = e.calls.length;
+    e.run(5000);
+    expect(e.calls).toHaveLength(after);
+    expect(wrongBroadcasts(e)).toEqual([]);
+  });
+});
+
 describe("Round_Host link events", () => {
   const phaseLobby = { k: "phase", ph: "lobby" };
 

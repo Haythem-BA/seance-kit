@@ -465,7 +465,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 29: Every listed name can be picked**
     - **Validates: Requirements 16.6**
 
-  - [ ] 14.7 Send the Wrong_Notice
+  - [x] 14.7 Send the Wrong_Notice
     - `round-host.ts`: in `route`, a merged report with `wrongLock !== null` and `ended === null` broadcasts `wrongMsg()` once
     - `round-host.test.ts` examples: one Wrong_Notice per wrong Lock (20.5); none for a report with no wrong Lock or one that ends the Round, including a tick whose sub-steps make a wrong Lock and then Lost (20.5, 20.15); none in Lobby, Won or Lost (20.15); the message holds only `k` (20.8)
     - _Requirements: 20.5, 20.8, 20.15_
