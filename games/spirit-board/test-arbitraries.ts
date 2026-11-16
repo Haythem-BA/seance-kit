@@ -1,10 +1,10 @@
 // fast-check generators for the Spirit Board tests.
 import fc from "fast-check";
-import type { PlayerId } from "../../kit/sync/messages.ts";
+import type { Json, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
 import { NAME_LIST } from "./names.ts";
 import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
-import { BEAT_INTERVAL_MS, CANDLE_START_MS, HOST_TICK_MS, LOCK_HOLD_MS, TILT_FULL_SPEED } from "./constants.ts";
+import { BEAT_INTERVAL_MS, CANDLE_START_MS, HOST_TICK_MS, LOCK_HOLD_MS, SHAKE_WINDOW_MS, TILT_FULL_SPEED } from "./constants.ts";
 import type { Rgba } from "./colour.ts";
 import { over, parseHex } from "./colour.ts";
 import type { IntensityInput } from "./intensity.ts";
@@ -22,7 +22,7 @@ import {
 } from "./motion.ts";
 import { THEME } from "./theme.ts";
 import { applyEvent, applyTilt, nextLetter, startRound, step } from "./rules.ts";
-import type { Phase, Report, RoundState, Seat, SeatMode } from "./rules.ts";
+import type { Phase, Report, Role, RoundState, Seat, SeatMode } from "./rules.ts";
 import type { FrameInput } from "./screen-frame.ts";
 
 /** A seed for the seeded generator: any uint32. */
@@ -879,4 +879,80 @@ export const screenRunArb: fc.Arbitrary<ScreenRun> = fc
       push(null, "lobby"); // "Play again"
     }
     return { frames };
+  });
+// ---- Game_Phone runs (Property 8) ----
+/** One message to a phone: when it arrives, whether it is private, and the wire body. */
+export type PhoneMsgAt = { at: number; priv: boolean; p: Json };
+/** A realizable Game_Phone run: one dealt Role combination, a page and the messages the Round_Host can send. */
+export type PhoneRun = { roles: Role[]; page: { w: number; h: number }; msgs: readonly PhoneMsgAt[] };
+const PHONE_ROLE_SETS: readonly Role[][] = [
+  ["guide"],
+  ["seer"],
+  ["medium"],
+  ["keeper"],
+  ["guide", "seer"],
+  ["medium", "keeper"],
+];
+/** Clue_Sets the Seer can be shown, some with Fake_Clues. */
+const PHONE_CLUE_SETS: readonly { n: number; m: number; c: { t: string; f?: 1 }[] }[] = [
+  { n: 1, m: 5, c: [{ t: "cold hands" }, { t: "a ring", f: 1 }] },
+  { n: 2, m: 5, c: [{ t: "old house" }, { t: "a bell" }] },
+  { n: 3, m: 5, c: [{ t: "the attic", f: 1 }, { t: "a lamp", f: 1 }, { t: "mist" }] },
+  { n: 4, m: 5, c: [{ t: "a stair" }] },
+];
+const PHONE_END_MS = 15_000;
+const timeArb = fc.integer({ min: 0, max: PHONE_END_MS });
+/** Starts of a list of gaps, each at least `min` after the one before. */
+const spacedTimesArb = (min: number): fc.Arbitrary<number[]> =>
+  fc.array(fc.integer({ min, max: min + 4000 }), { maxLength: 6 }).map((gaps) => {
+    const out: number[] = [];
+    let t = 0;
+    for (const g of gaps) {
+      t += g;
+      if (t <= PHONE_END_MS) out.push(t);
+    }
+    return out;
+  });
+export const phoneRunArb: fc.Arbitrary<PhoneRun> = fc
+  .record({
+    roles: fc.constantFrom(...PHONE_ROLE_SETS),
+    page: fc.constantFrom({ w: 360, h: 640 }, { w: 430, h: 932 }),
+    first: fc.nat(PHONE_CLUE_SETS.length - 1),
+    signalTimes: spacedTimesArb(SHAKE_WINDOW_MS),
+    clueAsks: fc.array(fc.tuple(timeArb, fc.nat(PHONE_CLUE_SETS.length - 1)), { maxLength: 14 }),
+    beatDelays: fc.array(fc.integer({ min: 0, max: 2000 }), { maxLength: 15 }),
+    wrongTimes: fc.array(timeArb, { maxLength: 8 }),
+    intensities: fc.array(fc.tuple(timeArb, fc.integer({ min: 0, max: 20 })), { maxLength: 8 }),
+  })
+  .map(({ roles, page, first, signalTimes, clueAsks, beatDelays, wrongTimes, intensities }) => {
+    const msgs: PhoneMsgAt[] = [];
+    const seer = roles.includes("seer");
+    const set = (i: number) => PHONE_CLUE_SETS[i]!;
+    const rolesMsg: Json = seer
+      ? { k: "roles", r: [...roles], c: set(first).c, n: set(first).n, m: set(first).m }
+      : { k: "roles", r: [...roles], ...(roles.includes("guide") ? { i: 0 } : {}) };
+    msgs.push({ at: 0, priv: true, p: rolesMsg });
+    if (roles.includes("medium")) for (const at of signalTimes) msgs.push({ at, priv: true, p: { k: "signal" } });
+    if (seer) {
+      // Any 2000 ms holds at most two different Clue_Sets; the first one counts as shown at 0.
+      let shown = first;
+      const changes: number[] = [0];
+      for (const [at, i] of [...clueAsks].sort((a, b) => a[0] - b[0])) {
+        if (i !== shown) {
+          const recent = changes.filter((c) => at - c < 2000);
+          if (recent.length >= 2) continue;
+          changes.push(at);
+          shown = i;
+        }
+        msgs.push({ at, priv: true, p: { k: "clues", c: set(i).c, n: set(i).n, m: set(i).m } });
+      }
+    }
+    if (roles.includes("keeper")) {
+      beatDelays.forEach((d, b) => msgs.push({ at: (b + 1) * BEAT_INTERVAL_MS + d, priv: true, p: { k: "beat" } }));
+    }
+    for (const at of wrongTimes) msgs.push({ at, priv: false, p: { k: "wrong" } });
+    if (roles.includes("guide")) for (const [at, i] of intensities) msgs.push({ at, priv: true, p: { k: "intensity", i } });
+    // The roles message stays first; the others keep their time order (stable sort).
+    msgs.sort((a, b) => a.at - b.at);
+    return { roles: [...roles], page, msgs };
   });

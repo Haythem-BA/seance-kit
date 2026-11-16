@@ -574,7 +574,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can open `/spirit-board/` locally to see the new Game_Screen before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 20. Game_Phone views and Role parts
+- [x] 20. Game_Phone views and Role parts
   - [x] 20.1 Add the Game_Phone page style
     - `look.ts`: `PHONE_CSS` (the `[hidden]` rule first, only `var(--…)` values) for every view of 17.1: page background with the faint warm glow, gold small-capital headings, cream body text of at least 16 px, controls in every state, the Away overlay and Upright_Note hooks; the existing classes (`role-block`, `clue-list`, `fake-tell`, `clue-blink`, `heart-button`, `heart-pulse`) move to variables; remove `PAGE_CSS`
     - `phone.ts`: export `installPhoneLook(doc)` (variables on `<html>`, one `<style>` with `PHONE_CSS`, `loadThemeFonts`); `render` no longer adds a `<style>`; `clients/phone/spirit-board.ts` calls `installPhoneLook(document)` before `startPhoneShell`
@@ -647,7 +647,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: the heart-pulse timer cases now check the `pulse` and `pulse-glow` classes and their 500 ms timer, titled with 18.14; Beat_Cues at 0, 520 and 900 ms give pulse starts at 0 and 520 only (4.12, 4.9); a Beat_Cue starts no sound, vibration, Tap_Haptic or Flash (18.14); the Keeper's tap still sends the Tap_Event (18.13, 21.1)
     - _Requirements: 4.9, 4.12, 18.13, 18.14, 21.1_
 
-  - [ ] 20.15 Add property test for the Game_Phone flash limit
+  - [x] 20.15 Add property test for the Game_Phone flash limit
     - Add `phoneRunArb` (one dealt Role combination, page 360 × 640 or 430 × 932, messages as in the design section "Generators") to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/flash-guard.test.ts`, driving `mountSpiritBoardPhone` with the fake `Document`, timers and frame scheduler of `phone.test.ts` and counting each handler call's starts with `phoneFootprint`, `phoneRedParts`, `countsAsFlash` and `countsAsRedFlash`
     - **Property 8: A Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.2, 4.9, 4.12, 4.13, 18.7, 18.8**

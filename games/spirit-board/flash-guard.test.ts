@@ -21,11 +21,19 @@ import {
   startsInSpan,
 } from "./flash-guard.ts";
 import { POINTER_RANGE } from "./board.ts";
+import type { Json } from "../../kit/sync/messages.ts";
+import type { LinkEvent } from "../../kit/sync/phone-link.ts";
+import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
+import { HEART_BUTTON_SHOWN_MS } from "./motion.ts";
+import { mountSpiritBoardPhone } from "./phone.ts";
+import type { PhoneParts } from "./phone.ts";
+import { SPIRIT_GLASS_LIT_CLASS } from "./phone-parts.ts";
 import { BOARD_SHAKE_FRENZY, BOARD_SHAKE_FRENZY_DEG, DUST_COUNT, POINTER_TREMBLE_FRENZY, RED_EDGE_PEAK_FRENZY } from "./motion.ts";
 import type { Box, SceneLayout } from "./scene-layout.ts";
 import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, planchetteBox, sceneLayout } from "./scene-layout.ts";
 import { redEdgeColour } from "./motion-paths.ts";
-import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, screenRunArb, wrongLockTimesArb, windowArb } from "./test-arbitraries.ts";
+import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, phoneRunArb, screenRunArb, wrongLockTimesArb, windowArb } from "./test-arbitraries.ts";
+import type { PhoneRun } from "./test-arbitraries.ts";
 import { initialFrameState, stepFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
 
@@ -599,6 +607,212 @@ describe("Property 7: the Game_Screen never shows more than 3 Flash_Cycles or 3 
         }
         expect(mostInSpan(starts), "Flash_Cycles").toBeLessThanOrEqual(3);
         expect(mostInSpan(redStarts), "Red_Flash_Cycles").toBeLessThanOrEqual(3);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+// Feature: spirit-board-look, Property 8: A Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms
+describe("Property 8: a Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms (4.2, 4.9, 4.12, 4.13, 18.7, 18.8)", () => {
+  // A small fake DOM, as in phone.test.ts.
+  class FakeEl {
+    tag: string;
+    type = "";
+    className = "";
+    textContent = "";
+    style = { cssText: "", display: "", transform: "" };
+    children: FakeEl[] = [];
+    attrs = new Map<string, string>();
+    listeners = new Map<string, Set<() => void>>();
+    width = 0;
+    height = 0;
+    constructor(tag: string) {
+      this.tag = tag;
+    }
+    setAttribute(name: string, value: string): void {
+      this.attrs.set(name, value);
+    }
+    append(...nodes: FakeEl[]): void {
+      this.children.push(...nodes);
+    }
+    replaceChildren(...nodes: FakeEl[]): void {
+      this.children = nodes;
+    }
+    addEventListener(t: string, fn: () => void): void {
+      const set = this.listeners.get(t) ?? new Set();
+      set.add(fn);
+      this.listeners.set(t, set);
+    }
+    removeEventListener(t: string, fn: () => void): void {
+      this.listeners.get(t)?.delete(fn);
+    }
+    hasClass(name: string): boolean {
+      return this.className.split(" ").includes(name);
+    }
+    getContext(): unknown {
+      return new Proxy({}, { get: () => () => undefined });
+    }
+    all(): FakeEl[] {
+      return [this, ...this.children.flatMap((c) => c.all())];
+    }
+  }
+  const FRAME_MS = 50;
+  const GLASS_LIT_MS = 200;
+  const HEART_BOX = { x: 0, y: 0, w: 144, h: 144 }; // the 9 rem Heart_Button
+  /** The most starts in any span [s, s + 1000) with a whole-millisecond s ≥ 0. */
+  function mostInSpan(starts: readonly number[]): number {
+    let best = 0;
+    for (const a of starts) {
+      const s = Math.ceil(a);
+      best = Math.max(best, starts.filter((c) => c >= s && c < s + FLASH_SPAN_MS).length);
+    }
+    return best;
+  }
+  type Starts = { flash: number[]; red: number[]; pulses: number[]; flicks: number[]; flickOnReal: boolean };
+  /** Plays a phone run on a virtual clock and lists the handler calls that start a counted effect. */
+  function playPhone(run: PhoneRun): Starts {
+    const root = new FakeEl("section");
+    const doc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
+    const winListeners = new Map<string, Set<unknown>>();
+    const win = {
+      navigator: { vibrate: () => true },
+      addEventListener: (t: string, fn: unknown) => winListeners.set(t, (winListeners.get(t) ?? new Set()).add(fn)),
+      removeEventListener: (t: string, fn: unknown) => void winListeners.get(t)?.delete(fn),
+    } as unknown as Window;
+    const flashFns = new Set<(lit: boolean) => void>();
+    const timers: { due: number; fn: () => void; live: boolean }[] = [];
+    let frames: { fn: () => void; live: boolean }[] = [];
+    let handler: ((ev: LinkEvent) => void) | null = null;
+    let now = 0;
+    let signals = 0;
+    const setFlash = (lit: boolean) => {
+      for (const fn of [...flashFns]) fn(lit);
+    };
+    const parts: PhoneParts = {
+      doc,
+      win,
+      link: {
+        on(fn) {
+          handler = fn;
+          return () => {
+            handler = null;
+          };
+        },
+        setInput: () => undefined,
+        sendEvent: () => "sent",
+      },
+      view: root as unknown as HTMLElement,
+      grants: { tilt: "granted", shake: "granted" },
+      feedback: { controllerTap: () => undefined },
+      // The kit Flash: the signal lights the Spirit_Glass in the same call, and it goes dark later.
+      signal: () => {
+        signals += 1;
+        setFlash(true);
+        timers.push({ due: now + GLASS_LIT_MS, fn: () => setFlash(false), live: true });
+      },
+      audio: {} as PhoneParts["audio"],
+      onFlash: (fn) => {
+        flashFns.add(fn);
+        return () => void flashFns.delete(fn);
+      },
+      now: () => now,
+      frame: (fn) => {
+        const f = { fn, live: true };
+        frames.push(f);
+        return () => {
+          f.live = false;
+        };
+      },
+      setTimer: (ms, fn) => {
+        const t = { due: now + ms, fn, live: true };
+        timers.push(t);
+        return () => {
+          t.live = false;
+        };
+      },
+    };
+    const game = mountSpiritBoardPhone(parts);
+    const snap = () => {
+      const els = root.all();
+      const has = (c: string) => els.some((e) => e.hasClass(c));
+      return {
+        blink: has(CLUE_BLINK_CLASS),
+        pulse: has(HEART_BUTTON_PULSE_CLASS),
+        flick: has(FLICK_CLASS),
+        glass: has(SPIRIT_GLASS_LIT_CLASS),
+        flickOnReal: els.some((e) => e.hasClass(FLICK_CLASS) && !e.hasClass(FAKE_TELL_CLASS)),
+      };
+    };
+    const keeper = run.roles.includes("keeper");
+    const out: Starts = { flash: [], red: [], pulses: [], flicks: [], flickOnReal: false };
+    /** One handler call: counts the effects it starts. */
+    const call = (fn: () => void): void => {
+      const before = snap();
+      const signalsBefore = signals;
+      fn();
+      const after = snap();
+      const kinds: PhoneFlashKind[] = [];
+      const redKinds: Parameters<typeof phoneRedParts>[0][] = [];
+      if (signals > signalsBefore) {
+        kinds.push("flash");
+        redKinds.push("flash");
+      }
+      if (!before.glass && after.glass) redKinds.push("spirit-glass");
+      if (!before.blink && after.blink) {
+        kinds.push("clue-blink");
+        redKinds.push("clue-blink");
+      }
+      if (!before.flick && after.flick) {
+        kinds.push("fake-flick");
+        redKinds.push("fake-flick");
+        out.flicks.push(now);
+      }
+      if (!before.pulse && after.pulse) {
+        kinds.push("heart-glow");
+        redKinds.push("heart-button");
+        out.pulses.push(now);
+      }
+      if (after.flickOnReal) out.flickOnReal = true;
+      if (kinds.some((k) => countsAsFlash(phoneFootprint(k, run.page), run.page))) out.flash.push(now);
+      if (redKinds.some((k) => countsAsRedFlash(phoneRedParts(k, run.page, keeper ? HEART_BOX : null), run.page))) out.red.push(now);
+    };
+    const msgs = [...run.msgs];
+    const end = Math.max(...msgs.map((m) => m.at)) + 3000;
+    let nextFrame = 0;
+    call(() => handler?.({ e: "joined", room: "ABCD", id: 1, name: "Ann", slot: 0 }));
+    for (;;) {
+      const live = timers.filter((t) => t.live);
+      now = Math.min(msgs[0]?.at ?? Infinity, nextFrame, ...live.map((t) => t.due));
+      if (now > end) break;
+      for (const t of live.filter((x) => x.due <= now).sort((a, b) => a.due - b.due)) {
+        t.live = false;
+        call(t.fn);
+      }
+      while (msgs.length > 0 && msgs[0]!.at <= now) {
+        const m = msgs.shift()!;
+        call(() => handler?.({ e: m.priv ? "private" : "broadcast", p: m.p as Json } as LinkEvent));
+      }
+      if (nextFrame <= now) {
+        nextFrame = now + FRAME_MS;
+        const due = frames;
+        frames = [];
+        for (const f of due) if (f.live) call(f.fn);
+      }
+    }
+    game.dispose();
+    return out;
+  }
+  it("over any realizable phone run, no 1000 ms span holds more than 3 Flash_Cycle starts or 3 Red_Flash_Cycle starts", () => {
+    fc.assert(
+      fc.property(phoneRunArb, (run) => {
+        const s = playPhone(run);
+        expect(mostInSpan(s.flash), "Flash_Cycles").toBeLessThanOrEqual(3);
+        expect(mostInSpan(s.red), "Red_Flash_Cycles").toBeLessThanOrEqual(3);
+        // The side conditions the property lists: spaced pulse starts, spaced flicks, flicks on Fake_Clues only.
+        for (let i = 1; i < s.pulses.length; i++) expect(s.pulses[i]! - s.pulses[i - 1]!).toBeGreaterThanOrEqual(HEART_BUTTON_SHOWN_MS);
+        for (let i = 1; i < s.flicks.length; i++) expect(s.flicks[i]! - s.flicks[i - 1]!).toBeGreaterThanOrEqual(FLASH_SPAN_MS);
+        expect(s.flickOnReal).toBe(false);
       }),
       { numRuns: 100 },
     );
