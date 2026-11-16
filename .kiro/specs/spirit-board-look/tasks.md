@@ -307,7 +307,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/fonts.test.ts` with fake `FontFace` and `fonts`: nothing is added before `load()` resolves (1.5); a failed fetch, a failed `load()` or a missing `FontFace` adds nothing and throws nothing (1.10); both paths are root-relative (1.8)
     - _Requirements: 1.4, 1.5, 1.8, 1.10_
 
-- [ ] 10. Checkpoint - fonts
+- [x] 10. Checkpoint - fonts
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
