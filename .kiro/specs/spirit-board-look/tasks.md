@@ -538,7 +538,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 18. Game_Screen Lobby, Round DOM and Ambience
+- [x] 18. Game_Screen Lobby, Round DOM and Ambience
   - [x] 18.1 Add the Ambience and the heart sound level
     - `games/spirit-board/screen-sounds.ts`: `AMBIENCE` as a `LoopSpec` (two detuned sine drones at 55 and 82.4 Hz with a slow wobble, a quiet low-passed noise layer); `screen.ts`: the Start handler runs `audio.unlock()` first, then, while no Ambience exists and the unlock did not throw, `audio.loop(AMBIENCE)` in a `try` at level 0; each frame calls `setLevel(levels.ambience, SOUND_RAMP_MS)` when it changed by 0.005 or more; the heart sound plays with `audio.play(HEART_SOUND, levels.heart)`
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
@@ -559,7 +559,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `screen.test.ts`: the radio cases become Option_Row button cases, titled with 6.8; a kicked Phantom leaves the Seat_Rows from the next frame (15.8); the Phantom_Mark shows only for live Phantoms (6.16); the Lobby_Screen shows nothing of the Round_Screen (15.1)
     - _Requirements: 6.1, 6.8, 6.16, 15.1, 15.8, 22.2, 23.6_
 
-  - [ ] 18.5 Add the Round_Screen DOM
+  - [x] 18.5 Add the Round_Screen DOM
     - Create `games/spirit-board/round-view.ts` and use it in `screen.ts`: the Corner_Title, the Corner_Room, the one-line Round_Status_Line (warnings and status joined with " · ", ellipsis, full `textContent`) and "Play again", each placed from `SceneLayout` only when the layout changes; "Play again" hides itself and disarms inside its click handler and ignores presses until a later Round's end shows it again; the old Play again button is removed
     - `games/spirit-board/round-view.test.ts` with the fake `Document`: the corners show "Spirit Board" and "Room " plus the code (5.2); the status line holds the full text and hides when empty (5.8); "Play again" is a styled button and works by click and keyboard (13.6); a second press does nothing (15.7); "Play again" shows in the same frame as the first Lost-look frame (14.8)
     - _Requirements: 5.2, 5.8, 13.6, 14.8, 15.7_

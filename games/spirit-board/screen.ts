@@ -19,6 +19,7 @@ import { drawRoom } from "./draw-room.ts";
 import { SCREEN_CSS, themeVars } from "./look.ts";
 import { loadThemeFonts } from "./fonts.ts";
 import { createLobbyView } from "./lobby-view.ts";
+import { createRoundView, PLAY_AGAIN_LABEL } from "./round-view.ts";
 import { createRoundHost } from "./round-host.ts";
 import type { HostLink } from "./round-host.ts";
 import type { Report, SeatMode } from "./rules.ts";
@@ -29,7 +30,7 @@ import { AMBIENCE, SCREEN_SOUNDS } from "./screen-sounds.ts";
 import type { ScreenSoundName } from "./screen-sounds.ts";
 
 export { LOBBY_TASK_TEXT as TASK_TEXT, LOBBY_TITLE_TEXT as TITLE_TEXT, START_LABEL as START_TEXT } from "./lobby-view.ts";
-export const PLAY_AGAIN_TEXT = "Play again";
+export const PLAY_AGAIN_TEXT = PLAY_AGAIN_LABEL;
 export { JOIN_FAILED_MESSAGE as JOIN_FAILED_TEXT } from "./lobby-view.ts";
 
 export const SEAT_OPTIONS: readonly { mode: SeatMode; label: string }[] = [
@@ -104,16 +105,15 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   lobbyView.update(null);
 
   const canvas = el("canvas", "board");
-  const playAgainBtn = el("button", "play-again");
-  playAgainBtn.type = "button";
-  playAgainBtn.textContent = PLAY_AGAIN_TEXT;
+  // The Round_Screen DOM (round-view.ts): the corners, the status line and "Play again".
+  const roundView = createRoundView({ doc, onPlayAgain: () => host.playAgain() });
 
   // The jump scare canvas covers the whole page (CSS: fixed, full viewport) and is shown
   // only while the jump scare runs.
   const scareCanvas = el("canvas", "scare");
   scareCanvas.hidden = true;
 
-  const own: HTMLElement[] = [lobbyView.root, canvas, playAgainBtn, scareCanvas];
+  const own: HTMLElement[] = [lobbyView.root, canvas, roundView.root, scareCanvas];
   app.append(...own);
 
   // ---- state of the frame loop ----
@@ -134,8 +134,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   const cancelInfo = shell.onInfo(() => {
     infoDirty = true;
   });
-
-  playAgainBtn.hidden = true;
 
   function onStart(): void {
     // Presses are ignored with no connected Human_Player and outside the Lobby.
@@ -160,12 +158,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     host.start(lobbyView.mode());
   }
 
-  function onPlayAgain(): void {
-    host.playAgain();
-    playAgainBtn.hidden = true; // the frame shows it again for a later Round's end
-  }
-
-  playAgainBtn.addEventListener("click", onPlayAgain);
   /** Fit the jump scare canvas to its CSS size (in device pixels). */
   function fitScareCanvas(c: HTMLCanvasElement): void {
     const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
@@ -265,7 +257,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
 
     // DOM: the Lobby_Screen shows only in the Lobby (Requirement 5.1).
     lobbyView.update(out.dom.lobby);
-    playAgainBtn.hidden = !(out.dom.round !== null && out.dom.round.playAgain);
+    roundView.update(out.dom.round, out.dom.layout);
 
     drawScene(out.scene, w, h, dpr);
     drawScareCanvas(out.scene.parts.has("scare"));
@@ -298,7 +290,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       if (rafId !== null) win.cancelAnimationFrame(rafId);
       cancelReports();
       cancelInfo();
-      playAgainBtn.removeEventListener("click", onPlayAgain);
       try {
         ambience?.stop(SOUND_RAMP_MS);
       } catch {
