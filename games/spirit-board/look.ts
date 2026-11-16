@@ -425,6 +425,91 @@ section > button:disabled, .join-form button:disabled {
 .join-message p {
   margin: 8px 0 0;
   color: var(--c-danger);
+  overflow-wrap: anywhere;
+}
+.join-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Join header: a small CSS candle. Flame layers sway and breathe by the --m-flame-* variables; the Glow breathes behind them. */
+.join-candle {
+  position: relative;
+  width: 4.5rem;
+  height: 9rem;
+  margin: 8px auto 4px;
+}
+.join-glow {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 7rem;
+  height: 7rem;
+  margin-left: -3.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c-glow), transparent 70%);
+  animation: join-glow-breathe var(--m-glow-loop) ease-in-out infinite alternate;
+}
+.join-flame {
+  position: absolute;
+  left: 50%;
+  bottom: 5.4rem;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  transform-origin: 50% 100%;
+  animation: join-flame-breathe var(--m-flame-outer-loop) ease-in-out infinite alternate, join-flame-sway var(--m-flame-sway-loop) ease-in-out infinite alternate;
+}
+.join-flame-outer {
+  width: 1.8rem;
+  height: 4.2rem;
+  margin-left: -0.9rem;
+  background: var(--c-flame-outer);
+}
+.join-flame-middle {
+  width: 1.2rem;
+  height: 3rem;
+  margin-left: -0.6rem;
+  background: var(--c-flame-middle);
+  animation-duration: var(--m-flame-middle-loop), var(--m-flame-sway-loop);
+}
+.join-flame-core {
+  width: 0.6rem;
+  height: 1.7rem;
+  margin-left: -0.3rem;
+  background: var(--c-flame-core);
+  animation-duration: var(--m-flame-core-loop), var(--m-flame-sway-loop);
+}
+.join-wick {
+  position: absolute;
+  left: 50%;
+  bottom: 5rem;
+  width: 0.2rem;
+  height: 0.5rem;
+  margin-left: -0.1rem;
+  background: var(--c-crack);
+}
+.join-wax {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 3rem;
+  height: 5rem;
+  margin-left: -1.5rem;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--c-cream);
+  border-bottom: 6px solid var(--c-brass);
+}
+@keyframes join-flame-breathe {
+  from { scale: ${M.FLAME_WIDTH_MIN_CALM_PCT / 100} ${M.FLAME_HEIGHT_MIN_CALM_PCT / 100}; }
+  to { scale: ${M.FLAME_WIDTH_MAX_CALM_PCT / 100} ${M.FLAME_HEIGHT_MAX_CALM_PCT / 100}; }
+}
+@keyframes join-flame-sway {
+  from { rotate: calc(var(--m-flame-sway) * -1); }
+  to { rotate: var(--m-flame-sway); }
+}
+@keyframes join-glow-breathe {
+  from { opacity: ${M.GLOW_MIN_CALM_PCT / 100}; }
+  to { opacity: ${M.GLOW_MAX_CALM_PCT / 100}; }
 }
 .grants {
   margin-top: 16px;

@@ -1,6 +1,6 @@
 // Page entry of the Spirit Board Game_Phone. It starts the Phone_Shell and hands the shell
 // parts to the game. No Demo_Controller.
-import { createGrantDots, installPhoneLook, mountSpiritBoardPhone } from "../../games/spirit-board/phone.ts";
+import { buildJoinHeader, createGrantDots, installPhoneLook, mountSpiritBoardPhone } from "../../games/spirit-board/phone.ts";
 import { startPhoneShell } from "./shell.ts";
 
 // The page placeholder text is replaced by the shell views.
@@ -14,4 +14,5 @@ startPhoneShell({
   win: window,
   createGame: mountSpiritBoardPhone,
   grantDots: createGrantDots,
+  joinHeader: buildJoinHeader,
 });

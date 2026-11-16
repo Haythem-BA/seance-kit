@@ -592,7 +592,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Change the grant text line cases of the Game_Phone to Grant_Dot cases, titled with 17.5 and 17.9; the kit demo cases keep the lines
     - _Requirements: 17.5, 17.6, 17.7, 17.11_
 
-  - [ ] 20.4 Add the join header
+  - [x] 20.4 Add the join header
     - Create `games/spirit-board/phone-parts.ts` with `buildJoinHeader(doc)` (a CSS candle with flame layers moved by the `--m-flame-*` variables and its Glow, then `h1` "Spirit Board"); `phone.ts` re-exports it; `clients/phone/spirit-board.ts` passes it as `joinHeader`; join form CSS in `PHONE_CSS` (labels in small capitals, centred letter-spaced code, wide "Join" button, error lines in `danger`, wrapping)
     - `phone.test.ts` or a new `phone-parts.test.ts`: the header holds the candle and the title, set with `textContent` (17.4)
     - _Requirements: 17.4_
