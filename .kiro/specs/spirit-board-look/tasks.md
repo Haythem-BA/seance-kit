@@ -161,7 +161,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 19: Per-Round picks depend only on the seed**
     - **Validates: Requirements 12.3, 12.5**
 
-  - [-] 5.9 Add property test for the Blackout plan
+  - [x] 5.9 Add property test for the Blackout plan
     - Test in `games/spirit-board/motion-paths.test.ts`
     - **Property 20: Blackouts follow their plan**
     - **Validates: Requirements 12.7**

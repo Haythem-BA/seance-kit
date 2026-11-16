@@ -507,3 +507,41 @@ describe("Property 18: shake, jitter and tremble stay within their Blends (Requi
     );
   });
 });
+
+// Feature: spirit-board-look, Property 20: Blackouts follow their plan
+describe("Property 20: Blackouts follow their plan (Requirement 12.7)", () => {
+  // **Validates: Requirements 12.7**
+  const EPS = 1e-9;
+  const arbSeed = fc.integer({ min: -2_147_483_648, max: 4_294_967_295 });
+  const arbStart = fc.integer({ min: 0, max: 10_000_000 });
+
+  it("spaces Blackouts 3800 to 4800 ms apart, starts the first 3800 ms or more after the Round start, and keeps each dip's length and depth in range", () => {
+    fc.assert(
+      fc.property(arbSeed, arbStart, (seed, startedAt) => {
+        let prev = startedAt;
+        for (let k = 0; k < 12; k++) {
+          const b = blackoutPlan(seed, startedAt, k);
+          const gap = b.at - prev;
+          expect(gap).toBeGreaterThanOrEqual(BLACKOUT_EVERY_MS - BLACKOUT_JITTER_MS - EPS);
+          expect(gap).toBeLessThanOrEqual(BLACKOUT_EVERY_MS + BLACKOUT_JITTER_MS + EPS);
+          expect(b.len).toBeGreaterThanOrEqual(80);
+          expect(b.len).toBeLessThanOrEqual(100);
+          expect(b.depth).toBeGreaterThanOrEqual(0.55 - EPS);
+          expect(b.depth).toBeLessThanOrEqual(0.78 + EPS);
+          prev = b.at;
+        }
+        expect(blackoutPlan(seed, startedAt, 0).at - startedAt).toBeGreaterThanOrEqual(3800 - EPS);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("gives equal plans for equal arguments", () => {
+    fc.assert(
+      fc.property(arbSeed, arbStart, fc.integer({ min: 0, max: 30 }), (seed, startedAt, k) => {
+        expect(blackoutPlan(seed, startedAt, k)).toEqual(blackoutPlan(seed, startedAt, k));
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
