@@ -627,7 +627,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: cards in Clue_Set order with alternating turns (18.6); a 40-character Clue is shown in full (18.6); the blink class is on the list only, never on the Letter_Line (18.9); a second blink re-arms the timer and does not remove and re-add the class (4.9)
     - _Requirements: 4.9, 18.6, 18.9_
 
-  - [ ] 20.11 Add the Fake_Tell flick plan
+  - [x] 20.11 Add the Fake_Tell flick plan
     - Create `games/spirit-board/phone-fx.ts` with `flickDue(shownAt, lastDue, now)` as in the design; add it to `PURE_FILES`
     - `games/spirit-board/phone-fx.test.ts` examples: flicks are due 1300 ms apart (two every 2.6 s) (18.7); several overdue flicks give one due time (4.9); nothing is due before the first 1300 ms
     - _Requirements: 4.9, 18.7_
