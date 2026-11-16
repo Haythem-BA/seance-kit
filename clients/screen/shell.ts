@@ -2,7 +2,8 @@ import { createScreenLink } from "../../kit/sync/screen-link.ts";
 import type { PlayerEntry, ScreenLink, ScreenStatus, ScreenStore } from "../../kit/sync/screen-link.ts";
 import type { SocketLike } from "../../kit/sync/phone-link.ts";
 import { createPlayerListView } from "./player-list-view.ts";
-import { createRoomView } from "./room-view.ts";
+import { createRoomView, drawQr, joinUrl, warnings } from "./room-view.ts";
+import type { PageLocation } from "./room-view.ts";
 
 export const STORE_KEY = "seance-screen";
 export const REPLACED_TEXT = "This room is now shown in another tab or window. Reload this page to show it here again.";
@@ -75,6 +76,53 @@ function wsUrl(loc: Location): string {
   return `${loc.protocol === "https:" ? "wss:" : "ws:"}//${loc.host}/ws`;
 }
 
+/** What the shell shows, as data, for a game that builds its own Lobby DOM. */
+export type ShellInfo = {
+  /** The status line text, "" when none. */
+  status: string;
+  /** "Try again" applies. */
+  retry: boolean;
+  room: { code: string; url: string; warnings: readonly string[] } | null;
+  serverFull: boolean;
+};
+
+/** Holds the latest ShellInfo and tells listeners when it changed. */
+export function createInfoStore(initial: ShellInfo): {
+  get(): ShellInfo;
+  set(next: ShellInfo): void;
+  on(fn: () => void): () => void;
+} {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    set(next) {
+      if (JSON.stringify(next) === JSON.stringify(current)) return;
+      current = next;
+      for (const fn of [...listeners]) fn();
+    },
+    on(fn) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+  };
+}
+
+/** The room part of ShellInfo: set only while a room is shown (not for "server full" or no room). */
+export function roomInfo(
+  room: { code: string; base: string | null } | null,
+  shown: boolean,
+  origin: string,
+  location: PageLocation,
+  phonePath: string,
+): ShellInfo["room"] {
+  if (!shown || room === null) return null;
+  const base = room.base ?? undefined;
+  return { code: room.code, url: joinUrl(base, origin, room.code, phonePath), warnings: warnings(base, location) };
+}
+
 export type ScreenShell = {
   link: ScreenLink;
   wsUrl: string;
@@ -84,6 +132,12 @@ export type ScreenShell = {
   room: HTMLElement;
   /** Player list. */
   players: HTMLElement;
+  info(): ShellInfo;
+  /** Calls `fn` when the info changed. Returns a function that stops it. */
+  onInfo(fn: () => void): () => void;
+  drawQr(canvas: HTMLCanvasElement, text: string): void;
+  /** Same as "Try again". */
+  retry(): void;
 };
 
 export function startScreenShell(opts: {
@@ -139,6 +193,7 @@ export function startScreenShell(opts: {
   const roomView = createRoomView(roomEl);
   const playerView = createPlayerListView(playersEl, playerExtra);
 
+  const infoStore = createInfoStore({ status: "", retry: false, room: null, serverFull: false });
   let lostBannerUntil = 0;
   let lostTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -183,6 +238,14 @@ export function startScreenShell(opts: {
       });
     } else roomView.show({ kind: "none" });
     playerView.update(link.players);
+
+    const shown = (s === "ready" || s === "reconnecting") && room !== null;
+    infoStore.set({
+      status: text,
+      retry: !retryBtn.hidden,
+      room: roomInfo(room, shown, loc.origin, { protocol: loc.protocol, hostname: loc.hostname }, phonePath),
+      serverFull: s === "server-full",
+    });
   }
 
   let lastShownCode: string | null = null;
@@ -203,7 +266,8 @@ export function startScreenShell(opts: {
   });
   link.onPlayers(() => render());
 
-  retryBtn.addEventListener("click", () => link.start("auto"));
+  const retry = (): void => link.start("auto");
+  retryBtn.addEventListener("click", retry);
   win.addEventListener("pagehide", () => link.dispose());
   // A page restored from the back/forward cache has a disposed link, which cannot restart.
   win.addEventListener("pageshow", (event) => {
@@ -221,5 +285,15 @@ export function startScreenShell(opts: {
   }
   render();
 
-  return { link, wsUrl: url, status: statusEl, room: roomEl, players: playersEl };
+  return {
+    link,
+    wsUrl: url,
+    status: statusEl,
+    room: roomEl,
+    players: playersEl,
+    info: () => infoStore.get(),
+    onInfo: (fn) => infoStore.on(fn),
+    drawQr,
+    retry,
+  };
 }

@@ -544,7 +544,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
     - _Requirements: 12.8, 14.2, 19.1, 19.2, 19.3, 19.4, 19.6, 19.7, 19.9_
 
-  - [ ] 18.2 Hand the game the Screen_Shell info
+  - [x] 18.2 Hand the game the Screen_Shell info
     - `clients/screen/shell.ts`: `ShellInfo`, and `info()`, `onInfo(fn)`, `drawQr(canvas, text)` (today's QR drawing from `room-view.ts`: dark modules on white, quiet zone of 4) and `retry()` on `ScreenShell`, as in the design section "Screen_Shell: clients/screen/shell.ts"; `render()` stores the info and calls the listeners; the kit demo keeps appending the shell elements
     - Tests in a new `clients/screen/shell.test.ts` or in `room-view.test.ts`: `info()` holds the code, URL and warnings after a Room_Code, and `room: null` before it and after "server full" (6.13); `onInfo` fires on a change; the kit demo page is unchanged (23.6)
     - _Requirements: 6.3, 6.13, 23.6_
