@@ -288,7 +288,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 42: A long frame gap never makes the Drawn_Intensity jump**
     - **Validates: Requirements 3.15, 3.7, 2.8**
 
-- [ ] 8. Checkpoint - frame state
+- [x] 8. Checkpoint - frame state
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
