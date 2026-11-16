@@ -538,7 +538,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 18. Game_Screen Lobby, Round DOM and Ambience
+- [x] 18. Game_Screen Lobby, Round DOM and Ambience
   - [x] 18.1 Add the Ambience and the heart sound level
     - `games/spirit-board/screen-sounds.ts`: `AMBIENCE` as a `LoopSpec` (two detuned sine drones at 55 and 82.4 Hz with a slow wobble, a quiet low-passed noise layer); `screen.ts`: the Start handler runs `audio.unlock()` first, then, while no Ambience exists and the unlock did not throw, `audio.loop(AMBIENCE)` in a `try` at level 0; each frame calls `setLevel(levels.ambience, SOUND_RAMP_MS)` when it changed by 0.005 or more; the heart sound plays with `audio.play(HEART_SOUND, levels.heart)`
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
@@ -564,7 +564,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/round-view.test.ts` with the fake `Document`: the corners show "Spirit Board" and "Room " plus the code (5.2); the status line holds the full text and hides when empty (5.8); "Play again" is a styled button and works by click and keyboard (13.6); a second press does nothing (15.7); "Play again" shows in the same frame as the first Lost-look frame (14.8)
     - _Requirements: 5.2, 5.8, 13.6, 14.8, 15.7_
 
-  - [ ] 18.6 Style the Lobby_Screen
+  - [x] 18.6 Style the Lobby_Screen
     - `look.ts`: add the Lobby rules to `SCREEN_CSS` (the `[hidden]` rule stays first, only `var(--…)` for colours, fonts, times and angles) for every class `lobby-view.ts` uses, as in the design part "Lobby style in SCREEN_CSS": the three-column grid, the title glow, the light turned QR_Card, Seat_Rows with no bullets and a gap between Seat_Candle, Slot number and name, the CSS-drawn Seat_Candle (`lit`, `dim`, `out`), the Option_Row as a row of buttons with the selected one brighter, the Reserved_Row at `--option-row-h`, Start with and without glow; every part fits inside 1280 × 720 (6.11)
     - `look.test.ts`: one example test "SCREEN_CSS has a rule for every class lobby-view.ts uses" (6.1, 6.5, 6.12)
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 6.9, 6.10, 6.11, 6.12, 6.14, 6.15, 6.16, 6.17_

@@ -87,3 +87,17 @@ describe("Theme variables (1.1, 1.3, 1.4)", () => {
     expect(SCREEN_CSS).toMatch(/:disabled[^{]*\{[^}]*opacity: var\(--m-disabled\)[^}]*box-shadow: none/);
   });
 });
+
+describe("Lobby style (6.1, 6.5, 6.12)", () => {
+  it("SCREEN_CSS has a rule for every class lobby-view.ts uses", () => {
+    // The classes that createLobbyView gives its elements (games/ may not read files, so the list is written out).
+    const classes = [
+      "lobby", "lobby-left", "lobby-middle", "lobby-right", "title", "task", "qr-card", "qr-scan", "qr-canvas",
+      "qr-label", "qr-code", "join-url", "warnings", "warning", "status-line", "status-text", "retry",
+      "seat-rows", "seat-row", "seat-candle", "lit", "dim", "out", "seat-slot", "seat-name", "empty",
+      "phantom-mark", "seat-status", "reserved-row", "option-row", "option", "start", "server-full", "join-failed",
+    ];
+    for (const c of classes) expect(SCREEN_CSS, c).toContain(`.${c}`);
+    expect(SCREEN_CSS).toMatch(/--option-row-h:\s*\d+px/);
+  });
+});

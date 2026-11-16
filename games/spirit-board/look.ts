@@ -95,6 +95,185 @@ button:disabled, input:disabled, select:disabled {
   opacity: var(--m-disabled);
   box-shadow: none;
 }
+/* Lobby_Screen (lobby-view.ts). --option-row-h is a size, not a Theme value. */
+:root {
+  --option-row-h: 48px;
+}
+.lobby {
+  box-sizing: border-box;
+  height: calc(100vh - 32px);
+  gap: 32px;
+  align-items: start;
+}
+.lobby-left, .lobby-middle, .lobby-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.title {
+  font-size: 2.6rem;
+  text-shadow: 0 0 18px var(--c-gold);
+}
+.task {
+  margin: 0;
+  font-style: italic;
+  color: var(--c-cream);
+}
+.join-url {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--c-muted);
+}
+.warnings, .status-line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.status-text {
+  color: var(--c-cream);
+}
+.retry {
+  padding: 4px 14px;
+}
+.status-line {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.warning, .server-full, .join-failed {
+  margin: 0;
+  color: var(--c-danger);
+}
+.qr-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px 18px;
+  border-radius: 6px;
+  background: var(--c-paper);
+  color: var(--c-paper-ink);
+  box-shadow: 0 6px 18px var(--c-wood-edge);
+}
+.qr-card p {
+  margin: 0;
+  line-height: 1.2;
+}
+.qr-scan {
+  font-family: var(--f-caps);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.qr-canvas {
+  display: block;
+}
+.qr-label {
+  font-size: 0.8rem;
+}
+.qr-code {
+  font-size: 2rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.seat-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+.seat-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--c-brass);
+}
+.seat-slot {
+  color: var(--c-gold);
+}
+.seat-name {
+  min-width: 0;
+  color: var(--c-cream);
+}
+.seat-name.empty {
+  font-style: italic;
+  color: var(--c-grey-italic);
+}
+.phantom-mark, .seat-status {
+  font-size: 0.8rem;
+  color: var(--c-muted);
+}
+.seat-candle {
+  position: relative;
+  flex: none;
+  align-self: flex-end;
+  box-sizing: border-box;
+  width: 10px;
+  height: 22px;
+  margin-top: 12px;
+  border-radius: 4px 4px 1px 1px;
+  background: var(--c-cream);
+}
+.seat-candle::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 6px;
+  height: 11px;
+  margin-left: -3px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: var(--c-flame-middle);
+  box-shadow: 0 0 8px 2px var(--c-glow);
+}
+.seat-candle.lit {
+  background: var(--c-cream-bright);
+}
+.seat-candle.dim {
+  opacity: var(--m-disabled);
+}
+.seat-candle.dim::before {
+  box-shadow: none;
+}
+.seat-candle.out {
+  background: var(--c-grey-italic);
+}
+.seat-candle.out::before {
+  width: 2px;
+  height: 4px;
+  margin-left: -1px;
+  border-radius: 0;
+  background: var(--c-dark-letter);
+  box-shadow: none;
+}
+.reserved-row {
+  flex: none;
+}
+.option-row {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: center;
+}
+button.option[aria-pressed="true"] {
+  border-color: var(--c-gold-bright);
+  background: var(--c-wood);
+  color: var(--c-cream-bright);
+}
+.start {
+  font-family: var(--f-caps);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  box-shadow: 0 0 14px var(--c-gold);
+}
+.start:disabled {
+  box-shadow: none;
+}
 /* The scene canvas: the whole window, under the DOM */
 canvas.board {
   display: block;
