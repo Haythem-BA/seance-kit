@@ -549,7 +549,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Tests in a new `clients/screen/shell.test.ts` or in `room-view.test.ts`: `info()` holds the code, URL and warnings after a Room_Code, and `room: null` before it and after "server full" (6.13); `onInfo` fires on a change; the kit demo page is unchanged (23.6)
     - _Requirements: 6.3, 6.13, 23.6_
 
-  - [ ] 18.3 Add the Lobby_Screen DOM builder
+  - [x] 18.3 Add the Lobby_Screen DOM builder
     - Create `games/spirit-board/lobby-view.ts`: built once, updated from `DomFrame.lobby` only when the data changed: the three-column grid; title, task text, the turned QR_Card with "Scan to join", a canvas filled by `drawQr` and "Room code" with the code (no canvas and no code without a Room_Code), the wrapped join URL, warnings, status line with "Try again"; Seat_Rows with Seat_Candle (`lit`, `dim`, `out`), Slot number, name or "Empty seat", Phantom_Mark and "reconnecting" or "away"; the empty Reserved_Row; the Seat_Mode Option_Row as `button`s with `aria-pressed` (hidden with `visibility: hidden`); Start; "server full" and the Phantom join failure message; the empty Lobby_Candle column
     - `games/spirit-board/lobby-view.test.ts` with the fake `Document`: QR_Card parts and `drawQr` called with the URL (6.2, 6.3); no QR canvas or code without a Room_Code (6.13); the join URL in full (6.4); Option_Row buttons with `aria-pressed`, Enter and Space as native buttons, one selected (6.8); the Reserved_Row is empty (6.12); a hidden Option_Row keeps its space (6.17); every part of 6.1 is present (6.1)
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.12, 6.13, 6.14, 6.15, 6.16, 6.17_

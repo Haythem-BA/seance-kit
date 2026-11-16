@@ -1032,6 +1032,18 @@
         "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
         "timestamp": 1794864853142
       }
+    ],
+    "18.3 Add the Lobby_Screen DOM builder": [
+      {
+        "executionId": "9e88cd43-0d00-4d18-82f4-43c2516597df",
+        "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
+        "timestamp": 1794864896271
+      },
+      {
+        "executionId": "9e88cd43-0d00-4d18-82f4-43c2516597df",
+        "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
+        "timestamp": 1794864998583
+      }
     ]
   }
 }
