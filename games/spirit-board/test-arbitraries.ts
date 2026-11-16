@@ -7,7 +7,7 @@ import { CANDLE_START_MS } from "./constants.ts";
 import type { Rgba } from "./colour.ts";
 import { over, parseHex } from "./colour.ts";
 import type { IntensityInput } from "./intensity.ts";
-import type { DarkEffect } from "./flash-guard.ts";
+import type { DarkEffect, RedPart } from "./flash-guard.ts";
 import {
   BOARD_LIGHT_OPACITY,
   CRACK_GLOW_FRENZY,
@@ -234,6 +234,38 @@ export function levelPairArb(effect: DarkEffect): fc.Arbitrary<LevelPair> {
       );
   }
 }
+
+/** A small display and red parts in it, for the brute-force check of `fieldCover`. */
+export type BoxSet = { display: { w: number; h: number }; parts: RedPart[] };
+
+/**
+ * A small display (each side a whole multiple of 3 from 3 to 90 CSS pixels, so the Flash_Fields
+ * are whole pixels) and 1 to 6 red parts in it. Each part's box has whole-pixel edges inside the
+ * display, with a width and height of 0 to the display's (empty and full boxes drawn often), and an
+ * area cap of the whole box area or any whole number from 0 to it. With whole-pixel edges and
+ * Flash_Field sizes, every field place where a field edge meets a box edge lies on the 1-pixel grid.
+ */
+export const boxSetArb: fc.Arbitrary<BoxSet> = fc
+  .record({ fw: fc.integer({ min: 1, max: 30 }), fh: fc.integer({ min: 1, max: 30 }) })
+  .chain(({ fw, fh }) => {
+    const w = 3 * fw;
+    const h = 3 * fh;
+    const span = (size: number): fc.Arbitrary<[number, number]> =>
+      fc.oneof(
+        fc.tuple(fc.integer({ min: 0, max: size }), fc.integer({ min: 0, max: size })).map(([a, b]): [number, number] => [
+          Math.min(a, b),
+          Math.abs(a - b),
+        ]),
+        fc.constantFrom<[number, number]>([0, size], [0, 0], [size, 0]),
+      );
+    const partArb: fc.Arbitrary<RedPart> = fc
+      .record({ x: span(w), y: span(h), cap: fc.option(fc.double({ min: 0, max: 1, noNaN: true }), { nil: undefined }) })
+      .map(({ x: [x, bw], y: [y, bh], cap }) => {
+        const full = bw * bh;
+        return { box: { x, y, w: bw, h: bh }, area: cap === undefined ? full : Math.floor(cap * full) };
+      });
+    return fc.array(partArb, { minLength: 1, maxLength: 6 }).map((parts) => ({ display: { w, h }, parts }));
+  });
 
 /** A size from `min` to `max` CSS pixels: whole or fractional, the two ends drawn often. */
 function windowSideArb(min: number, max: number): fc.Arbitrary<number> {

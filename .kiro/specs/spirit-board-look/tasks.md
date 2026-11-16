@@ -101,7 +101,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `flash-guard.test.ts` examples: a frame with a Beat and a wrong Lock flash counts as no Red_Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.11); the scare and a Blackout count as red (4.13); the Heart glow and the Crack glow have red footprint 0 (4.13); the Red_Edge colour at the Frenzy peak is a Saturated_Red with a Red_Measure change above 20 (4.14); the Heart_Button pulse and, with Medium and Keeper, the Flash count on the phone (4.12)
     - _Requirements: 4.5, 4.11, 4.12, 4.13, 4.14_
 
-  - [ ] 3.6 Add property test for the area limits
+  - [x] 3.6 Add property test for the area limits
     - Add `boxSetArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/flash-guard.test.ts`, with a brute-force 1-pixel field scan for the `fieldCover` bound
     - **Property 38: Small bright and red effects stay under the counted area**
     - **Validates: Requirements 4.1, 4.7, 4.11, 4.13**

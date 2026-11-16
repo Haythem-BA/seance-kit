@@ -28,10 +28,11 @@ Replaces these rows of the old "Values chosen in design" table: Page background,
 | Screen sounds | Heart, "wrong" and scare sounds as today, plus the Ambience loop | The Ambience is described in "Screen sound" below. |
 | Jump scare face | Today's pale face drawn in code, in Theme colours | Requirement 14.1 keeps it. |
 | Planchette | 110 × 140 Board units, Glass_Window inner radius 40, centre 45 below the top | A 50-unit "W" (about 48 × 34) fits inside the ring with room to spare (Requirement 9.3). |
-| Planchette reach | 100 Board units | The Planchette and its shadow lie within 100 units of the Glass_Window centre in every direction. Scene_Layout keeps this much room round the Board (Requirements 5.5, 9.9). |
+| Planchette box | The body (110 × 140 Board units, its top 45 units above the Glass_Window centre) plus a 15-unit shadow margin on every side: 140 × 170 units, reaching 60 units above the Glass_Window centre, 110 below and 70 to each side | The Planchette's shadow must stay inside the 15-unit margin (task 11.6 draws it). Property 38 and the Red_Edge band reasoning in "scene-layout.ts (pure)" use this box (`planchetteBox`). |
+| Planchette reach | 100 Board units | The room Scene_Layout keeps round the Board on every side (Property 11; Requirements 5.5, 9.9). The Planchette box can reach past it below the Board (the body alone reaches 95 units below the Glass_Window centre); "scene-layout.ts (pure)" shows that the Red_Edge band still stays clear. |
 | Letter font size | 50 Board units | At least 48 (Requirement 8.2), and the widest letter still fits in a 60-unit field. |
 | Flame box | The flame, at every size, squash, sway and lean, lies inside a box 200 Board units wide and 130 high, centred on the wick and standing on it (26 000 units²) | The outer layer is 36 × 90 units at 100 %. Turned by 30° (26° lean plus 4° sway) at 122 % squash, it reaches about 93 units to one side and 117 up. The box bounds the Candle_Flicker footprint (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
-| Red_Edge band | Along each window edge, `min(16 Board units, 24 CSS pixels)` wide. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette in any window from 1280 × 720 to 3840 × 2160 (Property 38), so it only darkens room pixels. It is a Saturated_Red at its Frenzy peak, so its area is what keeps it from counting as a Red_Flash_Cycle: at this width it covers at most about 31 % of the area that a Red_Flash_Cycle needs inside one Flash_Field (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
+| Red_Edge band | Along each window edge, `min(16 Board units, 24 CSS pixels)` wide. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette box in any window from 1280 × 720 to 3840 × 2160 (Property 38), so it only darkens room pixels. It is a Saturated_Red at its Frenzy peak, so its area is what keeps it from counting as a Red_Flash_Cycle: at this width it covers at most about 31 % of the area that a Red_Flash_Cycle needs inside one Flash_Field (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
 | Heart size | 110 × 100 Board units at scale 1, centred in its 150-unit box | At the Frenzy peak scale 1.35 it is about 149 × 135, so it stays in its box. The ring of pixels a pulse covers is at most `(1.35² − 1) × 11 000 ≈ 9 048` units², which bounds its red footprint. |
 | Cost_Text size | At most 160 × 50 Board units (one line) | Bounds its red footprint at 8000 units². |
 | Board_Light reach | A radial light centred on the flame, 0 beyond 700 Board units | It never reaches the Heart, so the Heart glow lies only over the room, the Fog and the Dust_Motes. |
@@ -138,7 +139,7 @@ New files in `games/spirit-board/`:
 | `seat-rows.ts` (pure) | `seatRows`: the Seat_Row list with the Phantom_Mark. |
 | `draw-room.ts` | Canvas: room background, Fog, Dust_Motes, Board_Light, Lobby_Candle. |
 | `draw-board.ts` | Canvas: wood, grain, brass border, letters, YES and NO, moon, divider, blanks, Spelled_Letters, hold mark, wrong flash, Cracks, Wood_Face. |
-| `draw-planchette.ts` | Canvas: the Planchette, its Glass_Window and its shadow. |
+| `draw-planchette.ts` | Canvas: the Planchette, its Glass_Window and its shadow. The shadow stays inside the Planchette box's 15-unit margin. |
 | `draw-candle.ts` | Canvas: wax, drips, dish, flame layers, Glow, Smoke_Wisps, Stub, Wick_Ember, Cost_Text. |
 | `draw-heart.ts` | Canvas: the Heart and its glow. |
 | `draw-effects.ts` | Canvas: Red_Edge_Pulse and Blackout. |
@@ -552,9 +553,11 @@ export type SceneLayout = {
 };
 export function sceneLayout(w: number, h: number): SceneLayout;
 export function lobbyCandlePlace(w: number, h: number): { base: { x: number; y: number }; scale: number; column: number };
+// The Planchette box (body plus shadow margin), upright, for a Glass_Window centre (cx, cy) in CSS pixels.
+export function planchetteBox(cx: number, cy: number, scale: number): Box;
 ```
 
-Constants in Board units (layout sizes, not Motion_Values): `HEART_W = 150`, `REACH = 100` (the Planchette reach), `COST_W = 160`, `CANDLE_W = 150`, `CANDLE_H = 420`, `FLAME_BOX_W = 200`, `FLAME_BOX_H = 130`, `RED_EDGE_UNITS = 16`, `HEART_REST_W = 110`, `HEART_REST_H = 100`, `COST_TEXT_H = 50`, `BOARD_LIGHT_REACH = 700`. In CSS pixels: `MARGIN = 16`, `CORNER_TEXT_H = 22`, `PLAY_AGAIN_H = 52`, `PLAY_AGAIN_W = 220`, `RED_EDGE_MAX_PX = 24`.
+Constants in Board units (layout sizes, not Motion_Values): `HEART_W = 150`, `REACH = 100` (the Planchette reach), `PLANCHETTE_W = 110`, `PLANCHETTE_H = 140`, `PLANCHETTE_WINDOW_TOP = 45` (the body's top above the Glass_Window centre), `PLANCHETTE_SHADOW = 15` (the shadow margin), `COST_W = 160`, `CANDLE_W = 150`, `CANDLE_H = 420`, `FLAME_BOX_W = 200`, `FLAME_BOX_H = 130`, `RED_EDGE_UNITS = 16`, `HEART_REST_W = 110`, `HEART_REST_H = 100`, `COST_TEXT_H = 50`, `BOARD_LIGHT_REACH = 700`. In CSS pixels: `MARGIN = 16`, `CORNER_TEXT_H = 22`, `PLAY_AGAIN_H = 52`, `PLAY_AGAIN_W = 220`, `RED_EDGE_MAX_PX = 24`.
 
 Algorithm:
 
@@ -568,7 +571,7 @@ At 1280 × 720 the scale is about 0.74 (a Board of about 741 × 444 CSS pixels).
 
 The reach of 100 units is larger than the Board_Shake's worst case (4 units shift plus a 0.6° turn, which moves a corner by under 6 units). So the shaken Board also stays inside the window and clear of the other boxes (Requirement 5.5).
 
-`redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The Planchette reaches at most 45 units above the Board's top (plus about 7 units of shake and tremble), and the Board's top sits 100 units below the top row. Its bottom hangs at most about 12 units past the reach (95 below the Pointer plus the Board_Shake and the Pointer_Tremble), and the bottom row keeps 84 CSS pixels free. So the band never meets the Planchette or the Board. Property 38 checks this for every window from 1280 × 720 to 3840 × 2160. The band's width also sets its red footprint (see "Red flash rule"): at `min(16 units, 24 px)` it covers at most about a third of the red area limit inside any Flash_Field. Where the band is wider than `MARGIN`, the Heart and the Candle are drawn over its inner few pixels.
+`redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The band is checked against the Planchette box (see the constants table). The Board_Shake and the Pointer_Tremble move the box by at most about 13 units (3 of Pointer_Tremble, 4 of Board_Shake shift and about 6 from the Board_Shake turn). Above the Board and to its sides, the box reaches at most 60 and 70 units past the Board's edge, plus those 13, so it stays inside the 100-unit reach. Below the Board it reaches up to about 128 units past the Board's bottom (95 of body below the Pointer, 15 of shadow margin, then 3 + 4 + 6), about 28 units past the reach. The bottom row keeps 84 CSS pixels free below the reach, and the band takes at most 24 of them. The tightest window is the widest height-limited one, 3840 × 1930 (scale about 2.26): there the remaining 60 pixels are about 26.5 units, so the box ends about 8 CSS pixels above the band. So the band never meets the Planchette box or the Board. Property 38 checks this for every window from 1280 × 720 to 3840 × 2160. The band's width also sets its red footprint (see "Red flash rule"): at `min(16 units, 24 px)` it covers at most about a third of the red area limit inside any Flash_Field. Where the band is wider than `MARGIN`, the Heart and the Candle are drawn over its inner few pixels.
 
 `lobbyCandlePlace` gives the Lobby_Candle's base point and the width of the right-hand Lobby column. Its scale is `sceneLayout(w, h).scale`, so Scene_Units match on both screens.
 
@@ -1398,7 +1401,7 @@ Extends Property 19 of the spirit-board design.
 - the sum of the Screen footprints of the wrong Lock flash, the Candle_Flicker and the four dark effects (`screenFootprint` for `wrong-flash`, `candle-flicker`, `heart-glow`, `red-edge`, `crack-glow` and `wood-face`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsFlash` is false for any frame that starts only these effects;
 - `fieldCover` of the red parts of all Screen red effects other than the Blackout and the jump scare together (`screenRedParts` for `red-edge`, `heart`, `heart-glow`, `crack-glow`, `wrong-flash`, `cost-text` and `wick-ember`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsRedFlash` is false for any frame without a Blackout or the jump scare;
 - `fieldCover` is never below the true largest cover, checked against a brute-force scan of field places on a 1-pixel grid for generated small sets of boxes;
-- the Red_Edge band of width `redEdgeW` along each window edge overlaps neither the Board's box nor the Planchette's box (with its shadow) at any Pointer position on the Board, shifted by any Board_Shake and Pointer_Tremble offset up to their Frenzy_Values.
+- the Red_Edge band of width `redEdgeW` along each window edge overlaps neither the Board's box nor the Planchette box (`planchetteBox`: the 110 × 140-unit body, its top 45 units above the Glass_Window centre, plus the 15-unit shadow margin on every side) at any Pointer position on the Board, moved by any Pointer_Tremble offset and any Board_Shake shift and turn up to their Frenzy_Values.
 
 **Validates: Requirements 4.1, 4.7, 4.11, 4.13**
 

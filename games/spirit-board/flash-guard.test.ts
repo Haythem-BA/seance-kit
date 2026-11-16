@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isSaturatedRed, over, parseHex, redMeasure, relLum } from "./colour.ts";
-import { FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
+import { FLASH_FIELD_SHARE, FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
 import type { DarkEffect, PhoneFlashKind, RedPart, ScreenFlashKind, ScreenRedKind, ThemeColours } from "./flash-guard.ts";
 import {
   PHONE_FLASH_KINDS,
@@ -18,9 +18,11 @@ import {
   screenRedParts,
   startsInSpan,
 } from "./flash-guard.ts";
-import { DUST_COUNT, RED_EDGE_PEAK_FRENZY } from "./motion.ts";
-import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, sceneLayout } from "./scene-layout.ts";
-import { levelPairArb } from "./test-arbitraries.ts";
+import { BOARD_H, BOARD_W } from "./board.ts";
+import { BOARD_SHAKE_FRENZY, BOARD_SHAKE_FRENZY_DEG, DUST_COUNT, POINTER_TREMBLE_FRENZY, RED_EDGE_PEAK_FRENZY } from "./motion.ts";
+import type { Box, SceneLayout } from "./scene-layout.ts";
+import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, planchetteBox, sceneLayout } from "./scene-layout.ts";
+import { boxSetArb, levelPairArb, windowArb } from "./test-arbitraries.ts";
 import { THEME } from "./theme.ts";
 
 const WINDOWS = [
@@ -264,5 +266,140 @@ describe("fieldCover", () => {
     expect(countsAsRedFlash([part(0, 0, 50, 49)], display)).toBe(false);
     expect(countsAsRedFlash([], display)).toBe(false);
     expect(countsAsRedFlash("whole", display)).toBe(true);
+  });
+});
+
+/** The largest Σ min(part.area, area of part.box inside F) over every Flash_Field F at a whole-pixel place. */
+function bruteCover(parts: readonly RedPart[], display: { w: number; h: number }): number {
+  const fw = display.w / 3;
+  const fh = display.h / 3;
+  const len = (p: number, size: number, b: number, bSize: number): number =>
+    Math.max(0, Math.min(p + size, b + bSize) - Math.max(p, b));
+  let best = 0;
+  for (let x = 0; x <= display.w - fw; x++) {
+    for (let y = 0; y <= display.h - fh; y++) {
+      let sum = 0;
+      for (const p of parts) sum += Math.min(p.area, len(x, fw, p.box.x, p.box.w) * len(y, fh, p.box.y, p.box.h));
+      best = Math.max(best, sum);
+    }
+  }
+  return best;
+}
+
+/** The red-area limit: FLASH_FIELD_SHARE of one Flash_Field. */
+const fieldLimit = (win: { w: number; h: number }): number => FLASH_FIELD_SHARE * (win.w / 3) * (win.h / 3);
+
+/** An offset of `amount` (0 to 1) times its Frenzy size, in direction `dir`; a shake also turns by `turn` (−1 to 1) times its Frenzy turn. */
+type Offset = { dir: number; amount: number };
+type BandCase = { pointer: { x: number; y: number }; shake: Offset & { turn: number }; tremble: Offset };
+
+const unitArb = fc.oneof(fc.constant(1), fc.double({ min: 0, max: 1, noNaN: true }));
+const dirArb = fc.oneof(
+  fc.constantFrom(0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2),
+  fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
+);
+const sideArb = (max: number) => fc.oneof(fc.constantFrom(0, max), fc.double({ min: 0, max, noNaN: true }));
+const bandCaseArb: fc.Arbitrary<BandCase> = fc.record({
+  pointer: fc.record({ x: sideArb(BOARD_W), y: sideArb(BOARD_H) }),
+  shake: fc.record({ dir: dirArb, amount: unitArb, turn: fc.oneof(fc.constantFrom(-1, 1), fc.double({ min: -1, max: 1, noNaN: true })) }),
+  tremble: fc.record({ dir: dirArb, amount: unitArb }),
+});
+
+const cornersOf = (b: Box): [number, number][] => [
+  [b.x, b.y],
+  [b.x + b.w, b.y],
+  [b.x + b.w, b.y + b.h],
+  [b.x, b.y + b.h],
+];
+
+/**
+ * The corners of the Board's box and of the Planchette box, in CSS pixels, for one case: the
+ * Pointer_Tremble moves the Glass_Window centre inside the Board_Shake transform, and the
+ * Board_Shake turns both boxes about the Board's centre and then shifts them.
+ */
+function shakenBoxes(l: SceneLayout, c: BandCase): { board: [number, number][]; planchette: [number, number][] } {
+  const s = l.scale;
+  const tr = c.tremble.amount * POINTER_TREMBLE_FRENZY * s;
+  const cx = l.board.x + c.pointer.x * s + tr * Math.cos(c.tremble.dir);
+  const cy = l.board.y + c.pointer.y * s + tr * Math.sin(c.tremble.dir);
+  const ox = l.board.x + l.board.w / 2;
+  const oy = l.board.y + l.board.h / 2;
+  const t = (c.shake.turn * BOARD_SHAKE_FRENZY_DEG * Math.PI) / 180;
+  const d = c.shake.amount * BOARD_SHAKE_FRENZY * s;
+  const move = ([x, y]: [number, number]): [number, number] => [
+    ox + (x - ox) * Math.cos(t) - (y - oy) * Math.sin(t) + d * Math.cos(c.shake.dir),
+    oy + (x - ox) * Math.sin(t) + (y - oy) * Math.cos(t) + d * Math.sin(c.shake.dir),
+  ];
+  return { board: cornersOf(l.board).map(move), planchette: cornersOf(planchetteBox(cx, cy, s)).map(move) };
+}
+
+/**
+ * How far the corners lie inside the window less the Red_Edge band, in CSS pixels (negative when
+ * one lies in the band). The window less the band is convex, so when every corner of a turned box
+ * lies inside it, the whole box does.
+ */
+const bandGap = (l: SceneLayout, corners: readonly [number, number][]): number =>
+  Math.min(...corners.flatMap(([x, y]) => [x - l.redEdgeW, l.win.w - l.redEdgeW - x, y - l.redEdgeW, l.win.h - l.redEdgeW - y]));
+
+// Feature: spirit-board-look, Property 38: Small bright and red effects stay under the counted area
+describe("Property 38: small bright and red effects stay under the counted area (4.1, 4.7, 4.11, 4.13)", () => {
+  const SMALL_FLASH_KINDS = ["wrong-flash", "candle-flicker", "heart-glow", "red-edge", "crack-glow", "wood-face"] as const;
+  const SMALL_RED_KINDS = ["red-edge", "heart", "heart-glow", "crack-glow", "wrong-flash", "cost-text", "wick-ember"] as const;
+
+  it("the wrong Lock flash, the Candle_Flicker and the four dark effects together stay below the counted area in every window from 1280 × 720 to 3840 × 2160 (4.1, 4.7)", () => {
+    fc.assert(
+      fc.property(windowArb, ({ w, h }) => {
+        const layout = sceneLayout(w, h);
+        const area = SMALL_FLASH_KINDS.reduce((sum, k) => sum + screenFootprint(k, layout), 0);
+        expect(area, `${w} × ${h}`).toBeLessThan(fieldLimit(layout.win));
+        expect(countsAsFlash(area, layout.win)).toBe(false);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("the red parts of every Screen red effect but the Blackout and the jump scare together cover less than the red area limit in every window from 1280 × 720 to 3840 × 2160 (4.11, 4.13)", () => {
+    fc.assert(
+      fc.property(windowArb, ({ w, h }) => {
+        const layout = sceneLayout(w, h);
+        const parts = redPartsOf(SMALL_RED_KINDS, layout);
+        expect(parts).not.toBe("whole");
+        if (parts === "whole") return;
+        expect(fieldCover(parts, layout.win), `${w} × ${h}`).toBeLessThan(fieldLimit(layout.win));
+        expect(countsAsRedFlash(parts, layout.win)).toBe(false);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("fieldCover is never below the largest cover found by a scan of field places on a 1-pixel grid (4.11, 4.13)", () => {
+    fc.assert(
+      fc.property(boxSetArb, ({ display, parts }) => {
+        expect(fieldCover(parts, display)).toBeGreaterThanOrEqual(bruteCover(parts, display) - 1e-9);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("the Red_Edge band never touches the Board or the Planchette box at any Pointer place, Board_Shake and Pointer_Tremble up to Frenzy, in every window from 1280 × 720 to 3840 × 2160 (4.11, 4.13)", () => {
+    fc.assert(
+      fc.property(windowArb, bandCaseArb, ({ w, h }, c) => {
+        const l = sceneLayout(w, h);
+        const { board, planchette } = shakenBoxes(l, c);
+        expect(bandGap(l, board), `Board, ${w} × ${h}`).toBeGreaterThan(0);
+        expect(bandGap(l, planchette), `Planchette, ${w} × ${h}`).toBeGreaterThan(0);
+      }),
+      {
+        numRuns: 500,
+        // The tightest place found by a sweep: the widest height-limited window, the Pointer at the
+        // Board's bottom-right corner, the full Board_Shake turned and shifted down, the tremble down.
+        examples: [
+          [
+            { w: 3840, h: 1930 },
+            { pointer: { x: BOARD_W, y: BOARD_H }, shake: { dir: Math.PI / 2, amount: 1, turn: 1 }, tremble: { dir: Math.PI / 2, amount: 1 } },
+          ],
+        ],
+      },
+    );
   });
 });

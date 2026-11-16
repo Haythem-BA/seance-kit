@@ -29,6 +29,12 @@ export type SceneLayout = {
 export const HEART_W = 150;
 /** The Planchette reach: room kept free round the Board on every side. */
 export const REACH = 100;
+// The Planchette body: 110 × 140 units, with the Glass_Window centre 45 below its top. Its shadow
+// stays inside PLANCHETTE_SHADOW units round the body on every side.
+export const PLANCHETTE_W = 110;
+export const PLANCHETTE_H = 140;
+export const PLANCHETTE_WINDOW_TOP = 45;
+export const PLANCHETTE_SHADOW = 15;
 export const COST_W = 160;
 export const CANDLE_W = 150;
 export const CANDLE_H = 420;
@@ -144,6 +150,20 @@ export function sceneLayout(w: number, h: number): SceneLayout {
     playAgain,
     redEdgeW: Math.min(RED_EDGE_UNITS * scale, RED_EDGE_MAX_PX),
   };
+}
+
+/**
+ * The Planchette box: the body grown by `PLANCHETTE_SHADOW` on every side, in CSS pixels, upright,
+ * for a Glass_Window centre at (`cx`, `cy`) CSS pixels and `scale` CSS pixels per Board unit. The
+ * Planchette and its shadow lie inside it.
+ */
+export function planchetteBox(cx: number, cy: number, scale: number): Box {
+  return box(
+    cx - (PLANCHETTE_W / 2 + PLANCHETTE_SHADOW) * scale,
+    cy - (PLANCHETTE_WINDOW_TOP + PLANCHETTE_SHADOW) * scale,
+    (PLANCHETTE_W + 2 * PLANCHETTE_SHADOW) * scale,
+    (PLANCHETTE_H + 2 * PLANCHETTE_SHADOW) * scale,
+  );
 }
 
 /**

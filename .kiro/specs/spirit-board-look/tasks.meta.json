@@ -27,6 +27,10 @@
     "3.4 Add property test for dark effects": {
       "status": "passed",
       "lastRunTimestamp": 1794846468381
+    },
+    "3.6 Add property test for the area limits": {
+      "status": "passed",
+      "lastRunTimestamp": 1794848313899
     }
   },
   "executionHistory": {
@@ -227,6 +231,18 @@
         "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
         "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
         "timestamp": 1794846960943
+      }
+    ],
+    "3.6 Add property test for the area limits": [
+      {
+        "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
+        "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
+        "timestamp": 1794846977632
+      },
+      {
+        "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
+        "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
+        "timestamp": 1794848330800
       }
     ]
   }
