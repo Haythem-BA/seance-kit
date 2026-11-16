@@ -1,0 +1,69 @@
+// The Theme of Spirit Board: every colour and every font family name the
+// Game_Screen and the Game_Phone use. Colours are `#rrggbb` or `#rrggbbaa`.
+// This file imports nothing, so it can move to `kit/` unchanged.
+
+export const THEME = {
+  colours: {
+    room: "#07060a", // room background, both pages
+    roomLost: "#030204", // Lost room
+    phoneBg: "#0d0907", // phone page background
+    phoneGlow: "#3a1e0c", // faint warm glow on the phone
+    wood: "#2a1a10", // Board panel
+    woodLost: "#140c08", // Lost Board
+    woodGrain: "#3a2416", // grain lines
+    brass: "#a8833f", // border, divider, moon, ring, dish
+    gold: "#d9b86a", // titles, YES, NO, corners, Slot numbers, Option_Row
+    goldBright: "#f2d58a", // focus mark, selected border
+    goldCream: "#ead7a0", // letters A–Z
+    letterGlow: "#f5d78a66", // glow round the letters
+    darkLetter: "#7a6f66", // unlit Dark_Letter
+    wonLetter: "#8a7d62", // dimmed letters in Won
+    cream: "#eadfc4", // body text, Player_Names
+    creamBright: "#fff4d6", // Spelled_Letters, Won Ghost_Name
+    muted: "#9a8f7c", // join URL, Phantom_Mark
+    greyItalic: "#8c857a", // "Empty seat"
+    danger: "#d0352b", // Cost_Text, wrong Lock flash, join errors, Crack glow
+    heart: "#b01a34", // Heart
+    heartDull: "#4a1a20", // Lost Heart
+    heartGlow: "#ff4a6a", // Heart glow, Heart_Button glow
+    ember: "#e8892c", // hold mark
+    wickEmber: "#ff3a1a", // Wick_Ember
+    flameOuter: "#ff9030", // flame layers and blue base
+    flameMiddle: "#ffd25a",
+    flameCore: "#fffbe8",
+    flameBase: "#4a7aff",
+    glow: "#ffb04a", // Glow and Board_Light
+    smoke: "#b8b0a8", // Smoke_Wisps
+    fog: "#8a8ca0", // Fog
+    dust: "#f0e0b0", // Dust_Motes
+    crack: "#0c0604", // Crack lines
+    woodFace: "#0a0503", // Wood_Face
+    redEdge: "#9a0f1e", // Red_Edge_Pulse
+    blackout: "#000000", // Blackout
+    ghost: "#e8ecff", // Ghost_Figure
+    wonText: "#d8d0f0", // "You found the spirit: NAME"
+    lostLetter: "#382e28", // Lost letters, YES, NO, moon, divider
+    lostName: "#9a948a", // Lost Ghost_Name
+    lostText: "#eadfc4", // "The candle died"
+    paper: "#e9dcbc", // QR_Card and Clue_Card paper
+    paperInk: "#2a1e14", // QR_Card and Clue_Card ink
+    violet: "#7a5cc8", // Fake_Tell flick card
+    glassDark: "#2a3240", // Spirit_Glass
+    glassLit: "#e4f0ff", // the Flash (`--signal-flash-bg`)
+    controlFill: "#1a120d", // buttons and inputs
+    controlBorder: "#a8833f",
+    overlayBg: "#07060ad9", // Away overlay
+    overlayText: "#eadfc4",
+    scareBg: "#000000", // jump scare
+    scareFace: "#e9e9f2",
+    scareDark: "#000000",
+  },
+  fonts: {
+    body: "IM Fell English", // normal text
+    caps: "IM Fell English SC", // small capitals
+    fallback: ["Palatino", "Georgia"],
+    generic: "serif",
+  },
+} as const;
+
+export type Theme = typeof THEME;

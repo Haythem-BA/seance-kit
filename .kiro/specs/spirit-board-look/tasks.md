@@ -20,7 +20,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 ## Tasks
 
 - [ ] 1. Theme, Motion_File, Blend and Intensity
-  - [ ] 1.1 Add the Theme
+  - [x] 1.1 Add the Theme
     - Create `games/spirit-board/theme.ts` with `THEME` (`colours` with every entry of the design table "Theme colours" as `#rrggbb` or `#rrggbbaa`, and `fonts` with `body`, `caps`, `fallback` and `generic`) and `type Theme`, as in the design section "theme.ts"
     - The file has no import at all and holds only strings, arrays and nested plain objects; no other file uses it yet
     - _Requirements: 1.1, 1.3, 1.12_
