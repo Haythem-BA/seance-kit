@@ -32,6 +32,8 @@ export type FxFrame = {
   fx: Fx;
   sounds: ("heart" | "wrong" | "scare")[];
   heartPulse: boolean;
+  flicker: boolean; // this frame's reports trigger a Candle_Flicker
+  beat: number | null; // the latest Beat newly reached in this frame, only while Playing
   resetPointer: boolean;
 };
 
@@ -67,6 +69,8 @@ export function fxReport(fx: Fx, r: Report): Fx {
 export function fxFrame(fx: Fx, now: Ms, state: RoundState | null): FxFrame {
   const sounds: ("heart" | "wrong" | "scare")[] = [];
   let heartPulse = false;
+  let flicker = false;
+  let beat: number | null = null;
   let resetPointer = false;
   let next: Fx = { ...fx, pending: [] };
 
@@ -96,9 +100,11 @@ export function fxFrame(fx: Fx, now: Ms, state: RoundState | null): FxFrame {
         wrong: { letter: r.wrongLock, until: now + WRONG_FLASH_MS },
         flickerUntil: now + CANDLE_FLICKER_MS,
       };
+      flicker = true;
       wrongSound = true;
     } else if (r.offBeat > 0 || r.missed > 0) {
       next = { ...next, flickerUntil: now + CANDLE_FLICKER_MS };
+      flicker = true;
     }
     const text = costTextOf(r);
     if (text !== null) next = { ...next, costText: { text, until: now + COST_TEXT_MS } };
@@ -108,15 +114,16 @@ export function fxFrame(fx: Fx, now: Ms, state: RoundState | null): FxFrame {
 
   if (state !== null) {
     if (state.phase === "playing") {
-      const beat = Math.floor((now - state.startedAt) / BEAT_INTERVAL_MS);
-      if (beat > next.pulsedBeat) {
+      const reached = Math.floor((now - state.startedAt) / BEAT_INTERVAL_MS);
+      if (reached > next.pulsedBeat) {
         heartPulse = true;
+        beat = reached;
         sounds.push("heart");
-        next = { ...next, pulsedBeat: beat };
+        next = { ...next, pulsedBeat: reached };
       }
     }
   }
-  return { fx: next, sounds, heartPulse, resetPointer };
+  return { fx: next, sounds, heartPulse, flicker, beat, resetPointer };
 }
 
 /** Move the drawn Pointer part of the way to the Rules' position. */

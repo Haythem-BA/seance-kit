@@ -491,6 +491,18 @@
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794850613603
       }
+    ],
+    "7.1 Report flicker triggers and Beats from fxFrame": [
+      {
+        "executionId": "ff978eab-8c38-44ed-a7b8-3f14b2d6de6a",
+        "chatSessionId": "sess_00804689-8813-41d0-a39b-9f5ffaf36d88",
+        "timestamp": 1794851106930
+      },
+      {
+        "executionId": "ff978eab-8c38-44ed-a7b8-3f14b2d6de6a",
+        "chatSessionId": "sess_00804689-8813-41d0-a39b-9f5ffaf36d88",
+        "timestamp": 1794851148773
+      }
     ]
   }
 }

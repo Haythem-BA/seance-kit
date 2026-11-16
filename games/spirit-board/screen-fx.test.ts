@@ -308,3 +308,39 @@ describe("endText (9.4, 9.5)", () => {
     }
   });
 });
+
+describe("fxFrame flicker and beat reports (4.6, 10.6, 11.2, 11.5, 11.6)", () => {
+  const s = round(10_000);
+  const T = 12_500;
+  const primed = (): Fx => fxFrame(initialFx(), T - 16, s).fx;
+  const frameWith = (r: Partial<Report>) => fxFrame(fxReport(primed(), { ...REPORT, ...r }), T, s);
+
+  it("a wrong Lock gives flicker in the frame that drains it, and not in the next", () => {
+    const f = frameWith({ wrongLock: "Q" });
+    expect(f.flicker).toBe(true);
+    expect(fxFrame(f.fx, T + 16, s).flicker).toBe(false);
+  });
+
+  it("an Off_Beat_Tap report gives flicker", () => {
+    expect(frameWith({ offBeat: 1 }).flicker).toBe(true);
+  });
+
+  it("a Lost report gives no flicker", () => {
+    const lost: RoundState = { ...s, phase: "lost" };
+    const fx = fxFrame(initialFx(), T - 16, lost).fx;
+    const f = fxFrame(fxReport(fx, { ...REPORT, wrongLock: "Q", offBeat: 1, ended: "lost" }), T, lost);
+    expect(f.flicker).toBe(false);
+  });
+
+  it("a frame that passes several Beats gives one beat, the latest", () => {
+    const first = fxFrame(initialFx(), 10_000, s);
+    expect(first.beat).toBeNull();
+    expect(fxFrame(first.fx, 14_300, s).beat).toBe(4);
+  });
+
+  it("gives no beat outside Playing", () => {
+    for (const phase of ["won", "lost"] as const) {
+      expect(fxFrame(initialFx(), 15_000, { ...s, phase }).beat).toBeNull();
+    }
+  });
+});

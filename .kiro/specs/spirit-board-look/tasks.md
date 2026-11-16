@@ -196,7 +196,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 7. Frame state (`games/spirit-board/screen-frame.ts`)
-  - [ ] 7.1 Report flicker triggers and Beats from fxFrame
+  - [x] 7.1 Report flicker triggers and Beats from fxFrame
     - `games/spirit-board/screen-fx.ts`: `FxFrame` gets `flicker: boolean` (this frame's reports trigger a Candle_Flicker) and `beat: number | null` (the latest Beat newly reached in this frame, only while Playing), as in the design section "screen-fx.ts (pure)"; `heartPulse` and `Fx.flickerUntil` stay until task 11.11, because `board-draw.ts` still reads them
     - `screen-fx.test.ts` cases: a wrong Lock and an Off_Beat_Tap report give `flicker` in the frame that drains them (10.6, 4.6); a frame that passes several Beats gives one `beat`, the latest (11.2); no `beat` outside Playing (11.5, 11.6); a Lost report gives no `flicker`
     - _Requirements: 4.6, 10.6, 11.2, 11.5, 11.6_
