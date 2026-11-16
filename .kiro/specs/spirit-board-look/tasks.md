@@ -382,7 +382,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Sub-tasks 13.1 to 13.7 are the seven fixes from that check, described in the design subsection "Look check fixes (task 13)" in the section "Drawing modules (draw-*.ts)". Run them in order. Task 13 is ticked after 13.7.
   - No later task starts until task 13 is done.
 
-  - [ ] 13.1 Fix the Red_Edge_Pulse and Blackout size on Retina screens
+  - [x] 13.1 Fix the Red_Edge_Pulse and Blackout size on Retina screens
     - `games/spirit-board/draw-effects.ts`: `drawRedEdge` and `drawBlackout` get a `dpr` argument and call `setTransform(dpr, 0, 0, dpr, 0, 0)` instead of the identity transform, then fill the window in CSS pixels (`w × h`); check `drawScare` the same way and replace any identity `setTransform` with the dpr transform, placing its image in CSS pixels
     - Update the callers in the game screen (`games/spirit-board/screen.ts`) to pass the same `dpr` it used to size the canvas
     - `games/spirit-board/draw-effects.test.ts` (create it if missing): add ONE test with a recording `Ctx2D` and `dpr` 2: the last `setTransform` before each fill is `(2, 0, 0, 2, 0, 0)` and the filled rectangle is `w × h` in CSS pixels. This is the only sub-task of task 13 that adds a new test

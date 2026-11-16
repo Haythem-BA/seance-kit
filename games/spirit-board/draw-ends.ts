@@ -100,18 +100,19 @@ export function drawEnds(ctx: Ctx2D, scene: SceneFrame): void {
 }
 
 /**
- * The jump scare image on a canvas of `width` × `height` pixels: the whole canvas is
+ * The jump scare image on a canvas of `width` × `height` CSS pixels (device pixels = CSS × `dpr`): the whole canvas is
  * filled, then a pale face with two dark eyes and an open mouth is drawn in the middle.
  * It draws no text.
  */
-export function drawScare(ctx: ScareCtx, width: number, height: number): void {
+export function drawScare(ctx: ScareCtx, width: number, height: number, dpr = 1): void {
+  const d = dpr > 0 ? dpr : 1;
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(d, 0, 0, d, 0, 0); // `width` and `height` are CSS pixels
   ctx.fillStyle = THEME.colours.scareBg;
   ctx.fillRect(0, 0, width, height);
   if (width > 0 && height > 0) {
     const s = Math.min(width, height) / 100;
-    ctx.setTransform(s * 0.85, 0, 0, s, width / 2, height / 2); // a face a little taller than wide
+    ctx.setTransform(d * s * 0.85, 0, 0, d * s, d * (width / 2), d * (height / 2)); // a face a little taller than wide
     ctx.fillStyle = THEME.colours.scareFace;
     ctx.beginPath();
     ctx.arc(0, 0, 48, 0, Math.PI * 2);

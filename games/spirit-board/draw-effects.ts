@@ -8,7 +8,7 @@ import { THEME } from "./theme.ts";
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
 /** Draws the Red_Edge_Pulse of this frame. Draws nothing when the frame has none. */
-export function drawRedEdge(ctx: Ctx2D, scene: SceneFrame): void {
+export function drawRedEdge(ctx: Ctx2D, scene: SceneFrame, dpr = 1): void {
   const e = scene.redEdge;
   if (e === undefined) return;
   const { w, h } = scene.layout.win;
@@ -16,7 +16,8 @@ export function drawRedEdge(ctx: Ctx2D, scene: SceneFrame): void {
   if (!(a > 0) || !(e.width > 0) || !(w > 0) || !(h > 0)) return;
   const bw = Math.min(e.width, w / 2, h / 2);
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const d = dpr > 0 ? dpr : 1;
+  ctx.setTransform(d, 0, 0, d, 0, 0); // fill in CSS pixels
   ctx.globalAlpha = a;
   ctx.fillStyle = THEME.colours.redEdge;
   ctx.fillRect(0, 0, w, bw); // top
@@ -27,14 +28,15 @@ export function drawRedEdge(ctx: Ctx2D, scene: SceneFrame): void {
 }
 
 /** Draws the Blackout of this frame over the whole window. Draws nothing when the frame has none. */
-export function drawBlackout(ctx: Ctx2D, scene: SceneFrame): void {
+export function drawBlackout(ctx: Ctx2D, scene: SceneFrame, dpr = 1): void {
   const b = scene.blackout;
   if (b === undefined) return;
   const { w, h } = scene.layout.win;
   const a = clamp01(b.opacity);
   if (!(a > 0) || !(w > 0) || !(h > 0)) return;
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const d = dpr > 0 ? dpr : 1;
+  ctx.setTransform(d, 0, 0, d, 0, 0); // fill in CSS pixels
   ctx.globalAlpha = a;
   ctx.fillStyle = THEME.colours.blackout;
   ctx.fillRect(0, 0, w, h);

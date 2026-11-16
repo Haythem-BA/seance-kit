@@ -209,7 +209,8 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     const ctx = scareCanvas.getContext("2d");
     if (ctx === null) return;
     fitScareCanvas(scareCanvas);
-    drawScare(ctx as Ctx2D, scareCanvas.width, scareCanvas.height);
+    const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
+    drawScare(ctx as Ctx2D, scareCanvas.width / dpr, scareCanvas.height / dpr, dpr);
   }
 
   /**
@@ -256,11 +257,11 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     drawRoom(c, scene);
     drawBoard(c, scene, { dpr, fontEpoch: fontEpoch() });
     drawPlanchette(c, scene);
-    drawRedEdge(c, scene);
+    drawRedEdge(c, scene, dpr);
     drawHeart(c, scene);
     drawCandle(c, scene);
     drawEnds(c, scene);
-    drawBlackout(c, scene);
+    drawBlackout(c, scene, dpr);
   }
 
   function frame(): void {
