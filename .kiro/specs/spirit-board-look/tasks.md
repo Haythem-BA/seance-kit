@@ -336,7 +336,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Create `games/spirit-board/draw-board.ts`: inside the Board_Shake transform, the wood panel with a grain image cached per layout, the double brass border, Cracks, Wood_Face, hold mark, wrong flash, letters (each with its jitter offset, glow images cached per layout and font load), YES and NO, the moon ornament, the divider with its diamond, blanks, Spelled_Letters, and the Won and Lost Ghost_Name letters; no frame round any Letter_Field
     - _Requirements: 1.6, 5.7, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.11, 8.12, 12.4, 22.6_
 
-  - [ ] 11.6 Add the Planchette drawing
+  - [x] 11.6 Add the Planchette drawing
     - Create `games/spirit-board/draw-planchette.ts`: shadow, wooden teardrop body, brass ring, Glass_Window and engraved arrow, sized in Board units (110 × 140, window radius 40, centre 45 below the top), upright, at the `SceneFrame` place with the shake and tremble offsets
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
