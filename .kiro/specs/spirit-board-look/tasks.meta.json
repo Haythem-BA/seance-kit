@@ -39,6 +39,10 @@
     "5.8 Add property test for per-Round picks": {
       "status": "passed",
       "lastRunTimestamp": 1794849894821
+    },
+    "5.12 Add property test for the Red_Edge_Pulse alone": {
+      "status": "passed",
+      "lastRunTimestamp": 1794850351786
     }
   },
   "executionHistory": {
@@ -431,6 +435,18 @@
         "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794850238802
+      }
+    ],
+    "5.12 Add property test for the Red_Edge_Pulse alone": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794850282268
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794850361038
       }
     ]
   }

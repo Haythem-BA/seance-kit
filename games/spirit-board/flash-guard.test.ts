@@ -24,7 +24,8 @@ import { BOARD_H, BOARD_W } from "./board.ts";
 import { BOARD_SHAKE_FRENZY, BOARD_SHAKE_FRENZY_DEG, DUST_COUNT, POINTER_TREMBLE_FRENZY, RED_EDGE_PEAK_FRENZY } from "./motion.ts";
 import type { Box, SceneLayout } from "./scene-layout.ts";
 import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, planchetteBox, sceneLayout } from "./scene-layout.ts";
-import { boxSetArb, levelPairArb, windowArb } from "./test-arbitraries.ts";
+import { redEdgeColour } from "./motion-paths.ts";
+import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, wrongLockTimesArb, windowArb } from "./test-arbitraries.ts";
 import { THEME } from "./theme.ts";
 
 const WINDOWS = [
@@ -514,5 +515,52 @@ describe("flickGate (4.2, 4.9)", () => {
 
   it("does nothing when no flick is due or waiting", () => {
     expect(flickGate(idle, 5, false)).toEqual({ g: idle, flick: false });
+  });
+});
+
+// Feature: spirit-board-look, Property 40: The Red_Edge_Pulse alone keeps the red flash limit
+describe("Property 40: the Red_Edge_Pulse alone keeps the red flash limit (4.14, 4.13)", () => {
+  /** Whether the frame's red parts count as a Red_Flash_Cycle in one window; the same parts always give the same answer. */
+  const verdicts = new Map<string, boolean>();
+  function counts(win: { w: number; h: number }, wrongStart: boolean, edgeOn: boolean): boolean {
+    const key = `${win.w}x${win.h}:${wrongStart}:${edgeOn}`;
+    let known = verdicts.get(key);
+    if (known === undefined) {
+      const layout = sceneLayout(win.w, win.h);
+      const parts: RedPart[] = [];
+      if (edgeOn) parts.push(...(screenRedParts("red-edge", layout) as readonly RedPart[]));
+      if (wrongStart) parts.push(...(screenRedParts("wrong-flash", layout) as readonly RedPart[]));
+      known = countsAsRedFlash(parts, layout.win);
+      verdicts.set(key, known);
+    }
+    return known;
+  }
+
+  it("at most 3 frames in any 1000 ms span count as a Red_Flash_Cycle, for the pulse alone and with the wrong Lock flashes, and with the starting values none does", () => {
+    fc.assert(
+      fc.property(
+        drawnIPathArb,
+        beatTimesArb,
+        wrongLockTimesArb,
+        fc.constantFrom(...WINDOWS),
+        fc.integer({ min: 0, max: 14_000 }),
+        (path, beats, locks, win, s) => {
+          let alone = 0;
+          let together = 0;
+          for (let t = s; t < s + 1000; t++) {
+            // One Red_Edge_Pulse per Beat, drawn as it is: no skip, delay or hold.
+            const edgeOn = redEdgeColour(t, beats, path(t)).a > 0;
+            const wrongStart = locks.includes(t);
+            if (counts(win, false, edgeOn)) alone++;
+            if (counts(win, wrongStart, edgeOn)) together++;
+          }
+          expect(alone).toBeLessThanOrEqual(3);
+          expect(together).toBeLessThanOrEqual(3);
+          expect(alone).toBe(0);
+          expect(together).toBe(0);
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });

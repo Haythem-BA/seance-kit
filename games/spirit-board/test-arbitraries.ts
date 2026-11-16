@@ -3,7 +3,7 @@ import fc from "fast-check";
 import type { PlayerId } from "../../kit/sync/messages.ts";
 import { NAME_LIST } from "./names.ts";
 import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
-import { CANDLE_START_MS } from "./constants.ts";
+import { BEAT_INTERVAL_MS, CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
 import type { Rgba } from "./colour.ts";
 import { over, parseHex } from "./colour.ts";
 import type { IntensityInput } from "./intensity.ts";
@@ -661,3 +661,77 @@ export const lockScenarioArb: fc.Arbitrary<LockScenario> = fc
       return { state, now: startedAt, steps };
     },
   );
+
+/** The latest time of a Red_Edge_Pulse scenario's Beats and wrong Locks, in ms of Screen time. */
+export const PULSE_SCENARIO_MS = 12_000;
+
+/**
+ * Beat start times on the Screen clock, whole ms, exactly `BEAT_INTERVAL_MS` apart: 0 to 12 Beats,
+ * the first one at 0 to 3000 ms (0 and the interval edges drawn often).
+ */
+export const beatTimesArb: fc.Arbitrary<readonly number[]> = fc
+  .record({
+    first: fc.oneof(fc.constantFrom(0, 1, BEAT_INTERVAL_MS - 1, BEAT_INTERVAL_MS), fc.integer({ min: 0, max: 3000 })),
+    count: fc.integer({ min: 0, max: 12 }),
+  })
+  .map(({ first, count }) => Array.from({ length: count }, (_, k) => first + k * BEAT_INTERVAL_MS));
+
+/**
+ * Wrong Lock times on the Screen clock, whole ms, at least `LOCK_HOLD_MS` apart: 0 to 6 locks, the
+ * first at 0 to 10 000 ms, each gap `LOCK_HOLD_MS` (drawn often) to 5000 ms.
+ */
+export const wrongLockTimesArb: fc.Arbitrary<readonly number[]> = fc
+  .record({
+    first: fc.integer({ min: 0, max: 10_000 }),
+    gaps: fc.array(
+      fc.oneof(fc.constant(LOCK_HOLD_MS), fc.integer({ min: LOCK_HOLD_MS, max: LOCK_HOLD_MS + 3000 })),
+      { maxLength: 5 },
+    ),
+    some: fc.boolean(),
+  })
+  .map(({ first, gaps, some }) => {
+    if (!some) return [];
+    const times = [first];
+    for (const g of gaps) times.push((times[times.length - 1] as number) + g);
+    return times;
+  });
+
+/**
+ * A Drawn_Intensity path from 0 to 1 over Screen time: held steady (0, 1 and any value between), or
+ * changing along straight legs between up to 6 points inside `PULSE_SCENARIO_MS` (and held at the
+ * first and last value outside them). Every value is from 0 to 1.
+ */
+export const drawnIPathArb: fc.Arbitrary<(t: number) => number> = fc.oneof(
+  {
+    arbitrary: fc
+      .oneof(fc.constantFrom(0, 0.5, 1), fc.double({ min: 0, max: 1, noNaN: true }))
+      .map((v): ((t: number) => number) => () => v),
+    weight: 2,
+  },
+  {
+    arbitrary: fc
+      .array(
+        fc.record({
+          t: fc.integer({ min: 0, max: PULSE_SCENARIO_MS + 1000 }),
+          i: fc.oneof(fc.constantFrom(0, 1), fc.double({ min: 0, max: 1, noNaN: true })),
+        }),
+        { minLength: 2, maxLength: 6 },
+      )
+      .map((points): ((t: number) => number) => {
+        const knots = [...points].sort((a, b) => a.t - b.t);
+        return (t) => {
+          const first = knots[0] as { t: number; i: number };
+          const last = knots[knots.length - 1] as { t: number; i: number };
+          if (t <= first.t) return first.i;
+          if (t >= last.t) return last.i;
+          for (let k = 1; k < knots.length; k++) {
+            const a = knots[k - 1] as { t: number; i: number };
+            const b = knots[k] as { t: number; i: number };
+            if (t < b.t) return b.t === a.t ? b.i : a.i + ((b.i - a.i) * (t - a.t)) / (b.t - a.t);
+          }
+          return last.i;
+        };
+      }),
+    weight: 3,
+  },
+);

@@ -176,7 +176,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 24: The Ghost_Figure rises, then floats**
     - **Validates: Requirements 13.1, 13.7, 13.8**
 
-  - [ ] 5.12 Add property test for the Red_Edge_Pulse alone
+  - [x] 5.12 Add property test for the Red_Edge_Pulse alone
     - Add `beatTimesArb`, `wrongLockTimesArb` and `drawnIPathArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/flash-guard.test.ts`, using `redEdgeColour` and the `red-edge` and `wrong-flash` parts with no guard
     - **Property 40: The Red_Edge_Pulse alone keeps the red flash limit**
     - **Validates: Requirements 4.14, 4.13**
