@@ -102,22 +102,39 @@ button:disabled, input:disabled, select:disabled {
 .lobby {
   box-sizing: border-box;
   height: calc(100vh - 32px);
-  gap: 32px;
-  align-items: start;
+  gap: 48px;
+  padding: 0 40px;
+  align-items: center;
 }
 .lobby-left, .lobby-middle, .lobby-right {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  justify-content: center;
+  gap: 14px;
   min-width: 0;
 }
+.lobby-middle {
+  box-sizing: border-box;
+  align-items: center;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 640px;
+  padding: 20px 28px;
+  border: 1px solid var(--c-brass);
+  border-radius: 10px;
+  background: var(--c-wood);
+  box-shadow: 0 10px 28px var(--c-wood-edge), inset 0 0 22px var(--c-wood-edge);
+}
 .title {
-  font-size: 2.6rem;
+  font-size: clamp(1.8rem, 3.4vw, 3rem);
+  white-space: nowrap;
   text-shadow: 0 0 18px var(--c-gold);
 }
 .task {
   margin: 0;
+  font-size: clamp(1rem, 1.25vw, 1.5rem);
   font-style: italic;
   color: var(--c-cream);
 }
@@ -145,6 +162,9 @@ button:disabled, input:disabled, select:disabled {
 .warning, .server-full, .join-failed {
   margin: 0;
   color: var(--c-danger);
+}
+.lobby-left .warning {
+  font-size: 0.9rem;
 }
 .qr-card {
   box-sizing: border-box;
@@ -188,12 +208,21 @@ button:disabled, input:disabled, select:disabled {
 }
 .seat-row {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 6px 0;
+  align-items: center;
+  gap: 16px;
+  min-height: clamp(56px, 6.5vh, 76px);
+  box-sizing: border-box;
+  padding: 4px 4px;
+  font-size: clamp(1.5rem, 1.7vw, 2.1rem);
   border-bottom: 1px solid var(--c-brass);
 }
+.seat-row:last-child {
+  border-bottom: none;
+}
 .seat-slot {
+  min-width: 1.1em;
+  text-align: center;
+  font-variant-numeric: lining-nums;
   color: var(--c-gold);
 }
 .seat-name {
@@ -201,6 +230,7 @@ button:disabled, input:disabled, select:disabled {
   color: var(--c-cream);
 }
 .seat-name.empty {
+  font-size: 0.84em;
   font-style: italic;
   color: var(--c-grey-italic);
 }
@@ -211,11 +241,11 @@ button:disabled, input:disabled, select:disabled {
 .seat-candle {
   position: relative;
   flex: none;
-  align-self: flex-end;
+  align-self: center;
   box-sizing: border-box;
-  width: 10px;
-  height: 22px;
-  margin-top: 12px;
+  width: 12px;
+  height: 26px;
+  margin: 14px 0 0;
   border-radius: 4px 4px 1px 1px;
   background: var(--c-cream);
 }
@@ -224,9 +254,9 @@ button:disabled, input:disabled, select:disabled {
   position: absolute;
   left: 50%;
   bottom: 100%;
-  width: 6px;
-  height: 11px;
-  margin-left: -3px;
+  width: 8px;
+  height: 14px;
+  margin-left: -4px;
   border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
   background: var(--c-flame-middle);
   box-shadow: 0 0 8px 2px var(--c-glow);
@@ -264,11 +294,16 @@ button.option[aria-pressed="true"] {
   border-color: var(--c-gold-bright);
   background: var(--c-wood);
   color: var(--c-cream-bright);
+  box-shadow: 0 0 12px var(--c-glow);
 }
 .start {
   font-family: var(--f-caps);
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  align-self: center;
+  min-width: 240px;
+  min-height: 56px;
+  font-size: 1.35rem;
   box-shadow: 0 0 14px var(--c-gold);
 }
 .start:disabled {
