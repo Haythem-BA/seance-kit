@@ -181,6 +181,7 @@ const PURE_FILES = [
   "motion.ts",
   "blend.ts",
   "intensity.ts",
+  "colour.ts",
 ].map((f) => `${GAME_FOLDER}/${f}`);
 
 const BANNED_WORDS: ReadonlyArray<readonly [string, RegExp]> = [

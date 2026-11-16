@@ -61,7 +61,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 3: Intensity matches its definition and never falls the wrong way**
     - **Validates: Requirements 3.1, 3.2, 3.4, 3.5, 3.6, 3.9**
 
-  - [ ] 1.9 Add the colour maths
+  - [x] 1.9 Add the colour maths
     - Create `games/spirit-board/colour.ts` with `Rgba`, `parseHex`, `over`, `relLum`, `contrast`, `linearRgb`, `redShare`, `isSaturatedRed` and `redMeasure` as in the design sections "Module list" and "Red flash rule"; add it to `PURE_FILES`
     - `games/spirit-board/colour.test.ts` examples: every `THEME.colours` value parses with alpha in [0, 1] (1.3); `relLum` of black, white and mid grey and `contrast` of black on white (21:1); `over` at alpha 0 and 1; `linearRgb` on both sides of 0.04045; `redShare` and `redMeasure` of pure red (1 and 320), white (1/3 and 0) and black (0 and 0); `isSaturatedRed` true for `redEdge`, `danger` and `heart`, false for `glow`, `ember` and every flame colour (4.13)
     - _Requirements: 1.3, 4.5, 4.13_

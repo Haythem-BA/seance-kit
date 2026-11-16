@@ -191,7 +191,7 @@ Changed files outside the Game_Folder:
 
 ### Dependency rules
 
-The rules of the old "Dependency rules" table stay. `theme.ts` imports nothing at run time and has no type-only import at all, which is stricter than Requirement 1.12 (that allows type-only imports from `kit/`). `motion.ts` and `colour.ts` import nothing. The `draw-*.ts` files import only from their own folder and type-only from `kit/`. `clients/screen/spirit-board.ts` and `clients/phone/spirit-board.ts` still import only `screen.ts` and `phone.ts` from `games/` (spirit-board Requirement 14.2). They get `installPhoneLook`, `createGrantDots` and `buildJoinHeader` as exports of `phone.ts`, and `installScreenLook` as an export of `screen.ts`.
+The rules of the old "Dependency rules" table stay. `theme.ts` imports nothing at run time and has no type-only import at all, which is stricter than Requirement 1.12 (that allows type-only imports from `kit/`). `motion.ts` imports nothing. `colour.ts` imports only `RED_SATURATED_SHARE` and `RED_MEASURE_FACTOR` from `constants.ts`, which itself imports nothing. The `draw-*.ts` files import only from their own folder and type-only from `kit/`. `clients/screen/spirit-board.ts` and `clients/phone/spirit-board.ts` still import only `screen.ts` and `phone.ts` from `games/` (spirit-board Requirement 14.2). They get `installPhoneLook`, `createGrantDots` and `buildJoinHeader` as exports of `phone.ts`, and `installScreenLook` as an export of `screen.ts`.
 
 ## Components and Interfaces
 
