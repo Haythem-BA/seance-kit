@@ -1,4 +1,7 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { EASE_SNAP_TOLERANCE, wrap01 } from "./blend.ts";
+import { loopLengths } from "./motion-paths.ts";
 import { CANDLE_FLICKER_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "./constants.ts";
 import { INTENSITY_EASE_MS, PLANCHETTE_LOST_OPACITY } from "./motion.ts";
 import { LOST_TEXT, WON_TEXT_PREFIX } from "./screen-fx.ts";
@@ -317,5 +320,36 @@ describe("stepFrame Won and Lost looks", () => {
     expect(k(c)).toBeCloseTo(k(b), 9);
     expect(c.scene.ghost?.opacity).toBe(b.scene.ghost?.opacity);
     expect(c.state.ends.wonAt).toBe(1000);
+  });
+});
+
+describe("long frame gaps", () => {
+  // Feature: spirit-board-look, Property 42: A long frame gap never makes the Drawn_Intensity jump
+  // **Validates: Requirements 3.15, 3.7, 2.8**
+  it("a gap from 0 to 60000 ms moves the Drawn_Intensity and every cycle by a capped step", () => {
+    const s = round(0);
+    const keys = ["flameOuter", "flameMiddle", "flameCore", "sway", "lean", "glow", "fog"] as const;
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ gap: fc.integer({ min: 0, max: 60_000 }), spelled: fc.nat(s.name.length - 1) }), { minLength: 1, maxLength: 12 }),
+        (frames) => {
+          let st = stepFrame(initialFrameState(), input(0, playing(s))).state;
+          let now = 0;
+          for (const f of frames) {
+            now += f.gap;
+            const view = playing({ ...s, spelled: s.name.slice(0, f.spelled) });
+            const out = stepFrame(st, input(now, view));
+            expect(Math.abs(out.state.drawnI - st.drawnI)).toBeLessThanOrEqual(MAX_FRAME_MS / INTENSITY_EASE_MS + EASE_SNAP_TOLERANCE);
+            const len = loopLengths(out.state.drawnI, st.cycles.fogLoop);
+            const dt = Math.min(f.gap, MAX_FRAME_MS);
+            for (const k of keys) {
+              expect(out.state.cycles[k]).toBeCloseTo(wrap01(st.cycles[k] + dt / len[k]), 9);
+            }
+            st = out.state;
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });

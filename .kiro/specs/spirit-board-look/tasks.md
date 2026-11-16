@@ -195,7 +195,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 7. Frame state (`games/spirit-board/screen-frame.ts`)
+- [x] 7. Frame state (`games/spirit-board/screen-frame.ts`)
   - [x] 7.1 Report flicker triggers and Beats from fxFrame
     - `games/spirit-board/screen-fx.ts`: `FxFrame` gets `flicker: boolean` (this frame's reports trigger a Candle_Flicker) and `beat: number | null` (the latest Beat newly reached in this frame, only while Playing), as in the design section "screen-fx.ts (pure)"; `heartPulse` and `Fx.flickerUntil` stay until task 11.11, because `board-draw.ts` still reads them
     - `screen-fx.test.ts` cases: a wrong Lock and an Off_Beat_Tap report give `flicker` in the frame that drains them (10.6, 4.6); a frame that passes several Beats gives one `beat`, the latest (11.2); no `beat` outside Playing (11.5, 11.6); a Lost report gives no `flicker`
@@ -283,7 +283,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 7: The Game_Screen never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.1, 4.6, 4.7, 4.8, 4.11, 4.13, 10.6, 12.10**
 
-  - [ ] 7.18 Add property test for long frame gaps
+  - [x] 7.18 Add property test for long frame gaps
     - Test in `games/spirit-board/screen-frame.test.ts`, with frame gaps from 0 to 60000 ms generated inline (hidden tab, laptop sleep), no new Round inside the step
     - **Property 42: A long frame gap never makes the Drawn_Intensity jump**
     - **Validates: Requirements 3.15, 3.7, 2.8**
