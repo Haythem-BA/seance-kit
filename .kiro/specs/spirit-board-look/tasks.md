@@ -208,22 +208,22 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/screen-frame.test.ts` examples: `scenePartsFor` for each Phase, the scare on and off (5.1, 13.3, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1); the first frame of a new Round has the target Drawn_Intensity, the Pointer start position, full wax and an empty blanks row (3.13, 9.5, 15.4, 15.5); a resize lays out again in the next frame and keeps the Round_State and the cycle positions (5.6); the Dark_Letter look starts in the first frame at `litUntil` (8.9); the Cost_Text lies in its box (10.9); after a 10000 ms gap the Drawn_Intensity moves by at most `MAX_FRAME_MS ÷ INTENSITY_EASE_MS`, and a 50 ms gap is used as it is (3.15)
     - _Requirements: 2.8, 3.7, 3.8, 3.12, 3.13, 3.15, 5.1, 5.6, 5.7, 7.1, 7.2, 7.3, 8.1, 8.7, 8.8, 8.9, 8.10, 8.11, 9.5, 10.1, 10.2, 10.3, 10.4, 10.7, 10.9, 11.1, 13.3, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1, 15.4, 15.5, 22.4_
 
-  - [ ] 7.3 Add property test for the blanks row
+  - [ ]* 7.3 Add property test for the blanks row
     - Add `frameSeqArb` (frame gaps 0 to 1500 ms, window sizes, Round_States from `startRound` stepped by the Rules) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/screen-frame.test.ts`; this replaces the `board-draw.test.ts` case "blanks (5.8)"
     - **Property 13: The blanks row shows exactly the Spelled_Letters**
     - **Validates: Requirements 8.7, 8.8**
 
-  - [ ] 7.4 Add property test for Dark_Letters
+  - [ ]* 7.4 Add property test for Dark_Letters
     - Test in `games/spirit-board/screen-frame.test.ts`; this replaces the Dark_Letter cases of the `board-draw.test.ts` block "what the screen shows"
     - **Property 14: Dark_Letters are dull only when unlit**
     - **Validates: Requirements 8.9, 8.10**
 
-  - [ ] 7.5 Add property test for the hold mark
+  - [ ]* 7.5 Add property test for the hold mark
     - Test in `games/spirit-board/screen-frame.test.ts`; this replaces the `board-draw.test.ts` case "hold mark (5.7)"
     - **Property 15: The hold mark fills from the bottom**
     - **Validates: Requirements 8.11**
 
-  - [ ] 7.6 Add property test for the wax
+  - [ ]* 7.6 Add property test for the wax
     - Test in `games/spirit-board/screen-frame.test.ts`, with Candle_Times including negative, NaN and ±Infinity; this replaces the `board-draw.test.ts` case "Candle (8.8)"
     - **Property 21: The wax shows the Candle_Time**
     - **Validates: Requirements 10.2, 10.7**
@@ -233,27 +233,27 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `screen-frame.test.ts` examples: the wrong flash starts in the first frame after its report, lasts `WRONG_FLASH_MS` and then the field looks as before (8.12); a Heart_Pulse starts in the same frame as the `"heart"` sound (11.2); no Crack, Wood_Face, Red_Edge_Pulse or Blackout at Drawn_Intensity 0 (12.2); a running Heart_Pulse stops at scale 1 in the first Won or Lost frame (11.5, 11.6); the Board_Shake moves the Board parts and not the Heart, Candle or Red_Edge_Pulse (12.4)
     - _Requirements: 4.6, 4.8, 8.12, 9.6, 10.6, 11.2, 11.3, 11.4, 11.5, 11.6, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.10, 12.12, 19.4_
 
-  - [ ] 7.8 Add property test for an unchanged Round_State
+  - [ ]* 7.8 Add property test for an unchanged Round_State
     - Test in `games/spirit-board/screen-frame.test.ts` with deeply frozen `view.state`
     - **Property 6: Frames never change the Round_State**
     - **Validates: Requirements 9.7, 12.9, 22.5**
 
-  - [ ] 7.9 Add property test for the Candle_Flicker scope
+  - [ ]* 7.9 Add property test for the Candle_Flicker scope
     - Test in `games/spirit-board/screen-frame.test.ts`; this replaces the `board-draw.test.ts` case "Candle_Flicker (8.15)" together with Property 10
     - **Property 9: A Candle_Flicker changes only the flame**
     - **Validates: Requirements 4.3, 4.4, 4.10**
 
-  - [ ] 7.10 Add property test for letter places
+  - [ ]* 7.10 Add property test for letter places
     - Test in `games/spirit-board/screen-frame.test.ts`
     - **Property 12: Letters sit on their fields**
     - **Validates: Requirements 5.7, 8.2, 12.12**
 
-  - [ ] 7.11 Add property test for the Heart_Pulse
+  - [ ]* 7.11 Add property test for the Heart_Pulse
     - Test in `games/spirit-board/screen-frame.test.ts`; this replaces the "heart enlarges" case of the `board-draw.test.ts` block "what the screen shows"
     - **Property 23: The Heart pulses once per Beat**
     - **Validates: Requirements 11.1, 11.2, 11.3**
 
-  - [ ] 7.12 Add property test for the Planchette place
+  - [ ]* 7.12 Add property test for the Planchette place
     - Test in `games/spirit-board/screen-frame.test.ts`
     - **Property 37: The Planchette sits on the drawn Pointer**
     - **Validates: Requirements 9.2**
@@ -263,17 +263,17 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `screen-frame.test.ts` examples: the Ghost_Figure starts at opacity 0 in the first Won frame (13.1); the Won text uses `WON_TEXT_PREFIX` and the name (13.3); the first frame after the scare shows the Lost look and `dom` shows "Play again" (14.8); no "The candle died" during the scare (14.6); a Won → Lobby frame draws none of the parts of 15.1 and the normal room colour (15.2, 15.6); a resize in Won keeps the rise point (13.9); these replace the `board-draw.test.ts` blocks "ghost reveal on Won (9.4)", "what the screen shows" (Ghost_Name in Won and Lost) and "Cost_Text (8.17, 8.18)", whose new titles name 13.1, 13.3, 14.5, 14.6 and 10.9
     - _Requirements: 9.8, 11.5, 11.6, 13.1, 13.2, 13.3, 13.5, 13.7, 13.9, 14.1, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 15.2, 15.6, 19.9_
 
-  - [ ] 7.14 Add property test for one Drawn_Intensity per frame
+  - [ ]* 7.14 Add property test for one Drawn_Intensity per frame
     - Test in `games/spirit-board/screen-frame.test.ts`, over frame sequences through every Phase
     - **Property 5: One Drawn_Intensity per frame drives every Blend**
     - **Validates: Requirements 3.7, 3.8, 3.12, 7.2, 10.3, 12.1, 12.6, 19.3, 19.4, 19.9, 22.4**
 
-  - [ ] 7.15 Add property test for where red shows
+  - [ ]* 7.15 Add property test for where red shows
     - Test in `games/spirit-board/screen-frame.test.ts`
     - **Property 16: Red shows only where allowed**
     - **Validates: Requirements 8.13**
 
-  - [ ] 7.16 Add property test for the Ghost_Figure box
+  - [ ]* 7.16 Add property test for the Ghost_Figure box
     - Test in `games/spirit-board/screen-frame.test.ts`
     - **Property 25: The Ghost_Figure covers no text it must not cover**
     - **Validates: Requirements 13.4**
