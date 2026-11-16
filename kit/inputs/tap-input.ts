@@ -3,15 +3,18 @@
 import type { TapFeedback } from "../outputs/tap-feedback.ts";
 import { tapEvent } from "./events.ts";
 import type { TapEvent } from "./events.ts";
+import type { SoundSpec } from "../outputs/sounds.ts";
 
 export type TapInputDeps = {
   sendEvent: (p: TapEvent) => "sent" | "not sent";
   feedback: Pick<TapFeedback, "controllerTap">;
+  /** The game's Tap_Sound. Omitted: the kit default. */
+  sound?: SoundSpec;
 };
 
 /** Returns the click handler body. Keeps no state: no debounce, no queue, no retry. */
 export function createTapInput(deps: TapInputDeps): { tap(): void } {
-  const { sendEvent, feedback } = deps;
+  const { sendEvent, feedback, sound } = deps;
   return {
     tap() {
       try {
@@ -20,7 +23,7 @@ export function createTapInput(deps: TapInputDeps): { tap(): void } {
         // A failing link must not skip the feedback.
       }
       try {
-        feedback.controllerTap(true);
+        feedback.controllerTap(true, sound);
       } catch {
         // Feedback errors are not the player's problem.
       }

@@ -41,6 +41,12 @@ describe("createTapFeedback", () => {
     expect(played).toEqual([TAP_SOUND]);
   });
 
+  it("a chosen sound is played instead of TAP_SOUND (20.1)", () => {
+    const { fb, played } = setup({ initial: "granted" });
+    const mine: SoundSpec = { wave: "sine", hz: 200, peak: 0.2, attackMs: 5, releaseMs: 50 };
+    fb.controllerTap(true, mine);
+    expect(played).toEqual([mine]);
+  });
   it("a settled resume with a running context sets 'granted'", async () => {
     const { fb, status } = setup({ initial: "denied", running: true });
     fb.controllerTap(false);

@@ -1,5 +1,6 @@
 import type { AudioOut } from "./audio.ts";
 import { SIGNAL_SOUND } from "./sounds.ts";
+import type { SoundSpec } from "./sounds.ts";
 
 export type SignalResult = "played" | "not running" | "failed";
 
@@ -7,13 +8,13 @@ export type SignalResult = "played" | "not running" | "failed";
 export function createSignalOutput(deps: {
   audio: Pick<AudioOut, "isRunning" | "play">;
   flash: { show(): void };
-}): { signal(): SignalResult } {
+}): { signal(sound?: SoundSpec): SignalResult } {
   return {
-    signal() {
+    signal(sound = SIGNAL_SOUND) {
       deps.flash.show();
       if (!deps.audio.isRunning()) return "not running";
       try {
-        deps.audio.play(SIGNAL_SOUND);
+        deps.audio.play(sound);
         return "played";
       } catch {
         return "failed";

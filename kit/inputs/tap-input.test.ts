@@ -57,6 +57,16 @@ describe("createTapInput", () => {
   });
 });
 
+describe("createTapInput sound (20.1)", () => {
+  it("passes the chosen sound to controllerTap; none passes undefined", () => {
+    const got: unknown[] = [];
+    const base = { sendEvent: () => "sent" as const };
+    const mine = { wave: "sine" as const, hz: 200, peak: 0.2, attackMs: 5, releaseMs: 50 };
+    createTapInput({ ...base, feedback: { controllerTap: (_w, s) => void got.push(s) }, sound: mine }).tap();
+    createTapInput({ ...base, feedback: { controllerTap: (_w, s) => void got.push(s) } }).tap();
+    expect(got).toEqual([mine, undefined]);
+  });
+});
 describe("mountTapInput", () => {
   function fakeDoc() {
     const handlers = new Map<string, Array<() => void>>();

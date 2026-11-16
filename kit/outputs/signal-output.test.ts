@@ -28,6 +28,12 @@ describe("createSignalOutput", () => {
     expect(played).toEqual([SIGNAL_SOUND]);
   });
 
+  it("a chosen sound is played instead of SIGNAL_SOUND (20.2)", () => {
+    const { out, played } = setup(true);
+    const mine: SoundSpec = { wave: "square", hz: 300, peak: 0.2, attackMs: 5, releaseMs: 100 };
+    expect(out.signal(mine)).toBe("played");
+    expect(played).toEqual([mine]);
+  });
   it("not running: Flash, no sound, not running", () => {
     const { out, calls } = setup(false);
     expect(out.signal()).toBe("not running");

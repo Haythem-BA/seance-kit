@@ -524,7 +524,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `audio.test.ts`: the loop builds one source per layer, starts at level 0, ramps with `setTargetAtTime`, and `stop` disconnects every node (19.8)
     - _Requirements: 19.3, 19.8, 20.4_
 
-  - [ ] 16.3 Let the game choose the Tap_Sound and the Signal_Sound
+  - [x] 16.3 Let the game choose the Tap_Sound and the Signal_Sound
     - `kit/outputs/tap-feedback.ts`: `controllerTap(withSound, sound = TAP_SOUND)`; `kit/inputs/tap-input.ts`: optional `sound` in `TapInputDeps`, passed to `controllerTap`; `kit/outputs/signal-output.ts`: `signal(sound = SIGNAL_SOUND)`
     - Tests in `tap-feedback.test.ts`, `kit/inputs/tap-input.test.ts` and `signal-output.test.ts`: a chosen sound is played (20.1, 20.2); with none, `TAP_SOUND` and `SIGNAL_SOUND` play as before
     - _Requirements: 20.1, 20.2_

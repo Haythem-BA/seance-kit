@@ -1,10 +1,11 @@
 import type { AudioOut } from "./audio.ts";
 import type { SoundStatus } from "./sound-status.ts";
 import { TAP_SOUND } from "./sounds.ts";
+import type { SoundSpec } from "./sounds.ts";
 
 export type TapFeedback = {
   /** Every Controller_Button tap: Tap_Haptic, Audio_Resume, and the Tap_Sound when withSound. */
-  controllerTap(withSound: boolean): void;
+  controllerTap(withSound: boolean, sound?: SoundSpec): void;
 };
 
 export function createTapFeedback(deps: {
@@ -21,7 +22,7 @@ export function createTapFeedback(deps: {
     }
   };
   return {
-    controllerTap(withSound) {
+    controllerTap(withSound, sound = TAP_SOUND) {
       try {
         haptic.run();
       } catch {
@@ -33,7 +34,7 @@ export function createTapFeedback(deps: {
         // Nothing awaits the resume.
       }
       try {
-        if (withSound && soundStatus.get() === "granted") audio.play(TAP_SOUND);
+        if (withSound && soundStatus.get() === "granted") audio.play(sound);
       } catch {
         // A failed sound is not an error for the player.
       }
