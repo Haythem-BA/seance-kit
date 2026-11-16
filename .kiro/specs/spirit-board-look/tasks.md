@@ -76,7 +76,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 3. Scene_Layout and the flash model
-  - [ ] 3.1 Add the Scene_Layout
+  - [x] 3.1 Add the Scene_Layout
     - Create `games/spirit-board/scene-layout.ts` with `Box`, `SceneLayout` (with `redEdgeW`), `sceneLayout(w, h)` and `lobbyCandlePlace(w, h)` and the layout constants, following the algorithm of the design section "scene-layout.ts (pure)"; no Phase input; add it to `PURE_FILES`
     - `games/spirit-board/scene-layout.test.ts` examples: at 1280 × 720 the scale is about 0.75 and at 1920 × 1080 about 1.14; the Heart is left of the Board and the Candle right of it with its base level with the Board's bottom (5.4); the Cost_Text box lies left of the Candle and clear of the Board (10.9); `redEdgeW` is `min(16 × scale, 24)`; inputs of 0, NaN and −Infinity give finite boxes with sizes ≥ 0 (5.11); `sceneLayout` takes no Phase (5.10)
     - _Requirements: 5.3, 5.4, 5.10, 5.11, 10.9_

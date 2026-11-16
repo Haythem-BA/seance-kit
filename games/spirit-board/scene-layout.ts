@@ -1,0 +1,149 @@
+// Scene_Layout (pure): where the Board, the Heart, the Candle, the Cost_Text and the Round_Screen
+// texts sit in a window, and where the Lobby_Candle stands. It takes only the window size, never
+// the Phase, so the parts keep their place and size from Playing into Won and Lost.
+//
+// Requirements: 5.3, 5.4, 5.10, 5.11, 10.9.
+
+import { BOARD_H, BOARD_W } from "./board.ts";
+
+/** A rectangle in CSS pixels, measured from the window's top-left corner. */
+export type Box = { x: number; y: number; w: number; h: number };
+
+export type SceneLayout = {
+  win: { w: number; h: number };
+  /** CSS pixels per Board unit (= per Scene_Unit). */
+  scale: number;
+  board: Box;
+  heart: Box;
+  candle: Box;
+  costText: Box;
+  cornerTitle: Box;
+  cornerRoom: Box;
+  status: Box;
+  playAgain: Box;
+  /** Width of the Red_Edge_Pulse band along each window edge, CSS pixels. */
+  redEdgeW: number;
+};
+
+// Layout sizes in Board units (not Motion_Values).
+export const HEART_W = 150;
+/** The Planchette reach: room kept free round the Board on every side. */
+export const REACH = 100;
+export const COST_W = 160;
+export const CANDLE_W = 150;
+export const CANDLE_H = 420;
+export const FLAME_BOX_W = 200;
+export const FLAME_BOX_H = 130;
+export const RED_EDGE_UNITS = 16;
+export const HEART_REST_W = 110;
+export const HEART_REST_H = 100;
+export const COST_TEXT_H = 50;
+export const BOARD_LIGHT_REACH = 700;
+
+// The Candle inside its box, from the bottom up: dish, wax, wick, then the flame box standing on
+// the wick. At full wax these fill the box: 30 + 250 + 10 + 130 = 420.
+export const CANDLE_DISH_H = 30;
+export const WAX_FULL_H = 250;
+export const WAX_STUB_H = 30;
+export const WICK_H = 10;
+/** The outer Flame_Layer's height at size 100 %, the flame height at Drawn_Intensity 0. */
+export const FLAME_CALM_H = 90;
+
+// The Lobby_Candle column on the right of the Lobby_Screen, in Board units.
+export const LOBBY_COLUMN_W = 360;
+export const LOBBY_BASE_UP = 80;
+
+// Sizes in CSS pixels.
+export const MARGIN = 16;
+export const CORNER_TEXT_H = 22;
+export const PLAY_AGAIN_H = 52;
+export const PLAY_AGAIN_W = 220;
+export const RED_EDGE_MAX_PX = 24;
+
+/** The group, left to right: Heart, reach, Board, reach, Cost_Text column, Candle. */
+export const GROUP_W = HEART_W + REACH + BOARD_W + REACH + COST_W + CANDLE_W; // 1660
+/** The Board with its reach above and below. */
+export const GROUP_H = BOARD_H + 2 * REACH; // 800
+
+/** A window size that is not finite or is below 1 counts as 1 (Requirement 5.11). */
+function size(v: number): number {
+  return Number.isFinite(v) && v >= 1 ? v : 1;
+}
+
+function box(x: number, y: number, w: number, h: number): Box {
+  return { x, y, w: Math.max(0, w), h: Math.max(0, h) };
+}
+
+/**
+ * The Scene_Layout for a window of `w` × `h` CSS pixels: the largest scale at which the group fits
+ * between the margins and between the top row (Corner_Title, Corner_Room) and the bottom row
+ * ("Play again", Round_Status_Line), with the group centred in that space.
+ */
+export function sceneLayout(w: number, h: number): SceneLayout {
+  const W = size(w);
+  const H = size(h);
+
+  // Top row: the corner texts. Bottom row: "Play again" centred, the status line bottom-left.
+  const cornerW = (W - 3 * MARGIN) / 2;
+  const cornerTitle = box(MARGIN, MARGIN, cornerW, CORNER_TEXT_H);
+  const cornerRoom = box(W - MARGIN - Math.max(0, cornerW), MARGIN, cornerW, CORNER_TEXT_H);
+  const playAgain = box((W - PLAY_AGAIN_W) / 2, H - MARGIN - PLAY_AGAIN_H, PLAY_AGAIN_W, PLAY_AGAIN_H);
+  const status = box(MARGIN, H - MARGIN - CORNER_TEXT_H, playAgain.x - 2 * MARGIN, CORNER_TEXT_H);
+
+  // The space for the group: between the side margins, below the top row and above the bottom
+  // row with its margins (the bottom row keeps MARGIN + PLAY_AGAIN_H + MARGIN = 84 px).
+  const top = MARGIN + CORNER_TEXT_H;
+  const bottom = MARGIN + PLAY_AGAIN_H + MARGIN;
+  const availW = Math.max(0, W - 2 * MARGIN);
+  const availH = Math.max(0, H - top - bottom);
+  const scale = Math.max(0, Math.min(availW / GROUP_W, availH / GROUP_H));
+
+  const x0 = MARGIN + (availW - GROUP_W * scale) / 2;
+  const y0 = top + (availH - GROUP_H * scale) / 2;
+
+  const board = box(x0 + (HEART_W + REACH) * scale, y0 + REACH * scale, BOARD_W * scale, BOARD_H * scale);
+  const boardBottom = board.y + board.h;
+  const heart = box(x0, board.y + ((BOARD_H - HEART_W) / 2) * scale, HEART_W * scale, HEART_W * scale);
+  const candle = box(x0 + (GROUP_W - CANDLE_W) * scale, boardBottom - CANDLE_H * scale, CANDLE_W * scale, CANDLE_H * scale);
+
+  // The Cost_Text column: its text is centred halfway between the wax top and the Calm flame top,
+  // which lies (WICK_H + FLAME_CALM_H) / 2 above the wax top. The column runs from that centre at
+  // full wax down to that centre at the Stub, half a text height above and below.
+  const toCentre = (WICK_H + FLAME_CALM_H) / 2;
+  const fullCentre = CANDLE_H - CANDLE_DISH_H - WAX_FULL_H - toCentre; // from the Candle box top
+  const stubCentre = CANDLE_H - CANDLE_DISH_H - WAX_STUB_H - toCentre;
+  const costText = box(
+    x0 + (GROUP_W - CANDLE_W - COST_W) * scale,
+    candle.y + (fullCentre - COST_TEXT_H / 2) * scale,
+    COST_W * scale,
+    (stubCentre - fullCentre + COST_TEXT_H) * scale,
+  );
+
+  return {
+    win: { w: W, h: H },
+    scale,
+    board,
+    heart,
+    candle,
+    costText,
+    cornerTitle,
+    cornerRoom,
+    status,
+    playAgain,
+    redEdgeW: Math.min(RED_EDGE_UNITS * scale, RED_EDGE_MAX_PX),
+  };
+}
+
+/**
+ * Where the Lobby_Candle stands: its base point (the middle of the dish bottom), the Scene_Layout
+ * scale, and the width of the right-hand Lobby column it stands in, all in CSS pixels.
+ */
+export function lobbyCandlePlace(w: number, h: number): { base: { x: number; y: number }; scale: number; column: number } {
+  const { win, scale } = sceneLayout(w, h);
+  const column = Math.max(0, Math.min(LOBBY_COLUMN_W * scale, win.w / 3));
+  return {
+    base: { x: win.w - MARGIN - column / 2, y: win.h - MARGIN - LOBBY_BASE_UP * scale },
+    scale,
+    column,
+  };
+}
