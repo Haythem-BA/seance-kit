@@ -90,11 +90,13 @@ frame(now):
   play(sounds); ambience.setLevel(levels.ambience, SOUND_RAMP_MS)
 ```
 
+**Frame time.** `stepFrame` computes the frame time once per frame as `dt = min(now − prev.at, MAX_FRAME_MS)` and passes this capped `dt` to `easeIntensity` and to every `advanceCycle` call (Requirement 3.15). Without the cap, a long gap between frames (a hidden tab, a laptop that slept) would make the Drawn_Intensity jump in one frame and make every looping motion skip ahead. With it, the Drawn_Intensity changes by at most `MAX_FRAME_MS / INTENSITY_EASE_MS` in that frame. A gap that is 0 or less, or not finite (including the first frame, where `prev.at` is `null`), still goes to `easeIntensity` and `advanceCycle`, which return their input unchanged as before. The cap does not touch the first frame of a new Round, which still sets the Drawn_Intensity to the target (Requirement 3.13). Effect timing that runs on Screen time (Beats, Blackout plans, the Flash_Guard spans, the Ghost rise) keeps using `now` itself.
+
 `stepFrame` runs these steps in this order, each exactly once per frame:
 
 1. **Layout.** If the window size differs from the last layout's size, run `sceneLayout(w, h)` (Requirement 5.6). There is no resize handler.
-2. **Intensity.** `target = intensityOf(...)` from the view's Round_State, or 0 with no Round. On the first frame of a new Round, `drawnI = target` (Requirement 3.13). Otherwise `drawnI = easeIntensity(prev.drawnI, target, dt, INTENSITY_EASE_MS)` (Requirements 3.7, 3.12).
-3. **Cycles.** Every looping motion keeps a cycle position `p` from 0 up to but not including 1. Each one moves by `advanceCycle(p, dt, loopMs(drawnI))`, where the loop length is the Blend at this frame's `drawnI` (Requirement 2.8).
+2. **Intensity.** `target = intensityOf(...)` from the view's Round_State, or 0 with no Round. On the first frame of a new Round, `drawnI = target` (Requirement 3.13). Otherwise `drawnI = easeIntensity(prev.drawnI, target, dt, INTENSITY_EASE_MS)` with the capped `dt` (Requirements 3.7, 3.12, 3.15).
+3. **Cycles.** Every looping motion keeps a cycle position `p` from 0 up to but not including 1. Each one moves by `advanceCycle(p, dt, loopMs(drawnI))` with the capped `dt`, where the loop length is the Blend at this frame's `drawnI` (Requirement 2.8).
 4. **Feedback.** `fxFrame` drains the reports. It sets the wrong Lock flash, the Candle_Flicker, the Cost_Text and the scare, and it notes newly reached Beats (as today). The wrong Lock flash, the Candle_Flicker, the scare and the Heart_Pulse start in this frame with no guard in between (Requirements 4.6, 10.6).
 5. **Flash_Guard.** `screenFlashFrame` records this frame's counted start, if any, and decides whether a Blackout that comes due in this frame starts or is skipped. It is the only guard step on the Screen.
 6. **Scene.** `buildScene` turns the state into a plain `SceneFrame`: what to draw, where, at which offsets, opacities and brightness levels. Every Blend in it uses this frame's one `drawnI` (Requirement 3.8).
@@ -126,7 +128,7 @@ New files in `games/spirit-board/`:
 |---|---|
 | `theme.ts` | The Theme: one plain object of colours and font family names. Imports nothing. |
 | `motion.ts` (pure) | The Motion_File: every Motion_Value as a named constant. |
-| `blend.ts` (pure) | `blend`, `clamp01`, `easeIntensity`, `advanceCycle`. |
+| `blend.ts` (pure) | `blend`, `clamp01`, `easeIntensity`, `advanceCycle`, `wrap01` (x − floor(x)), and the constant `EASE_SNAP_TOLERANCE` (1e-9): the Ease returns the target exactly when the distance left is within the step plus this tolerance. |
 | `intensity.ts` (pure) | `letterPart`, `candlePart`, `intensityOf`, `toTwentieths`. |
 | `colour.ts` (pure) | `parseHex`, `over` (alpha mix of two colours), `relLum` (WCAG 2 Relative_Luminance), `contrast`, `linearRgb`, `redShare`, `isSaturatedRed` and `redMeasure`. Used by the flash model, the red model and the Theme checks in `tests/`. |
 | `flash-guard.ts` (pure) | The flash model (footprints, `countsAsFlash`), the red model (red footprints, `fieldCover`, `countsAsRedFlash`), the Screen guard (Blackout check) and the phone flick gate. |
@@ -163,7 +165,7 @@ Changed files in `games/spirit-board/`:
 | `phantom-names.ts` | `PHANTOM_NAME_LIST` and `phantomNamer` replace `phantomNames`. |
 | `round-host.ts` | Phantom_Namer, Wrong_Notice, Intensity_Notice, `i` in the Guide's reply, `phantoms()`. |
 | `wire.ts` | `wrongMsg`, `intensityMsg`, `i` in `roles`; the parser accepts them. |
-| `constants.ts` | Adds `INTENSITY_STEPS = 20`, `NOTICE_GAP_MS = 500` and the flash limit numbers: `FLASH_SPAN_MS = 1000`, `FLASH_MAX_CYCLES = 3`, `FLASH_MIN_CHANGE = 0.1`, `FLASH_DARK_BELOW = 0.8`, `FLASH_FIELD_SHARE = 0.25`, and the red flash numbers: `RED_SATURATED_SHARE = 0.8`, `RED_MEASURE_FACTOR = 320`, `RED_MIN_CHANGE = 20`. |
+| `constants.ts` | Adds `INTENSITY_STEPS = 20`, `NOTICE_GAP_MS = 500`, `MAX_FRAME_MS = 100` (the frame time cap of Requirement 3.15) and the flash limit numbers: `FLASH_SPAN_MS = 1000`, `FLASH_MAX_CYCLES = 3`, `FLASH_MIN_CHANGE = 0.1`, `FLASH_DARK_BELOW = 0.8`, `FLASH_FIELD_SHARE = 0.25`, and the red flash numbers: `RED_SATURATED_SHARE = 0.8`, `RED_MEASURE_FACTOR = 320`, `RED_MIN_CHANGE = 20`. |
 | `game.yaml` | `outputs` lists the new outputs (spirit-board Requirement 14.8, new wording). |
 | `test-arbitraries.ts` | New generators (see Testing Strategy). |
 | `board-draw.ts` | Deleted. Its parts move to the `draw-*.ts` files. `holdMark` and `candleFraction` move to `screen-frame.ts`. |
@@ -1135,7 +1137,7 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 5: One Drawn_Intensity per frame drives every Blend
 
-*For any* frame sequence over every Phase, each `stepFrame` output has one `drawnI`. That value equals `easeIntensity(prev.drawnI, intensityOf(view state), dt, INTENSITY_EASE_MS)`, or the target itself on the first frame of a new Round. In that output:
+*For any* frame sequence over every Phase, each `stepFrame` output has one `drawnI`. That value equals `easeIntensity(prev.drawnI, intensityOf(view state), min(dt, MAX_FRAME_MS), INTENSITY_EASE_MS)`, or the target itself on the first frame of a new Round. In that output:
 
 - every effect size in the `SceneFrame` (Board_Shake, Letter_Jitter and Pointer_Tremble amplitudes, flame size, lean, sway and squash ranges, Glow range, Crack opacity, Red_Edge_Pulse peak, Blackout depth factor, Fog opacity) equals the Blend of its Motion_Values at that `drawnI`;
 - the Wood_Face opacity equals `woodFaceLevel(p) × drawnI`;
@@ -1419,7 +1421,7 @@ In the same runs, `screenFootprint` and `phoneFootprint` give these effects no m
 
 ### Property 41: Warm light and the uncounted red glows never reach Saturated_Red
 
-*For any* opacity `a` from 0 to 1 and *for any* under-colour `u` in the effect's list, `redShare(over(c, a, u)) < RED_SATURATED_SHARE` (0.8), and `redShare(c) < 0.8` for the colour alone. The colours and under-colours, read from the Theme, are:
+*For any* opacity `a` from 0 up to that colour's opacity cap (1 when the list below names no cap) and *for any* under-colour `u` in the effect's list, `redShare(over(c, a, u)) < RED_SATURATED_SHARE` (0.8), and `redShare(c) < 0.8` for the colour alone. The colours and under-colours, read from the Theme, are:
 
 - the Glow and the Board_Light: `glow`, over `room`, `room` with `fog` at up to `FOG_OPACITY_FRENZY`, `wood`, `phoneBg` and `phoneGlow`;
 - the flame of the Candle, the Lobby_Candle, the Seat_Candles and the join form candle: `flameOuter`, `flameMiddle`, `flameCore` and `flameBase`, over the same list and over `glow` at up to `BOARD_LIGHT_OPACITY` on each of them;
@@ -1430,6 +1432,12 @@ In the same runs, `screenFootprint` and `phoneFootprint` give these effects no m
 On failure the test names the Theme entry, the under-colour, the opacity and the red share. Because these mixes are never a Saturated_Red, no change of these effects can make a Red_Flash_Cycle, so the red model gives the Heart glow and the Crack glow a red footprint of 0 and gives the Glow, the Board_Light, the flame and the hold mark none at all.
 
 **Validates: Requirements 4.10, 4.13**
+
+### Property 42: A long frame gap never makes the Drawn_Intensity jump
+
+*For any* frame sequence with gaps from 0 to 60000 ms, and *for any* frame in it that is not the first frame of a new Round, the frame's `drawnI` differs from the previous frame's `drawnI` by at most `MAX_FRAME_MS / INTENSITY_EASE_MS + EASE_SNAP_TOLERANCE`, and every cycle position equals `wrap01(previous + min(gap, MAX_FRAME_MS) / loop)` for that frame's loop length (unchanged for a gap of 0). Tested in `games/spirit-board/screen-frame.test.ts`.
+
+**Validates: Requirements 3.15, 3.7, 2.8**
 
 ### Checks that are not properties
 
@@ -1462,7 +1470,7 @@ These run once per `vitest --run` as plain tests, because their input does not v
 | Wrong Lock and Lost in the same tick (different sub-steps) | Only the end broadcast. No Wrong_Notice, because the Phase is Lost when the Round_Host sends. | 20.5, 20.15 |
 | Window smaller than 1280 × 720 | The layout still gives finite boxes. Parts may overlap. The Round goes on. | 5.11 |
 | Window size changes during a Round | The next frame lays out again. The Round_State, Candle_Time, Pointer, cycle positions and the Ghost_Figure's point in its rise all stay. | 5.6, 13.9 |
-| Very long gap between frames (tab in the background) | `dt` is clamped to `INTENSITY_EASE_MS` for the Ease and to one loop length for each cycle. The Flash_Guard counts by real time, so a long gap only frees span room. Several Blackouts that came due during the gap give one dip at most. On a phone, overdue Fake_Tell flicks merge into one, and the flick gate keeps it at least 1000 ms after the last flick. | 3.11, 4.1, 4.2, 4.9 |
+| Very long gap between frames (tab in the background, laptop sleep) | `dt` is capped at `MAX_FRAME_MS` (100 ms) for the Ease and for every cycle, so the Drawn_Intensity moves by at most 100 / 600 in that frame and no cycle skips ahead (Property 42). The Flash_Guard counts by real time, so a long gap only frees span room. Several Blackouts that came due during the gap give one dip at most. On a phone, overdue Fake_Tell flicks merge into one, and the flick gate keeps it at least 1000 ms after the last flick. | 3.11, 3.15, 4.1, 4.2, 4.9 |
 | Screen_Shell has no Room_Code or the server is full | The QR_Card shows its texts with no QR code and no code. The "server full" message shows in the Lobby. | 6.13 |
 | A Phantom is kicked but the Player list still holds it | `seatRows` leaves it out from the next frame through `phantoms().gone`. | 15.8 |
 | "Play again" pressed twice | The first press hides the button and disarms it. The second press does nothing. | 15.7 |
@@ -1472,7 +1480,7 @@ These run once per `vitest --run` as plain tests, because their input does not v
 
 ### Approach
 
-- **Property tests** cover Properties 1–41 with fast-check, which the project already pins (`"fast-check": "4.10.2"` in `devDependencies`). No package is added (Requirement 23.5). Each property is one `it(...)` running `fc.assert(fc.property(...), { numRuns: 100 })` or more. Each has the comment tag `Feature: spirit-board-look, Property N: <title>`, and its title holds the criterion numbers it validates (Requirement 23.1).
+- **Property tests** cover Properties 1–42 with fast-check, which the project already pins (`"fast-check": "4.10.2"` in `devDependencies`). No package is added (Requirement 23.5). Each property is one `it(...)` running `fc.assert(fc.property(...), { numRuns: 100 })` or more. Each has the comment tag `Feature: spirit-board-look, Property N: <title>`, and its title holds the criterion numbers it validates (Requirement 23.1).
 - **Unit tests** cover the examples and edge cases of the prework: the Motion_File values, the Phase table of `scenePartsFor`, the first frames after Won → Lobby → Playing, the font loader with fakes, the Lobby and Round DOM with the fake `Document` of `games/spirit-board/screen.test.ts`, the phone parts with the fake `Document` of `phone.test.ts`, the Round_Host notices, and the kit loop with a fake `AudioContextLike`.
 - **Source-text checks** in `tests/` read files with `node:fs` and reuse `maskSource` and `withoutComments` from the existing test files.
 - **The Look_Check** covers drawing, sound and frame rate (Requirements 23.9, 23.10).
@@ -1502,7 +1510,7 @@ Replaces the old "Test files" table for the files named here. Every other row st
 | `games/spirit-board/flash-guard.test.ts` | Properties 7, 8, 38, 39, 40; red examples: a frame with a Beat and a wrong Lock flash counts as no Red_Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.11); with a Red_Edge band made 4 times wider, Beat frames count as red, and with two of them in a span a due Blackout is skipped while every Beat pulse still starts (4.8, 4.11); Beat_Cues at 0, 520 and 900 ms give Heart_Button pulse starts at 0 and 520 only (4.12); the Red_Edge colour at the Frenzy peak is a Saturated_Red (4.14); other examples: a wrong Lock frame (wrong flash plus Candle_Flicker) counts as no Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.7); a Blackout due in a span that already holds 2 counted starts is skipped and the next one keeps its time (4.8); a dark effect whose colour is changed to white gets its whole box as footprint (4.7); a flick due 500 ms after the last one waits until 1000 ms (4.9) |
 | `games/spirit-board/scene-layout.test.ts` | Property 11; examples at 1280 × 720 and 1920 × 1080; 5.10 (no Phase input) |
 | `games/spirit-board/motion-paths.test.ts` | Properties 10, 17, 18, 19, 20, 22, 24; Smoke_Wisp timing examples (10.5, 10.8) |
-| `games/spirit-board/screen-frame.test.ts` | Properties 5, 6, 9, 12, 13, 14, 15, 16, 21, 23, 25, 37; examples: `scenePartsFor` for each Phase (5.1, 13.3, 14.3–14.7, 15.1); first Round frame (3.13, 15.4, 15.5); Won → Lobby clean frame (15.2, 15.6); resize (5.6, 13.9); wrong flash timing (8.12); Lost after the scare with "Play again" in the same frame (14.8) |
+| `games/spirit-board/screen-frame.test.ts` | Properties 5, 6, 9, 12, 13, 14, 15, 16, 21, 23, 25, 37, 42; examples: `scenePartsFor` for each Phase (5.1, 13.3, 14.3–14.7, 15.1); first Round frame (3.13, 15.4, 15.5); Won → Lobby clean frame (15.2, 15.6); resize (5.6, 13.9); wrong flash timing (8.12); Lost after the scare with "Play again" in the same frame (14.8) |
 | `games/spirit-board/seat-rows.test.ts` | Property 26 |
 | `games/spirit-board/lobby-view.test.ts` | 6.1–6.4, 6.8, 6.12, 6.13, 6.17: QR_Card parts, `drawQr` called with the URL, Option_Row buttons with `aria-pressed`, Reserved_Row empty, hidden Option_Row keeps its space |
 | `games/spirit-board/round-view.test.ts` | 5.2, 5.8, 13.6, 15.7: corners, status text joined in full, "Play again" hides in its handler and ignores a second press |

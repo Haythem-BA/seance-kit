@@ -204,8 +204,9 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - [ ] 7.2 Add the frame state and the base scene
     - Create `games/spirit-board/screen-frame.ts` with `FrameInput`, `FrameOut`, `FrameState`, `RoundLook`, `SceneFrame`, `DomFrame`, `ScenePart`, `initialFrameState`, `scenePartsFor` (the Phase table) and `stepFrame` steps 1, 2, 3, 6 and 7 of the design section "Frame loop on the Game_Screen": layout only when the window size changes, one Intensity and one Drawn_Intensity per frame (the target itself on a new Round's first frame), cycle positions, and a `SceneFrame` for the room, Fog, Dust_Motes, Lobby_Candle, Board, letters (Dark_Letter look by `litUntil`), YES and NO, blanks, Spelled_Letters, hold mark, Planchette on the smoothed Pointer, resting Heart, Candle (wax, flame, Glow, Board_Light, Smoke_Wisps, Stub), Cost_Text, and the Ambience and heart levels; add it to `PURE_FILES`
     - Move `holdMark` and `candleFraction` from `board-draw.ts` into `screen-frame.ts`; `board-draw.ts` imports them from there
-    - `games/spirit-board/screen-frame.test.ts` examples: `scenePartsFor` for each Phase, the scare on and off (5.1, 13.3, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1); the first frame of a new Round has the target Drawn_Intensity, the Pointer start position, full wax and an empty blanks row (3.13, 9.5, 15.4, 15.5); a resize lays out again in the next frame and keeps the Round_State and the cycle positions (5.6); the Dark_Letter look starts in the first frame at `litUntil` (8.9); the Cost_Text lies in its box (10.9)
-    - _Requirements: 3.7, 3.8, 3.12, 3.13, 5.1, 5.6, 5.7, 7.1, 7.2, 7.3, 8.1, 8.7, 8.8, 8.9, 8.10, 8.11, 9.5, 10.1, 10.2, 10.3, 10.4, 10.7, 10.9, 11.1, 13.3, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1, 15.4, 15.5, 22.4_
+    - Add `MAX_FRAME_MS = 100` to `games/spirit-board/constants.ts`; `stepFrame` caps the frame time with `min(now − prev.at, MAX_FRAME_MS)` before it uses it for `easeIntensity` and every `advanceCycle` (design "Frame time"); `blend.ts` stays as it is
+    - `games/spirit-board/screen-frame.test.ts` examples: `scenePartsFor` for each Phase, the scare on and off (5.1, 13.3, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1); the first frame of a new Round has the target Drawn_Intensity, the Pointer start position, full wax and an empty blanks row (3.13, 9.5, 15.4, 15.5); a resize lays out again in the next frame and keeps the Round_State and the cycle positions (5.6); the Dark_Letter look starts in the first frame at `litUntil` (8.9); the Cost_Text lies in its box (10.9); after a 10000 ms gap the Drawn_Intensity moves by at most `MAX_FRAME_MS ÷ INTENSITY_EASE_MS`, and a 50 ms gap is used as it is (3.15)
+    - _Requirements: 2.8, 3.7, 3.8, 3.12, 3.13, 3.15, 5.1, 5.6, 5.7, 7.1, 7.2, 7.3, 8.1, 8.7, 8.8, 8.9, 8.10, 8.11, 9.5, 10.1, 10.2, 10.3, 10.4, 10.7, 10.9, 11.1, 13.3, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1, 15.4, 15.5, 22.4_
 
   - [ ] 7.3 Add property test for the blanks row
     - Add `frameSeqArb` (frame gaps 0 to 1500 ms, window sizes, Round_States from `startRound` stepped by the Rules) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/screen-frame.test.ts`; this replaces the `board-draw.test.ts` case "blanks (5.8)"
@@ -281,6 +282,11 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Add `screenRunArb` (1 to 3 Rounds driven by the real Rules, as in the design section "Generators") to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/flash-guard.test.ts`, folding `stepFrame` and counting each frame's starts on both lists
     - **Property 7: The Game_Screen never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.1, 4.6, 4.7, 4.8, 4.11, 4.13, 10.6, 12.10**
+
+  - [ ] 7.18 Add property test for long frame gaps
+    - Test in `games/spirit-board/screen-frame.test.ts`, with frame gaps from 0 to 60000 ms generated inline (hidden tab, laptop sleep), no new Round inside the step
+    - **Property 42: A long frame gap never makes the Drawn_Intensity jump**
+    - **Validates: Requirements 3.15, 3.7, 2.8**
 
 - [ ] 8. Checkpoint - frame state
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
@@ -663,7 +669,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
 ## Notes
 
-- No task is optional. Every Correctness Property (1 to 41) has its own required sub-task right after the code it checks, and every example test that Requirement 23.1 asks for sits in the task of the code it covers.
+- No task is optional. Every Correctness Property (1 to 42) has its own required sub-task right after the code it checks, and every example test that Requirement 23.1 asks for sits in the task of the code it covers.
 - Each task is one commit through the PostTaskExec hook, which commits only when `.kiro/hooks/check.sh` passes. Checkpoint and manual tasks change no files.
 - The Game_Screen drawing (group 11) runs before the messages and kit output groups so the user can see it early. Only task 11.10 (the Round_Host's Phantom list) was moved there from the messages group, because task 11.11 needs `host.phantoms()`. No other task in groups 9 and 11 needs the wire changes, the Phantom_Namer, the notices or the `kit/outputs` additions.
 - Task 9.1 needs network access to the Google Fonts repository. It is a stop point if a font check fails.
@@ -725,67 +731,68 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 46, "tasks": ["7.15"] },
     { "id": 47, "tasks": ["7.16"] },
     { "id": 48, "tasks": ["7.17"] },
-    { "id": 49, "tasks": ["9.1"] },
-    { "id": 50, "tasks": ["9.2"] },
-    { "id": 51, "tasks": ["11.1"] },
-    { "id": 52, "tasks": ["11.2"] },
-    { "id": 53, "tasks": ["11.3"] },
-    { "id": 54, "tasks": ["11.4"] },
-    { "id": 55, "tasks": ["11.5"] },
-    { "id": 56, "tasks": ["11.6"] },
-    { "id": 57, "tasks": ["11.7"] },
-    { "id": 58, "tasks": ["11.8"] },
-    { "id": 59, "tasks": ["11.9"] },
-    { "id": 60, "tasks": ["11.10"] },
-    { "id": 61, "tasks": ["11.11"] },
-    { "id": 62, "tasks": ["14.1"] },
-    { "id": 63, "tasks": ["14.2"] },
-    { "id": 64, "tasks": ["14.3"] },
-    { "id": 65, "tasks": ["14.4"] },
-    { "id": 66, "tasks": ["14.5"] },
-    { "id": 67, "tasks": ["14.6"] },
-    { "id": 68, "tasks": ["14.7"] },
-    { "id": 69, "tasks": ["14.8"] },
-    { "id": 70, "tasks": ["14.9"] },
-    { "id": 71, "tasks": ["14.10"] },
-    { "id": 72, "tasks": ["14.11"] },
-    { "id": 73, "tasks": ["14.12"] },
-    { "id": 74, "tasks": ["14.13"] },
-    { "id": 75, "tasks": ["16.1"] },
-    { "id": 76, "tasks": ["16.2"] },
-    { "id": 77, "tasks": ["16.3"] },
-    { "id": 78, "tasks": ["16.4"] },
-    { "id": 79, "tasks": ["18.1"] },
-    { "id": 80, "tasks": ["18.2"] },
-    { "id": 81, "tasks": ["18.3"] },
-    { "id": 82, "tasks": ["18.4"] },
-    { "id": 83, "tasks": ["18.5"] },
-    { "id": 84, "tasks": ["20.1"] },
-    { "id": 85, "tasks": ["20.2"] },
-    { "id": 86, "tasks": ["20.3"] },
-    { "id": 87, "tasks": ["20.4"] },
-    { "id": 88, "tasks": ["20.5"] },
-    { "id": 89, "tasks": ["20.6"] },
-    { "id": 90, "tasks": ["20.7"] },
-    { "id": 91, "tasks": ["20.8"] },
-    { "id": 92, "tasks": ["20.9"] },
-    { "id": 93, "tasks": ["20.10"] },
-    { "id": 94, "tasks": ["20.11"] },
-    { "id": 95, "tasks": ["20.12"] },
-    { "id": 96, "tasks": ["20.13"] },
-    { "id": 97, "tasks": ["20.14"] },
-    { "id": 98, "tasks": ["20.15"] },
-    { "id": 99, "tasks": ["22.1"] },
-    { "id": 100, "tasks": ["22.2"] },
-    { "id": 101, "tasks": ["22.3"] },
-    { "id": 102, "tasks": ["22.4"] },
-    { "id": 103, "tasks": ["22.5"] },
-    { "id": 104, "tasks": ["24.1"] },
-    { "id": 105, "tasks": ["24.2"] },
-    { "id": 106, "tasks": ["24.3"] },
-    { "id": 107, "tasks": ["24.4"] },
-    { "id": 108, "tasks": ["24.5"] },
-    { "id": 109, "tasks": ["26.1"] }
+    { "id": 49, "tasks": ["7.18"] },
+    { "id": 50, "tasks": ["9.1"] },
+    { "id": 51, "tasks": ["9.2"] },
+    { "id": 52, "tasks": ["11.1"] },
+    { "id": 53, "tasks": ["11.2"] },
+    { "id": 54, "tasks": ["11.3"] },
+    { "id": 55, "tasks": ["11.4"] },
+    { "id": 56, "tasks": ["11.5"] },
+    { "id": 57, "tasks": ["11.6"] },
+    { "id": 58, "tasks": ["11.7"] },
+    { "id": 59, "tasks": ["11.8"] },
+    { "id": 60, "tasks": ["11.9"] },
+    { "id": 61, "tasks": ["11.10"] },
+    { "id": 62, "tasks": ["11.11"] },
+    { "id": 63, "tasks": ["14.1"] },
+    { "id": 64, "tasks": ["14.2"] },
+    { "id": 65, "tasks": ["14.3"] },
+    { "id": 66, "tasks": ["14.4"] },
+    { "id": 67, "tasks": ["14.5"] },
+    { "id": 68, "tasks": ["14.6"] },
+    { "id": 69, "tasks": ["14.7"] },
+    { "id": 70, "tasks": ["14.8"] },
+    { "id": 71, "tasks": ["14.9"] },
+    { "id": 72, "tasks": ["14.10"] },
+    { "id": 73, "tasks": ["14.11"] },
+    { "id": 74, "tasks": ["14.12"] },
+    { "id": 75, "tasks": ["14.13"] },
+    { "id": 76, "tasks": ["16.1"] },
+    { "id": 77, "tasks": ["16.2"] },
+    { "id": 78, "tasks": ["16.3"] },
+    { "id": 79, "tasks": ["16.4"] },
+    { "id": 80, "tasks": ["18.1"] },
+    { "id": 81, "tasks": ["18.2"] },
+    { "id": 82, "tasks": ["18.3"] },
+    { "id": 83, "tasks": ["18.4"] },
+    { "id": 84, "tasks": ["18.5"] },
+    { "id": 85, "tasks": ["20.1"] },
+    { "id": 86, "tasks": ["20.2"] },
+    { "id": 87, "tasks": ["20.3"] },
+    { "id": 88, "tasks": ["20.4"] },
+    { "id": 89, "tasks": ["20.5"] },
+    { "id": 90, "tasks": ["20.6"] },
+    { "id": 91, "tasks": ["20.7"] },
+    { "id": 92, "tasks": ["20.8"] },
+    { "id": 93, "tasks": ["20.9"] },
+    { "id": 94, "tasks": ["20.10"] },
+    { "id": 95, "tasks": ["20.11"] },
+    { "id": 96, "tasks": ["20.12"] },
+    { "id": 97, "tasks": ["20.13"] },
+    { "id": 98, "tasks": ["20.14"] },
+    { "id": 99, "tasks": ["20.15"] },
+    { "id": 100, "tasks": ["22.1"] },
+    { "id": 101, "tasks": ["22.2"] },
+    { "id": 102, "tasks": ["22.3"] },
+    { "id": 103, "tasks": ["22.4"] },
+    { "id": 104, "tasks": ["22.5"] },
+    { "id": 105, "tasks": ["24.1"] },
+    { "id": 106, "tasks": ["24.2"] },
+    { "id": 107, "tasks": ["24.3"] },
+    { "id": 108, "tasks": ["24.4"] },
+    { "id": 109, "tasks": ["24.5"] },
+    { "id": 110, "tasks": ["26.1"] }
   ]
 }
 ```
