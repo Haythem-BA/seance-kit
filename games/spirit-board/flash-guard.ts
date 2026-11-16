@@ -646,3 +646,24 @@ export function screenFlashFrame(
   }
   return { g: { starts, redStarts }, blackout };
 }
+
+// ---------------------------------------------------------------------------------------------
+// The phone flick gate (Requirements 4.2, 4.9)
+// ---------------------------------------------------------------------------------------------
+
+/** The phone flick gate's state: when the last Fake_Tell flick started, and whether one waits. */
+export type FlickGate = { lastFlick: Ms | null; waiting: boolean };
+
+/**
+ * One call of the phone flick gate. A due flick starts when no flick started in the last
+ * FLASH_SPAN_MS (the same whole-millisecond span as `startsInSpan`). Otherwise it waits and starts
+ * at the first call where that holds. A flick that comes due while one waits merges with it, so at
+ * most one waits.
+ */
+export function flickGate(g: FlickGate, now: Ms, due: boolean): { g: FlickGate; flick: boolean } {
+  const pending = g.waiting || due;
+  if (!pending) return { g, flick: false };
+  const free = g.lastFlick === null || startsInSpan([g.lastFlick], now) === 0;
+  if (free) return { g: { lastFlick: now, waiting: false }, flick: true };
+  return { g: { lastFlick: g.lastFlick, waiting: true }, flick: false };
+}

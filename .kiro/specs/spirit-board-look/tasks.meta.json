@@ -261,6 +261,25 @@
         "chatSessionId": "sess_8400dea9-0ca9-4faf-8d39-ca3be4dab752",
         "timestamp": 1794848594026
       }
+    ],
+    "3.8 Add the phone flick gate": [
+      {
+        "executionId": "0b0c68dc-6363-4407-ad4b-6b4c3bada509",
+        "chatSessionId": "sess_8400dea9-0ca9-4faf-8d39-ca3be4dab752",
+        "timestamp": 1794848645102
+      },
+      {
+        "executionId": "0b0c68dc-6363-4407-ad4b-6b4c3bada509",
+        "chatSessionId": "sess_8400dea9-0ca9-4faf-8d39-ca3be4dab752",
+        "timestamp": 1794848690880
+      }
+    ],
+    "3. Scene_Layout and the flash model": [
+      {
+        "executionId": "0b0c68dc-6363-4407-ad4b-6b4c3bada509",
+        "chatSessionId": "sess_8400dea9-0ca9-4faf-8d39-ca3be4dab752",
+        "timestamp": 1794848690918
+      }
     ]
   }
 }

@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isSaturatedRed, over, parseHex, redMeasure, relLum } from "./colour.ts";
 import { FLASH_FIELD_SHARE, FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
-import type { DarkEffect, PhoneFlashKind, RedPart, ScreenFlash, ScreenFlashInput, ScreenFlashKind, ScreenRedKind, ThemeColours } from "./flash-guard.ts";
+import type { DarkEffect, FlickGate, PhoneFlashKind, RedPart, ScreenFlash, ScreenFlashInput, ScreenFlashKind, ScreenRedKind, ThemeColours } from "./flash-guard.ts";
 import {
   PHONE_FLASH_KINDS,
   PHONE_RED_KINDS,
@@ -17,6 +17,7 @@ import {
   screenFlashFrame,
   screenFootprint,
   screenRedParts,
+  flickGate,
   startsInSpan,
 } from "./flash-guard.ts";
 import { BOARD_H, BOARD_W } from "./board.ts";
@@ -470,5 +471,48 @@ describe("screenFlashFrame (4.1, 4.6, 4.8, 4.11, 12.10)", () => {
       if (r.blackout) started++;
     }
     expect(started).toBe(dips);
+  });
+});
+
+describe("flickGate (4.2, 4.9)", () => {
+  const idle: FlickGate = { lastFlick: null, waiting: false };
+
+  it("starts a due flick when none started before", () => {
+    const r = flickGate(idle, 0, true);
+    expect(r.flick).toBe(true);
+    expect(r.g).toEqual({ lastFlick: 0, waiting: false });
+  });
+
+  it("a flick due 500 ms after the last one waits and starts at the first call at 1000 ms", () => {
+    let g = flickGate(idle, 0, true).g;
+    const early = flickGate(g, 500, true);
+    expect(early.flick).toBe(false);
+    g = early.g;
+    expect(flickGate(g, 999, false).flick).toBe(false);
+    const late = flickGate(g, 1000, false);
+    expect(late.flick).toBe(true);
+    expect(late.g).toEqual({ lastFlick: 1000, waiting: false });
+  });
+
+  it("two due flicks while one waits give one flick", () => {
+    let g = flickGate(idle, 0, true).g;
+    g = flickGate(g, 300, true).g;
+    g = flickGate(g, 600, true).g;
+    expect(g.waiting).toBe(true);
+    const r = flickGate(g, 1000, false);
+    expect(r.flick).toBe(true);
+    expect(flickGate(r.g, 1001, false).flick).toBe(false);
+    expect(flickGate(r.g, 2000, false).flick).toBe(false);
+  });
+
+  it("flicks 1300 ms apart pass at once", () => {
+    const a = flickGate(idle, 0, true);
+    const b = flickGate(a.g, 1300, true);
+    expect(b.flick).toBe(true);
+    expect(b.g.lastFlick).toBe(1300);
+  });
+
+  it("does nothing when no flick is due or waiting", () => {
+    expect(flickGate(idle, 5, false)).toEqual({ g: idle, flick: false });
   });
 });
