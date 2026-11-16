@@ -344,7 +344,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Create `games/spirit-board/draw-heart.ts`: the Heart (110 × 100 units at scale 1) over its glow, at the frame's scale and glow level, in `heart` or `heartDull`, with no glow when dull
     - _Requirements: 11.1, 11.3, 11.6_
 
-  - [ ] 11.8 Add the Red_Edge_Pulse and Blackout drawing
+  - [x] 11.8 Add the Red_Edge_Pulse and Blackout drawing
     - Create `games/spirit-board/draw-effects.ts`: the Red_Edge_Pulse in four bands of width `redEdgeW` along the window edges, outside the Board_Shake, and the Blackout over the whole window at the frame's depth
     - _Requirements: 12.1, 12.7_
 
