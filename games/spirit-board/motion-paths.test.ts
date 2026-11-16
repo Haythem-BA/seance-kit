@@ -424,6 +424,39 @@ describe("blackoutPlan (Requirement 12.7)", () => {
   });
 });
 
+// Feature: spirit-board-look, Property 19: Per-Round picks depend only on the seed
+describe("Property 19: per-Round picks depend only on the seed (Requirements 12.3, 12.5)", () => {
+  const arbSeed = fc.integer({ min: -2_147_483_648, max: 4_294_967_295 });
+
+  it("picks 17 distinct letters A-Z and 3 Cracks that start on a Board edge (12.3)", () => {
+    fc.assert(
+      fc.property(arbSeed, (seed) => {
+        const letters = pickJitter(seed).map((j) => j.letter);
+        expect(letters).toHaveLength(LETTER_JITTER_COUNT);
+        expect(new Set(letters).size).toBe(LETTER_JITTER_COUNT);
+        for (const l of letters) expect(l).toMatch(/^[A-Z]$/);
+        const cracks = crackPaths(seed);
+        expect(cracks).toHaveLength(CRACK_COUNT);
+        for (const c of cracks) {
+          const s = c[0]!;
+          expect(s.x === 0 || s.x === 1000 || s.y === 0 || s.y === 600).toBe(true);
+        }
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("gives deep-equal results when called again with the same seed (12.5)", () => {
+    fc.assert(
+      fc.property(arbSeed, (seed) => {
+        expect(pickJitter(seed)).toEqual(pickJitter(seed));
+        expect(crackPaths(seed)).toEqual(crackPaths(seed));
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
 // Feature: spirit-board-look, Property 18: Shake, jitter and tremble stay within their Blends
 describe("Property 18: shake, jitter and tremble stay within their Blends (Requirements 9.6, 12.2, 12.11)", () => {
   const EPS = 1e-9;

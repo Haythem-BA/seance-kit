@@ -156,12 +156,12 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 18: Shake, jitter and tremble stay within their Blends**
     - **Validates: Requirements 9.6, 12.2, 12.11**
 
-  - [ ] 5.8 Add property test for per-Round picks
+  - [x] 5.8 Add property test for per-Round picks
     - Test in `games/spirit-board/motion-paths.test.ts`
     - **Property 19: Per-Round picks depend only on the seed**
     - **Validates: Requirements 12.3, 12.5**
 
-  - [ ] 5.9 Add property test for the Blackout plan
+  - [-] 5.9 Add property test for the Blackout plan
     - Test in `games/spirit-board/motion-paths.test.ts`
     - **Property 20: Blackouts follow their plan**
     - **Validates: Requirements 12.7**

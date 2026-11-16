@@ -35,6 +35,10 @@
     "5.4 Add property test for the Glow range": {
       "status": "passed",
       "lastRunTimestamp": 1794849472296
+    },
+    "5.8 Add property test for per-Round picks": {
+      "status": "passed",
+      "lastRunTimestamp": 1794849894821
     }
   },
   "executionHistory": {
@@ -379,6 +383,25 @@
         "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794849829614
+      }
+    ],
+    "5.8 Add property test for per-Round picks": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849841286
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849900231
+      }
+    ],
+    "5.9 Add property test for the Blackout plan": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849909441
       }
     ]
   }
