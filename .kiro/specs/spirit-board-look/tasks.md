@@ -538,7 +538,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [x] 18. Game_Screen Lobby, Round DOM and Ambience
+- [ ] 18. Game_Screen Lobby, Round DOM and Ambience
   - [x] 18.1 Add the Ambience and the heart sound level
     - `games/spirit-board/screen-sounds.ts`: `AMBIENCE` as a `LoopSpec` (two detuned sine drones at 55 and 82.4 Hz with a slow wobble, a quiet low-passed noise layer); `screen.ts`: the Start handler runs `audio.unlock()` first, then, while no Ambience exists and the unlock did not throw, `audio.loop(AMBIENCE)` in a `try` at level 0; each frame calls `setLevel(levels.ambience, SOUND_RAMP_MS)` when it changed by 0.005 or more; the heart sound plays with `audio.play(HEART_SOUND, levels.heart)`
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
@@ -563,6 +563,11 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Create `games/spirit-board/round-view.ts` and use it in `screen.ts`: the Corner_Title, the Corner_Room, the one-line Round_Status_Line (warnings and status joined with " · ", ellipsis, full `textContent`) and "Play again", each placed from `SceneLayout` only when the layout changes; "Play again" hides itself and disarms inside its click handler and ignores presses until a later Round's end shows it again; the old Play again button is removed
     - `games/spirit-board/round-view.test.ts` with the fake `Document`: the corners show "Spirit Board" and "Room " plus the code (5.2); the status line holds the full text and hides when empty (5.8); "Play again" is a styled button and works by click and keyboard (13.6); a second press does nothing (15.7); "Play again" shows in the same frame as the first Lost-look frame (14.8)
     - _Requirements: 5.2, 5.8, 13.6, 14.8, 15.7_
+
+  - [ ] 18.6 Style the Lobby_Screen
+    - `look.ts`: add the Lobby rules to `SCREEN_CSS` (the `[hidden]` rule stays first, only `var(--…)` for colours, fonts, times and angles) for every class `lobby-view.ts` uses, as in the design part "Lobby style in SCREEN_CSS": the three-column grid, the title glow, the light turned QR_Card, Seat_Rows with no bullets and a gap between Seat_Candle, Slot number and name, the CSS-drawn Seat_Candle (`lit`, `dim`, `out`), the Option_Row as a row of buttons with the selected one brighter, the Reserved_Row at `--option-row-h`, Start with and without glow; every part fits inside 1280 × 720 (6.11)
+    - `look.test.ts`: one example test "SCREEN_CSS has a rule for every class lobby-view.ts uses" (6.1, 6.5, 6.12)
+    - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 6.9, 6.10, 6.11, 6.12, 6.14, 6.15, 6.16, 6.17_
 
 - [ ] 19. Checkpoint - Game_Screen
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
@@ -836,32 +841,33 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 90, "tasks": ["18.3"] },
     { "id": 91, "tasks": ["18.4"] },
     { "id": 92, "tasks": ["18.5"] },
-    { "id": 93, "tasks": ["20.1"] },
-    { "id": 94, "tasks": ["20.2"] },
-    { "id": 95, "tasks": ["20.3"] },
-    { "id": 96, "tasks": ["20.4"] },
-    { "id": 97, "tasks": ["20.5"] },
-    { "id": 98, "tasks": ["20.6"] },
-    { "id": 99, "tasks": ["20.7"] },
-    { "id": 100, "tasks": ["20.8"] },
-    { "id": 101, "tasks": ["20.9"] },
-    { "id": 102, "tasks": ["20.10"] },
-    { "id": 103, "tasks": ["20.11"] },
-    { "id": 104, "tasks": ["20.12"] },
-    { "id": 105, "tasks": ["20.13"] },
-    { "id": 106, "tasks": ["20.14"] },
-    { "id": 107, "tasks": ["20.15"] },
-    { "id": 108, "tasks": ["22.1"] },
-    { "id": 109, "tasks": ["22.2"] },
-    { "id": 110, "tasks": ["22.3"] },
-    { "id": 111, "tasks": ["22.4"] },
-    { "id": 112, "tasks": ["22.5"] },
-    { "id": 113, "tasks": ["24.1"] },
-    { "id": 114, "tasks": ["24.2"] },
-    { "id": 115, "tasks": ["24.3"] },
-    { "id": 116, "tasks": ["24.4"] },
-    { "id": 117, "tasks": ["24.5"] },
-    { "id": 118, "tasks": ["26.1"] }
+    { "id": 93, "tasks": ["18.6"] },
+    { "id": 94, "tasks": ["20.1"] },
+    { "id": 95, "tasks": ["20.2"] },
+    { "id": 96, "tasks": ["20.3"] },
+    { "id": 97, "tasks": ["20.4"] },
+    { "id": 98, "tasks": ["20.5"] },
+    { "id": 99, "tasks": ["20.6"] },
+    { "id": 100, "tasks": ["20.7"] },
+    { "id": 101, "tasks": ["20.8"] },
+    { "id": 102, "tasks": ["20.9"] },
+    { "id": 103, "tasks": ["20.10"] },
+    { "id": 104, "tasks": ["20.11"] },
+    { "id": 105, "tasks": ["20.12"] },
+    { "id": 106, "tasks": ["20.13"] },
+    { "id": 107, "tasks": ["20.14"] },
+    { "id": 108, "tasks": ["20.15"] },
+    { "id": 109, "tasks": ["22.1"] },
+    { "id": 110, "tasks": ["22.2"] },
+    { "id": 111, "tasks": ["22.3"] },
+    { "id": 112, "tasks": ["22.4"] },
+    { "id": 113, "tasks": ["22.5"] },
+    { "id": 114, "tasks": ["24.1"] },
+    { "id": 115, "tasks": ["24.2"] },
+    { "id": 116, "tasks": ["24.3"] },
+    { "id": 117, "tasks": ["24.4"] },
+    { "id": 118, "tasks": ["24.5"] },
+    { "id": 119, "tasks": ["26.1"] }
   ]
 }
 ```
