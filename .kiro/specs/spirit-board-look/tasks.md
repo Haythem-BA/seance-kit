@@ -575,7 +575,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 20. Game_Phone views and Role parts
-  - [ ] 20.1 Add the Game_Phone page style
+  - [x] 20.1 Add the Game_Phone page style
     - `look.ts`: `PHONE_CSS` (the `[hidden]` rule first, only `var(--…)` values) for every view of 17.1: page background with the faint warm glow, gold small-capital headings, cream body text of at least 16 px, controls in every state, the Away overlay and Upright_Note hooks; the existing classes (`role-block`, `clue-list`, `fake-tell`, `clue-blink`, `heart-button`, `heart-pulse`) move to variables; remove `PAGE_CSS`
     - `phone.ts`: export `installPhoneLook(doc)` (variables on `<html>`, one `<style>` with `PHONE_CSS`, `loadThemeFonts`); `render` no longer adds a `<style>`; `clients/phone/spirit-board.ts` calls `installPhoneLook(document)` before `startPhoneShell`
     - `look.test.ts`: the case "has the Fake_Tell flicker class and the heart pulse class" now checks the classes use `--m-heart-peak`, `--m-pulse-ms` and the Fake_Tell variables (18.14, 18.7); every `var(--…)` in `PHONE_CSS` has an entry in `themeVars()`; `phone.test.ts`: the style is installed once before the first view (17.2); which view shows for each view of 17.1 (17.1)

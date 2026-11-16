@@ -1,7 +1,7 @@
 // The look of both Spirit Board pages: the background colour and the CSS text.
-// Each page module injects PAGE_CSS as one <style> element. The pages load no
+// Each page module injects its CSS (SCREEN_CSS, PHONE_CSS) as one <style> element. The pages load no
 // other stylesheet (the kit demo pages' styles are not used).
-import { BEAT_INTERVAL_MS, CLUE_BLINK_MS } from "./constants.ts";
+import { BEAT_INTERVAL_MS } from "./constants.ts";
 import * as M from "./motion.ts";
 import { THEME } from "./theme.ts";
 
@@ -299,9 +299,6 @@ canvas.scare[hidden] {
 }
 `;
 
-/** The serif font stack of every text on both pages and on the canvas. */
-export const FONT_STACK = '"Palatino Linotype", Palatino, Georgia, "Times New Roman", serif';
-
 /** Class of a Fake_Clue's text on the Seer's phone: the Fake_Tell. */
 export const FAKE_TELL_CLASS = "fake-tell";
 /** Class on the whole Clue list while a Clue_Blink runs. Not the Fake_Tell: other class, other element, other effect. */
@@ -311,87 +308,171 @@ export const HEART_PULSE_CLASS = "heart-pulse";
 /** How long the phone keeps HEART_PULSE_CLASS. Shorter than the Beat interval. */
 export const HEART_PULSE_MS = 250;
 
-export const PAGE_CSS = `
-[hidden] { display: none !important; }
+/** Share of the Fake_Tell loop that one flick takes, in percent (keyframe positions cannot use var()). */
+const FLICK_PCT = (M.FAKE_TELL_FLICK_MS / M.FAKE_TELL_LOOP_MS) * 100;
+const FLICK_2_AT = 50; // the second flick starts half a loop after the first
+
+/**
+ * CSS of the Game_Phone page. Colours, fonts, times, angles, scales and opacities are `var(--…)` only.
+ * Hooks for kit parts: .screen-away-overlay (Away overlay), .upright-note (Upright_Note), .grants,
+ * .join-form, .join-message, and the plain sections of the Phone_Shell.
+ */
+export const PHONE_CSS = `[hidden] { display: none !important; }
 html, body {
   margin: 0;
   min-height: 100%;
-  background: ${BACKGROUND};
-  color: #eadfc4;
-  font-family: ${FONT_STACK};
+  background-color: var(--c-phone-bg);
+  background-image: radial-gradient(ellipse at 50% 0%, var(--c-phone-glow), var(--c-phone-bg) 70%);
+  background-attachment: fixed;
+  color: var(--c-cream);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.4;
 }
 #app {
   box-sizing: border-box;
   min-height: 100vh;
   padding: 16px;
+  overflow-wrap: anywhere;
 }
-h1 {
+h1, h2 {
   margin: 0 0 8px;
+  font-family: var(--f-caps);
   font-weight: normal;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #d9b86a;
-  text-shadow: 0 0 14px rgba(217, 184, 106, 0.35);
+  color: var(--c-gold);
 }
 p {
+  margin: 0 0 8px;
+  font-size: 1rem;
   line-height: 1.4;
 }
-button {
+label {
+  display: block;
+  margin: 0 0 12px;
+  font-family: var(--f-caps);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+button, input {
+  box-sizing: border-box;
+  max-width: 100%;
   min-height: 48px;
   padding: 8px 20px;
-  border: 1px solid #a8925a;
+  border: 1px solid var(--c-control-border);
   border-radius: 8px;
-  background: linear-gradient(#2a2119, #161110);
-  color: #eadfc4;
-  font: inherit;
+  background: var(--c-control-fill);
+  color: var(--c-cream);
+  font-family: var(--f-body);
   font-size: 1.1rem;
   letter-spacing: 0.05em;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
-button:disabled {
-  opacity: 0.45;
+button {
+  cursor: pointer;
 }
-canvas.board {
+input {
   display: block;
   width: 100%;
-  height: 70vh;
-  background: ${BACKGROUND};
+  margin-top: 6px;
+  text-transform: none;
+}
+input::placeholder {
+  color: var(--c-muted);
+}
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--c-gold-bright);
+  outline-offset: 2px;
+}
+button:active {
+  background: var(--c-wood);
+  border-color: var(--c-gold-bright);
+  color: var(--c-cream-bright);
+}
+button:disabled, input:disabled {
+  opacity: var(--m-disabled);
+  box-shadow: none;
 }
 
-/* Jump scare: a canvas over the whole page, above everything else */
-canvas.scare {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 100;
-  background: #000;
+/* Phone_Shell views: Touch to start, join form, joining, reconnecting, ended */
+section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
 }
-canvas.scare[hidden] {
-  display: none;
+section > button, .join-form button {
+  width: 100%;
+  font-family: var(--f-caps);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  border-color: var(--c-gold);
+  box-shadow: 0 0 14px var(--c-gold);
+}
+section > button:disabled, .join-form button:disabled {
+  box-shadow: none;
+}
+.join-form input[name="room"] {
+  text-align: center;
+  font-size: 2rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.join-message p {
+  margin: 8px 0 0;
+  color: var(--c-danger);
+}
+.grants {
+  margin-top: 16px;
+}
+.grants p {
+  margin: 0 0 4px;
+  color: var(--c-muted);
+}
+.upright-note {
+  margin: 0 0 12px;
+  color: var(--c-gold-bright);
+  text-align: center;
+}
+/* Away overlay: covers the whole page, the Grant_Dots included. Its colours come from --away-bg and --away-fg. */
+.screen-away-overlay {
+  font-family: var(--f-body);
+}
+.waiting-view, .watcher-view, .end-view {
+  margin: 24px 0;
+  text-align: center;
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--c-cream);
+}
+.end-view {
+  font-family: var(--f-caps);
+  font-style: normal;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-gold);
 }
 
 /* Phone: one block per held Role */
 .role-block {
   margin: 0 0 20px;
   padding: 14px;
-  border: 1px solid #5a4a32;
+  border: 1px solid var(--c-brass);
   border-radius: 12px;
-  background: linear-gradient(#17110e, #0e0a0a);
-  box-shadow: inset 0 0 0 3px #0e0a0a, inset 0 0 0 4px #3a2f22;
+  background: var(--c-control-fill);
+  box-shadow: inset 0 0 0 3px var(--c-phone-bg), inset 0 0 0 4px var(--c-brass);
 }
 .role-block h2 {
-  margin: 0 0 6px;
   font-size: 1.2rem;
-  font-weight: normal;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #d9b86a;
 }
 .letter-line {
   margin: 8px 0 0;
-  color: #a89c82;
-  font-size: 0.95rem;
+  color: var(--c-muted);
+  font-family: var(--f-caps);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -404,48 +485,51 @@ canvas.scare[hidden] {
 .clue-list li {
   margin: 6px 0;
   padding: 6px 10px;
-  border-left: 3px solid #8a6a2a;
-  background: rgba(217, 184, 106, 0.06);
-  color: #f2e8cc;
+  border-left: 3px solid var(--c-brass);
+  background: var(--c-phone-glow);
+  color: var(--c-cream-bright);
 }
 
-/* Fake_Tell: only Fake_Clues flicker, like a bad candle, with a cold violet edge. The text stays readable (opacity 0.4 or more). */
+/* Fake_Tell: only Fake_Clues flick to violet, twice in every loop. The text colour never changes, so it stays readable. */
 .${FAKE_TELL_CLASS} {
-  animation: fake-tell-flicker 0.9s steps(1, end) infinite;
+  animation: fake-tell-flick var(--m-fake-tell-loop) steps(1, end) infinite;
 }
-@keyframes fake-tell-flicker {
-  0% { opacity: 1; text-shadow: none; }
-  20% { opacity: 0.4; text-shadow: 2px 0 #7a5cff; }
-  35% { opacity: 1; text-shadow: -1px 0 #7a5cff; }
-  60% { opacity: 0.55; text-shadow: 2px 0 #7a5cff; }
-  75% { opacity: 1; text-shadow: none; }
+@keyframes fake-tell-flick {
+  0% { border-left-color: var(--c-violet); text-shadow: 0 0 8px var(--c-violet); }
+  ${FLICK_PCT}% { border-left-color: var(--c-brass); text-shadow: none; }
+  ${FLICK_2_AT}% { border-left-color: var(--c-violet); text-shadow: 0 0 8px var(--c-violet); }
+  ${FLICK_2_AT + FLICK_PCT}% { border-left-color: var(--c-brass); text-shadow: none; }
 }
 
-/* Clue_Blink: one brightening of the whole Clue list for ${CLUE_BLINK_MS} ms; the text only gets brighter */
+/* Clue_Blink: one brightening of the whole Clue list; the text only gets brighter */
 .${CLUE_BLINK_CLASS} {
-  animation: clue-blink-flash ${CLUE_BLINK_MS}ms ease-in-out 1;
+  animation: clue-blink-flash calc(var(--m-clue-blink-fade) * 2) ease-in-out 1;
 }
 @keyframes clue-blink-flash {
   0% { filter: brightness(1); }
-  50% { filter: brightness(1.8); }
+  50% { filter: brightness(var(--m-clue-blink-brightness)); }
   100% { filter: brightness(1); }
 }
-/* Heart button: a round blood-red button; scale 1.25 and brighter for ${HEART_PULSE_MS} ms */
+
+/* Heart button: a round blood-red button. A pulse scales it up and brightens its glow, then back. */
 .heart-button {
   display: block;
   width: 9rem;
   height: 9rem;
   margin: 12px auto;
-  border: 2px solid #c8506a;
+  padding: 0;
+  border: 2px solid var(--c-heart-glow);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 38%, #c8284a, #7a1028 70%, #4a0a18);
-  color: #ffe9ee;
-  box-shadow: 0 0 10px rgba(160, 24, 48, 0.45);
-  transition: transform 100ms ease-out, filter 100ms ease-out, box-shadow 100ms ease-out;
+  background: radial-gradient(circle at 50% 38%, var(--c-heart-glow), var(--c-heart) 70%, var(--c-heart-dull));
+  color: var(--c-cream-bright);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent);
 }
 .heart-button.${HEART_PULSE_CLASS} {
-  transform: scale(1.25);
-  filter: brightness(1.6);
-  box-shadow: 0 0 28px rgba(255, 90, 120, 0.8);
+  animation: heart-pulse var(--m-pulse-ms) ease-out 1;
+}
+@keyframes heart-pulse {
+  0% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent); }
+  50% { transform: scale(var(--m-heart-peak)); box-shadow: 0 0 28px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-peak-glow) * 100%), transparent); }
+  100% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent); }
 }
 `;

@@ -3,7 +3,7 @@ import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS } from "./look.ts";
-import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, mountSpiritBoardPhone } from "./phone.ts";
+import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
 import type { Role } from "./rules.ts";
 
@@ -437,5 +437,40 @@ describe("other views", () => {
     t.priv({ k: "phase", ph: "lost", name: "EDITH" });
     expect(t.text().join(" ")).toMatch(/lost/i);
     expect(t.text().join(" ")).toContain("EDITH");
+  });
+});
+
+describe("Game_Phone page style (17.1, 17.2)", () => {
+  it("17.2: installPhoneLook adds one style before the first view, and the mount adds none", () => {
+    const props = new Map<string, string>();
+    const head = new FakeEl("head");
+    const doc = {
+      createElement: (tag: string) => new FakeEl(tag),
+      documentElement: { style: { setProperty: (k: string, v: string) => props.set(k, v) } },
+      head,
+      fonts: { add: () => {} },
+    } as unknown as Document;
+    installPhoneLook(doc);
+    expect(head.children.filter((e) => e.tag === "style")).toHaveLength(1);
+    expect(head.children[0]!.textContent).toContain("[hidden]");
+    expect(props.get("--c-phone-bg")).toBeDefined();
+    expect(props.get("--f-body")).toBeDefined();
+    const t = setup();
+    expect(t.root.all().some((e) => e.tag === "style")).toBe(false);
+  });
+
+  it("17.1: each Phone_View of the game shows its own view class", () => {
+    const t = setup();
+    expect(t.byClass("waiting-view")).toHaveLength(1);
+    t.joined();
+    t.priv({ k: "watch" });
+    expect(t.byClass("watcher-view")).toHaveLength(1);
+    t.emit({ e: "broadcast", p: { k: "phase", ph: "won", name: "Ada" } });
+    expect(t.byClass("end-view")).toHaveLength(1);
+    t.priv({ k: "phase", ph: "lost", name: "Ada" });
+    expect(t.byClass("end-view")[0]!.textContent).toMatch(/^Lost/);
+    t.priv(roles(["keeper"]));
+    expect(t.byClass("role-block")).toHaveLength(1);
+    expect(t.byClass("end-view")).toHaveLength(0);
   });
 });

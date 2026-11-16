@@ -3,8 +3,7 @@ import {
   BACKGROUND,
   FAKE_TELL_CLASS,
   HEART_PULSE_CLASS,
-  HEART_PULSE_MS,
-  PAGE_CSS,
+  PHONE_CSS,
   SCREEN_CSS,
   fontStack,
   themeVars,
@@ -23,23 +22,25 @@ describe("look (1.3)", () => {
   it("uses the dark page background", () => {
     expect(BACKGROUND).toBe(THEME.colours.room);
     expect(luminance(THEME.colours.room)).toBeLessThanOrEqual(0.05);
-    expect(PAGE_CSS).toContain(`background: ${BACKGROUND}`);
+    expect(PHONE_CSS).toContain("background-color: var(--c-phone-bg)");
+    expect(luminance(THEME.colours.phoneBg)).toBeLessThanOrEqual(0.05);
     expect(SCREEN_CSS).toContain("background: var(--c-room)");
   });
 
-  it("has the Fake_Tell flicker class and the heart pulse class (phone page, until task 20.1)", () => {
-    expect(PAGE_CSS).toMatch(new RegExp(`\\.${FAKE_TELL_CLASS}\\s*\\{[^}]*animation:`));
-    expect(PAGE_CSS).toMatch(new RegExp(`\\.${HEART_PULSE_CLASS}\\s*\\{[^}]*scale\\(1\\.25\\)[^}]*brightness`));
-    expect(HEART_PULSE_MS).toBe(250);
+  it("18.14, 18.7: the Fake_Tell flicker and the heart pulse use the Motion and Theme variables", () => {
+    expect(PHONE_CSS).toMatch(new RegExp(`\\.${FAKE_TELL_CLASS}\\s*\\{[^}]*animation:[^;]*var\\(--m-fake-tell-loop\\)`));
+    expect(PHONE_CSS).toMatch(/@keyframes fake-tell-flick\s*\{[^@]*var\(--c-violet\)/);
+    expect(PHONE_CSS).toMatch(new RegExp(`\\.${HEART_PULSE_CLASS}\\s*\\{[^}]*animation:[^;]*var\\(--m-pulse-ms\\)`));
+    expect(PHONE_CSS).toMatch(/@keyframes heart-pulse\s*\{[^@]*scale\(var\(--m-heart-peak\)\)/);
   });
 
   it("15.3: starts with the [hidden] rule", () => {
-    expect(PAGE_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
+    expect(PHONE_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
     expect(SCREEN_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
   });
 
   it("loads no other stylesheet (1.9)", () => {
-    expect(PAGE_CSS).not.toMatch(/@import|url\(/);
+    expect(PHONE_CSS).not.toMatch(/@import|url\(/);
     expect(SCREEN_CSS).not.toMatch(/@import|url\(/);
   });
 });
@@ -50,6 +51,18 @@ describe("Theme variables (1.1, 1.3, 1.4)", () => {
     const used = [...SCREEN_CSS.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] ?? "");
     expect(used.length).toBeGreaterThan(0);
     for (const name of used) expect(Object.keys(vars), name).toContain(name);
+  });
+
+  it("every var(--…) in PHONE_CSS has an entry in themeVars() (17.1)", () => {
+    const vars = themeVars();
+    const used = [...PHONE_CSS.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] ?? "");
+    expect(used.length).toBeGreaterThan(0);
+    for (const name of used) expect(Object.keys(vars), name).toContain(name);
+  });
+
+  it("PHONE_CSS holds no colour literal and no font name (1.1)", () => {
+    expect(PHONE_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+    expect(PHONE_CSS).not.toContain(THEME.fonts.body);
   });
 
   it("SCREEN_CSS holds no colour literal and no font name", () => {

@@ -11,7 +11,8 @@ import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import type { PhoneLink } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
-import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PAGE_CSS } from "./look.ts";
+import { loadThemeFonts } from "./fonts.ts";
+import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
 import { nextPhoneView } from "./phone-view.ts";
 import type { PhoneEvent, PhoneView, SeerSet } from "./phone-view.ts";
 import { ROLES } from "./rules.ts";
@@ -48,6 +49,24 @@ export type PhoneParts = {
   now: () => Ms;
   setTimer: Timer;
 };
+
+/**
+ * Sets every Theme variable on <html>, adds the one <style> with PHONE_CSS and starts the Theme
+ * font load (same-origin fetch). The page entry calls it before the Phone_Shell starts, so the
+ * "Touch to start" view is styled from the first painted frame (17.2).
+ */
+export function installPhoneLook(doc: Document): void {
+  const root = doc.documentElement;
+  for (const [name, value] of Object.entries(themeVars())) root.style.setProperty(name, value);
+  const style = doc.createElement("style");
+  style.textContent = PHONE_CSS;
+  (doc.head ?? root).append(style);
+  loadThemeFonts(doc, async (path) => {
+    const res = await fetch(path, { credentials: "same-origin" });
+    if (!res.ok) throw new Error(`font fetch failed: ${res.status}`);
+    return res.arrayBuffer();
+  });
+}
 
 export function endText(res: "won" | "lost", name: string): string {
   return `${res === "won" ? "Won" : "Lost"}: ${name}`;
@@ -163,9 +182,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   }
 
   function render(v: PhoneView): void {
-    const style = el("style");
-    style.textContent = PAGE_CSS;
-    const nodes: HTMLElement[] = [style];
+    const nodes: HTMLElement[] = [];
     switch (v.v) {
       case "waiting":
         nodes.push(text("p", WAITING_TEXT, "waiting-view"));
