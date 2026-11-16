@@ -1,0 +1,61 @@
+// Canvas drawing of the Heart (Requirements 11.1, 11.3, 11.6): a heart shape 110 × 100 units at
+// scale 1 over its glow, at the `SceneFrame` scale and glow level, in `heart` or, when Lost,
+// `heartDull`. A dull Heart has no glow. It draws only what the `SceneFrame` holds, reads colours
+// from `THEME`, and reads no clock, state or random source.
+import type { Ctx2D } from "./draw-candle.ts";
+import { HEART_REST_H, HEART_REST_W } from "./scene-layout.ts";
+import type { SceneFrame } from "./screen-frame.ts";
+import { THEME } from "./theme.ts";
+
+const GLOW_RADIUS = 90; // Board units from the Heart centre to where the glow falls to nothing
+const GLOW_PEAK_ALPHA = 1; // the frame's glow level is the opacity at the centre
+
+const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
+
+/** `#rrggbb` plus an opacity in [0, 1] as `#rrggbbaa`. */
+function withAlpha(hex: string, a: number): string {
+  const v = Math.round(clamp01(a) * 255);
+  return hex.slice(0, 7) + v.toString(16).padStart(2, "0");
+}
+
+/** The heart outline centred on (0, 0), `w` wide and `h` tall, point down. */
+function heartPath(ctx: Ctx2D, w: number, h: number): void {
+  const hw = w / 2;
+  const hh = h / 2;
+  ctx.beginPath();
+  ctx.moveTo(0, hh); // the point
+  ctx.bezierCurveTo(-hw * 0.35, hh * 0.65, -hw, hh * 0.2, -hw, -hh * 0.35);
+  ctx.bezierCurveTo(-hw, -hh * 0.9, -hw * 0.25, -hh * 1.1, 0, -hh * 0.5);
+  ctx.bezierCurveTo(hw * 0.25, -hh * 1.1, hw, -hh * 0.9, hw, -hh * 0.35);
+  ctx.bezierCurveTo(hw, hh * 0.2, hw * 0.35, hh * 0.65, 0, hh);
+  ctx.closePath();
+}
+
+/** Draws the Heart of this frame, with its glow under it. Draws nothing when the frame has none. */
+export function drawHeart(ctx: Ctx2D, scene: SceneFrame): void {
+  const h = scene.heart;
+  const k = scene.layout.scale;
+  if (h === undefined || !(k > 0)) return;
+  const s = Number.isFinite(h.scale) && h.scale > 0 ? h.scale : 1;
+  const cx = h.box.x + h.box.w / 2;
+  const cy = h.box.y + h.box.h / 2;
+  const dull = h.colour === THEME.colours.heartDull;
+  const glow = dull ? 0 : clamp01(h.glow);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(k * s, k * s);
+  if (glow > 0) {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, GLOW_RADIUS);
+    g.addColorStop(0, withAlpha(THEME.colours.heartGlow, GLOW_PEAK_ALPHA * glow));
+    g.addColorStop(1, withAlpha(THEME.colours.heartGlow, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, GLOW_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = dull ? THEME.colours.heartDull : THEME.colours.heart;
+  heartPath(ctx, HEART_REST_W, HEART_REST_H);
+  ctx.fill();
+  ctx.restore();
+}

@@ -340,7 +340,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Create `games/spirit-board/draw-planchette.ts`: shadow, wooden teardrop body, brass ring, Glass_Window and engraved arrow, sized in Board units (110 × 140, window radius 40, centre 45 below the top), upright, at the `SceneFrame` place with the shake and tremble offsets
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
-  - [ ] 11.7 Add the Heart drawing
+  - [x] 11.7 Add the Heart drawing
     - Create `games/spirit-board/draw-heart.ts`: the Heart (110 × 100 units at scale 1) over its glow, at the frame's scale and glow level, in `heart` or `heartDull`, with no glow when dull
     - _Requirements: 11.1, 11.3, 11.6_
 
