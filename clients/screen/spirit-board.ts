@@ -29,7 +29,7 @@ function main(): void {
     win: window,
     app,
     link: shell.link,
-    lobby: { status: shell.status, room: shell.room, players: shell.players },
+    shell,
     wsUrl: shell.wsUrl,
     audio,
   });

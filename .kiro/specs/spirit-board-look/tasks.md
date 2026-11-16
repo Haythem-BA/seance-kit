@@ -554,7 +554,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/lobby-view.test.ts` with the fake `Document`: QR_Card parts and `drawQr` called with the URL (6.2, 6.3); no QR canvas or code without a Room_Code (6.13); the join URL in full (6.4); Option_Row buttons with `aria-pressed`, Enter and Space as native buttons, one selected (6.8); the Reserved_Row is empty (6.12); a hidden Option_Row keeps its space (6.17); every part of 6.1 is present (6.1)
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.12, 6.13, 6.14, 6.15, 6.16, 6.17_
 
-  - [ ] 18.4 Show the Lobby_Screen
+  - [x] 18.4 Show the Lobby_Screen
     - `screen.ts`: `ScreenParts.lobby` becomes `shell: Pick<ScreenShell, "info" | "onInfo" | "drawQr" | "retry">`; the Lobby uses `lobby-view.ts` with `seatRows(players, host.phantoms())`; the radios are removed; `onInfo` only marks the frame dirty; `clients/screen/spirit-board.ts` passes the shell parts and no longer appends the shell elements
     - `screen.test.ts`: the radio cases become Option_Row button cases, titled with 6.8; a kicked Phantom leaves the Seat_Rows from the next frame (15.8); the Phantom_Mark shows only for live Phantoms (6.16); the Lobby_Screen shows nothing of the Round_Screen (15.1)
     - _Requirements: 6.1, 6.8, 6.16, 15.1, 15.8, 22.2, 23.6_

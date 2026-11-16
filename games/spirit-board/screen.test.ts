@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
 import type { LoopSpec, SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
@@ -10,6 +10,25 @@ import { AMBIENCE, HEART_SOUND, SCARE_SOUNDS } from "./screen-sounds.ts";
 import { LOST_TEXT } from "./screen-fx.ts";
 import { HEART_SOUND_LEVEL_CALM, HEART_SOUND_LEVEL_FRENZY } from "./motion.ts";
 import { THEME } from "./theme.ts";
+
+// The Phantom is the network boundary: a fake seat takes the id the test hands out when it joins.
+const phantomHooks = vi.hoisted(() => ({ onJoin: null as null | ((name: string) => number) }));
+vi.mock("../../kit/phantoms/phantom.ts", () => ({
+  Phantom: class {
+    id: number | null = null;
+    privates: readonly unknown[] = [];
+    join(_room: string, name: string): void {
+      this.id = phantomHooks.onJoin === null ? null : phantomHooks.onJoin(name);
+    }
+    close(): void {}
+    shake(): "sent" {
+      return "sent";
+    }
+    tap(): "sent" {
+      return "sent";
+    }
+  },
+}));
 
 // ---- a small fake DOM ----
 
@@ -25,6 +44,8 @@ class FakeEl {
   name = "";
   value = "";
   checked = false;
+  style: Record<string, string> = {};
+  attrs = new Map<string, string>();
   width = 300;
   height = 150;
   clientWidth = 0;
@@ -44,6 +65,14 @@ class FakeEl {
       n.parent = this;
       this.children.push(n);
     }
+  }
+  replaceChildren(...nodes: FakeEl[]): void {
+    for (const c of this.children) c.parent = null;
+    this.children = [];
+    this.append(...nodes);
+  }
+  setAttribute(name: string, value: string): void {
+    this.attrs.set(name, value);
   }
   remove(): void {
     if (this.parent === null) return;
@@ -238,16 +267,32 @@ function setup(
   };
 
   const app = new FakeEl("div");
-  const status = new FakeEl("div");
-  const room = new FakeEl("div");
-  const playersEl = new FakeEl("div");
-  room.textContent = "ABCD";
+  const qrCalls: string[] = [];
+  const infoFns = new Set<() => void>();
+  const shellInfo = {
+    status: "",
+    retry: false,
+    room: { code: "ABCD", url: "https://example.test/spirit-board/phone/?room=ABCD", warnings: [] as string[] },
+    serverFull: false,
+  };
   const screen = mountSpiritBoardScreen({
     doc: asDoc(doc),
     win: asWin(win),
     app: asEl(app),
     link,
-    lobby: { status: asEl(status), room: asEl(room), players: asEl(playersEl) },
+    shell: {
+      info: () => shellInfo,
+      onInfo: (fn) => {
+        infoFns.add(fn);
+        return () => {
+          infoFns.delete(fn);
+        };
+      },
+      drawQr: (_c, text) => {
+        qrCalls.push(text);
+      },
+      retry: () => {},
+    },
     wsUrl: "ws://localhost/ws",
     audio,
   });
@@ -257,9 +302,10 @@ function setup(
     if (hit === undefined) throw new Error(`no element with class ${cls}`);
     return hit;
   };
-  const radio = (value: string): FakeEl => {
-    const hit = app.all().find((e) => e.tag === "input" && e.value === value);
-    if (hit === undefined) throw new Error(`no radio ${value}`);
+  /** The Option_Row button of a Seat_Mode. */
+  const option = (label: string): FakeEl => {
+    const hit = app.all().find((e) => e.tag === "button" && e.className === "option" && e.textContent === label);
+    if (hit === undefined) throw new Error(`no option ${label}`);
     return hit;
   };
   return {
@@ -277,11 +323,17 @@ function setup(
     doc,
     intervals,
     cancelledRafs,
-    playersEl,
+    qrCalls,
     find,
-    radio,
+    option,
+    infoFns,
+    shellInfo,
     start: () => find("start"),
-    seatChoice: () => find("seat-choice"),
+    seatChoice: () => find("option-row"),
+    /** The Option_Row is hidden with `visibility: hidden`; it keeps its space (6.17). */
+    choiceHidden: () => find("option-row").style.visibility === "hidden",
+    lobbyHidden: () => find("lobby").hidden,
+    seatRows: () => app.all().filter((e) => e.className === "seat-row"),
     canvas: () => find("board"),
     scareCanvas: () => find("scare"),
     playAgain: () => find("play-again"),
@@ -289,12 +341,9 @@ function setup(
       link.players = list;
       for (const fn of [...playersFns]) fn(list);
     },
-    /** Choose a Seat_Mode like a click on its radio (the browser unchecks the other one). */
-    choose(value: string) {
-      for (const e of app.all()) if (e.tag === "input") e.checked = false;
-      const input = radio(value);
-      input.checked = true;
-      input.fire("change");
+    /** Choose a Seat_Mode like a click on its Option_Row button. */
+    choose(label: string) {
+      option(label).fire("click");
     },
     /** Run the next animation frame callback. */
     frame() {
@@ -328,10 +377,11 @@ describe("Game_Screen lobby", () => {
     expect(t.text()).toContain(TASK_TEXT);
     expect(TASK_TEXT).toBe("A spirit is here. Find its name before the candle dies.");
     expect(t.start().textContent).toBe(START_TEXT);
-    expect(t.start().hidden).toBe(false);
-    const all = t.app.all();
-    expect(all).toContain(t.playersEl);
-    expect(all.some((e) => e.textContent === "ABCD")).toBe(true);
+    t.frame();
+    expect(t.lobbyHidden()).toBe(false);
+    expect(t.find("seat-rows")).toBeDefined();
+    expect(t.app.all().some((e) => e.textContent === "ABCD")).toBe(true);
+    expect(t.qrCalls).toEqual(["https://example.test/spirit-board/phone/?room=ABCD"]);
     // The page style comes from installScreenLook (task 11.2), not from the mount.
     expect(t.doc.head.children.some((e) => e.tag === "style")).toBe(false);
   });
@@ -373,7 +423,7 @@ describe("Game_Screen lobby", () => {
     throwing.start().fire("click");
     expect(throwing.ops().filter((o) => o === "lock")).toHaveLength(1);
     throwing.frame();
-    expect(throwing.find("start").hidden).toBe(true);
+    expect(throwing.lobbyHidden()).toBe(true);
 
     const rejecting = setup({ players: FOUR, unlock: () => Promise.reject(new Error("blocked")) });
     rejecting.start().fire("click");
@@ -382,35 +432,34 @@ describe("Game_Screen lobby", () => {
     expect(rejecting.ops().filter((o) => o === "lock")).toHaveLength(1);
   });
 
-  it("2.3, 2.10: the Seat_Mode choice shows for 2 or 3 Players only and keeps its selection", () => {
+  it("6.8, 2.3, 2.10: the Option_Row buttons show for 2 or 3 Players only, one is pressed, and the choice is kept", () => {
     const t = setup({ players: [player(1), player(2)] });
     t.frame();
-    const labels = t.seatChoice().all().filter((e) => e.tag === "span").map((e) => e.textContent);
+    const labels = t.seatChoice().all().filter((e) => e.tag === "button").map((e) => e.textContent);
     expect(labels).toEqual(["share roles", "fill with Phantoms"]);
-    expect(t.seatChoice().hidden).toBe(false);
-    expect(t.radio("share").checked).toBe(true);
-    expect(t.radio("fill").checked).toBe(false);
+    expect(t.choiceHidden()).toBe(false);
+    expect(t.app.all().some((e) => e.tag === "input")).toBe(false); // no radios
+    const pressed = () => [t.option("share roles").attrs.get("aria-pressed"), t.option("fill with Phantoms").attrs.get("aria-pressed")];
+    expect(pressed()).toEqual(["true", "false"]);
 
-    t.choose("fill");
-    expect(t.radio("fill").checked).toBe(true);
-    expect(t.radio("share").checked).toBe(false);
+    t.choose("fill with Phantoms");
+    expect(pressed()).toEqual(["false", "true"]);
 
     for (const n of [0, 1, 4, 5]) {
       t.setPlayers([1, 2, 3, 4, 5].slice(0, n).map((id) => player(id)));
       t.frame();
-      expect(t.seatChoice().hidden).toBe(true);
+      expect(t.choiceHidden()).toBe(true);
     }
     t.setPlayers([player(1), player(2), player(3)]);
     t.frame();
-    expect(t.seatChoice().hidden).toBe(false);
-    expect(t.radio("fill").checked).toBe(true);
-    expect(t.radio("share").checked).toBe(false);
+    expect(t.choiceHidden()).toBe(false);
+    expect(pressed()).toEqual(["false", "true"]);
   });
 
   it("2.3: Start deals with the selected Seat_Mode", () => {
     // 2 Players sharing roles need no Phantom, so the deal happens; filling needs 2 Phantoms.
     const fill = setup({ players: [player(1), player(2)] });
-    fill.choose("fill");
+    fill.choose("fill with Phantoms");
     fill.start().fire("click");
     expect(fill.ops()).not.toContain("lock");
 
@@ -432,7 +481,7 @@ describe("Game_Screen lobby", () => {
     // No letter, YES, NO or blank of the Board is drawn in the Lobby.
     expect(rec.ops.some((o) => o.op === "fillText")).toBe(false);
     expect(t.playAgain().hidden).toBe(true);
-    expect(t.playersEl.hidden).toBe(false);
+    expect(t.lobbyHidden()).toBe(false);
   });
 
   it("22.1, 22.2: link events, the Round_Host tick and its reports draw nothing and play nothing until the next frame", () => {
@@ -465,26 +514,74 @@ describe("Game_Screen lobby", () => {
   });
 });
 
+describe("Game_Screen Seat_Rows", () => {
+  /** Two Phantoms that join as dropped seats, so they stay live while the Start press waits. */
+  function withPhantoms() {
+    const t = setup({ players: [player(1), player(2)] });
+    let next = 10;
+    phantomHooks.onJoin = (name) => {
+      const id = next++;
+      t.link.players = [...t.link.players, { id, name, slot: id - 6, st: "dropped" }];
+      return id;
+    };
+    return t;
+  }
+
+  it("6.16, 15.8: the Phantom_Mark shows only for live Phantoms, and a kicked Phantom leaves the Seat_Rows from the next frame", () => {
+    const t = withPhantoms();
+    try {
+      t.frame();
+      expect(t.app.all().some((e) => e.className === "phantom-mark")).toBe(false);
+      expect(t.seatRows()).toHaveLength(4);
+
+      t.choose("fill with Phantoms");
+      t.start().fire("click"); // two Phantoms join (not connected yet)
+      t.frame();
+      expect(t.app.all().filter((e) => e.className === "phantom-mark")).toHaveLength(2);
+      const phantomNames = t.link.players.filter((p) => p.id >= 10).map((p) => p.name);
+      expect(phantomNames).toHaveLength(2);
+      const rowsText = () => t.seatRows().map((r) => r.all().map((e) => e.textContent).join(" ")).join(" | ");
+      for (const name of phantomNames) expect(rowsText()).toContain(name);
+
+      t.tick(5000); // the join limit: the Phantoms are kicked
+      for (const name of phantomNames) expect(rowsText()).toContain(name); // the rows change in the next frame only
+      t.frame();
+      for (const name of phantomNames) expect(rowsText()).not.toContain(name);
+      expect(t.app.all().some((e) => e.className === "phantom-mark")).toBe(false);
+    } finally {
+      phantomHooks.onJoin = null;
+    }
+  });
+
+  it("15.1: the Lobby_Screen shows nothing of the Round_Screen", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx });
+    t.frame();
+    expect(t.lobbyHidden()).toBe(false);
+    expect(t.playAgain().hidden).toBe(true);
+    expect(t.scareCanvas().hidden).toBe(true);
+    expect(t.text()).not.toContain(LOST_TEXT);
+    expect(rec.ops.some((o) => o.op === "fillText")).toBe(false);
+  });
+});
+
 describe("Game_Screen Rounds", () => {
   it("2.9, 3.8, 5.1: Start, the Seat_Mode choice and the Player list are hidden while Playing; no Role text", () => {
     const t = setup({ players: [player(1), player(2), player(3)] });
     t.frame();
-    expect(t.seatChoice().hidden).toBe(false); // the Lobby shows it for 3 Players
+    expect(t.choiceHidden()).toBe(false); // the Lobby shows it for 3 Players
     t.start().fire("click");
     t.frame();
-    expect(t.start().hidden).toBe(true);
-    expect(t.seatChoice().hidden).toBe(true);
-    expect(t.playersEl.hidden).toBe(true);
+    expect(t.lobbyHidden()).toBe(true);
     expect(t.canvas().hidden).toBe(false);
     expect(t.playAgain().hidden).toBe(true);
     t.frame();
-    expect(t.start().hidden).toBe(true);
-    expect(t.seatChoice().hidden).toBe(true);
+    expect(t.lobbyHidden()).toBe(true);
     // Late presses and player changes do not bring them back.
     t.start().fire("click");
     t.setPlayers([player(1), player(2)]);
     t.frame();
-    expect(t.seatChoice().hidden).toBe(true);
+    expect(t.lobbyHidden()).toBe(true);
     expect(t.ops().filter((o) => o === "lock")).toHaveLength(1);
     expect(t.text()).not.toMatch(ROLE_WORDS);
   });
@@ -492,13 +589,11 @@ describe("Game_Screen Rounds", () => {
   it("2.9, 5.1, 9.10, 15.1, 15.3: no Start, Seat_Mode choice or Player list in Lost, Play again shows, and it returns to a clean Lobby", () => {
     const rec = recordingCtx();
     const t = setup({ players: [player(1), player(2)], canvasCtx: rec.ctx });
-    t.choose("share");
+    t.choose("share roles");
     t.start().fire("click");
     t.tick(CANDLE_START_MS + 1000);
     t.frame();
-    expect(t.start().hidden).toBe(true);
-    expect(t.seatChoice().hidden).toBe(true);
-    expect(t.playersEl.hidden).toBe(true); // the Round_Screen hides the Player list in Lost (5.1)
+    expect(t.lobbyHidden()).toBe(true); // the Round_Screen hides the Player list in Lost (5.1)
     // Play again waits for the jump scare to end (9.10).
     expect(t.playAgain().hidden).toBe(true);
     t.clock.t += JUMP_SCARE_MS;
@@ -510,13 +605,12 @@ describe("Game_Screen Rounds", () => {
     expect(t.playAgain().hidden).toBe(true);
     const mark = rec.ops.length;
     t.frame();
-    expect(t.playersEl.hidden).toBe(false);
-    expect(t.start().hidden).toBe(false);
-    expect(t.seatChoice().hidden).toBe(false);
+    expect(t.lobbyHidden()).toBe(false);
+    expect(t.choiceHidden()).toBe(false);
     expect(t.playAgain().hidden).toBe(true);
     // The Lobby frame draws none of the end looks or the Board's text (15.1, 15.3).
     expect(rec.ops.slice(mark).some((o) => o.op === "fillText")).toBe(false);
-    expect(t.radio("share").checked).toBe(true);
+    expect(t.option("share roles").attrs.get("aria-pressed")).toBe("true");
     expect(t.ops().filter((o) => o === "unlock")).toHaveLength(2);
   });
 
@@ -568,9 +662,8 @@ describe("Game_Screen Rounds", () => {
     expect(t.pendingFrames()).toBe(0);
     expect(t.cancelledRafs.length).toBeGreaterThan(0);
     expect(t.intervals[0]?.cleared).toBe(true);
-    // Only the Screen_Shell's elements stay.
-    expect(t.app.children).toHaveLength(3);
-    expect(t.app.children.map((c) => c.className)).toEqual(["", "", ""]);
+    // The game removes all of its elements.
+    expect(t.app.children).toEqual([]);
     expect(t.doc.head.children).toEqual([]);
     t.screen.dispose(); // a second dispose does nothing
   });

@@ -18,6 +18,7 @@ import { drawPlanchette } from "./draw-planchette.ts";
 import { drawRoom } from "./draw-room.ts";
 import { SCREEN_CSS, themeVars } from "./look.ts";
 import { loadThemeFonts } from "./fonts.ts";
+import { createLobbyView } from "./lobby-view.ts";
 import { createRoundHost } from "./round-host.ts";
 import type { HostLink } from "./round-host.ts";
 import type { Report, SeatMode } from "./rules.ts";
@@ -27,26 +28,29 @@ import { SOUND_RAMP_MS } from "./motion.ts";
 import { AMBIENCE, SCREEN_SOUNDS } from "./screen-sounds.ts";
 import type { ScreenSoundName } from "./screen-sounds.ts";
 
-export const TITLE_TEXT = "Spirit Board";
-export const TASK_TEXT = "A spirit is here. Find its name before the candle dies.";
-export const START_TEXT = "Start";
+export { LOBBY_TASK_TEXT as TASK_TEXT, LOBBY_TITLE_TEXT as TITLE_TEXT, START_LABEL as START_TEXT } from "./lobby-view.ts";
 export const PLAY_AGAIN_TEXT = "Play again";
-export const JOIN_FAILED_TEXT = "The Phantoms could not join. Press Start to try again.";
-/** The Screen_Shell's status, warnings and Room_Code reach the frame in a later task; until then it sees none. */
-const SHELL_INFO: ShellInfo = { status: "", retry: false, room: null, serverFull: false };
+export { JOIN_FAILED_MESSAGE as JOIN_FAILED_TEXT } from "./lobby-view.ts";
 
 export const SEAT_OPTIONS: readonly { mode: SeatMode; label: string }[] = [
   { mode: "share", label: "share roles" },
   { mode: "fill", label: "fill with Phantoms" },
 ];
 
+export type ScreenShellParts = {
+  info(): ShellInfo;
+  onInfo(fn: () => void): () => void;
+  drawQr(canvas: HTMLCanvasElement, text: string): void;
+  retry(): void;
+};
+
 export type ScreenParts = {
   doc: Document;
   win: Window;
   app: HTMLElement;
   link: HostLink;
-  /** Filled by the Screen_Shell. */
-  lobby: { status: HTMLElement; room: HTMLElement; players: HTMLElement };
+  /** The Screen_Shell parts the game uses (a `Pick` of the page's `ScreenShell`; games never import from `clients/`). */
+  shell: ScreenShellParts;
   wsUrl: string;
   audio: AudioOut;
 };
@@ -69,7 +73,7 @@ export function installScreenLook(doc: Document): void {
 }
 
 export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } {
-  const { doc, win, app, link, lobby, audio } = parts;
+  const { doc, win, app, link, shell, audio } = parts;
 
   const host = createRoundHost({
     link,
@@ -89,42 +93,15 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     return e;
   };
 
-  const title = el("h1", "title");
-  title.textContent = TITLE_TEXT;
-  const task = el("p", "task");
-  task.textContent = TASK_TEXT;
 
-  // The Seat_Mode choice. The radios are made once, so the selection stays while the
-  // choice is hidden. "share roles" is first and selected at the start.
-  let mode: SeatMode = "share";
-  const seatChoice = el("div", "seat-choice");
-  const radios: { mode: SeatMode; input: HTMLInputElement }[] = [];
-  for (const opt of SEAT_OPTIONS) {
-    const label = el("label", "seat-option");
-    const input = el("input");
-    input.type = "radio";
-    input.name = "seat-mode";
-    input.value = opt.mode;
-    input.checked = opt.mode === mode;
-    input.addEventListener("change", () => {
-      if (input.checked) mode = opt.mode;
-      syncRadios();
-    });
-    const text = el("span");
-    text.textContent = opt.label;
-    label.append(input, text);
-    seatChoice.append(label);
-    radios.push({ mode: opt.mode, input });
-  }
-  function syncRadios(): void {
-    for (const r of radios) r.input.checked = r.mode === mode;
-  }
-
-  const startBtn = el("button", "start");
-  startBtn.type = "button";
-  startBtn.textContent = START_TEXT;
-  const joinFailed = el("p", "join-failed");
-  joinFailed.textContent = JOIN_FAILED_TEXT;
+  // The Lobby_Screen DOM (lobby-view.ts). It keeps the Seat_Mode selection while the Option_Row is hidden.
+  const lobbyView = createLobbyView<SeatMode>({
+    doc,
+    shell,
+    options: SEAT_OPTIONS,
+    onStart,
+  });
+  lobbyView.update(null);
 
   const canvas = el("canvas", "board");
   const playAgainBtn = el("button", "play-again");
@@ -136,21 +113,8 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   const scareCanvas = el("canvas", "scare");
   scareCanvas.hidden = true;
 
-  const own: HTMLElement[] = [title, task, seatChoice, startBtn, joinFailed, canvas, playAgainBtn, scareCanvas];
-  // Order on the page: status, title, task, room, Seat_Mode choice, Start, Player list, Board.
-  app.append(
-    lobby.status,
-    title,
-    task,
-    lobby.room,
-    seatChoice,
-    startBtn,
-    joinFailed,
-    lobby.players,
-    canvas,
-    playAgainBtn,
-    scareCanvas,
-  );
+  const own: HTMLElement[] = [lobbyView.root, canvas, playAgainBtn, scareCanvas];
+  app.append(...own);
 
   // ---- state of the frame loop ----
   // The link handlers and the report handler only store state; the next frame reads it.
@@ -165,10 +129,12 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     reports.push(r);
   });
 
-  // Before the first frame: only the Lobby parts that need no data show.
-  startBtn.disabled = true;
-  seatChoice.hidden = true;
-  joinFailed.hidden = true;
+  // The Screen_Shell's info is read in each frame; a change only marks the frame dirty (Requirement 22.2).
+  let infoDirty = false;
+  const cancelInfo = shell.onInfo(() => {
+    infoDirty = true;
+  });
+
   playAgainBtn.hidden = true;
 
   function onStart(): void {
@@ -191,7 +157,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
         // go on without the Ambience; the other sounds are not affected (Requirement 19.7)
       }
     }
-    host.start(mode);
+    host.start(lobbyView.mode());
   }
 
   function onPlayAgain(): void {
@@ -199,7 +165,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     playAgainBtn.hidden = true; // the frame shows it again for a later Round's end
   }
 
-  startBtn.addEventListener("click", onStart);
   playAgainBtn.addEventListener("click", onPlayAgain);
   /** Fit the jump scare canvas to its CSS size (in device pixels). */
   function fitScareCanvas(c: HTMLCanvasElement): void {
@@ -290,24 +255,16 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       win: { w, h },
       view: host.view,
       reports: drained,
-      shell: SHELL_INFO,
+      shell: shell.info(),
       phantoms: host.phantoms(),
       players: link.players,
       humans: host.humans().length,
     });
     frameState = out.state;
+    infoDirty = false;
 
-    // DOM: the Lobby parts show only in the Lobby (Requirement 5.1).
-    const lob = out.dom.lobby;
-    const inLobby = lob !== null;
-    title.hidden = !inLobby;
-    task.hidden = !inLobby;
-    startBtn.hidden = !inLobby;
-    startBtn.disabled = lob === null || !lob.startEnabled;
-    seatChoice.hidden = lob === null || !lob.showSeatChoice;
-    joinFailed.hidden = lob === null || !lob.joinFailed;
-    lobby.players.hidden = !inLobby;
-    lobby.room.hidden = !inLobby;
+    // DOM: the Lobby_Screen shows only in the Lobby (Requirement 5.1).
+    lobbyView.update(out.dom.lobby);
     playAgainBtn.hidden = !(out.dom.round !== null && out.dom.round.playAgain);
 
     drawScene(out.scene, w, h, dpr);
@@ -340,7 +297,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       disposed = true;
       if (rafId !== null) win.cancelAnimationFrame(rafId);
       cancelReports();
-      startBtn.removeEventListener("click", onStart);
+      cancelInfo();
       playAgainBtn.removeEventListener("click", onPlayAgain);
       try {
         ambience?.stop(SOUND_RAMP_MS);

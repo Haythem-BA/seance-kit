@@ -1044,6 +1044,18 @@
         "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
         "timestamp": 1794864998583
       }
+    ],
+    "18.4 Show the Lobby_Screen": [
+      {
+        "executionId": "9e88cd43-0d00-4d18-82f4-43c2516597df",
+        "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
+        "timestamp": 1794865077129
+      },
+      {
+        "executionId": "9e88cd43-0d00-4d18-82f4-43c2516597df",
+        "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
+        "timestamp": 1794865301536
+      }
     ]
   }
 }
