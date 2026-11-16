@@ -8,7 +8,7 @@ import type { Cancel, Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenLink, ScreenStatus } from "../../kit/sync/screen-link.ts";
 import { HOST_TICK_MS, MAX_STEP_MS, PHANTOM_JOIN_LIMIT_MS } from "./constants.ts";
 import { createBotDriver } from "./phantom-bot.ts";
-import { phantomNames } from "./phantom-names.ts";
+import { phantomNamer } from "./phantom-names.ts";
 import {
   applyEvent,
   applyTilt,
@@ -347,7 +347,11 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       }
       joinFailed = false;
       const seats: PhantomSeat[] = [];
-      const names = phantomNames(link.players, need);
+      const names = phantomNamer(
+        link.players,
+        need,
+        Array.from({ length: need }, () => deps.random()),
+      );
       for (const name of names) {
         const seat = deps.newPhantom();
         seats.push(seat);

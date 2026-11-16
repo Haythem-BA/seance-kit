@@ -895,12 +895,13 @@ describe("Round_Host Phantom seats", () => {
   // 0.9: no bot miss draw, and a whole seed for the deal.
   const steady = () => 0.9;
 
-  it("2.3, 12.1: 1 human with \"share\" creates 2 Phantoms with distinct names and deals only after both are connected", () => {
+  it("2.3, 12.1, 16.2: 1 human with \"share\" creates 2 Phantoms with distinct names and deals only after both are connected", () => {
     const e = makeEnv({ players: [player(1)], random: steady });
     expect(e.host.start("share")).toBe("waiting");
     expect(e.seats).toHaveLength(2);
     const names = e.seats.map((s) => s.joins[0]?.name);
-    expect(names).toEqual(["Phantom 1", "Phantom 2"]);
+    // random 0.9 on 16 free names, then on the 15 left: see phantom-names.test.ts.
+    expect(names).toEqual(["Thaddeus", "Rosalind"]);
     expect(new Set(names).size).toBe(2);
     expect(e.seats.every((s) => s.joins.length === 1 && s.joins[0]?.room === "ABCD")).toBe(true);
     expect(e.host.view).toMatchObject({ phase: "lobby", waiting: true, joinFailed: false, state: null });
@@ -933,7 +934,7 @@ describe("Round_Host Phantom seats", () => {
     const fill = makeEnv({ players: three(), random: steady });
     expect(fill.host.start("fill")).toBe("waiting");
     expect(fill.seats).toHaveLength(1);
-    expect(fill.seats[0]?.joins[0]?.name).toBe("Phantom 1");
+    expect(fill.seats[0]?.joins[0]?.name).toBe("Thaddeus");
     fill.joinAll();
     fill.run(HOST_TICK_MS);
     expect(fill.host.view.phase).toBe("playing");

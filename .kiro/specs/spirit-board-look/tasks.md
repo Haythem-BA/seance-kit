@@ -443,7 +443,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 32: Host payloads round-trip and the parser is exact**
     - **Validates: Requirements 20.8, 20.11, 20.14**
 
-  - [ ] 14.3 Add the Phantom_Namer and use it in the Round_Host
+  - [x] 14.3 Add the Phantom_Namer and use it in the Round_Host
     - `games/spirit-board/phantom-names.ts`: `PHANTOM_NAME_LIST` (the 16 names of "Values chosen in design") and `phantomNamer(list, count, randoms)` in place of `phantomNames`, as in the design section "phantom-names.ts (pure)"
     - `round-host.ts`: `start()` names the Phantoms with `phantomNamer(link.players, need, [random(), …])`
     - Replace the "Phantom N" cases in `phantom-names.test.ts` and `round-host.test.ts`; new titles name 16.2, 16.3 and 16.4: Phantoms join with list names (16.2); "Phantom N" names follow once the list runs out (16.4); every list name passes `checkName` unchanged, no two are equal case-insensitively, and none is a Name_List entry, a Role name, "Phantom" or of the form "Phantom N" (16.1; the trademark part of 16.1 is checked in task 24.5)
