@@ -15,7 +15,7 @@ After each task the PostTaskExec hook (`.kiro/hooks/auto-commit.sh`) runs `.kiro
 - The colour-literal, font-name and number-literal checks of Requirements 1.2, 2.3 and 23.14 are added in group 24. Every earlier task already follows those rules for the code it writes; group 24 moves any remaining hit to `theme.ts` or `motion.ts`.
 - Each new file that the design marks `(pure)` is added to `PURE_FILES` in `tests/spirit-board-files.test.ts` in the task that creates it, so spirit-board Requirement 13.2 covers it at once.
 
-All code follows the steering and the design: no enums, namespaces or parameter properties; `import type` for types; relative imports end in `.ts`; unit tests sit next to the code. Game_Folder tests may import only `vitest`, `fast-check` and project files, so every check that reads files runs in `tests/`. Every property test uses fast-check with `{ numRuns: 100 }` or more, a `// Feature: spirit-board-look, Property N: <title>` comment, and a `describe` or `it` title that names the criteria it validates (Requirement 23.1). Every changed or replaced old test gets a title that names the criterion of this spec that replaces its checked behaviour (Requirement 23.3). `rules.ts` and the `board.ts` fields never change (Requirement 23.4), and no npm package is added (Requirement 23.5).
+All code follows the steering and the design: no enums, namespaces or parameter properties; `import type` for types; relative imports end in `.ts`; unit tests sit next to the code. Game_Folder tests may import only `vitest`, `fast-check` and project files, so every check that reads files runs in `tests/`. Every property test uses fast-check with `{ numRuns: 100 }` or more, a `// Feature: spirit-board-look, Property N: <title>` comment, and a `describe` or `it` title that names the criteria it validates (Requirement 23.1). Every changed or replaced old test gets a title that names the criterion of this spec that replaces its checked behaviour (Requirement 23.3). `rules.ts` and the `board.ts` fields never change, apart from the Pointer_Range clamp of task 14.14 (Requirement 23.4), and no npm package is added (Requirement 23.5).
 
 ## Tasks
 
@@ -438,7 +438,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `wire.test.ts` examples: each new message parses (20.8); `i` of 0.5, −1 or 21, `i` without the Guide, and an extra field give null (20.11, 20.14); old cases still pass
     - _Requirements: 20.8, 20.11, 20.14_
 
-  - [ ] 14.2 Add property test for the payloads
+  - [ ]* 14.2 Add property test for the payloads
     - Add `hostMsgArb` with one-change mutations (including the new kinds and `i`) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/wire.test.ts`
     - **Property 32: Host payloads round-trip and the parser is exact**
     - **Validates: Requirements 20.8, 20.11, 20.14**
@@ -450,17 +450,17 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Update any test in `tests/` that expects "Phantom N" names, so that `vitest --run` passes
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.8, 16.9_
 
-  - [ ] 14.4 Add property test for valid Phantom names
+  - [ ]* 14.4 Add property test for valid Phantom names
     - Add `acceptedNameArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/phantom-names.test.ts`
     - **Property 27: Phantom_Namer gives valid, distinct names**
     - **Validates: Requirements 16.4, 16.5**
 
-  - [ ] 14.5 Add property test for the Phantom_Namer model
+  - [ ]* 14.5 Add property test for the Phantom_Namer model
     - Test in `games/spirit-board/phantom-names.test.ts` against the reference model
     - **Property 28: Phantom_Namer matches its model**
     - **Validates: Requirements 16.3, 16.7**
 
-  - [ ] 14.6 Add property test for every list name
+  - [ ]* 14.6 Add property test for every list name
     - Test in `games/spirit-board/phantom-names.test.ts`
     - **Property 29: Every listed name can be picked**
     - **Validates: Requirements 16.6**
@@ -475,7 +475,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `round-host.test.ts` examples: the deal sends Roles, then `{ k: "intensity", i: 0 }`, to the Guide only (20.7, 20.8); a change inside 500 ms is sent by the first tick after the gap with that tick's value (20.7); the Guide's State_Request reply has `i` and other replies have none (20.14); no notice in Lobby, Won or Lost (20.15)
     - _Requirements: 20.7, 20.8, 20.14, 20.15_
 
-  - [ ] 14.9 Add property test for notice spacing
+  - [ ]* 14.9 Add property test for notice spacing
     - Add `noticeSeqArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/round-host.test.ts`
     - **Property 33: Intensity_Notices are spaced and carry the latest value**
     - **Validates: Requirements 20.7**
@@ -485,20 +485,29 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone-view.test.ts` examples: a broadcast `wrong` sets `sting` in a Role_View and the Watcher_View only (20.6, 20.11); a private `intensity` reports `i / 20` in any view and changes no view (20.4, 20.11); the first Clue_Set with a Fake_Clue sets `whisper`, the same set again does not (20.3)
     - _Requirements: 20.3, 20.4, 20.6, 20.11_
 
-  - [ ] 14.11 Add property test for the phone notices
+  - [ ]* 14.11 Add property test for the phone notices
     - Test in `games/spirit-board/phone-view.test.ts`, with an event pool of `joined`, `wrong`, `intensity`, `roles` with and without `i`, broken payloads and the older kinds
     - **Property 34: The phone answers the notices only where it should**
     - **Validates: Requirements 20.4, 20.6, 20.11**
 
-  - [ ] 14.12 Add property test for the Whisper decision
+  - [ ]* 14.12 Add property test for the Whisper decision
     - Test in `games/spirit-board/phone-view.test.ts`
     - **Property 35: A Whisper plays only for a new Fake_Clue**
     - **Validates: Requirements 20.3**
 
-  - [ ] 14.13 Add property test for Phantom_Bots and the notices
+  - [ ]* 14.13 Add property test for Phantom_Bots and the notices
     - Test in `games/spirit-board/phantom-bot.test.ts`; `phantom-bot.ts` needs no change
     - **Property 36: Phantom_Bots ignore the new notices**
     - **Validates: Requirements 20.12**
+
+  - [ ] 14.14 Keep the Pointer inside the Pointer_Range
+    - `games/spirit-board/board.ts`: export `POINTER_RANGE` = the smallest rectangle that holds every field, computed from `FIELDS` (x 40 to 960, y 70 to 560)
+    - `games/spirit-board/rules.ts`: clamp the Pointer to `POINTER_RANGE` in place of 0 to `BOARD_W` and 0 to `BOARD_H`
+    - `games/spirit-board/scene-layout.ts`: work out `PLANCHETTE_ABOVE`, `PLANCHETTE_BELOW` and `PLANCHETTE_SIDE` as the reach past the Board edge from `POINTER_RANGE` (never below 0), and fix their comments; the Board may grow when the reach shrinks
+    - Update the tests that assume the Board bounds (rules Property for Requirement 4.4, `flash-guard.test.ts` pointer arbitrary, `scene-layout.test.ts` scale values); add one example in `scene-layout.test.ts`: the Board grown by the three Planchette reaches per side lies inside the window less the Red_Edge band at 1280 × 720 and 1920 × 1080
+    - Update spirit-board `requirements.md` 4.4 and 4.7 text to say "the Pointer_Range (spirit-board-look Requirement 9.10)"
+    - Design: "Pointer_Range (fix after the Look_Check)"
+    - _Requirements: 5.5, 9.9, 9.10, 23.4_
 
 - [ ] 15. Checkpoint - messages, Round_Host and Phantom names
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
@@ -694,7 +703,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - _Requirements: 2.2, 2.3, 3.14, 23.14_
 
   - [ ] 24.5 Add the boundary checks
-    - `tests/spirit-board-look-files.test.ts`: `games/spirit-board/rules.ts` has the SHA-256 of its content at the commit before task 1.1 (read with `git show` once while writing the test and stored in it) and every `FIELDS` entry of `board.ts` equals a table copied into the test (23.4, 5.9); `package.json` dependencies and the lockfile's package set equal those before task 1.1 (23.5); no file ending in an image or audio extension of 23.8 and no `data:image` or `data:audio` text in the repository's tracked files outside `spike/` (23.8); no name from `.kiro/trademarks.txt`, case-insensitive whole word, in the Game_Folder, `PHANTOM_NAME_LIST` and the two game pages (16.1, 23.7); each game HTML page's `<body>` background equals `THEME.colours.room` and the page holds no other colour (1.13, 23.15)
+    - `tests/spirit-board-look-files.test.ts`: `games/spirit-board/rules.ts` has the SHA-256 of its content at the commit of task 14.14 (read with `git show` once while writing the test and stored in it) and every `FIELDS` entry of `board.ts` equals a table copied into the test (23.4, 5.9); `package.json` dependencies and the lockfile's package set equal those before task 1.1 (23.5); no file ending in an image or audio extension of 23.8 and no `data:image` or `data:audio` text in the repository's tracked files outside `spike/` (23.8); no name from `.kiro/trademarks.txt`, case-insensitive whole word, in the Game_Folder, `PHANTOM_NAME_LIST` and the two game pages (16.1, 23.7); each game HTML page's `<body>` background equals `THEME.colours.room` and the page holds no other colour (1.13, 23.15)
     - _Requirements: 1.13, 5.9, 16.1, 23.4, 23.5, 23.7, 23.8, 23.15_
 
 - [ ] 25. Checkpoint - game spec file and source-text checks
@@ -817,41 +826,42 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 80, "tasks": ["14.11"] },
     { "id": 81, "tasks": ["14.12"] },
     { "id": 82, "tasks": ["14.13"] },
-    { "id": 83, "tasks": ["16.1"] },
-    { "id": 84, "tasks": ["16.2"] },
-    { "id": 85, "tasks": ["16.3"] },
-    { "id": 86, "tasks": ["16.4"] },
-    { "id": 87, "tasks": ["18.1"] },
-    { "id": 88, "tasks": ["18.2"] },
-    { "id": 89, "tasks": ["18.3"] },
-    { "id": 90, "tasks": ["18.4"] },
-    { "id": 91, "tasks": ["18.5"] },
-    { "id": 92, "tasks": ["20.1"] },
-    { "id": 93, "tasks": ["20.2"] },
-    { "id": 94, "tasks": ["20.3"] },
-    { "id": 95, "tasks": ["20.4"] },
-    { "id": 96, "tasks": ["20.5"] },
-    { "id": 97, "tasks": ["20.6"] },
-    { "id": 98, "tasks": ["20.7"] },
-    { "id": 99, "tasks": ["20.8"] },
-    { "id": 100, "tasks": ["20.9"] },
-    { "id": 101, "tasks": ["20.10"] },
-    { "id": 102, "tasks": ["20.11"] },
-    { "id": 103, "tasks": ["20.12"] },
-    { "id": 104, "tasks": ["20.13"] },
-    { "id": 105, "tasks": ["20.14"] },
-    { "id": 106, "tasks": ["20.15"] },
-    { "id": 107, "tasks": ["22.1"] },
-    { "id": 108, "tasks": ["22.2"] },
-    { "id": 109, "tasks": ["22.3"] },
-    { "id": 110, "tasks": ["22.4"] },
-    { "id": 111, "tasks": ["22.5"] },
-    { "id": 112, "tasks": ["24.1"] },
-    { "id": 113, "tasks": ["24.2"] },
-    { "id": 114, "tasks": ["24.3"] },
-    { "id": 115, "tasks": ["24.4"] },
-    { "id": 116, "tasks": ["24.5"] },
-    { "id": 117, "tasks": ["26.1"] }
+    { "id": 83, "tasks": ["14.14"] },
+    { "id": 84, "tasks": ["16.1"] },
+    { "id": 85, "tasks": ["16.2"] },
+    { "id": 86, "tasks": ["16.3"] },
+    { "id": 87, "tasks": ["16.4"] },
+    { "id": 88, "tasks": ["18.1"] },
+    { "id": 89, "tasks": ["18.2"] },
+    { "id": 90, "tasks": ["18.3"] },
+    { "id": 91, "tasks": ["18.4"] },
+    { "id": 92, "tasks": ["18.5"] },
+    { "id": 93, "tasks": ["20.1"] },
+    { "id": 94, "tasks": ["20.2"] },
+    { "id": 95, "tasks": ["20.3"] },
+    { "id": 96, "tasks": ["20.4"] },
+    { "id": 97, "tasks": ["20.5"] },
+    { "id": 98, "tasks": ["20.6"] },
+    { "id": 99, "tasks": ["20.7"] },
+    { "id": 100, "tasks": ["20.8"] },
+    { "id": 101, "tasks": ["20.9"] },
+    { "id": 102, "tasks": ["20.10"] },
+    { "id": 103, "tasks": ["20.11"] },
+    { "id": 104, "tasks": ["20.12"] },
+    { "id": 105, "tasks": ["20.13"] },
+    { "id": 106, "tasks": ["20.14"] },
+    { "id": 107, "tasks": ["20.15"] },
+    { "id": 108, "tasks": ["22.1"] },
+    { "id": 109, "tasks": ["22.2"] },
+    { "id": 110, "tasks": ["22.3"] },
+    { "id": 111, "tasks": ["22.4"] },
+    { "id": 112, "tasks": ["22.5"] },
+    { "id": 113, "tasks": ["24.1"] },
+    { "id": 114, "tasks": ["24.2"] },
+    { "id": 115, "tasks": ["24.3"] },
+    { "id": 116, "tasks": ["24.4"] },
+    { "id": 117, "tasks": ["24.5"] },
+    { "id": 118, "tasks": ["26.1"] }
   ]
 }
 ```
