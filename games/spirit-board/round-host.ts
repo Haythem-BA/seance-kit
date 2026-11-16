@@ -22,6 +22,7 @@ import {
   step,
 } from "./rules.ts";
 import type { Phase, Report, RoundState, Seat, SeatMode } from "./rules.ts";
+import type { PhantomView } from "./seat-rows.ts";
 import { cluesMsg, isStateRequest, rolesMsg } from "./wire.ts";
 import type { HostMsg } from "./wire.ts";
 
@@ -62,6 +63,7 @@ export type RoundHost = {
   start(mode: SeatMode): "started" | "waiting" | "ignored";
   playAgain(): void;
   humans(): readonly PlayerEntry[]; // connected Players that are not own Phantoms
+  phantoms(): PhantomView; // live: own Phantoms that joined; gone: every id this page kicked
   readonly view: HostView;
   onReport(fn: (r: Report, at: Ms) => void): Cancel;
   dispose(): void;
@@ -115,6 +117,8 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   // Player_Ids of every Phantom this page created. Ids are never reused, so this tells
   // own Phantoms from humans for the life of the page.
   const ownIds = new Set<PlayerId>();
+  // Every Player_Id this page kicked. Ids are never reused, so it only grows.
+  const goneIds = new Set<PlayerId>();
   // The Phantoms of a Start press that are still joining (Waiting), or null.
   let waiting: { pressedAt: Ms; mode: SeatMode; snapshot: Seat[]; seats: PhantomSeat[] } | null = null;
   // The Phantoms of the current Round and their bot drivers.
@@ -143,7 +147,10 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   function releasePhantoms(seats: readonly PhantomSeat[]): void {
     noteOwnIds();
     for (const seat of seats) {
-      if (seat.id !== null) link.kick(seat.id);
+      if (seat.id !== null) {
+        link.kick(seat.id);
+        goneIds.add(seat.id);
+      }
     }
     for (const seat of seats) seat.close();
   }
@@ -363,6 +370,13 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       link.broadcast({ k: "phase", ph: "lobby" });
     },
     humans,
+    phantoms() {
+      const live = new Set<PlayerId>();
+      for (const seat of [...(waiting?.seats ?? []), ...roundSeats]) {
+        if (seat.id !== null && !goneIds.has(seat.id)) live.add(seat.id);
+      }
+      return { live, gone: new Set(goneIds) };
+    },
     get view(): HostView {
       return { phase: state === null ? "lobby" : state.phase, waiting: waiting !== null, joinFailed, state };
     },

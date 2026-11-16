@@ -352,7 +352,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Create `games/spirit-board/draw-ends.ts`: the Ghost_Figure (tall, see-through, hollow eyes, torn lower edge fading to 0), the Won text in pale white-violet italics, "The candle died" in large cream small capitals, and the jump scare face moved from `board-draw.ts` in Theme colours (`board-draw.ts` and `screen.ts` import it from here until 11.11)
     - _Requirements: 13.2, 13.3, 14.1, 14.6_
 
-  - [ ] 11.10 Let the Round_Host report its Phantoms
+  - [x] 11.10 Let the Round_Host report its Phantoms
     - `round-host.ts`: `phantoms(): PhantomView` with `live` (own Phantoms that joined and were not kicked or closed) and `gone` (every id this page kicked), as in the design section "round-host.ts (pure)"; the Phantoms send nothing new
     - `round-host.test.ts` examples: a Phantom is `live` once joined (16.10); after Play again its id is in `gone` and not in `live` (15.8, 16.10); a Phantom whose join was rejected is in neither
     - _Requirements: 15.8, 16.10_

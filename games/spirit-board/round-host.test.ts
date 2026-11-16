@@ -1030,6 +1030,27 @@ describe("Round_Host Phantom seats", () => {
     expect(e.count("lock")).toBe(0);
   });
 
+  it("16.10: phantoms() has a Phantom in live once joined, and a rejected join in neither set", () => {
+    const e = makeEnv({ players: [player(1)], random: steady, rejected: [1] });
+    expect(e.host.phantoms()).toEqual({ live: new Set(), gone: new Set() });
+    e.host.start("share");
+    e.joinAll();
+    const [a] = e.seats as [FakeSeat, FakeSeat];
+    expect(e.host.phantoms()).toEqual({ live: new Set([a.fakeId]), gone: new Set() });
+  });
+
+  it("15.8, 16.10: after Play again the Phantom ids are in gone and not in live", () => {
+    const e = makeEnv({ players: [player(1)], random: steady });
+    e.host.start("share");
+    e.joinAll();
+    e.run(HOST_TICK_MS);
+    const [a, b] = e.seats as [FakeSeat, FakeSeat];
+    expect(e.host.phantoms().live).toEqual(new Set([a.fakeId, b.fakeId]));
+    e.jump(200_000);
+    e.host.playAgain();
+    expect(e.host.phantoms()).toEqual({ live: new Set(), gone: new Set([a.fakeId, b.fakeId]) });
+  });
+
   it("12.2: when no Phantom joins, nothing is kicked and every Phantom is closed", () => {
     const e = makeEnv({ players: [player(1)], random: steady });
     e.host.start("share");
