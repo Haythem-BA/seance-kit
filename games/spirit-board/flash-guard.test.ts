@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isSaturatedRed, over, parseHex, redMeasure, relLum } from "./colour.ts";
 import { FLASH_FIELD_SHARE, FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
-import type { DarkEffect, PhoneFlashKind, RedPart, ScreenFlashKind, ScreenRedKind, ThemeColours } from "./flash-guard.ts";
+import type { DarkEffect, PhoneFlashKind, RedPart, ScreenFlash, ScreenFlashInput, ScreenFlashKind, ScreenRedKind, ThemeColours } from "./flash-guard.ts";
 import {
   PHONE_FLASH_KINDS,
   PHONE_RED_KINDS,
@@ -14,6 +14,7 @@ import {
   phoneFootprint,
   phoneRedParts,
   redChange,
+  screenFlashFrame,
   screenFootprint,
   screenRedParts,
   startsInSpan,
@@ -401,5 +402,73 @@ describe("Property 38: small bright and red effects stay under the counted area 
         ],
       },
     );
+  });
+});
+
+describe("screenFlashFrame (4.1, 4.6, 4.8, 4.11, 12.10)", () => {
+  const layout = sceneLayout(1280, 720);
+  const empty: ScreenFlash = { starts: [], redStarts: [] };
+  const beat: ScreenFlashInput = {
+    kinds: ["red-edge", "heart-glow", "crack-glow"],
+    red: ["red-edge", "heart", "heart-glow", "crack-glow"],
+    blackoutDue: false,
+    playing: true,
+  };
+  const due: ScreenFlashInput = { kinds: [], red: [], blackoutDue: true, playing: true };
+  const wide: SceneLayout = { ...layout, redEdgeW: layout.redEdgeW * 4 };
+
+  it("skips a Blackout due in a span that already holds 2 counted starts, and the next keeps its time (4.8)", () => {
+    const g: ScreenFlash = { starts: [100, 500], redStarts: [100, 500] };
+    const skipped = screenFlashFrame(g, 900, due, layout);
+    expect(skipped.blackout).toBe(false);
+    expect(skipped.g).toEqual(g);
+    // The next Blackout, due once the span has passed, starts at its own planned time.
+    expect(screenFlashFrame(skipped.g, 4700, due, layout).blackout).toBe(true);
+    // With one start in the span there is room for the dip and a jump scare.
+    expect(screenFlashFrame({ starts: [500], redStarts: [500] }, 900, due, layout).blackout).toBe(true);
+  });
+
+  it("with a 4 times wider Red_Edge band, Beat frames count as red, a due Blackout is skipped after two, and every Beat still starts (4.8, 4.11)", () => {
+    expect(countsAsRedFlash(screenRedParts("red-edge", wide), wide.win)).toBe(true);
+    let g = empty;
+    for (const t of [0, 300]) {
+      g = screenFlashFrame(g, t, beat, wide).g;
+    }
+    expect(g.redStarts).toEqual([0, 300]);
+    const skipped = screenFlashFrame(g, 600, { ...beat, blackoutDue: true }, wide);
+    expect(skipped.blackout).toBe(false);
+    // The Beat's kinds still start: its red start is committed although the dip is skipped.
+    expect(skipped.g.redStarts).toEqual([0, 300, 600]);
+  });
+
+  it("starts no Blackout outside Playing (12.10)", () => {
+    expect(screenFlashFrame(empty, 0, { ...due, playing: false }, layout)).toEqual({ g: empty, blackout: false });
+  });
+
+  it("the jump scare commits one start on each list and a dip due with it joins at no cost (4.1)", () => {
+    const r = screenFlashFrame(empty, 50, { kinds: ["scare"], red: ["scare"], blackoutDue: true, playing: true }, layout);
+    expect(r.g).toEqual({ starts: [50], redStarts: [50] });
+    expect(r.blackout).toBe(true);
+  });
+
+  it("small effects commit no start (4.6)", () => {
+    const wrong: ScreenFlashInput = { kinds: ["wrong-flash", "candle-flicker"], red: ["wrong-flash", "cost-text"], blackoutDue: false, playing: true };
+    expect(screenFlashFrame(empty, 0, wrong, layout).g).toEqual(empty);
+  });
+
+  it("with the starting values no Blackout is skipped over a long run of Blackouts and Beats (4.8)", () => {
+    let g = empty;
+    let dips = 0;
+    let started = 0;
+    for (let t = 0; t < 120_000; t += 20) {
+      const isBlackout = t % 3800 === 0;
+      const isBeat = t % 500 === 0;
+      if (isBlackout) dips++;
+      const f: ScreenFlashInput = isBeat ? { ...beat, blackoutDue: isBlackout } : { ...due, blackoutDue: isBlackout };
+      const r = screenFlashFrame(g, t, f, layout);
+      g = r.g;
+      if (r.blackout) started++;
+    }
+    expect(started).toBe(dips);
   });
 });

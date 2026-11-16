@@ -106,7 +106,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 38: Small bright and red effects stay under the counted area**
     - **Validates: Requirements 4.1, 4.7, 4.11, 4.13**
 
-  - [ ] 3.7 Add the Screen Flash_Guard
+  - [x] 3.7 Add the Screen Flash_Guard
     - `flash-guard.ts`: `ScreenFlash`, `ScreenFlashInput` and `screenFlashFrame` as in the design subsection "Screen guard": this frame's kinds always start; one start and one red start at most per frame; a due Blackout dip starts only when both start lists keep room for it and, while Playing, for a jump scare; no dip outside Playing; nothing else is skipped
     - `flash-guard.test.ts` examples: a Blackout due in a span that already holds 2 counted starts is skipped and the next one keeps its planned time (4.8); with a test layout whose Red_Edge band is 4 times wider, Beat frames count as red, a due Blackout is skipped after two of them, and every Beat's kinds still start (4.8, 4.11); no Blackout outside Playing (12.10); with the starting values no Blackout is skipped over a long run of Blackouts and Beats (4.8)
     - _Requirements: 4.1, 4.6, 4.8, 4.11, 12.10_

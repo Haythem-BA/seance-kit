@@ -19,7 +19,7 @@ import type { Ms } from "../../kit/sync/messages.ts";
 import { FIELDS } from "./board.ts";
 import type { Rgba } from "./colour.ts";
 import { isSaturatedRed, over, parseHex, redMeasure, relLum } from "./colour.ts";
-import { FLASH_FIELD_SHARE, FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
+import { FLASH_FIELD_SHARE, FLASH_MAX_CYCLES, FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
 import {
   BOARD_LIGHT_OPACITY,
   CRACK_GLOW_FRENZY,
@@ -573,4 +573,76 @@ export function countsAsRedFlash(parts: readonly RedPart[] | "whole", display: {
   if (parts === "whole") return true;
   if (parts.length === 0) return false;
   return fieldCover(parts, display) >= FLASH_FIELD_SHARE * (extent(display.w) / 3) * (extent(display.h) / 3);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Screen guard
+// ---------------------------------------------------------------------------------------------
+
+/** The Screen guard's state: the counted starts of the last FLASH_SPAN_MS, on both lists. */
+export type ScreenFlash = {
+  starts: readonly Ms[];
+  redStarts: readonly Ms[];
+};
+
+/** What one Screen frame holds, for the guard. */
+export type ScreenFlashInput = {
+  /** Counted_Effects other than the Blackout that start in this frame. */
+  kinds: readonly ScreenFlashKind[];
+  /** Red Red_Checked_Effects that change in this frame. */
+  red: readonly ScreenRedKind[];
+  /** A planned Blackout dip comes due in this frame. */
+  blackoutDue: boolean;
+  playing: boolean;
+};
+
+/** The starts that still share a span with a new start at `now`. */
+const prune = (starts: readonly Ms[], now: Ms): Ms[] => starts.filter((c) => now < Math.floor(c) + FLASH_SPAN_MS);
+
+/**
+ * One Screen frame of the guard. This frame's kinds always start (one counted start and one red
+ * start at most). A due Blackout dip starts when it joins a frame that already holds both starts,
+ * or when both lists keep room for it and, while Playing, for a jump scare. A skipped Blackout
+ * leaves the next one at its planned time. No dip starts outside Playing. Nothing else is skipped.
+ */
+export function screenFlashFrame(
+  g: ScreenFlash,
+  now: Ms,
+  f: ScreenFlashInput,
+  layout: SceneLayout,
+): { g: ScreenFlash; blackout: boolean } {
+  let starts = prune(g.starts, now);
+  let redStarts = prune(g.redStarts, now);
+
+  const area = f.kinds.reduce((sum, k) => sum + screenFootprint(k, layout), 0);
+  const counted = f.kinds.length > 0 && countsAsFlash(area, layout.win);
+
+  let parts: RedPart[] | "whole" = [];
+  for (const k of f.red) {
+    const p = screenRedParts(k, layout);
+    if (p === "whole") {
+      parts = "whole";
+      break;
+    }
+    parts.push(...p);
+  }
+  const redCounted = f.red.length > 0 && countsAsRedFlash(parts, layout.win);
+
+  if (counted) starts = [...starts, now];
+  if (redCounted) redStarts = [...redStarts, now];
+
+  let blackout = false;
+  if (f.blackoutDue && f.playing) {
+    if (counted && redCounted) {
+      blackout = true;
+    } else {
+      const reserve = 1 + (f.playing ? 1 : 0);
+      if (startsInSpan(starts, now) + reserve <= FLASH_MAX_CYCLES && startsInSpan(redStarts, now) + reserve <= FLASH_MAX_CYCLES) {
+        blackout = true;
+        starts = [...starts, now];
+        redStarts = [...redStarts, now];
+      }
+    }
+  }
+  return { g: { starts, redStarts }, blackout };
 }
