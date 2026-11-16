@@ -37,6 +37,23 @@ export const phantomIdsArb: fc.Arbitrary<[PlayerId, PlayerId]> = fc
   .uniqueArray(fc.integer({ min: 1000, max: 9999 }), { minLength: 2, maxLength: 2 })
   .map(([a, b]) => [a as number, b as number]);
 
+/** A finite Calm_Value or Frenzy_Value with an absolute value of at most 1,000,000, the edges drawn often. */
+const motionValueArb: fc.Arbitrary<number> = fc.oneof(
+  fc.double({ min: -1_000_000, max: 1_000_000, noNaN: true, noDefaultInfinity: true }),
+  fc.integer({ min: -1_000_000, max: 1_000_000 }),
+  fc.double({ min: -1, max: 1, noNaN: true, noDefaultInfinity: true }),
+  fc.constantFrom(0, -0, 1, -1, 1_000_000, -1_000_000, Number.MIN_VALUE, -Number.MIN_VALUE),
+);
+
+/**
+ * A Calm_Value and a Frenzy_Value for the Blend: each finite with an absolute value of at most
+ * 1,000,000, with the Calm_Value below, above or equal to the Frenzy_Value.
+ */
+export const calmFrenzyArb: fc.Arbitrary<{ calm: number; frenzy: number }> = fc.oneof(
+  { arbitrary: fc.record({ calm: motionValueArb, frenzy: motionValueArb }), weight: 4 },
+  { arbitrary: motionValueArb.map((v) => ({ calm: v, frenzy: v })), weight: 1 },
+);
+
 /** One Board letter, A to Z. */
 export const letterArb: fc.Arbitrary<string> = fc.constantFrom(
   ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),

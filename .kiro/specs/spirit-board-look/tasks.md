@@ -36,7 +36,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/blend.test.ts` examples: `blend(10, 20, 0.5)` is 15; NaN, −Infinity and −1 give the Calm_Value, +Infinity and 2 give the Frenzy_Value (2.6, 2.7); one ease step of 300 ms from 0 toward 1 gives 0.5 and a long step stops at 1 (3.10); a changed loop length keeps the cycle position (2.8)
     - _Requirements: 2.4, 2.5, 2.6, 2.7, 2.8, 3.10_
 
-  - [ ] 1.4 Add property test for the Blend
+  - [x] 1.4 Add property test for the Blend
     - Add `calmFrenzyArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/blend.test.ts`
     - **Property 1: Blend hits both ends and stays between them**
     - **Validates: Requirements 2.4, 2.5, 2.6, 2.7**

@@ -1,6 +1,54 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { advanceCycle, blend, clamp01, easeIntensity, wrap01 } from "./blend.ts";
 import { INTENSITY_EASE_MS } from "./motion.ts";
+import { calmFrenzyArb } from "./test-arbitraries.ts";
+
+/** An Intensity value in [0, 1], the ends drawn often. */
+const insideArb: fc.Arbitrary<number> = fc.oneof(
+  fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+  fc.constantFrom(0, -0, 1, Number.MIN_VALUE, 0.5, 1 - Number.EPSILON / 2),
+);
+
+/** An Intensity value that counts as 0: NaN, −Infinity or below 0. */
+const lowArb: fc.Arbitrary<number> = fc.oneof(
+  fc.constantFrom(Number.NaN, Number.NEGATIVE_INFINITY, -Number.MAX_VALUE, -1, -Number.MIN_VALUE),
+  fc.double({ max: -Number.MIN_VALUE, noNaN: true }),
+);
+
+/** An Intensity value that counts as 1: +Infinity or above 1. */
+const highArb: fc.Arbitrary<number> = fc.oneof(
+  fc.constantFrom(Number.POSITIVE_INFINITY, Number.MAX_VALUE, 2, 1 + Number.EPSILON),
+  fc.double({ min: 1 + Number.EPSILON, noNaN: true }),
+);
+
+describe("blend property (Requirements 2.4, 2.5, 2.6, 2.7)", () => {
+  // Feature: spirit-board-look, Property 1: Blend hits both ends and stays between them
+  it("hits both ends, stays between them, clamps NaN and ±Infinity, and repeats its result (2.4, 2.5, 2.6, 2.7)", () => {
+    fc.assert(
+      fc.property(calmFrenzyArb, insideArb, lowArb, highArb, ({ calm, frenzy }, t, low, high) => {
+        // 2.5: exact ends.
+        expect(blend(calm, frenzy, 0)).toBe(calm);
+        expect(blend(calm, frenzy, 1)).toBe(frenzy);
+
+        // 2.5: between the two ends, both included, within the tolerance.
+        const tol = 1e-9 * Math.max(1, Math.abs(calm), Math.abs(frenzy));
+        const v = blend(calm, frenzy, t);
+        expect(Number.isFinite(v)).toBe(true);
+        expect(v).toBeGreaterThanOrEqual(Math.min(calm, frenzy) - tol);
+        expect(v).toBeLessThanOrEqual(Math.max(calm, frenzy) + tol);
+
+        // 2.6 and 2.7: out-of-range Intensity values give the ends, without throwing.
+        expect(blend(calm, frenzy, low)).toBe(calm);
+        expect(blend(calm, frenzy, high)).toBe(frenzy);
+
+        // 2.4: equal arguments give equal results.
+        expect(Object.is(blend(calm, frenzy, t), v)).toBe(true);
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
 
 describe("blend (Requirements 2.4 to 2.7)", () => {
   it("blend(10, 20, 0.5) is 15 (2.4)", () => {
