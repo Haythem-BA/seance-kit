@@ -2,16 +2,17 @@
 
 ## Overview
 
-The plan gives Spirit Board its finished look and sound in TypeScript, one small commit per task. It builds the pure core first: the Theme, the Motion_File, Blend, Ease, Intensity and the colour maths, then the Scene_Layout and the flash model with the Flash_Guard, then the motion paths, the Seat_Rows and the frame state (`screen-frame.ts`). Next come the two new Round_Host messages, the Phantom_Namer and the phone reducer, the `kit/outputs` additions, and the Theme_Font files with their loader. Only then does the Game_Screen change: the hidden-element fix first, the page style, the `draw-*.ts` modules one by one, the switch to the new frame loop (which deletes `board-draw.ts`), the Ambience, the Lobby_Screen and the Round_Screen DOM. The Game_Phone follows: page style, Phone_Shell parts, Grant_Dots, join header, Role_Headers and each Role part, then the phone sounds and haptics. The plan ends with the source-text checks in `tests/`, the Look_Check checklist file and the Look_Check by the user.
+The plan gives Spirit Board its finished look and sound in TypeScript, one small commit per task. It builds the pure core first: the Theme, the Motion_File, Blend, Ease, Intensity and the colour maths, then the Scene_Layout and the flash model with the Flash_Guard, then the motion paths, the Seat_Rows and the frame state (`screen-frame.ts`). Next come the Theme_Font files with their loader and the Game_Screen drawing: the hidden-element fix first, the page style, the `draw-*.ts` modules one by one, the Round_Host's Phantom list, and the switch to the new frame loop (which deletes `board-draw.ts`). A manual Look check against the reference pictures follows, so the user sees the new Game_Screen as early as the dependencies allow. Then come the two new Round_Host messages, the Phantom_Namer and the phone reducer, the `kit/outputs` additions, and the rest of the Game_Screen: the Ambience, the Lobby_Screen and the Round_Screen DOM. The Game_Phone follows: page style, Phone_Shell parts, Grant_Dots, join header, Role_Headers and each Role part, then the phone sounds and haptics. The plan ends with the source-text checks in `tests/`, the Look_Check checklist file and the Look_Check by the user.
 
 After each task the PostTaskExec hook (`.kiro/hooks/auto-commit.sh`) runs `.kiro/hooks/check.sh` (exact dependency versions, `kit/` does not import `games/`, no trademarked names, `tsc --noEmit`, `vitest --run`) and commits only if every check passes. Each task is run by its own sub-agent (`run-task-groups.md`), so every task is self-contained and leaves the repo compiling with all tests green:
 
-- Until task 15.10 the Game_Screen still draws with `board-draw.ts`. The new pure and `draw-*.ts` modules are tested on their own before that. Task 15.10 wires them in and deletes `board-draw.ts` and `board-draw.test.ts`, whose checks have moved to the new test files by then (design table "Existing tests that change").
-- Task 7.1 adds `flicker` and `beat` to the `fxFrame` result and keeps `heartPulse` and `Fx.flickerUntil` for `board-draw.ts`. Task 15.10 removes the two old fields.
-- `PAGE_CSS` in `look.ts` stays for the Game_Phone until task 17.1. The Game_Screen moves to `SCREEN_CSS` in task 15.2.
-- `fonts.ts` (task 13.2) is first called by `installScreenLook` (task 15.2) and `installPhoneLook` (task 17.1).
-- `phone-view.ts` reports `sting`, `whisper` and `intensity` from task 9.11 on. `phone.ts` ignores them until group 19.
-- The colour-literal, font-name and number-literal checks of Requirements 1.2, 2.3 and 23.14 are added in group 21. Every earlier task already follows those rules for the code it writes; group 21 moves any remaining hit to `theme.ts` or `motion.ts`.
+- Until task 11.11 the Game_Screen still draws with `board-draw.ts`. The new pure and `draw-*.ts` modules are tested on their own before that. Task 11.11 wires them in and deletes `board-draw.ts` and `board-draw.test.ts`, whose checks have moved to the new test files by then (design table "Existing tests that change").
+- Task 7.1 adds `flicker` and `beat` to the `fxFrame` result and keeps `heartPulse` and `Fx.flickerUntil` for `board-draw.ts`. Task 11.11 removes the two old fields.
+- Task 11.10 (the Round_Host's Phantom list) runs right before task 11.11, because the new frame loop passes `host.phantoms()` to `stepFrame`. It needs nothing from groups 14 and 16.
+- `PAGE_CSS` in `look.ts` stays for the Game_Phone until task 20.1. The Game_Screen moves to `SCREEN_CSS` in task 11.2.
+- `fonts.ts` (task 9.2) is first called by `installScreenLook` (task 11.2) and `installPhoneLook` (task 20.1).
+- `phone-view.ts` reports `sting`, `whisper` and `intensity` from task 14.10 on. `phone.ts` ignores them until group 22.
+- The colour-literal, font-name and number-literal checks of Requirements 1.2, 2.3 and 23.14 are added in group 24. Every earlier task already follows those rules for the code it writes; group 24 moves any remaining hit to `theme.ts` or `motion.ts`.
 - Each new file that the design marks `(pure)` is added to `PURE_FILES` in `tests/spirit-board-files.test.ts` in the task that creates it, so spirit-board Requirement 13.2 covers it at once.
 
 All code follows the steering and the design: no enums, namespaces or parameter properties; `import type` for types; relative imports end in `.ts`; unit tests sit next to the code. Game_Folder tests may import only `vitest`, `fast-check` and project files, so every check that reads files runs in `tests/`. Every property test uses fast-check with `{ numRuns: 100 }` or more, a `// Feature: spirit-board-look, Property N: <title>` comment, and a `describe` or `it` title that names the criteria it validates (Requirement 23.1). Every changed or replaced old test gets a title that names the criterion of this spec that replaces its checked behaviour (Requirement 23.3). `rules.ts` and the `board.ts` fields never change (Requirement 23.4), and no npm package is added (Requirement 23.5).
@@ -196,7 +197,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
 - [ ] 7. Frame state (`games/spirit-board/screen-frame.ts`)
   - [ ] 7.1 Report flicker triggers and Beats from fxFrame
-    - `games/spirit-board/screen-fx.ts`: `FxFrame` gets `flicker: boolean` (this frame's reports trigger a Candle_Flicker) and `beat: number | null` (the latest Beat newly reached in this frame, only while Playing), as in the design section "screen-fx.ts (pure)"; `heartPulse` and `Fx.flickerUntil` stay until task 15.10, because `board-draw.ts` still reads them
+    - `games/spirit-board/screen-fx.ts`: `FxFrame` gets `flicker: boolean` (this frame's reports trigger a Candle_Flicker) and `beat: number | null` (the latest Beat newly reached in this frame, only while Playing), as in the design section "screen-fx.ts (pure)"; `heartPulse` and `Fx.flickerUntil` stay until task 11.11, because `board-draw.ts` still reads them
     - `screen-fx.test.ts` cases: a wrong Lock and an Off_Beat_Tap report give `flicker` in the frame that drains them (10.6, 4.6); a frame that passes several Beats gives one `beat`, the latest (11.2); no `beat` outside Playing (11.5, 11.6); a Lost report gives no `flicker`
     - _Requirements: 4.6, 10.6, 11.2, 11.5, 11.6_
 
@@ -285,110 +286,8 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 9. Messages, Round_Host and Phantom names
-  - [ ] 9.1 Add the Wrong_Notice and the Intensity_Notice to the payloads
-    - `games/spirit-board/wire.ts`: `{ k: "wrong" }`, `{ k: "intensity"; i }` and optional `i` in `roles`; `wrongMsg`, `intensityMsg` and the `intensity` argument of `rolesMsg`; `parseHostMsg` accepts exactly the key sets of the design section "wire.ts (pure)" (`i` a whole number 0 to 20, only with `"guide"` in `r`)
-    - `wire.test.ts` examples: each new message parses (20.8); `i` of 0.5, −1 or 21, `i` without the Guide, and an extra field give null (20.11, 20.14); old cases still pass
-    - _Requirements: 20.8, 20.11, 20.14_
-
-  - [ ] 9.2 Add property test for the payloads
-    - Add `hostMsgArb` with one-change mutations (including the new kinds and `i`) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/wire.test.ts`
-    - **Property 32: Host payloads round-trip and the parser is exact**
-    - **Validates: Requirements 20.8, 20.11, 20.14**
-
-  - [ ] 9.3 Add the Phantom_Namer and use it in the Round_Host
-    - `games/spirit-board/phantom-names.ts`: `PHANTOM_NAME_LIST` (the 16 names of "Values chosen in design") and `phantomNamer(list, count, randoms)` in place of `phantomNames`, as in the design section "phantom-names.ts (pure)"
-    - `round-host.ts`: `start()` names the Phantoms with `phantomNamer(link.players, need, [random(), …])`
-    - Replace the "Phantom N" cases in `phantom-names.test.ts` and `round-host.test.ts`; new titles name 16.2, 16.3 and 16.4: Phantoms join with list names (16.2); "Phantom N" names follow once the list runs out (16.4); every list name passes `checkName` unchanged, no two are equal case-insensitively, and none is a Name_List entry, a Role name, "Phantom" or of the form "Phantom N" (16.1; the trademark part of 16.1 is checked in task 21.5)
-    - Update any test in `tests/` that expects "Phantom N" names, so that `vitest --run` passes
-    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.8, 16.9_
-
-  - [ ] 9.4 Add property test for valid Phantom names
-    - Add `acceptedNameArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/phantom-names.test.ts`
-    - **Property 27: Phantom_Namer gives valid, distinct names**
-    - **Validates: Requirements 16.4, 16.5**
-
-  - [ ] 9.5 Add property test for the Phantom_Namer model
-    - Test in `games/spirit-board/phantom-names.test.ts` against the reference model
-    - **Property 28: Phantom_Namer matches its model**
-    - **Validates: Requirements 16.3, 16.7**
-
-  - [ ] 9.6 Add property test for every list name
-    - Test in `games/spirit-board/phantom-names.test.ts`
-    - **Property 29: Every listed name can be picked**
-    - **Validates: Requirements 16.6**
-
-  - [ ] 9.7 Let the Round_Host report its Phantoms
-    - `round-host.ts`: `phantoms(): PhantomView` with `live` (own Phantoms that joined and were not kicked or closed) and `gone` (every id this page kicked), as in the design section "round-host.ts (pure)"; the Phantoms send nothing new
-    - `round-host.test.ts` examples: a Phantom is `live` once joined (16.10); after Play again its id is in `gone` and not in `live` (15.8, 16.10); a Phantom whose join was rejected is in neither
-    - _Requirements: 15.8, 16.10_
-
-  - [ ] 9.8 Send the Wrong_Notice
-    - `round-host.ts`: in `route`, a merged report with `wrongLock !== null` and `ended === null` broadcasts `wrongMsg()` once
-    - `round-host.test.ts` examples: one Wrong_Notice per wrong Lock (20.5); none for a report with no wrong Lock or one that ends the Round, including a tick whose sub-steps make a wrong Lock and then Lost (20.5, 20.15); none in Lobby, Won or Lost (20.15); the message holds only `k` (20.8)
-    - _Requirements: 20.5, 20.8, 20.15_
-
-  - [ ] 9.9 Send the Intensity_Notice
-    - `round-host.ts`: `NoticeState` and `noticeStep`; in the deal, `intensityMsg(toTwentieths(intensityOf(state)))` right after the Guide holder's Roles message; at the end of every Playing tick, `noticeStep` sends to `holders.guide` only; the Guide's State_Request reply carries `i`, as in the design
-    - `round-host.test.ts` examples: the deal sends Roles, then `{ k: "intensity", i: 0 }`, to the Guide only (20.7, 20.8); a change inside 500 ms is sent by the first tick after the gap with that tick's value (20.7); the Guide's State_Request reply has `i` and other replies have none (20.14); no notice in Lobby, Won or Lost (20.15)
-    - _Requirements: 20.7, 20.8, 20.14, 20.15_
-
-  - [ ] 9.10 Add property test for notice spacing
-    - Add `noticeSeqArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/round-host.test.ts`
-    - **Property 33: Intensity_Notices are spaced and carry the latest value**
-    - **Validates: Requirements 20.7**
-
-  - [ ] 9.11 Handle the notices in the phone reducer
-    - `games/spirit-board/phone-view.ts`: `PhoneStep` gets `sting`, `whisper` and `intensity`; `newFakeClue(shown, received)`; the table rows of the design section "Phone: …" for `wrong`, `intensity`, `roles` with `i` and Clue_Sets; `phone.ts` and `phone-view.test.ts` follow the new `PhoneStep` shape (`phone.ts` ignores the new flags until group 19)
-    - `phone-view.test.ts` examples: a broadcast `wrong` sets `sting` in a Role_View and the Watcher_View only (20.6, 20.11); a private `intensity` reports `i / 20` in any view and changes no view (20.4, 20.11); the first Clue_Set with a Fake_Clue sets `whisper`, the same set again does not (20.3)
-    - _Requirements: 20.3, 20.4, 20.6, 20.11_
-
-  - [ ] 9.12 Add property test for the phone notices
-    - Test in `games/spirit-board/phone-view.test.ts`, with an event pool of `joined`, `wrong`, `intensity`, `roles` with and without `i`, broken payloads and the older kinds
-    - **Property 34: The phone answers the notices only where it should**
-    - **Validates: Requirements 20.4, 20.6, 20.11**
-
-  - [ ] 9.13 Add property test for the Whisper decision
-    - Test in `games/spirit-board/phone-view.test.ts`
-    - **Property 35: A Whisper plays only for a new Fake_Clue**
-    - **Validates: Requirements 20.3**
-
-  - [ ] 9.14 Add property test for Phantom_Bots and the notices
-    - Test in `games/spirit-board/phantom-bot.test.ts`; `phantom-bot.ts` needs no change
-    - **Property 36: Phantom_Bots ignore the new notices**
-    - **Validates: Requirements 20.12**
-
-- [ ] 10. Checkpoint - messages, Round_Host and Phantom names
-  - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
-  - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
-
-- [ ] 11. Kit outputs
-  - [ ] 11.1 Add wave types, glide, filter and a loudness level to play
-    - `kit/outputs/sounds.ts`: `Wave` with `"sawtooth"`, `"square"` and `"noise"`, optional `endHz` and `filterHz`, `LoopLayer` and `LoopSpec`; `kit/outputs/audio.ts`: `play(spec, level = 1)` multiplies `peak` by the clamped level; one 1-second noise buffer per context from a small fixed generator; `createBiquadFilter` in `AudioContextLike`, as in the design section "kit/outputs additions"
-    - `kit/outputs/audio.test.ts` with the fake context: level 0.5 halves the peak; level 2 and −1 clamp; a noise spec uses the buffer and a filter; an `endHz` glides the pitch; old cases pass unchanged
-    - _Requirements: 19.8, 20.10_
-
-  - [ ] 11.2 Add the sound loop
-    - `kit/outputs/audio.ts`: `SoundLoop` and `loop(spec)`: layers into one gain node at level 0, `setLevel` with `setTargetAtTime(level, now, rampMs / 3000)`, `stop` ramps to 0 and then stops and disconnects every node
-    - `audio.test.ts`: the loop builds one source per layer, starts at level 0, ramps with `setTargetAtTime`, and `stop` disconnects every node (19.8)
-    - _Requirements: 19.3, 19.8, 20.4_
-
-  - [ ] 11.3 Let the game choose the Tap_Sound and the Signal_Sound
-    - `kit/outputs/tap-feedback.ts`: `controllerTap(withSound, sound = TAP_SOUND)`; `kit/inputs/tap-input.ts`: optional `sound` in `TapInputDeps`, passed to `controllerTap`; `kit/outputs/signal-output.ts`: `signal(sound = SIGNAL_SOUND)`
-    - Tests in `tap-feedback.test.ts`, `kit/inputs/tap-input.test.ts` and `signal-output.test.ts`: a chosen sound is played (20.1, 20.2); with none, `TAP_SOUND` and `SIGNAL_SOUND` play as before
-    - _Requirements: 20.1, 20.2_
-
-  - [ ] 11.4 Make the kit Flash and Away overlay colours settable
-    - `kit/outputs/flash.ts`: background `var(--signal-flash-bg, #c8ffd8)`; `clients/phone/away-overlay.ts`: background `var(--away-bg, rgba(0,0,0,0.85))` and text `var(--away-fg, #fff)`
-    - Tests in `kit/outputs/flash.test.ts` and `clients/phone/away-overlay.test.ts`: the inline style uses the variable with today's colour as fallback, so the kit demo looks the same (1.11)
-    - _Requirements: 1.1, 1.11, 23.6_
-
-- [ ] 12. Checkpoint - kit outputs
-  - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
-  - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
-
-- [ ] 13. Fonts
-  - [ ] 13.1 Download the Theme_Font files and the licence text
+- [ ] 9. Fonts
+  - [ ] 9.1 Download the Theme_Font files and the licence text
     - Follow the design section "Font files and the font download task". The source is the Google Fonts repository, family folders for IM Fell English and IM Fell English SC. Pick one fixed commit of that repository and fetch, with `curl -fL` or a short `node -e` script using the built-in `fetch`, the raw files of that commit: the regular TTF of IM Fell English (not its italic file), the TTF of IM Fell English SC, and the `OFL.txt` of each folder. No npm package
     - Save them in `clients/public/fonts/` as `IMFeENrm28P.ttf`, `IMFeENsc28P.ttf` and `OFL.txt` (one copy if the two licence texts are byte-equal, else both texts in full, the IM Fell English text first)
     - Check before saving: each TTF starts with the bytes `00 01 00 00`; its `name` table, read by a short Node script with `node:fs` only, gives the face's family name (case-insensitive); `git hash-object` of each of the four fetched files equals the blob hash the repository lists for that path at that commit; `OFL.txt` contains "SIL Open Font License" and a line that starts with "Copyright"
@@ -397,254 +296,367 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - No code changes; the files are not loaded yet
     - _Requirements: 1.4, 1.7, 23.12_
 
-  - [ ] 13.2 Add the font loader
+  - [ ] 9.2 Add the font loader
     - Create `games/spirit-board/fonts.ts` with `FONT_FILES` and `loadThemeFonts(doc, fetchBytes)` as in the design section "fonts.ts": fetch the bytes from the page's own origin, `new FontFace(THEME.fonts.x, bytes)`, `load()`, then `doc.fonts.add(face)`; every failure is caught and ignored
     - `games/spirit-board/fonts.test.ts` with fake `FontFace` and `fonts`: nothing is added before `load()` resolves (1.5); a failed fetch, a failed `load()` or a missing `FontFace` adds nothing and throws nothing (1.10); both paths are root-relative (1.8)
     - _Requirements: 1.4, 1.5, 1.8, 1.10_
 
-- [ ] 14. Checkpoint - fonts
+- [ ] 10. Checkpoint - fonts
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 15. Game_Screen
-  - [ ] 15.1 Fix the old end text showing on the Lobby
+- [ ] 11. Game_Screen drawing
+  - [ ] 11.1 Fix the old end text showing on the Lobby
     - `games/spirit-board/look.ts`: start `PAGE_CSS` with `[hidden] { display: none !important; }`, so `canvas.board { display: block }` no longer beats the `hidden` attribute and the old end text no longer shows after "Play again"
     - `look.test.ts`: the CSS starts with the `[hidden]` rule (15.3); `screen.test.ts`: after Play again the Board canvas has `hidden` in the Lobby (15.3)
     - _Requirements: 15.3_
 
-  - [ ] 15.2 Add the Theme variables and the Game_Screen page style
+  - [ ] 11.2 Add the Theme variables and the Game_Screen page style
     - `look.ts`: `themeVars()` (every Theme colour as `--c-<name>`, `--f-body` and `--f-caps`, the CSS Motion_Values as `--m-<name>` with units, and `--signal-flash-bg`, `--away-bg`, `--away-fg`), `fontStack(primary)` from `THEME.fonts`, and `SCREEN_CSS`: `[hidden]` rule first, only `var(--…)` for colours, fonts, times, angles, scales and opacities; controls with a dark fill, thin gold border, Theme text colour, focus outline and dimmed disabled look with no glow
     - `screen.ts`: export `installScreenLook(doc)` (sets every variable on `<html>`, adds one `<style>` with `SCREEN_CSS`, starts `loadThemeFonts` with a same-origin fetch); `mountSpiritBoardScreen` stops adding `PAGE_CSS`; `clients/screen/spirit-board.ts` calls `installScreenLook(document)` before `startScreenShell`
     - `clients/spirit-board/index.html` and `clients/spirit-board/phone/index.html`: empty `#app`; the `<body style="background:#07060a">` stays
     - `look.test.ts`: every `var(--…)` in `SCREEN_CSS` has an entry in `themeVars()`; both stacks come from `THEME.fonts` (1.1, 1.4); "uses the dark page background" now reads `THEME.colours.room` (1.3); "loads no other stylesheet" still passes (1.9); `tests/spirit-board-files.test.ts`: the background check compares each page's body background to `THEME.colours.room` (1.13, 23.15)
     - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.9, 1.13, 6.9, 6.10, 15.3, 23.15_
 
-  - [ ] 15.3 Add the Candle drawing
-    - Create `games/spirit-board/draw-candle.ts` with the extended `Ctx2D` type of the design section "Drawing modules (draw-*.ts)" (exported for the other draw files; `board-draw.ts` keeps its own until 15.10) and the drawing of wax, drips, dish, the three Flame_Layers on the blue base (gradient soft edge, no `ctx.filter`), Glow, Smoke_Wisps, Stub, Wick_Ember and Cost_Text from the `SceneFrame`, in Theme colours and the Theme font stacks
+  - [ ] 11.3 Add the Candle drawing
+    - Create `games/spirit-board/draw-candle.ts` with the extended `Ctx2D` type of the design section "Drawing modules (draw-*.ts)" (exported for the other draw files; `board-draw.ts` keeps its own until 11.11) and the drawing of wax, drips, dish, the three Flame_Layers on the blue base (gradient soft edge, no `ctx.filter`), Glow, Smoke_Wisps, Stub, Wick_Ember and Cost_Text from the `SceneFrame`, in Theme colours and the Theme font stacks
     - `games/spirit-board/draw-candle.test.ts` with a fake context: no flame, Glow or Board_Light at Candle_Time 0 (10.7); the Cost_Text font is set from the Theme stack and measured each frame (1.6); no number for the Candle_Time is drawn (10.1)
     - _Requirements: 1.6, 10.1, 10.3, 10.5, 10.7, 10.8, 10.9_
 
-  - [ ] 15.4 Add the room drawing
+  - [ ] 11.4 Add the room drawing
     - Create `games/spirit-board/draw-room.ts`: room colour (normal or Lost), Fog, Dust_Motes, Board_Light (radial light from the flame, 0 beyond `BOARD_LIGHT_REACH`; round the Lobby_Candle in the Lobby) and the Lobby_Candle with the flame drawing of `draw-candle.ts`
     - `games/spirit-board/draw-room.test.ts` with a fake context: the room fills the window first; the Lost room colour is used only when the frame says so (14.3)
     - _Requirements: 7.1, 7.6, 7.7, 14.3_
 
-  - [ ] 15.5 Add the Board drawing
+  - [ ] 11.5 Add the Board drawing
     - Create `games/spirit-board/draw-board.ts`: inside the Board_Shake transform, the wood panel with a grain image cached per layout, the double brass border, Cracks, Wood_Face, hold mark, wrong flash, letters (each with its jitter offset, glow images cached per layout and font load), YES and NO, the moon ornament, the divider with its diamond, blanks, Spelled_Letters, and the Won and Lost Ghost_Name letters; no frame round any Letter_Field
     - `games/spirit-board/draw-board.test.ts` with a fake context: letters are drawn at the `SceneFrame` places in the Theme body stack, measured each frame (1.6, 5.7); no rectangle outline per Letter_Field (8.3); the grain image is made once per layout (22.6)
     - _Requirements: 1.6, 5.7, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.11, 8.12, 12.4, 22.6_
 
-  - [ ] 15.6 Add the Planchette drawing
+  - [ ] 11.6 Add the Planchette drawing
     - Create `games/spirit-board/draw-planchette.ts`: shadow, wooden teardrop body, brass ring, Glass_Window and engraved arrow, sized in Board units (110 × 140, window radius 40, centre 45 below the top), upright, at the `SceneFrame` place with the shake and tremble offsets
     - `games/spirit-board/draw-planchette.test.ts` with a fake context: the shadow is drawn before the body; the window centre is the given place (9.2)
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
-  - [ ] 15.7 Add the Heart drawing
+  - [ ] 11.7 Add the Heart drawing
     - Create `games/spirit-board/draw-heart.ts`: the Heart (110 × 100 units at scale 1) over its glow, at the frame's scale and glow level, in `heart` or `heartDull`, with no glow when dull
     - `games/spirit-board/draw-heart.test.ts` with a fake context: the glow is drawn under the Heart; the dull Heart draws no glow (11.6)
     - _Requirements: 11.1, 11.3, 11.6_
 
-  - [ ] 15.8 Add the Red_Edge_Pulse and Blackout drawing
+  - [ ] 11.8 Add the Red_Edge_Pulse and Blackout drawing
     - Create `games/spirit-board/draw-effects.ts`: the Red_Edge_Pulse in four bands of width `redEdgeW` along the window edges, outside the Board_Shake, and the Blackout over the whole window at the frame's depth
     - `games/spirit-board/draw-effects.test.ts` with a fake context: nothing is drawn at level 0 (12.2); the bands lie inside `redEdgeW` of the edges
     - _Requirements: 12.1, 12.7_
 
-  - [ ] 15.9 Add the end drawing
-    - Create `games/spirit-board/draw-ends.ts`: the Ghost_Figure (tall, see-through, hollow eyes, torn lower edge fading to 0), the Won text in pale white-violet italics, "The candle died" in large cream small capitals, and the jump scare face moved from `board-draw.ts` in Theme colours (`board-draw.ts` and `screen.ts` import it from here until 15.10)
+  - [ ] 11.9 Add the end drawing
+    - Create `games/spirit-board/draw-ends.ts`: the Ghost_Figure (tall, see-through, hollow eyes, torn lower edge fading to 0), the Won text in pale white-violet italics, "The candle died" in large cream small capitals, and the jump scare face moved from `board-draw.ts` in Theme colours (`board-draw.ts` and `screen.ts` import it from here until 11.11)
     - `games/spirit-board/draw-ends.test.ts` with a fake context: the Ghost_Figure opacity stays below 1 (13.2); the Lost text uses the caps stack (14.6); the scare face fills the given size (14.1)
     - _Requirements: 13.2, 13.3, 14.1, 14.6_
 
-  - [ ] 15.10 Switch the Game_Screen to the new frame loop
+  - [ ] 11.10 Let the Round_Host report its Phantoms
+    - `round-host.ts`: `phantoms(): PhantomView` with `live` (own Phantoms that joined and were not kicked or closed) and `gone` (every id this page kicked), as in the design section "round-host.ts (pure)"; the Phantoms send nothing new
+    - `round-host.test.ts` examples: a Phantom is `live` once joined (16.10); after Play again its id is in `gone` and not in `live` (15.8, 16.10); a Phantom whose join was rejected is in neither
+    - _Requirements: 15.8, 16.10_
+
+  - [ ] 11.11 Switch the Game_Screen to the new frame loop
     - `screen.ts`: one full-window scene canvas under the DOM (`position: fixed; inset: 0`, resized to `innerWidth × devicePixelRatio` in the frame), one `requestAnimationFrame` loop that reads the window size, calls `stepFrame`, draws with the `draw-*.ts` modules in the design's order, updates the DOM and plays the frame's sounds; no resize handler; the link handlers and `host.onReport` only store state; the jump scare keeps its own full-page canvas on top; the Lobby DOM parts and the shell's player list are hidden outside the Lobby
     - Delete `games/spirit-board/board-draw.ts` and `games/spirit-board/board-draw.test.ts` (their checks now live in `screen-frame.test.ts`, `motion-paths.test.ts` and the `draw-*.test.ts` files); remove `heartPulse` and `Fx.flickerUntil` from `screen-fx.ts` and its tests
     - `screen.test.ts`: link events draw nothing until a frame (22.1, 22.2); the player list cases for Won and Lost now check that the Round_Screen hides the player list (5.1); the frame draws the scene from `stepFrame` and plays its sounds only while `audio.isRunning()` (19.5)
     - _Requirements: 3.7, 3.12, 5.1, 5.6, 9.4, 9.5, 14.1, 15.1, 19.5, 22.1, 22.2, 22.3, 22.4, 22.5_
 
-  - [ ] 15.11 Add the Ambience and the heart sound level
+- [ ] 12. Checkpoint - Game_Screen drawing
+  - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
+  - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
+
+- [ ] 13. Look check vs the reference pictures (needs the user; nothing is coded in this task)
+  - Stop here. No later task starts until the user has replied.
+  - Tell the user to start the Server (`npm run dev:server`) and the Vite dev server (`npm run dev`) in their own terminals, open the Spirit Board screen page (`/spirit-board/`) on the Vite dev server, and play Rounds with Phantoms in the empty seats.
+  - The user compares the running Game_Screen with the reference pictures: the Board, the Candle, the Heart, the Planchette, the effects as the Intensity rises, and the Won and Lost looks. The Lobby_Screen, the Round_Screen DOM, the Game_Phone and the new sounds come in later groups and are not part of this check.
+  - Wait for the user's go-ahead or list of changes. Any change becomes a fix task agreed with the user before the next group starts.
+
+- [ ] 14. Messages, Round_Host and Phantom names
+  - [ ] 14.1 Add the Wrong_Notice and the Intensity_Notice to the payloads
+    - `games/spirit-board/wire.ts`: `{ k: "wrong" }`, `{ k: "intensity"; i }` and optional `i` in `roles`; `wrongMsg`, `intensityMsg` and the `intensity` argument of `rolesMsg`; `parseHostMsg` accepts exactly the key sets of the design section "wire.ts (pure)" (`i` a whole number 0 to 20, only with `"guide"` in `r`)
+    - `wire.test.ts` examples: each new message parses (20.8); `i` of 0.5, −1 or 21, `i` without the Guide, and an extra field give null (20.11, 20.14); old cases still pass
+    - _Requirements: 20.8, 20.11, 20.14_
+
+  - [ ] 14.2 Add property test for the payloads
+    - Add `hostMsgArb` with one-change mutations (including the new kinds and `i`) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/wire.test.ts`
+    - **Property 32: Host payloads round-trip and the parser is exact**
+    - **Validates: Requirements 20.8, 20.11, 20.14**
+
+  - [ ] 14.3 Add the Phantom_Namer and use it in the Round_Host
+    - `games/spirit-board/phantom-names.ts`: `PHANTOM_NAME_LIST` (the 16 names of "Values chosen in design") and `phantomNamer(list, count, randoms)` in place of `phantomNames`, as in the design section "phantom-names.ts (pure)"
+    - `round-host.ts`: `start()` names the Phantoms with `phantomNamer(link.players, need, [random(), …])`
+    - Replace the "Phantom N" cases in `phantom-names.test.ts` and `round-host.test.ts`; new titles name 16.2, 16.3 and 16.4: Phantoms join with list names (16.2); "Phantom N" names follow once the list runs out (16.4); every list name passes `checkName` unchanged, no two are equal case-insensitively, and none is a Name_List entry, a Role name, "Phantom" or of the form "Phantom N" (16.1; the trademark part of 16.1 is checked in task 24.5)
+    - Update any test in `tests/` that expects "Phantom N" names, so that `vitest --run` passes
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.8, 16.9_
+
+  - [ ] 14.4 Add property test for valid Phantom names
+    - Add `acceptedNameArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/phantom-names.test.ts`
+    - **Property 27: Phantom_Namer gives valid, distinct names**
+    - **Validates: Requirements 16.4, 16.5**
+
+  - [ ] 14.5 Add property test for the Phantom_Namer model
+    - Test in `games/spirit-board/phantom-names.test.ts` against the reference model
+    - **Property 28: Phantom_Namer matches its model**
+    - **Validates: Requirements 16.3, 16.7**
+
+  - [ ] 14.6 Add property test for every list name
+    - Test in `games/spirit-board/phantom-names.test.ts`
+    - **Property 29: Every listed name can be picked**
+    - **Validates: Requirements 16.6**
+
+  - [ ] 14.7 Send the Wrong_Notice
+    - `round-host.ts`: in `route`, a merged report with `wrongLock !== null` and `ended === null` broadcasts `wrongMsg()` once
+    - `round-host.test.ts` examples: one Wrong_Notice per wrong Lock (20.5); none for a report with no wrong Lock or one that ends the Round, including a tick whose sub-steps make a wrong Lock and then Lost (20.5, 20.15); none in Lobby, Won or Lost (20.15); the message holds only `k` (20.8)
+    - _Requirements: 20.5, 20.8, 20.15_
+
+  - [ ] 14.8 Send the Intensity_Notice
+    - `round-host.ts`: `NoticeState` and `noticeStep`; in the deal, `intensityMsg(toTwentieths(intensityOf(state)))` right after the Guide holder's Roles message; at the end of every Playing tick, `noticeStep` sends to `holders.guide` only; the Guide's State_Request reply carries `i`, as in the design
+    - `round-host.test.ts` examples: the deal sends Roles, then `{ k: "intensity", i: 0 }`, to the Guide only (20.7, 20.8); a change inside 500 ms is sent by the first tick after the gap with that tick's value (20.7); the Guide's State_Request reply has `i` and other replies have none (20.14); no notice in Lobby, Won or Lost (20.15)
+    - _Requirements: 20.7, 20.8, 20.14, 20.15_
+
+  - [ ] 14.9 Add property test for notice spacing
+    - Add `noticeSeqArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/round-host.test.ts`
+    - **Property 33: Intensity_Notices are spaced and carry the latest value**
+    - **Validates: Requirements 20.7**
+
+  - [ ] 14.10 Handle the notices in the phone reducer
+    - `games/spirit-board/phone-view.ts`: `PhoneStep` gets `sting`, `whisper` and `intensity`; `newFakeClue(shown, received)`; the table rows of the design section "Phone: …" for `wrong`, `intensity`, `roles` with `i` and Clue_Sets; `phone.ts` and `phone-view.test.ts` follow the new `PhoneStep` shape (`phone.ts` ignores the new flags until group 22)
+    - `phone-view.test.ts` examples: a broadcast `wrong` sets `sting` in a Role_View and the Watcher_View only (20.6, 20.11); a private `intensity` reports `i / 20` in any view and changes no view (20.4, 20.11); the first Clue_Set with a Fake_Clue sets `whisper`, the same set again does not (20.3)
+    - _Requirements: 20.3, 20.4, 20.6, 20.11_
+
+  - [ ] 14.11 Add property test for the phone notices
+    - Test in `games/spirit-board/phone-view.test.ts`, with an event pool of `joined`, `wrong`, `intensity`, `roles` with and without `i`, broken payloads and the older kinds
+    - **Property 34: The phone answers the notices only where it should**
+    - **Validates: Requirements 20.4, 20.6, 20.11**
+
+  - [ ] 14.12 Add property test for the Whisper decision
+    - Test in `games/spirit-board/phone-view.test.ts`
+    - **Property 35: A Whisper plays only for a new Fake_Clue**
+    - **Validates: Requirements 20.3**
+
+  - [ ] 14.13 Add property test for Phantom_Bots and the notices
+    - Test in `games/spirit-board/phantom-bot.test.ts`; `phantom-bot.ts` needs no change
+    - **Property 36: Phantom_Bots ignore the new notices**
+    - **Validates: Requirements 20.12**
+
+- [ ] 15. Checkpoint - messages, Round_Host and Phantom names
+  - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
+  - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
+
+- [ ] 16. Kit outputs
+  - [ ] 16.1 Add wave types, glide, filter and a loudness level to play
+    - `kit/outputs/sounds.ts`: `Wave` with `"sawtooth"`, `"square"` and `"noise"`, optional `endHz` and `filterHz`, `LoopLayer` and `LoopSpec`; `kit/outputs/audio.ts`: `play(spec, level = 1)` multiplies `peak` by the clamped level; one 1-second noise buffer per context from a small fixed generator; `createBiquadFilter` in `AudioContextLike`, as in the design section "kit/outputs additions"
+    - `kit/outputs/audio.test.ts` with the fake context: level 0.5 halves the peak; level 2 and −1 clamp; a noise spec uses the buffer and a filter; an `endHz` glides the pitch; old cases pass unchanged
+    - _Requirements: 19.8, 20.10_
+
+  - [ ] 16.2 Add the sound loop
+    - `kit/outputs/audio.ts`: `SoundLoop` and `loop(spec)`: layers into one gain node at level 0, `setLevel` with `setTargetAtTime(level, now, rampMs / 3000)`, `stop` ramps to 0 and then stops and disconnects every node
+    - `audio.test.ts`: the loop builds one source per layer, starts at level 0, ramps with `setTargetAtTime`, and `stop` disconnects every node (19.8)
+    - _Requirements: 19.3, 19.8, 20.4_
+
+  - [ ] 16.3 Let the game choose the Tap_Sound and the Signal_Sound
+    - `kit/outputs/tap-feedback.ts`: `controllerTap(withSound, sound = TAP_SOUND)`; `kit/inputs/tap-input.ts`: optional `sound` in `TapInputDeps`, passed to `controllerTap`; `kit/outputs/signal-output.ts`: `signal(sound = SIGNAL_SOUND)`
+    - Tests in `tap-feedback.test.ts`, `kit/inputs/tap-input.test.ts` and `signal-output.test.ts`: a chosen sound is played (20.1, 20.2); with none, `TAP_SOUND` and `SIGNAL_SOUND` play as before
+    - _Requirements: 20.1, 20.2_
+
+  - [ ] 16.4 Make the kit Flash and Away overlay colours settable
+    - `kit/outputs/flash.ts`: background `var(--signal-flash-bg, #c8ffd8)`; `clients/phone/away-overlay.ts`: background `var(--away-bg, rgba(0,0,0,0.85))` and text `var(--away-fg, #fff)`
+    - Tests in `kit/outputs/flash.test.ts` and `clients/phone/away-overlay.test.ts`: the inline style uses the variable with today's colour as fallback, so the kit demo looks the same (1.11)
+    - _Requirements: 1.1, 1.11, 23.6_
+
+- [ ] 17. Checkpoint - kit outputs
+  - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
+  - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
+
+- [ ] 18. Game_Screen Lobby, Round DOM and Ambience
+  - [ ] 18.1 Add the Ambience and the heart sound level
     - `games/spirit-board/screen-sounds.ts`: `AMBIENCE` as a `LoopSpec` (two detuned sine drones at 55 and 82.4 Hz with a slow wobble, a quiet low-passed noise layer); `screen.ts`: the Start handler runs `audio.unlock()` first, then, while no Ambience exists and the unlock did not throw, `audio.loop(AMBIENCE)` in a `try` at level 0; each frame calls `setLevel(levels.ambience, SOUND_RAMP_MS)` when it changed by 0.005 or more; the heart sound plays with `audio.play(HEART_SOUND, levels.heart)`
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
     - _Requirements: 12.8, 14.2, 19.1, 19.2, 19.3, 19.4, 19.6, 19.7, 19.9_
 
-  - [ ] 15.12 Hand the game the Screen_Shell info
+  - [ ] 18.2 Hand the game the Screen_Shell info
     - `clients/screen/shell.ts`: `ShellInfo`, and `info()`, `onInfo(fn)`, `drawQr(canvas, text)` (today's QR drawing from `room-view.ts`: dark modules on white, quiet zone of 4) and `retry()` on `ScreenShell`, as in the design section "Screen_Shell: clients/screen/shell.ts"; `render()` stores the info and calls the listeners; the kit demo keeps appending the shell elements
     - Tests in a new `clients/screen/shell.test.ts` or in `room-view.test.ts`: `info()` holds the code, URL and warnings after a Room_Code, and `room: null` before it and after "server full" (6.13); `onInfo` fires on a change; the kit demo page is unchanged (23.6)
     - _Requirements: 6.3, 6.13, 23.6_
 
-  - [ ] 15.13 Add the Lobby_Screen DOM builder
+  - [ ] 18.3 Add the Lobby_Screen DOM builder
     - Create `games/spirit-board/lobby-view.ts`: built once, updated from `DomFrame.lobby` only when the data changed: the three-column grid; title, task text, the turned QR_Card with "Scan to join", a canvas filled by `drawQr` and "Room code" with the code (no canvas and no code without a Room_Code), the wrapped join URL, warnings, status line with "Try again"; Seat_Rows with Seat_Candle (`lit`, `dim`, `out`), Slot number, name or "Empty seat", Phantom_Mark and "reconnecting" or "away"; the empty Reserved_Row; the Seat_Mode Option_Row as `button`s with `aria-pressed` (hidden with `visibility: hidden`); Start; "server full" and the Phantom join failure message; the empty Lobby_Candle column
     - `games/spirit-board/lobby-view.test.ts` with the fake `Document`: QR_Card parts and `drawQr` called with the URL (6.2, 6.3); no QR canvas or code without a Room_Code (6.13); the join URL in full (6.4); Option_Row buttons with `aria-pressed`, Enter and Space as native buttons, one selected (6.8); the Reserved_Row is empty (6.12); a hidden Option_Row keeps its space (6.17); every part of 6.1 is present (6.1)
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.12, 6.13, 6.14, 6.15, 6.16, 6.17_
 
-  - [ ] 15.14 Show the Lobby_Screen
+  - [ ] 18.4 Show the Lobby_Screen
     - `screen.ts`: `ScreenParts.lobby` becomes `shell: Pick<ScreenShell, "info" | "onInfo" | "drawQr" | "retry">`; the Lobby uses `lobby-view.ts` with `seatRows(players, host.phantoms())`; the radios are removed; `onInfo` only marks the frame dirty; `clients/screen/spirit-board.ts` passes the shell parts and no longer appends the shell elements
     - `screen.test.ts`: the radio cases become Option_Row button cases, titled with 6.8; a kicked Phantom leaves the Seat_Rows from the next frame (15.8); the Phantom_Mark shows only for live Phantoms (6.16); the Lobby_Screen shows nothing of the Round_Screen (15.1)
     - _Requirements: 6.1, 6.8, 6.16, 15.1, 15.8, 22.2, 23.6_
 
-  - [ ] 15.15 Add the Round_Screen DOM
+  - [ ] 18.5 Add the Round_Screen DOM
     - Create `games/spirit-board/round-view.ts` and use it in `screen.ts`: the Corner_Title, the Corner_Room, the one-line Round_Status_Line (warnings and status joined with " · ", ellipsis, full `textContent`) and "Play again", each placed from `SceneLayout` only when the layout changes; "Play again" hides itself and disarms inside its click handler and ignores presses until a later Round's end shows it again; the old Play again button is removed
     - `games/spirit-board/round-view.test.ts` with the fake `Document`: the corners show "Spirit Board" and "Room " plus the code (5.2); the status line holds the full text and hides when empty (5.8); "Play again" is a styled button and works by click and keyboard (13.6); a second press does nothing (15.7); "Play again" shows in the same frame as the first Lost-look frame (14.8)
     - _Requirements: 5.2, 5.8, 13.6, 14.8, 15.7_
 
-- [ ] 16. Checkpoint - Game_Screen
+- [ ] 19. Checkpoint - Game_Screen
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can open `/spirit-board/` locally to see the new Game_Screen before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 17. Game_Phone views and Role parts
-  - [ ] 17.1 Add the Game_Phone page style
+- [ ] 20. Game_Phone views and Role parts
+  - [ ] 20.1 Add the Game_Phone page style
     - `look.ts`: `PHONE_CSS` (the `[hidden]` rule first, only `var(--…)` values) for every view of 17.1: page background with the faint warm glow, gold small-capital headings, cream body text of at least 16 px, controls in every state, the Away overlay and Upright_Note hooks; the existing classes (`role-block`, `clue-list`, `fake-tell`, `clue-blink`, `heart-button`, `heart-pulse`) move to variables; remove `PAGE_CSS`
     - `phone.ts`: export `installPhoneLook(doc)` (variables on `<html>`, one `<style>` with `PHONE_CSS`, `loadThemeFonts`); `render` no longer adds a `<style>`; `clients/phone/spirit-board.ts` calls `installPhoneLook(document)` before `startPhoneShell`
     - `look.test.ts`: the case "has the Fake_Tell flicker class and the heart pulse class" now checks the classes use `--m-heart-peak`, `--m-pulse-ms` and the Fake_Tell variables (18.14, 18.7); every `var(--…)` in `PHONE_CSS` has an entry in `themeVars()`; `phone.test.ts`: the style is installed once before the first view (17.2); which view shows for each view of 17.1 (17.1)
     - _Requirements: 1.1, 1.4, 1.5, 17.1, 17.2, 17.3, 17.12, 17.13, 17.14, 17.15_
 
-  - [ ] 17.2 Add the Phone_Shell parts and options
+  - [ ] 20.2 Add the Phone_Shell parts and options
     - `clients/phone/shell.ts`: `PhoneShellParts` gets `audio`, `onFlash(fn)` (true when the Flash layer shows, false when it hides) and `signal(sound?)`; `startPhoneShell` gets the options `grantDots` and `joinHeader`, as in the design section "Phone_Shell: clients/phone/shell.ts"; `phone.ts` `PhoneParts` follows the new shape
     - New `clients/phone/shell.test.ts` with the fake `Document`: without the options the four grant lines show as today (17.9); with `grantDots` the view is placed after every section and gets four `set` calls after the Start_Tap and none before (17.5, 17.10); `set("wakeLock", …)` and `set("sound", …)` follow later changes (17.7); the join header comes before the join form (17.4); `onFlash` hears true and false around the Flash
     - _Requirements: 17.4, 17.5, 17.7, 17.9, 17.10, 23.6_
 
-  - [ ] 17.3 Add the Grant_Dots
+  - [ ] 20.3 Add the Grant_Dots
     - Create `games/spirit-board/grant-dots.ts` with `GrantLabel`, `grantDotLook`, `grantDotName`, `GrantDotsView` and `createGrantDots(doc)`; `phone.ts` re-exports `createGrantDots`; `clients/phone/spirit-board.ts` passes it as `grantDots`
     - `games/spirit-board/grant-dots.test.ts`: three looks differ in shape or fill (17.6); all 12 accessible names, such as "Wake lock: denied", with the label as visible text (17.11); `set` changes only one dot (17.7)
     - Change the grant text line cases of the Game_Phone to Grant_Dot cases, titled with 17.5 and 17.9; the kit demo cases keep the lines
     - _Requirements: 17.5, 17.6, 17.7, 17.11_
 
-  - [ ] 17.4 Add the join header
+  - [ ] 20.4 Add the join header
     - Create `games/spirit-board/phone-parts.ts` with `buildJoinHeader(doc)` (a CSS candle with flame layers moved by the `--m-flame-*` variables and its Glow, then `h1` "Spirit Board"); `phone.ts` re-exports it; `clients/phone/spirit-board.ts` passes it as `joinHeader`; join form CSS in `PHONE_CSS` (labels in small capitals, centred letter-spaced code, wide "Join" button, error lines in `danger`, wrapping)
     - `phone.test.ts` or a new `phone-parts.test.ts`: the header holds the candle and the title, set with `textContent` (17.4)
     - _Requirements: 17.4_
 
-  - [ ] 17.5 Add the Role_Headers
+  - [ ] 20.5 Add the Role_Headers
     - `phone-parts.ts`: `roleHeader(role)` (`p.role-label` "Your role", `h2.role-name`, `div.role-divider`, `p.role-instruction`); `phone.ts`: one `section.role` per held Role in `ROLES` order, header followed directly by the Role part
     - `phone.test.ts`: the role-block markup cases become Role_Header cases, titled with 18.1; a Guide and Seer phone shows two headers in order and nothing of the other Roles (18.1)
     - _Requirements: 18.1_
 
-  - [ ] 17.6 Add the Guide_Dial place function
+  - [ ] 20.6 Add the Guide_Dial place function
     - Create `games/spirit-board/guide-dial.ts` with `dialPlace(tilt, dial)` as in the design; add it to `PURE_FILES`
     - `games/spirit-board/guide-dial.test.ts` examples: `null` and `[0, 0]` give the centre; a tilt of 4° lies on the inner circle and 30° or more on the rim; `x > 0` goes right and `y > 0` goes down (18.2)
     - _Requirements: 18.2, 18.3_
 
-  - [ ] 17.7 Add property test for the Guide_Dial place
+  - [ ] 20.7 Add property test for the Guide_Dial place
     - Add `tiltArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/guide-dial.test.ts`
     - **Property 30: The Guide_Dial shows the tilt**
     - **Validates: Requirements 18.2, 18.3**
 
-  - [ ] 17.8 Show the Guide_Dial
+  - [ ] 20.8 Show the Guide_Dial
     - `phone-parts.ts`: `guideDial` (canvas with wooden dial, brass rim, crosshair, inner circle and small Planchette, and `draw(place)`); `phone.ts`: mount the Tilt_Input with `setInput: (v) => { latestTilt = v; link.setInput(v); }`; a phone frame loop redraws the dial at most once per animation frame and only when `latestTilt` changed; the Drag_Pad gets the Theme look by its class
     - `phone.test.ts` with a fake frame scheduler: two tilts before a frame give one drawing at the latest place (22.8); no drawing in the input handler (22.8); the dial sends nothing (18.5, 22.7); the Drag_Pad shows with the dial (18.4)
     - _Requirements: 18.2, 18.4, 18.5, 22.7, 22.8_
 
-  - [ ] 17.9 Add property test for the unchanged tilt
+  - [ ] 20.9 Add property test for the unchanged tilt
     - Test in `games/spirit-board/phone.test.ts`, with Tilt_Value sequences from `tiltArb` passed through a fake Tilt_Input
     - **Property 31: The Guide's tilt passes through unchanged**
     - **Validates: Requirements 18.5, 22.7**
 
-  - [ ] 17.10 Show the Clue_Cards and the new Clue_Blink
+  - [ ] 20.10 Show the Clue_Cards and the new Clue_Blink
     - `phone-parts.ts`: `clueCards`; `phone.ts`: the Letter_Line as a caps heading, then `ul.clue-list` of `li.clue-card` cards turned by `±var(--m-clue-turn)`, first anticlockwise then alternating, `data-fake` on a Fake_Clue card, full text wrapping; the Clue_Blink is the `clue-blink` class on the list (`filter: brightness(var(--m-clue-blink-brightness))` with the fade variable), removed after `CLUE_BLINK_MS`; a blink while one shows only re-arms the timer, with no new dip
     - `phone.test.ts`: cards in Clue_Set order with alternating turns (18.6); a 40-character Clue is shown in full (18.6); the blink class is on the list only, never on the Letter_Line (18.9); a second blink re-arms the timer and does not remove and re-add the class (4.9)
     - _Requirements: 4.9, 18.6, 18.9_
 
-  - [ ] 17.11 Add the Fake_Tell flick plan
+  - [ ] 20.11 Add the Fake_Tell flick plan
     - Create `games/spirit-board/phone-fx.ts` with `flickDue(shownAt, lastDue, now)` as in the design; add it to `PURE_FILES`
     - `games/spirit-board/phone-fx.test.ts` examples: flicks are due 1300 ms apart (two every 2.6 s) (18.7); several overdue flicks give one due time (4.9); nothing is due before the first 1300 ms
     - _Requirements: 4.9, 18.7_
 
-  - [ ] 17.12 Show the Fake_Tell flicks
+  - [ ] 20.12 Show the Fake_Tell flicks
     - `phone.ts`: keep the shown-at time of the shown Fake_Clue text (reset when a new Fake_Clue text shows); the phone frame loop passes each `flickDue` result to `flickGate` and toggles `.flick` on the `data-fake` card for `FAKE_TELL_FLICK_MS` when it starts; `PHONE_CSS`: `.flick` turns the card `violet` and keeps the text colour, size and place
     - `phone.test.ts` with fake time: flicks start only on Fake_Clue cards and never on a Real_Clue card, also during a Clue_Blink (18.7, 18.8); flicks after a long gap are at least 1000 ms apart (4.9)
     - _Requirements: 4.9, 18.7, 18.8_
 
-  - [ ] 17.13 Show the Spirit_Glass
+  - [ ] 20.13 Show the Spirit_Glass
     - `phone-parts.ts`: `spiritGlass`; `phone.ts`: the unlit `div.spirit-glass` in the Medium's part, lit by `parts.onFlash(lit => …)` exactly while the Flash shows; the Shake_Button keeps its kit element with the Theme look
     - `phone.test.ts`: the glass is unlit with no Flash (18.10); it lights with the Flash and goes dark when the Flash ends (18.11); a shake or a Shake_Button press leaves it unchanged (18.16); the Shake_Button shows with the glass (18.12)
     - _Requirements: 18.10, 18.11, 18.12, 18.16_
 
-  - [ ] 17.14 Show the Heart_Button pulse
+  - [ ] 20.14 Show the Heart_Button pulse
     - `phone-parts.ts`: `styleHeartButton` (class `heart-button`, `aria-label="Heartbeat"`); `phone.ts`: a Beat_Cue adds `pulse` and `pulse-glow` in the handler; a timer of `HEART_BUTTON_SHOWN_MS` removes both; a Beat_Cue while they are on only re-arms the timer; `HEART_PULSE_MS` and `HEART_PULSE_CLASS` go away
     - `phone.test.ts`: the heart-pulse timer cases now check the `pulse` and `pulse-glow` classes and their 500 ms timer, titled with 18.14; Beat_Cues at 0, 520 and 900 ms give pulse starts at 0 and 520 only (4.12, 4.9); a Beat_Cue starts no sound, vibration, Tap_Haptic or Flash (18.14); the Keeper's tap still sends the Tap_Event (18.13, 21.1)
     - _Requirements: 4.9, 4.12, 18.13, 18.14, 21.1_
 
-  - [ ] 17.15 Add property test for the Game_Phone flash limit
+  - [ ] 20.15 Add property test for the Game_Phone flash limit
     - Add `phoneRunArb` (one dealt Role combination, page 360 × 640 or 430 × 932, messages as in the design section "Generators") to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/flash-guard.test.ts`, driving `mountSpiritBoardPhone` with the fake `Document`, timers and frame scheduler of `phone.test.ts` and counting each handler call's starts with `phoneFootprint`, `phoneRedParts`, `countsAsFlash` and `countsAsRedFlash`
     - **Property 8: A Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.2, 4.9, 4.12, 4.13, 18.7, 18.8**
 
-- [ ] 18. Checkpoint - Game_Phone views and Role parts
+- [ ] 21. Checkpoint - Game_Phone views and Role parts
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can open `/spirit-board/phone/` on a phone to see the new views before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 19. Phone sounds and haptics
-  - [ ] 19.1 Add the phone sound data
+- [ ] 22. Phone sounds and haptics
+  - [ ] 22.1 Add the phone sound data
     - Create `games/spirit-board/phone-sounds.ts` with `THUMP`, `CHIME`, `WHISPER` and `STING` as `SoundSpec` and `RUMBLE` as `LoopSpec`, Web Audio only, no audio file
     - `games/spirit-board/phone-sounds.test.ts`: every spec has a known wave, a peak in (0, 1] and positive times; the Whisper uses noise; the Rumble is low (20.10)
     - _Requirements: 20.10_
 
-  - [ ] 19.2 Play the Thump and the Chime
+  - [ ] 22.2 Play the Thump and the Chime
     - `phone.ts`: the Keeper's Tap_Input gets `sound: THUMP`; a Medium_Signal calls `parts.signal(CHIME)`
     - `phone.test.ts`: one Thump per Heart_Button tap, on or off the Beat (20.1); one Chime with the Flash per Medium_Signal (20.2, 21.4); no sound when the Sound_Status is not "granted" or the context is not running, and nothing later (20.9)
     - _Requirements: 20.1, 20.2, 20.9, 21.4_
 
-  - [ ] 19.3 Play the Whisper and the Sting
+  - [ ] 22.3 Play the Whisper and the Sting
     - `phone.ts`: `whisper` → `audio.play(WHISPER)` and `sting` → `audio.play(STING)`, each only with sound granted and running, in a `try`
     - `phone.test.ts`: one Whisper for a new Fake_Clue and none for a repeat (20.3); one Sting per Wrong_Notice in a Role_View or the Watcher_View, none in the Waiting_View or End_View (20.6, 20.11); a playing Rumble goes on during a Sting (20.6); no sound without sound granted (20.9)
     - _Requirements: 20.3, 20.6, 20.9, 20.11, 21.4_
 
-  - [ ] 19.4 Play the Rumble
+  - [ ] 22.4 Play the Rumble
     - `phone.ts`: the kept Intensity (0 after each `joined`, updated by every reported `intensity`); a rebuild to a Guide Role_View with sound available starts `audio.loop(RUMBLE)` and sets its level by `blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, intensity)` over `SOUND_RAMP_MS`; each new Intensity ramps it; a rebuild to any other view stops it in that handler
     - `phone.test.ts`: the Rumble starts at the Calm level before any notice and ramps on a notice (20.4); a notice kept from outside a Guide view is used when the Guide view shows (20.11); leaving the Guide view stops it (20.13); no Rumble without sound at the time the view is built (20.9)
     - _Requirements: 20.4, 20.9, 20.11, 20.13_
 
-  - [ ] 19.5 Add the haptic checks
+  - [ ] 22.5 Add the haptic checks
     - `phone.test.ts` with a fake `navigator.vibrate` and a fake switch haptic: one Short_Buzz per Heart_Button tap inside the tap handler, before any `await`, also without sound (21.1, 21.5); no vibration for a Medium_Signal, Wrong_Notice, Beat_Cue, Intensity_Notice, Clue_Set or the Start_Tap (21.3); a haptic that throws or does nothing leaves the tap, the Thump and the Tap_Event working (21.6); the Short_Buzz is the kit Tap_Haptic with its duration (21.2)
     - Change code only if a check fails
     - _Requirements: 21.1, 21.2, 21.3, 21.5, 21.6_
 
-- [ ] 20. Checkpoint - phone sounds and haptics
+- [ ] 23. Checkpoint - phone sounds and haptics
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 21. Game spec file and source-text checks
-  - [ ] 21.1 Update the Game_Spec_File outputs
+- [ ] 24. Game spec file and source-text checks
+  - [ ] 24.1 Update the Game_Spec_File outputs
     - `games/spirit-board/game.yaml`: `outputs` as in the design section "game.yaml" (spirit-board Requirement 14.8, new wording in "Changes to the spirit-board spec"); the other keys stay
     - `tests/spirit-board-files.test.ts`: the outputs case checks the new list, titled with 14.8
     - _Requirements: 23.3_
 
-  - [ ] 21.2 Add the colour, font and Theme checks
+  - [ ] 24.2 Add the colour, font and Theme checks
     - Create `tests/spirit-board-look-files.test.ts` (reuses `maskSource` and `withoutComments`): no colour literal or font family name, comments excluded, in any Game_Folder file other than `theme.ts` and the test files (1.2); Theme checks of the design table "Theme colours": page backgrounds ≤ 0.05 (1.3, 7.1), `darkLetter` on `wood` ≥ 3:1 (8.9), `lostLetter` on `woodLost` above 1:1 and ≤ 1.5:1 (14.4), `lostName` on `woodLost` ≥ 3:1 (14.5), `roomLost` and `woodLost` darker than `room` and `wood` (14.3), `cream` on `phoneBg` ≥ 4.5:1 (17.13), texts over the Fog at its Frenzy opacity (7.5); `theme.ts` has no run-time import, no type-only import from outside `kit/` and no function (1.12, 23.13); each failure names the file or Theme entry and the value
     - If a check fails, move the colour or font name into `theme.ts` in this task
     - _Requirements: 1.2, 1.3, 1.12, 7.1, 7.5, 8.9, 14.3, 14.4, 14.5, 17.13, 23.2, 23.13_
 
-  - [ ] 21.3 Add the font folder and origin checks
+  - [ ] 24.3 Add the font folder and origin checks
     - `tests/spirit-board-look-files.test.ts`: every path in `FONT_FILES` exists in `clients/public/fonts/` and starts with the TrueType bytes; the folder holds no italic font file and no font file in another format; `OFL.txt` contains "SIL Open Font License" and a line that starts with "Copyright"; the Game_Folder files, the two game pages and their Page_Entries, comments excluded, hold no absolute web address in an import, `src`, `href`, CSS `url(` or `@font-face` source; the kit demo pages reference no font file (1.11)
     - _Requirements: 1.7, 1.8, 1.11, 23.12_
 
-  - [ ] 21.4 Add the number-literal check
+  - [ ] 24.4 Add the number-literal check
     - `tests/spirit-board-look-files.test.ts`: the rule of the design's "Decisions" (banned TypeScript number literals next to the listed words, and CSS times, angles, scales, opacities, `@keyframes` steps) over the files of Requirement 2.3, comments excluded, naming the file and the literal; `INTENSITY_EASE_MS ≤ JUMP_SCARE_MS` (3.14)
     - If the check flags a literal, move it into `motion.ts` in this task
     - _Requirements: 2.2, 2.3, 3.14, 23.14_
 
-  - [ ] 21.5 Add the boundary checks
+  - [ ] 24.5 Add the boundary checks
     - `tests/spirit-board-look-files.test.ts`: `games/spirit-board/rules.ts` has the SHA-256 of its content at the commit before task 1.1 (read with `git show` once while writing the test and stored in it) and every `FIELDS` entry of `board.ts` equals a table copied into the test (23.4, 5.9); `package.json` dependencies and the lockfile's package set equal those before task 1.1 (23.5); no file ending in an image or audio extension of 23.8 and no `data:image` or `data:audio` text in the repository's tracked files outside `spike/` (23.8); no name from `.kiro/trademarks.txt`, case-insensitive whole word, in the Game_Folder, `PHANTOM_NAME_LIST` and the two game pages (16.1, 23.7); each game HTML page's `<body>` background equals `THEME.colours.room` and the page holds no other colour (1.13, 23.15)
     - _Requirements: 1.13, 5.9, 16.1, 23.4, 23.5, 23.7, 23.8, 23.15_
 
-- [ ] 22. Checkpoint - game spec file and source-text checks
+- [ ] 25. Checkpoint - game spec file and source-text checks
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Confirm that every criterion number listed in Requirement 23.1 appears in at least one `describe` or `it` title, and that no test is skipped or marked `todo` (Requirements 23.1, 23.3).
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 23. Look_Check checklist
-  - [ ] 23.1 Write the Look_Check checklist file
+- [ ] 26. Look_Check checklist
+  - [ ] 26.1 Write the Look_Check checklist file
     - Create `.kiro/specs/spirit-board-look/look-check.md`: the setup of Requirement 23.10 (Game_Screen at 1280 × 720 and 1920 × 1080 in Lobby, Playing with 0 letters, Playing with one letter left, Won and Lost; Game_Phone on a real iPhone and a real Android phone in portrait in every view of 17.1 and every Role_View combination of 18.15; Game_Phone at 360 × 640), the frame rate check of 22.6 (1920 × 1080, latest Chrome, 4 Role_Holders, one letter left, frames per second over 10 s, median ≥ 55), and one line per criterion number of Requirements 5 to 14, 17 to 20 and 22.6 with an empty pass or fail field
     - No screenshot and no pixel-comparison test (23.9)
     - The lines for 6.11, 9.3, 17.8, 18.15 and 22.6 hold the exact setups those criteria name (8 Players with 16-grapheme names, the letters A, M, N, W and Z under the Glass_Window, the 360 × 640 page with both font sets, every Role_View with the longest Clues)
     - _Requirements: 6.11, 9.3, 17.8, 18.15, 22.6, 23.9, 23.10_
 
-- [ ] 24. Manual check - Look_Check (needs the user; nothing is coded in this task)
+- [ ] 27. Manual check - Look_Check (needs the user; nothing is coded in this task)
   - First run `npx tsc --noEmit` and `npx vitest --run`; both must pass.
   - The user starts the Server (`npm run dev:server`) and the Vite dev server (`npm run dev`) in their own terminals, shares the Vite port through the cloudflared tunnel, and goes through `.kiro/specs/spirit-board-look/look-check.md`, filling in pass or fail for each line.
   - Stop here and wait for the user's results. Any fail becomes a fix task agreed with the user.
 
-- [ ] 25. Final checkpoint
+- [ ] 28. Final checkpoint
   - Run `npx tsc --noEmit` and `npx vitest --run` from the repository root: both exit with code 0 and no test is skipped or marked `todo` (Requirement 23.3).
   - Confirm that `.kiro/hooks/check.sh` reports no trademarked names from `.kiro/trademarks.txt`.
   - Ensure all tests pass, ask the user if questions arise.
@@ -653,8 +665,9 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
 - No task is optional. Every Correctness Property (1 to 41) has its own required sub-task right after the code it checks, and every example test that Requirement 23.1 asks for sits in the task of the code it covers.
 - Each task is one commit through the PostTaskExec hook, which commits only when `.kiro/hooks/check.sh` passes. Checkpoint and manual tasks change no files.
-- Task 13.1 needs network access to the Google Fonts repository. It is a stop point if a font check fails.
-- Task 24 is a manual check by the user. No task after it starts until the user has replied.
+- The Game_Screen drawing (group 11) runs before the messages and kit output groups so the user can see it early. Only task 11.10 (the Round_Host's Phantom list) was moved there from the messages group, because task 11.11 needs `host.phantoms()`. No other task in groups 9 and 11 needs the wire changes, the Phantom_Namer, the notices or the `kit/outputs` additions.
+- Task 9.1 needs network access to the Google Fonts repository. It is a stop point if a font check fails.
+- Tasks 13 and 27 are manual checks by the user. No task after either starts until the user has replied.
 - `games/spirit-board/test-arbitraries.ts` grows with each property task that needs a new generator.
 - Hosting and deployment are out of scope.
 
@@ -714,65 +727,65 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 48, "tasks": ["7.17"] },
     { "id": 49, "tasks": ["9.1"] },
     { "id": 50, "tasks": ["9.2"] },
-    { "id": 51, "tasks": ["9.3"] },
-    { "id": 52, "tasks": ["9.4"] },
-    { "id": 53, "tasks": ["9.5"] },
-    { "id": 54, "tasks": ["9.6"] },
-    { "id": 55, "tasks": ["9.7"] },
-    { "id": 56, "tasks": ["9.8"] },
-    { "id": 57, "tasks": ["9.9"] },
-    { "id": 58, "tasks": ["9.10"] },
-    { "id": 59, "tasks": ["9.11"] },
-    { "id": 60, "tasks": ["9.12"] },
-    { "id": 61, "tasks": ["9.13"] },
-    { "id": 62, "tasks": ["9.14"] },
-    { "id": 63, "tasks": ["11.1"] },
-    { "id": 64, "tasks": ["11.2"] },
-    { "id": 65, "tasks": ["11.3"] },
-    { "id": 66, "tasks": ["11.4"] },
-    { "id": 67, "tasks": ["13.1"] },
-    { "id": 68, "tasks": ["13.2"] },
-    { "id": 69, "tasks": ["15.1"] },
-    { "id": 70, "tasks": ["15.2"] },
-    { "id": 71, "tasks": ["15.3"] },
-    { "id": 72, "tasks": ["15.4"] },
-    { "id": 73, "tasks": ["15.5"] },
-    { "id": 74, "tasks": ["15.6"] },
-    { "id": 75, "tasks": ["15.7"] },
-    { "id": 76, "tasks": ["15.8"] },
-    { "id": 77, "tasks": ["15.9"] },
-    { "id": 78, "tasks": ["15.10"] },
-    { "id": 79, "tasks": ["15.11"] },
-    { "id": 80, "tasks": ["15.12"] },
-    { "id": 81, "tasks": ["15.13"] },
-    { "id": 82, "tasks": ["15.14"] },
-    { "id": 83, "tasks": ["15.15"] },
-    { "id": 84, "tasks": ["17.1"] },
-    { "id": 85, "tasks": ["17.2"] },
-    { "id": 86, "tasks": ["17.3"] },
-    { "id": 87, "tasks": ["17.4"] },
-    { "id": 88, "tasks": ["17.5"] },
-    { "id": 89, "tasks": ["17.6"] },
-    { "id": 90, "tasks": ["17.7"] },
-    { "id": 91, "tasks": ["17.8"] },
-    { "id": 92, "tasks": ["17.9"] },
-    { "id": 93, "tasks": ["17.10"] },
-    { "id": 94, "tasks": ["17.11"] },
-    { "id": 95, "tasks": ["17.12"] },
-    { "id": 96, "tasks": ["17.13"] },
-    { "id": 97, "tasks": ["17.14"] },
-    { "id": 98, "tasks": ["17.15"] },
-    { "id": 99, "tasks": ["19.1"] },
-    { "id": 100, "tasks": ["19.2"] },
-    { "id": 101, "tasks": ["19.3"] },
-    { "id": 102, "tasks": ["19.4"] },
-    { "id": 103, "tasks": ["19.5"] },
-    { "id": 104, "tasks": ["21.1"] },
-    { "id": 105, "tasks": ["21.2"] },
-    { "id": 106, "tasks": ["21.3"] },
-    { "id": 107, "tasks": ["21.4"] },
-    { "id": 108, "tasks": ["21.5"] },
-    { "id": 109, "tasks": ["23.1"] }
+    { "id": 51, "tasks": ["11.1"] },
+    { "id": 52, "tasks": ["11.2"] },
+    { "id": 53, "tasks": ["11.3"] },
+    { "id": 54, "tasks": ["11.4"] },
+    { "id": 55, "tasks": ["11.5"] },
+    { "id": 56, "tasks": ["11.6"] },
+    { "id": 57, "tasks": ["11.7"] },
+    { "id": 58, "tasks": ["11.8"] },
+    { "id": 59, "tasks": ["11.9"] },
+    { "id": 60, "tasks": ["11.10"] },
+    { "id": 61, "tasks": ["11.11"] },
+    { "id": 62, "tasks": ["14.1"] },
+    { "id": 63, "tasks": ["14.2"] },
+    { "id": 64, "tasks": ["14.3"] },
+    { "id": 65, "tasks": ["14.4"] },
+    { "id": 66, "tasks": ["14.5"] },
+    { "id": 67, "tasks": ["14.6"] },
+    { "id": 68, "tasks": ["14.7"] },
+    { "id": 69, "tasks": ["14.8"] },
+    { "id": 70, "tasks": ["14.9"] },
+    { "id": 71, "tasks": ["14.10"] },
+    { "id": 72, "tasks": ["14.11"] },
+    { "id": 73, "tasks": ["14.12"] },
+    { "id": 74, "tasks": ["14.13"] },
+    { "id": 75, "tasks": ["16.1"] },
+    { "id": 76, "tasks": ["16.2"] },
+    { "id": 77, "tasks": ["16.3"] },
+    { "id": 78, "tasks": ["16.4"] },
+    { "id": 79, "tasks": ["18.1"] },
+    { "id": 80, "tasks": ["18.2"] },
+    { "id": 81, "tasks": ["18.3"] },
+    { "id": 82, "tasks": ["18.4"] },
+    { "id": 83, "tasks": ["18.5"] },
+    { "id": 84, "tasks": ["20.1"] },
+    { "id": 85, "tasks": ["20.2"] },
+    { "id": 86, "tasks": ["20.3"] },
+    { "id": 87, "tasks": ["20.4"] },
+    { "id": 88, "tasks": ["20.5"] },
+    { "id": 89, "tasks": ["20.6"] },
+    { "id": 90, "tasks": ["20.7"] },
+    { "id": 91, "tasks": ["20.8"] },
+    { "id": 92, "tasks": ["20.9"] },
+    { "id": 93, "tasks": ["20.10"] },
+    { "id": 94, "tasks": ["20.11"] },
+    { "id": 95, "tasks": ["20.12"] },
+    { "id": 96, "tasks": ["20.13"] },
+    { "id": 97, "tasks": ["20.14"] },
+    { "id": 98, "tasks": ["20.15"] },
+    { "id": 99, "tasks": ["22.1"] },
+    { "id": 100, "tasks": ["22.2"] },
+    { "id": 101, "tasks": ["22.3"] },
+    { "id": 102, "tasks": ["22.4"] },
+    { "id": 103, "tasks": ["22.5"] },
+    { "id": 104, "tasks": ["24.1"] },
+    { "id": 105, "tasks": ["24.2"] },
+    { "id": 106, "tasks": ["24.3"] },
+    { "id": 107, "tasks": ["24.4"] },
+    { "id": 108, "tasks": ["24.5"] },
+    { "id": 109, "tasks": ["26.1"] }
   ]
 }
 ```
