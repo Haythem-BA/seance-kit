@@ -405,7 +405,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 10.3, 10.4; design subsection "Look check fixes (task 13)", item 3_
 
-  - [ ] 13.4 Make the Planchette a bigger gold teardrop with a glass window
+  - [x] 13.4 Make the Planchette a bigger gold teardrop with a glass window
     - `games/spirit-board/draw-planchette.ts`: a gold teardrop in the Board's gold, bigger than before, with the brass rim; a clear glass window at the round end that shows the letter under it (nearly transparent with a thin highlight, so the Board letter stays visible); the shadow is drawn first and its blur plus offset stays at most 15 Scene_Units, inside the 15-unit margin; the Board_Shake and Pointer_Tremble transforms are unchanged
     - No new test; existing tests that the change breaks are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green

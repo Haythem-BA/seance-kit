@@ -32,11 +32,11 @@ export const HEART_W = 150;
  * inside the window with at least this margin, and the Heart and the Cost_Text keep it clear too.
  */
 export const REACH = 15;
-// The Planchette body: 110 × 140 units, with the Glass_Window centre 45 below its top. Its shadow
+// The Planchette body: 132 × 168 units, with the Glass_Window centre 54 below its top. Its shadow
 // stays inside PLANCHETTE_SHADOW units round the body on every side.
-export const PLANCHETTE_W = 110;
-export const PLANCHETTE_H = 140;
-export const PLANCHETTE_WINDOW_TOP = 45;
+export const PLANCHETTE_W = 132;
+export const PLANCHETTE_H = 168;
+export const PLANCHETTE_WINDOW_TOP = 54;
 export const PLANCHETTE_SHADOW = 15;
 /**
  * How far the Planchette box reaches past the Board's edge at the Pointer's extreme places, with the

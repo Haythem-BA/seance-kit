@@ -1,6 +1,6 @@
-// Canvas drawing of the Planchette (Requirements 9.1 to 9.4): the drop shadow, the wooden teardrop
+// Canvas drawing of the Planchette (Requirements 9.1 to 9.4): the drop shadow, the gold teardrop
 // body with its Glass_Window, the brass ring and the engraved arrow. It is sized in Board units
-// (110 × 140, window radius 40, window centre 45 below the top), stands upright with its point
+// (132 × 168, window radius 48, window centre 54 below the top), stands upright with its point
 // toward the bottom of the Board, and is drawn at the `SceneFrame` place inside the Board_Shake
 // transform plus the Pointer_Tremble. It draws only what the `SceneFrame` holds, reads colours from
 // `THEME`, and reads no clock, state or random source.
@@ -11,24 +11,23 @@ import type { SceneFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
 
 // ---- shapes in Board units, relative to the Glass_Window centre (0, 0); y grows downward ----
-const TOP = -45; // the body's top
-const SIDE = 55; // half the body width (110 wide)
-const WIDEST = 10; // where the body is widest
-const TIP = 95; // the point: 45 + 95 = 140 units tall
-const WINDOW_R = 40; // inner radius of the brass ring: the Glass_Window
+const TOP = -54; // the body's top
+const SIDE = 66; // half the body width (132 wide)
+const WIDEST = 12; // where the body is widest
+const TIP = 114; // the point: 54 + 114 = 168 units tall
+const WINDOW_R = 48; // inner radius of the brass ring: the Glass_Window
 const RING_W = 4; // the ring lies outside the window, inside the body's top edge
-const SHADOW_DX = 6; // the shadow is the body shifted by this much, inside PLANCHETTE_SHADOW
-const SHADOW_DY = 8;
+const RIM_W = 3; // the brass rim along the body's edge
+const SHADOW_DX = 5; // the shadow is the body shifted by this much; offset plus blur stays <= 15
+const SHADOW_DY = 7;
 const SHADOW_ALPHA = 0.5;
-const GLASS_ALPHA = 0.12; // the glass tint: the letters show through it
-const GRAIN_ALPHA = 0.35;
-const ARROW_TOP = 52;
-const ARROW_TIP = 84;
-const ARROW_HALF_W = 12;
-const ARROW_STEM_HALF_W = 4;
-const ARROW_STEM_TOP = 50;
-const ARROW_NECK = 66;
-const HIGHLIGHT_ALPHA = 0.3;
+const GLASS_ALPHA = 0.06; // the glass tint: nearly clear, the letters show through it
+const HIGHLIGHT_ALPHA = 0.45;
+const ARROW_HALF_W = 14;
+const ARROW_STEM_HALF_W = 5;
+const ARROW_STEM_TOP = 64;
+const ARROW_NECK = 84;
+const ARROW_TIP = 104;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
@@ -42,10 +41,10 @@ function withAlpha(hex: string, a: number): string {
 function bodyPath(ctx: Ctx2D, dx: number, dy: number): void {
   ctx.beginPath();
   ctx.moveTo(dx, TIP + dy);
-  ctx.bezierCurveTo(dx + 10, 70 + dy, dx + SIDE, 45 + dy, dx + SIDE, WIDEST + dy);
-  ctx.bezierCurveTo(dx + SIDE, -22 + dy, dx + 30, TOP + dy, dx, TOP + dy);
-  ctx.bezierCurveTo(dx - 30, TOP + dy, dx - SIDE, -22 + dy, dx - SIDE, WIDEST + dy);
-  ctx.bezierCurveTo(dx - SIDE, 45 + dy, dx - 10, 70 + dy, dx, TIP + dy);
+  ctx.bezierCurveTo(dx + 12, 84 + dy, dx + SIDE, 54 + dy, dx + SIDE, WIDEST + dy);
+  ctx.bezierCurveTo(dx + SIDE, -26 + dy, dx + 36, TOP + dy, dx, TOP + dy);
+  ctx.bezierCurveTo(dx - 36, TOP + dy, dx - SIDE, -26 + dy, dx - SIDE, WIDEST + dy);
+  ctx.bezierCurveTo(dx - SIDE, 54 + dy, dx - 12, 84 + dy, dx, TIP + dy);
   ctx.closePath();
 }
 
@@ -70,26 +69,27 @@ function drawBody(ctx: Ctx2D): void {
     ctx.fillStyle = withAlpha(THEME.colours.blackout, SHADOW_ALPHA);
     ctx.fill();
   }
-  // the wooden body with a hole for the Glass_Window (even-odd fill)
+  // the gold body with a hole for the Glass_Window (even-odd fill), so the Board letter shows through
   bodyPath(ctx, 0, 0);
   ctx.moveTo(WINDOW_R, 0);
   ctx.arc(0, 0, WINDOW_R, 0, Math.PI * 2);
-  ctx.fillStyle = THEME.colours.woodGrain;
+  ctx.fillStyle = THEME.colours.boardGold;
   ctx.fill("evenodd");
-  // a few grain lines on the wood below the window
-  ctx.strokeStyle = withAlpha(THEME.colours.brass, GRAIN_ALPHA);
-  ctx.lineWidth = 1;
-  for (const x of [-40, 40]) {
-    ctx.beginPath();
-    ctx.moveTo(x, WIDEST);
-    ctx.quadraticCurveTo(x * 0.8, 40, x * 0.3, 72);
-    ctx.stroke();
-  }
-  // the glass: a faint tint, so the letter under the window shows
+  // the brass rim along the body's edge
+  bodyPath(ctx, 0, 0);
+  ctx.strokeStyle = THEME.colours.brass;
+  ctx.lineWidth = RIM_W;
+  ctx.stroke();
+  // the glass: a faint tint and a thin highlight arc, so the letter under the window stays visible
   ctx.beginPath();
   ctx.arc(0, 0, WINDOW_R, 0, Math.PI * 2);
   ctx.fillStyle = withAlpha(THEME.colours.glassLit, GLASS_ALPHA);
   ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, WINDOW_R - 5, Math.PI * 1.1, Math.PI * 1.45);
+  ctx.strokeStyle = withAlpha(THEME.colours.goldCream, HIGHLIGHT_ALPHA);
+  ctx.lineWidth = 2;
+  ctx.stroke();
   // the brass ring just outside the window
   ctx.beginPath();
   ctx.arc(0, 0, WINDOW_R + RING_W / 2, 0, Math.PI * 2);
