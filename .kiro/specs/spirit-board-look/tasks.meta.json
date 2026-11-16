@@ -546,6 +546,18 @@
         "chatSessionId": "sess_4d6b702d-d0ad-465a-8279-6373015b44a5",
         "timestamp": 1794852285764
       }
+    ],
+    "7.17 Add property test for the Game_Screen flash limit": [
+      {
+        "executionId": "b105d2fe-68cc-4368-b652-f351fb5c399a",
+        "chatSessionId": "sess_4d6b702d-d0ad-465a-8279-6373015b44a5",
+        "timestamp": 1794852329461
+      },
+      {
+        "executionId": "b105d2fe-68cc-4368-b652-f351fb5c399a",
+        "chatSessionId": "sess_4d6b702d-d0ad-465a-8279-6373015b44a5",
+        "timestamp": 1794852521883
+      }
     ]
   }
 }

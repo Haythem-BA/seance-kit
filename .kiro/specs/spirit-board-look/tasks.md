@@ -278,7 +278,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 25: The Ghost_Figure covers no text it must not cover**
     - **Validates: Requirements 13.4**
 
-  - [ ] 7.17 Add property test for the Game_Screen flash limit
+  - [x] 7.17 Add property test for the Game_Screen flash limit
     - Add `screenRunArb` (1 to 3 Rounds driven by the real Rules, as in the design section "Generators") to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/flash-guard.test.ts`, folding `stepFrame` and counting each frame's starts on both lists
     - **Property 7: The Game_Screen never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.1, 4.6, 4.7, 4.8, 4.11, 4.13, 10.6, 12.10**

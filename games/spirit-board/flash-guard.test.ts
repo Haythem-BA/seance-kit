@@ -25,7 +25,8 @@ import { BOARD_SHAKE_FRENZY, BOARD_SHAKE_FRENZY_DEG, DUST_COUNT, POINTER_TREMBLE
 import type { Box, SceneLayout } from "./scene-layout.ts";
 import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, planchetteBox, sceneLayout } from "./scene-layout.ts";
 import { redEdgeColour } from "./motion-paths.ts";
-import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, wrongLockTimesArb, windowArb } from "./test-arbitraries.ts";
+import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, screenRunArb, wrongLockTimesArb, windowArb } from "./test-arbitraries.ts";
+import { initialFrameState, stepFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
 
 const WINDOWS = [
@@ -560,6 +561,45 @@ describe("Property 40: the Red_Edge_Pulse alone keeps the red flash limit (4.14,
           expect(together).toBe(0);
         },
       ),
+      { numRuns: 100 },
+    );
+  });
+});
+
+// Feature: spirit-board-look, Property 7: The Game_Screen never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms
+describe("Property 7: the Game_Screen never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms (4.1, 4.6, 4.7, 4.8, 4.11, 4.13, 10.6, 12.10)", () => {
+  /** The most starts in any span [s, s + 1000) with a whole-millisecond s ≥ 0. */
+  function mostInSpan(starts: readonly number[]): number {
+    let best = 0;
+    for (const a of starts) {
+      const s = Math.ceil(a);
+      best = Math.max(best, starts.filter((c) => c >= s && c < s + FLASH_SPAN_MS).length);
+    }
+    return best;
+  }
+
+  it("folding stepFrame over a Screen run driven by the Rules, no 1000 ms span holds more than 3 starts on either list", () => {
+    fc.assert(
+      fc.property(screenRunArb, ({ frames }) => {
+        let state = initialFrameState();
+        const starts: number[] = [];
+        const redStarts: number[] = [];
+        for (const input of frames) {
+          const out = stepFrame(state, input);
+          // A frame commits at most one start on each list; it is the entry equal to `now` that is new.
+          const added = (a: readonly number[], b: readonly number[]): number =>
+            b.filter((c) => c === input.now).length - a.filter((c) => c === input.now).length;
+          const dStarts = added(state.flash.starts, out.state.flash.starts);
+          const dRed = added(state.flash.redStarts, out.state.flash.redStarts);
+          expect(dStarts).toBeLessThanOrEqual(1);
+          expect(dRed).toBeLessThanOrEqual(1);
+          if (dStarts === 1) starts.push(input.now);
+          if (dRed === 1) redStarts.push(input.now);
+          state = out.state;
+        }
+        expect(mostInSpan(starts), "Flash_Cycles").toBeLessThanOrEqual(3);
+        expect(mostInSpan(redStarts), "Red_Flash_Cycles").toBeLessThanOrEqual(3);
+      }),
       { numRuns: 100 },
     );
   });

@@ -4,7 +4,7 @@ import type { PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
 import { NAME_LIST } from "./names.ts";
 import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
-import { BEAT_INTERVAL_MS, CANDLE_START_MS, LOCK_HOLD_MS } from "./constants.ts";
+import { BEAT_INTERVAL_MS, CANDLE_START_MS, HOST_TICK_MS, LOCK_HOLD_MS, TILT_FULL_SPEED } from "./constants.ts";
 import type { Rgba } from "./colour.ts";
 import { over, parseHex } from "./colour.ts";
 import type { IntensityInput } from "./intensity.ts";
@@ -21,8 +21,9 @@ import {
   WOOD_FACE_KEYS_PCT,
 } from "./motion.ts";
 import { THEME } from "./theme.ts";
-import { startRound } from "./rules.ts";
-import type { Phase, RoundState, Seat, SeatMode } from "./rules.ts";
+import { applyEvent, applyTilt, nextLetter, startRound, step } from "./rules.ts";
+import type { Phase, Report, RoundState, Seat, SeatMode } from "./rules.ts";
+import type { FrameInput } from "./screen-frame.ts";
 
 /** A seed for the seeded generator: any uint32. */
 export const seedArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: 0xffffffff });
@@ -765,4 +766,117 @@ export const playerListArb: fc.Arbitrary<PlayerListCase> = fc
       live: fc.uniqueArray(pool, { maxLength: 8 }).map((a) => new Set(a)),
       gone: fc.uniqueArray(pool, { maxLength: 8 }).map((a) => new Set(a)),
     });
+  });
+
+/** One Screen run: the frame inputs of 1 to 3 Rounds, in order of Screen time. */
+export type ScreenRun = { frames: readonly FrameInput[] };
+
+type RunOp = { gap: number; aim: number; tap: "none" | "on-beat" | "off-beat"; shake: boolean };
+
+const runOpArb: fc.Arbitrary<RunOp> = fc.record({
+  gap: fc.oneof(fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 1, max: 59 })),
+  // -2: no tilt, -1: toward the next letter to spell, 0 and up: toward that Letter_Field
+  aim: fc.integer({ min: -2, max: FIELDS.length - 1 }),
+  tap: fc.constantFrom<RunOp["tap"]>("none", "on-beat", "off-beat"),
+  shake: fc.boolean(),
+});
+
+const runRoundArb = fc.record({
+  seed: seedArb,
+  ops: fc.array(runOpArb, { maxLength: 80 }),
+  tail: fc.array(fc.integer({ min: 0, max: 1500 }), { minLength: 1, maxLength: 6 }),
+});
+
+const emptyRunReport = (r: Report): boolean =>
+  r.wrongLock === null && r.offBeat === 0 && r.missed === 0 && r.offFlash === 0 && r.beat === null && !r.signal && !r.cluesChanged && r.ended === null;
+
+/**
+ * A Screen run driven by the real Rules: 1 to 3 Rounds of 4 humans in "share" mode, each started with
+ * `startRound`, played with tilt, tap and shake inputs between frames and stepped on the Round_Host's
+ * 20 ms ticks, then run on until Lost (or Won) and through the scare, then "Play again" (a Lobby
+ * frame). Frame gaps are 0 to 1500 ms (and some short ones), at any time against the ticks. The
+ * window is 1280 × 720 or 1920 × 1080. Reports reach the frame that follows them, as on the Screen.
+ */
+export const screenRunArb: fc.Arbitrary<ScreenRun> = fc
+  .record({
+    win: fc.constantFrom({ w: 1280, h: 720 }, { w: 1920, h: 1080 }),
+    start: fc.integer({ min: 0, max: 5000 }),
+    rounds: fc.array(runRoundArb, { minLength: 1, maxLength: 3 }),
+  })
+  .map(({ win, start, rounds }) => {
+    const frames: FrameInput[] = [];
+    const humans: Seat[] = [1, 2, 3, 4].map((id) => ({ id, slot: id }));
+    let pending: Report[] = [];
+    let now = start;
+    const push = (state: RoundState | null, phase: Phase): void => {
+      frames.push({
+        now,
+        win,
+        view: { phase, waiting: false, joinFailed: false, state },
+        reports: pending,
+        shell: { status: "", retry: false, room: null, serverFull: false },
+        phantoms: { live: new Set<PlayerId>(), gone: new Set<PlayerId>() },
+        players: [],
+        humans: 4,
+      });
+      pending = [];
+    };
+    push(null, "lobby");
+    for (const round of rounds) {
+      now += 500;
+      const started = startRound({ humans, phantoms: [], mode: "share", seed: round.seed, now });
+      if (!started.ok) throw new Error("the 4-human deal must start");
+      let s = started.state;
+      let tick = now;
+      const advance = (to: number): void => {
+        while (tick + HOST_TICK_MS <= to) {
+          tick += HOST_TICK_MS;
+          const r = step(s, tick, HOST_TICK_MS);
+          s = r.state;
+          if (!emptyRunReport(r.report)) pending.push(r.report);
+        }
+      };
+      const frame = (gap: number, op: RunOp | null): void => {
+        now += gap;
+        if (op !== null && op.tap === "on-beat") {
+          const rel = now - s.startedAt;
+          now = s.startedAt + Math.ceil(rel / BEAT_INTERVAL_MS) * BEAT_INTERVAL_MS + 20;
+        }
+        advance(now);
+        if (op !== null) {
+          const guide = s.holders.guide;
+          if (guide !== null) {
+            let tilt: [number, number] = [0, 0];
+            const field = op.aim === -1 ? FIELDS.find((f) => f.id === nextLetter(s)) : op.aim >= 0 ? FIELDS[op.aim] : undefined;
+            if (field !== undefined) {
+              const dx = (field.rect.x0 + field.rect.x1) / 2 - s.pointer.x;
+              const dy = (field.rect.y0 + field.rect.y1) / 2 - s.pointer.y;
+              const d = Math.hypot(dx, dy);
+              if (d > 0) tilt = [(dx / d) * TILT_FULL_SPEED, (dy / d) * TILT_FULL_SPEED];
+            }
+            s = applyTilt(s, guide, tilt);
+          }
+          if (op.tap !== "none" && s.holders.keeper !== null) {
+            const r = applyEvent(s, s.holders.keeper, { k: "tap" }, now);
+            s = r.state;
+            if (!emptyRunReport(r.report)) pending.push(r.report);
+          }
+          if (op.shake && s.holders.medium !== null) {
+            const r = applyEvent(s, s.holders.medium, { k: "shake" }, now);
+            s = r.state;
+            if (!emptyRunReport(r.report)) pending.push(r.report);
+          }
+        }
+        push(s, s.phase);
+      };
+      for (const op of round.ops) {
+        if (s.phase !== "playing") break;
+        frame(op.gap, op);
+      }
+      for (let i = 0; s.phase === "playing" && i < 600; i++) frame(1000 + Math.floor((round.tail[i % round.tail.length] as number) / 3), null);
+      for (let i = 0; i < 6; i++) frame(round.tail[i % round.tail.length] as number, null);
+      now += 300;
+      push(null, "lobby"); // "Play again"
+    }
+    return { frames };
   });
