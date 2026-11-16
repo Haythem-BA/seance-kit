@@ -1,6 +1,11 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Rgba } from "./colour.ts";
 import { contrast, isSaturatedRed, linearRgb, over, parseHex, redMeasure, redShare, relLum } from "./colour.ts";
+import { RED_SATURATED_SHARE } from "./constants.ts";
+import { CRACK_GLOW_FRENZY, HEART_PEAK_GLOW_FRENZY_PCT, HEART_RESTING_GLOW } from "./motion.ts";
+import type { UnderColourList } from "./test-arbitraries.ts";
+import { underColourArb } from "./test-arbitraries.ts";
 import { THEME } from "./theme.ts";
 
 const BLACK = parseHex("#000000");
@@ -116,5 +121,57 @@ describe("isSaturatedRed (4.13)", () => {
     expect(isSaturatedRed(RED)).toBe(true);
     expect(isSaturatedRed(WHITE)).toBe(false);
     expect(isSaturatedRed(BLACK)).toBe(false);
+  });
+});
+
+/**
+ * One Theme entry of Property 41: its top opacity, whether the colour alone must stay below the
+ * Saturated_Red share, and the under-colour list it is drawn over.
+ */
+type WarmEntry = { entry: keyof typeof THEME.colours; maxOpacity: number; alone: boolean; list: UnderColourList };
+
+const WARM_ENTRIES: readonly WarmEntry[] = [
+  { entry: "glow", maxOpacity: 1, alone: true, list: "glow" },
+  { entry: "flameOuter", maxOpacity: 1, alone: true, list: "flame" },
+  { entry: "flameMiddle", maxOpacity: 1, alone: true, list: "flame" },
+  { entry: "flameCore", maxOpacity: 1, alone: true, list: "flame" },
+  { entry: "flameBase", maxOpacity: 1, alone: true, list: "flame" },
+  { entry: "ember", maxOpacity: 1, alone: true, list: "hold-mark" },
+  // The two uncounted red glows are a Saturated_Red alone; only their capped opacities are checked.
+  { entry: "danger", maxOpacity: CRACK_GLOW_FRENZY, alone: false, list: "crack-glow" },
+  {
+    entry: "heartGlow",
+    maxOpacity: HEART_RESTING_GLOW * (1 + HEART_PEAK_GLOW_FRENZY_PCT / 100),
+    alone: false,
+    list: "screen-heart-glow",
+  },
+];
+
+describe("warm light and uncounted red glows (4.10, 4.13)", () => {
+  // Feature: spirit-board-look, Property 41: Warm light and the uncounted red glows never reach Saturated_Red
+  it("Property 41: the Glow, Board_Light, flame, hold mark, Crack glow and Screen Heart glow stay below the Saturated_Red share over every under-colour (4.10, 4.13)", () => {
+    const caseArb = fc.oneof(
+      ...WARM_ENTRIES.map((e) =>
+        fc.record({
+          e: fc.constant(e),
+          opacity: fc.oneof(fc.constantFrom(0, e.maxOpacity), fc.double({ min: 0, max: e.maxOpacity, noNaN: true })),
+          under: underColourArb(e.list),
+        }),
+      ),
+    );
+    fc.assert(
+      fc.property(caseArb, ({ e, opacity, under }) => {
+        const c = theme(e.entry);
+        if (e.alone) {
+          const alone = redShare(c);
+          expect(alone, `${e.entry} alone: red share ${alone}`).toBeLessThan(RED_SATURATED_SHARE);
+        }
+        const share = redShare(over(c, opacity, under.colour));
+        expect(share, `${e.entry} at opacity ${opacity} over ${under.name}: red share ${share}`).toBeLessThan(
+          RED_SATURATED_SHARE,
+        );
+      }),
+      { numRuns: 1000 },
+    );
   });
 });

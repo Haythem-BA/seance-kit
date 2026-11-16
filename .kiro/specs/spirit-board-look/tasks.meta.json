@@ -15,6 +15,10 @@
     "1.8 Add property test for the Intensity_Function": {
       "status": "passed",
       "lastRunTimestamp": 1794841100827
+    },
+    "1.10 Add property test for warm light below Saturated_Red": {
+      "status": "passed",
+      "lastRunTimestamp": 1794843370499
     }
   },
   "executionHistory": {
@@ -124,6 +128,25 @@
         "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
         "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
         "timestamp": 1794843219295
+      }
+    ],
+    "1.10 Add property test for warm light below Saturated_Red": [
+      {
+        "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
+        "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
+        "timestamp": 1794843236414
+      },
+      {
+        "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
+        "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
+        "timestamp": 1794843388877
+      }
+    ],
+    "1. Theme, Motion_File, Blend and Intensity": [
+      {
+        "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
+        "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
+        "timestamp": 1794843388904
       }
     ]
   }

@@ -4,7 +4,11 @@ import type { PlayerId } from "../../kit/sync/messages.ts";
 import { NAME_LIST } from "./names.ts";
 import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
 import { CANDLE_START_MS } from "./constants.ts";
+import type { Rgba } from "./colour.ts";
+import { over, parseHex } from "./colour.ts";
 import type { IntensityInput } from "./intensity.ts";
+import { BOARD_LIGHT_OPACITY, CRACK_GLOW_FRENZY, CRACK_OPACITY_FRENZY, FOG_OPACITY_FRENZY } from "./motion.ts";
+import { THEME } from "./theme.ts";
 import { startRound } from "./rules.ts";
 import type { Phase, RoundState, Seat, SeatMode } from "./rules.ts";
 
@@ -101,6 +105,77 @@ export const intensityArgArb: fc.Arbitrary<IntensityInput> = fc
       .integer({ min: 0, max: nameLength - 1 })
       .map((spelled) => ({ phase, spelled, nameLength, candle, candleStart: CANDLE_START_MS })),
   );
+
+/**
+ * The under-colour lists of Property 41, one per effect: the Glow and the Board_Light (`glow`), the
+ * flame layers and blue base (`flame`), the hold mark (`hold-mark`), the Crack glow (`crack-glow`)
+ * and the Screen Heart glow (`screen-heart-glow`).
+ */
+export type UnderColourList = "glow" | "flame" | "hold-mark" | "crack-glow" | "screen-heart-glow";
+
+/** A colour that can lie under an effect, with a name that says how it is mixed from the Theme. */
+export type UnderColour = { name: string; colour: Rgba };
+
+type ThemeColourName = keyof typeof THEME.colours;
+
+/** A plain Theme colour as an under-colour. */
+const themeUnder = (name: ThemeColourName): fc.Arbitrary<UnderColour> =>
+  fc.constant({ name, colour: parseHex(THEME.colours[name]) });
+
+/** An opacity from 0 to `max`, both ends drawn often. */
+const opacityUpToArb = (max: number): fc.Arbitrary<number> =>
+  fc.oneof(fc.constantFrom(0, max), fc.double({ min: 0, max, noNaN: true }));
+
+/** The Theme colour `top` at an opacity from 0 to `max` over an under-colour of `under`. */
+const litUnder = (top: ThemeColourName, max: number, under: fc.Arbitrary<UnderColour>): fc.Arbitrary<UnderColour> =>
+  fc.tuple(opacityUpToArb(max), under).map(([a, u]) => ({
+    name: `${top} at ${a} over (${u.name})`,
+    colour: over(parseHex(THEME.colours[top]), a, u.colour),
+  }));
+
+/** `room` and `room` with `fog` at up to `FOG_OPACITY_FRENZY`. */
+const roomUnders: fc.Arbitrary<UnderColour> = fc.oneof(
+  themeUnder("room"),
+  litUnder("fog", FOG_OPACITY_FRENZY, themeUnder("room")),
+);
+
+/** The Glow's list: `room`, `room` with `fog` at up to `FOG_OPACITY_FRENZY`, `wood`, `phoneBg` and `phoneGlow`. */
+const warmUnders: fc.Arbitrary<UnderColour> = fc.oneof(
+  roomUnders,
+  themeUnder("wood"),
+  themeUnder("phoneBg"),
+  themeUnder("phoneGlow"),
+);
+
+/**
+ * An under-colour from one list of Property 41, read from the Theme, with each mixed layer at an
+ * opacity from 0 to its top value (both ends drawn often):
+ * - `glow`: `room`, `room` with `fog` at up to `FOG_OPACITY_FRENZY`, `wood`, `phoneBg`, `phoneGlow`;
+ * - `flame`: the `glow` list, and each of its colours lit by `glow` at up to `BOARD_LIGHT_OPACITY`;
+ * - `hold-mark`: `wood`, and the Crack glow (`danger` at up to `CRACK_GLOW_FRENZY` over `wood`);
+ * - `crack-glow`: `wood`, `crack` over `wood` at up to `CRACK_OPACITY_FRENZY`, and `wood` lit by
+ *   `glow` at up to `BOARD_LIGHT_OPACITY`;
+ * - `screen-heart-glow`: `room`, and `room` with `fog` at up to `FOG_OPACITY_FRENZY`.
+ */
+export function underColourArb(list: UnderColourList): fc.Arbitrary<UnderColour> {
+  const wood = themeUnder("wood");
+  switch (list) {
+    case "glow":
+      return warmUnders;
+    case "flame":
+      return fc.oneof(warmUnders, litUnder("glow", BOARD_LIGHT_OPACITY, warmUnders));
+    case "hold-mark":
+      return fc.oneof(wood, litUnder("danger", CRACK_GLOW_FRENZY, wood));
+    case "crack-glow":
+      return fc.oneof(
+        wood,
+        litUnder("crack", CRACK_OPACITY_FRENZY, wood),
+        litUnder("glow", BOARD_LIGHT_OPACITY, wood),
+      );
+    case "screen-heart-glow":
+      return roomUnders;
+  }
+}
 
 /** One Board letter, A to Z. */
 export const letterArb: fc.Arbitrary<string> = fc.constantFrom(

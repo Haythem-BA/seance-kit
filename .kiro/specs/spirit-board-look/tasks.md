@@ -19,7 +19,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
 ## Tasks
 
-- [ ] 1. Theme, Motion_File, Blend and Intensity
+- [x] 1. Theme, Motion_File, Blend and Intensity
   - [x] 1.1 Add the Theme
     - Create `games/spirit-board/theme.ts` with `THEME` (`colours` with every entry of the design table "Theme colours" as `#rrggbb` or `#rrggbbaa`, and `fonts` with `body`, `caps`, `fallback` and `generic`) and `type Theme`, as in the design section "theme.ts"
     - The file has no import at all and holds only strings, arrays and nested plain objects; no other file uses it yet
@@ -66,7 +66,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/colour.test.ts` examples: every `THEME.colours` value parses with alpha in [0, 1] (1.3); `relLum` of black, white and mid grey and `contrast` of black on white (21:1); `over` at alpha 0 and 1; `linearRgb` on both sides of 0.04045; `redShare` and `redMeasure` of pure red (1 and 320), white (1/3 and 0) and black (0 and 0); `isSaturatedRed` true for `redEdge`, `danger` and `heart`, false for `glow`, `ember` and every flame colour (4.13)
     - _Requirements: 1.3, 4.5, 4.13_
 
-  - [ ] 1.10 Add property test for warm light below Saturated_Red
+  - [x] 1.10 Add property test for warm light below Saturated_Red
     - Add `underColourArb` (the under-colour lists of Property 41) to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/colour.test.ts`; a failure names the Theme entry, the under-colour, the opacity and the red share
     - **Property 41: Warm light and the uncounted red glows never reach Saturated_Red**
     - **Validates: Requirements 4.10, 4.13**
