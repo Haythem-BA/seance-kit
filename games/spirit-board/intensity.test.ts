@@ -1,8 +1,11 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CANDLE_START_MS, INTENSITY_STEPS } from "./constants.ts";
 import type { IntensityInput } from "./intensity.ts";
 import { candlePart, intensityOf, letterPart, toTwentieths } from "./intensity.ts";
+import { LOW_CANDLE_FRACTION } from "./motion.ts";
 import type { Phase } from "./rules.ts";
+import { candleTimeArb, intensityArgArb } from "./test-arbitraries.ts";
 
 /** An Intensity_Function argument with the starting Candle_Start. */
 function input(phase: Phase, spelled: number, nameLength: number, candle: number): IntensityInput {
@@ -111,5 +114,81 @@ describe("toTwentieths", () => {
       expect(n).toBeGreaterThanOrEqual(0);
       expect(n).toBeLessThanOrEqual(INTENSITY_STEPS);
     }
+  });
+});
+
+/** Freezes a value and every object inside it. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    for (const inner of Object.values(value)) deepFreeze(inner);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/** The Intensity as Requirement 3 defines it, written out without the module's helpers. */
+function expectedIntensity(a: IntensityInput): number {
+  if (a.phase !== "playing") return 0;
+  const letter = Math.min(1, a.spelled / (a.nameLength - 1));
+  let candle: number;
+  if (Number.isNaN(a.candle)) candle = 0;
+  else if (a.candle <= 0) candle = 1;
+  else candle = Math.min(1, Math.max(0, (LOW_CANDLE_FRACTION - a.candle / a.candleStart) / LOW_CANDLE_FRACTION));
+  return Math.min(1, Math.max(letter, candle));
+}
+
+// Feature: spirit-board-look, Property 3: Intensity matches its definition and never falls the wrong way
+describe("Property 3: Intensity matches its definition and never falls the wrong way (3.1, 3.2, 3.4, 3.5, 3.6, 3.9)", () => {
+  it("returns a finite value in [0, 1] equal to its definition, leaves the frozen argument unchanged and repeats itself (3.1, 3.2, 3.4, 3.5, 3.6, 3.9)", () => {
+    fc.assert(
+      fc.property(intensityArgArb, (raw) => {
+        const copy = { ...raw };
+        const a = deepFreeze({ ...raw });
+        const got = intensityOf(a);
+        expect(Number.isFinite(got)).toBe(true);
+        expect(got).toBeGreaterThanOrEqual(0);
+        expect(got).toBeLessThanOrEqual(1);
+        expect(got).toBe(expectedIntensity(a));
+        if (a.phase !== "playing") expect(got).toBe(0);
+        else if (Number.isNaN(a.candle)) expect(got).toBe(letterPart(a.spelled, a.nameLength));
+        else if (a.spelled === a.nameLength - 1) expect(got).toBe(1);
+        else if (a.spelled === 0) expect(got).toBe(candlePart(a.candle, a.candleStart));
+        expect(a).toEqual(copy);
+        expect(intensityOf(a)).toBe(got);
+        expect(intensityOf({ ...copy })).toBe(got);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("never falls when the Spelled_Letters count grows or the Candle_Time falls, for a Candle_Time that is not NaN (3.5)", () => {
+    const notNaN = candleTimeArb.filter((c) => !Number.isNaN(c));
+    fc.assert(
+      fc.property(intensityArgArb, notNaN, notNaN, (raw, c1, c2) => {
+        const lower = Math.min(c1, c2);
+        const higher = Math.max(c1, c2);
+        const atHigher = deepFreeze({ ...raw, candle: higher });
+        const atLower = deepFreeze({ ...raw, candle: lower });
+        expect(intensityOf(atLower)).toBeGreaterThanOrEqual(intensityOf(atHigher));
+        if (raw.spelled < raw.nameLength - 1) {
+          const more = deepFreeze({ ...raw, candle: higher, spelled: raw.spelled + 1 });
+          expect(intensityOf(more)).toBeGreaterThanOrEqual(intensityOf(atHigher));
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("holds the examples 45000 → 0, 22500 → 0.5 and 0 → 1 with 0 letters (3.9)", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 4, max: 6 }), (nameLength) => {
+        const at = (candle: number) =>
+          intensityOf(deepFreeze<IntensityInput>({ phase: "playing", spelled: 0, nameLength, candle, candleStart: CANDLE_START_MS }));
+        expect(at(45_000)).toBe(0);
+        expect(at(22_500)).toBe(0.5);
+        expect(at(0)).toBe(1);
+      }),
+      { numRuns: 100 },
+    );
   });
 });

@@ -11,6 +11,10 @@
     "1.6 Add property test for the Ease": {
       "status": "passed",
       "lastRunTimestamp": 1794837441161
+    },
+    "1.8 Add property test for the Intensity_Function": {
+      "status": "passed",
+      "lastRunTimestamp": 1794841100827
     }
   },
   "executionHistory": {
@@ -96,6 +100,18 @@
         "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
         "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
         "timestamp": 1794841006977
+      }
+    ],
+    "1.8 Add property test for the Intensity_Function": [
+      {
+        "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
+        "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
+        "timestamp": 1794841025125
+      },
+      {
+        "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
+        "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
+        "timestamp": 1794841129076
       }
     ]
   }

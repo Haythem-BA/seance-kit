@@ -3,8 +3,10 @@ import fc from "fast-check";
 import type { PlayerId } from "../../kit/sync/messages.ts";
 import { NAME_LIST } from "./names.ts";
 import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
+import { CANDLE_START_MS } from "./constants.ts";
+import type { IntensityInput } from "./intensity.ts";
 import { startRound } from "./rules.ts";
-import type { RoundState, Seat, SeatMode } from "./rules.ts";
+import type { Phase, RoundState, Seat, SeatMode } from "./rules.ts";
 
 /** A seed for the seeded generator: any uint32. */
 export const seedArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: 0xffffffff });
@@ -53,6 +55,52 @@ export const calmFrenzyArb: fc.Arbitrary<{ calm: number; frenzy: number }> = fc.
   { arbitrary: fc.record({ calm: motionValueArb, frenzy: motionValueArb }), weight: 4 },
   { arbitrary: motionValueArb.map((v) => ({ calm: v, frenzy: v })), weight: 1 },
 );
+
+/** Any Phase. */
+export const phaseArb: fc.Arbitrary<Phase> = fc.constantFrom<Phase>("lobby", "playing", "won", "lost");
+
+/**
+ * A Candle_Time: negative values, 0, values around and above Candle_Start, ±Infinity and NaN,
+ * with the Low_Candle edge (45000 ms) and the examples of Requirement 3.9 drawn often.
+ */
+export const candleTimeArb: fc.Arbitrary<number> = fc.oneof(
+  {
+    arbitrary: fc.constantFrom(
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      0,
+      -0,
+      -5,
+      1,
+      22_500,
+      44_999,
+      45_000,
+      45_001,
+      CANDLE_START_MS,
+      CANDLE_START_MS + 1,
+      Number.MAX_VALUE,
+      -Number.MAX_VALUE,
+    ),
+    weight: 2,
+  },
+  { arbitrary: fc.integer({ min: -10_000, max: CANDLE_START_MS * 2 }), weight: 2 },
+  { arbitrary: fc.double({ min: 0, max: 60_000, noNaN: true, noDefaultInfinity: true }), weight: 2 },
+  { arbitrary: fc.double(), weight: 1 },
+);
+
+/**
+ * An Intensity_Function argument: any Phase, a Ghost_Name length from 4 to 6, a Spelled_Letters
+ * count from 0 to length − 1, a Candle_Time from `candleTimeArb` (with NaN and ±Infinity) and the
+ * starting Candle_Start.
+ */
+export const intensityArgArb: fc.Arbitrary<IntensityInput> = fc
+  .record({ phase: phaseArb, nameLength: fc.integer({ min: 4, max: 6 }), candle: candleTimeArb })
+  .chain(({ phase, nameLength, candle }) =>
+    fc
+      .integer({ min: 0, max: nameLength - 1 })
+      .map((spelled) => ({ phase, spelled, nameLength, candle, candleStart: CANDLE_START_MS })),
+  );
 
 /** One Board letter, A to Z. */
 export const letterArb: fc.Arbitrary<string> = fc.constantFrom(
