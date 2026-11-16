@@ -617,3 +617,53 @@ describe("pulse, glow, ghost and ember paths", () => {
     expect(emberLevel(EMBER_LOOP_MS * 3 + 450)).toBeCloseTo(emberLevel(450), 9);
   });
 });
+
+// Feature: spirit-board-look, Property 24: The Ghost_Figure rises, then floats
+describe("Property 24: the Ghost_Figure rises, then floats (Requirements 13.1, 13.7, 13.8)", () => {
+  // **Validates: Requirements 13.1, 13.7, 13.8**
+  const EPS = 1e-9;
+
+  it("offset and opacity grow from 0 to 60 and GHOST_OPACITY and never fall during the first 2400 ms (13.1)", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: GHOST_RISE_MS, noNaN: true }),
+        fc.double({ min: 0, max: GHOST_RISE_MS, noNaN: true }),
+        (a, b) => {
+          const [t1, t2] = a <= b ? [a, b] : [b, a];
+          const g1 = ghostRise(t1);
+          const g2 = ghostRise(t2);
+          expect(g2.offset).toBeGreaterThanOrEqual(g1.offset - EPS);
+          expect(g2.opacity).toBeGreaterThanOrEqual(g1.opacity - EPS);
+          expect(g1.offset).toBeGreaterThanOrEqual(0);
+          expect(g1.offset).toBeLessThanOrEqual(GHOST_RISE + EPS);
+          expect(g1.opacity).toBeGreaterThanOrEqual(0);
+          expect(g1.opacity).toBeLessThanOrEqual(GHOST_OPACITY + EPS);
+        },
+      ),
+      { numRuns: 200 },
+    );
+    expect(ghostRise(0)).toEqual({ offset: 0, opacity: 0 });
+    expect(ghostRise(GHOST_RISE_MS)).toEqual({ offset: GHOST_RISE, opacity: GHOST_OPACITY });
+  });
+
+  it("from 2400 ms on, the opacity is GHOST_OPACITY and the offset stays within 60 ± 7 (13.7)", () => {
+    fc.assert(
+      fc.property(fc.double({ min: GHOST_RISE_MS, max: 1e7, noNaN: true }), (t) => {
+        const g = ghostRise(t);
+        expect(g.opacity).toBe(GHOST_OPACITY);
+        expect(Math.abs(g.offset - GHOST_RISE)).toBeLessThanOrEqual(GHOST_FLOAT + EPS);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("has no jump at 2400 ms (13.8)", () => {
+    for (const d of [1e-6, 1e-3, 0.1, 1]) {
+      const before = ghostRise(GHOST_RISE_MS - d);
+      const after = ghostRise(GHOST_RISE_MS + d);
+      expect(Math.abs(after.offset - before.offset)).toBeLessThan(0.1);
+      expect(Math.abs(after.opacity - before.opacity)).toBeLessThan(0.01);
+    }
+    expect(ghostRise(GHOST_RISE_MS).offset).toBe(GHOST_RISE);
+  });
+});
