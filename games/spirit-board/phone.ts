@@ -21,6 +21,8 @@ import { ROLES } from "./rules.ts";
 import type { Role } from "./rules.ts";
 import type { WireClue } from "./wire.ts";
 
+export { createGrantDots } from "./grant-dots.ts";
+
 export const WAITING_TEXT = "Waiting for the host to start";
 export const WATCHING_TEXT = "You are watching this round.";
 export const ROLE_NAMES: Readonly<Record<Role, string>> = {

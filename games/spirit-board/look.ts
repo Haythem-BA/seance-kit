@@ -433,6 +433,40 @@ section > button:disabled, .join-form button:disabled {
   margin: 0 0 4px;
   color: var(--c-muted);
 }
+.grant-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 16px;
+  color: var(--c-muted);
+}
+.grant-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.grant-dot {
+  box-sizing: border-box;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--c-gold);
+  line-height: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--c-gold);
+}
+.grant-dot.filled {
+  background: var(--c-gold);
+}
+.grant-dot.ring {
+  background: transparent;
+}
+.grant-dot.cross {
+  background: transparent;
+  border-style: dashed;
+}
 .upright-note {
   margin: 0 0 12px;
   color: var(--c-gold-bright);

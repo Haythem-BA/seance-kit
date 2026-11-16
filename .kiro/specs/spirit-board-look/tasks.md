@@ -586,7 +586,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - New `clients/phone/shell.test.ts` with the fake `Document`: without the options the four grant lines show as today (17.9); with `grantDots` the view is placed after every section and gets four `set` calls after the Start_Tap and none before (17.5, 17.10); `set("wakeLock", …)` and `set("sound", …)` follow later changes (17.7); the join header comes before the join form (17.4); `onFlash` hears true and false around the Flash
     - _Requirements: 17.4, 17.5, 17.7, 17.9, 17.10, 23.6_
 
-  - [ ] 20.3 Add the Grant_Dots
+  - [x] 20.3 Add the Grant_Dots
     - Create `games/spirit-board/grant-dots.ts` with `GrantLabel`, `grantDotLook`, `grantDotName`, `GrantDotsView` and `createGrantDots(doc)`; `phone.ts` re-exports `createGrantDots`; `clients/phone/spirit-board.ts` passes it as `grantDots`
     - `games/spirit-board/grant-dots.test.ts`: three looks differ in shape or fill (17.6); all 12 accessible names, such as "Wake lock: denied", with the label as visible text (17.11); `set` changes only one dot (17.7)
     - Change the grant text line cases of the Game_Phone to Grant_Dot cases, titled with 17.5 and 17.9; the kit demo cases keep the lines
