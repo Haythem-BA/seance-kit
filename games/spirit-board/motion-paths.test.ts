@@ -257,6 +257,59 @@ describe("flickerLevel (Requirement 10.6)", () => {
     expect(g.holdFrom).toBeNull();
   });
 });
+// Feature: spirit-board-look, Property 10: A Candle_Flicker dips once and comes back
+describe("Property 10: a Candle_Flicker dips once and comes back (Requirements 10.6, 4.6)", () => {
+  it("dips to the low level within CANDLE_FLICKER_MS of the first trigger, never falls again once rising, and is 1 at the last trigger + CANDLE_FLICKER_MS", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 10_000 }),
+        // gaps below CANDLE_FLICKER_MS keep every trigger inside the running flicker
+        fc.array(fc.integer({ min: 0, max: CANDLE_FLICKER_MS - 1 }), { minLength: 0, maxLength: 8 }),
+        fc.array(fc.integer({ min: 0, max: 3000 }), { maxLength: 40 }),
+        (first, gaps, frameOffsets) => {
+          const triggers = [first];
+          for (const g of gaps) triggers.push(triggers[triggers.length - 1]! + g);
+          const last = triggers[triggers.length - 1]!;
+          const end = last + CANDLE_FLICKER_MS;
+
+          // frame times inside [first, end], plus the dip probe and the end itself
+          const frames = frameOffsets.map((o) => first + (o % (end - first + 1)));
+          frames.push(first + 60, end);
+
+          // merge in time order; a trigger at the same time as a frame comes first
+          const events = [
+            ...triggers.map((t) => ({ t, trigger: true })),
+            ...frames.map((t) => ({ t, trigger: false })),
+          ].sort((a, b) => a.t - b.t || Number(b.trigger) - Number(a.trigger));
+
+          let state: ReturnType<typeof triggerFlicker> | null = null;
+          let min = 1;
+          let prev: number | null = null;
+          let rising = false;
+          let endLevel = NaN;
+          for (const e of events) {
+            if (e.trigger) {
+              state = triggerFlicker(state, e.t);
+              continue;
+            }
+            const v = flickerLevel(state!, e.t);
+            if (e.t < first + CANDLE_FLICKER_MS) min = Math.min(min, v);
+            if (prev !== null) {
+              if (v > prev + 1e-12) rising = true;
+              if (rising) expect(v).toBeGreaterThanOrEqual(prev - 1e-9);
+            }
+            prev = v;
+            if (e.t === end) endLevel = v;
+          }
+          expect(min).toBeLessThanOrEqual(FLICKER_LOW_LEVEL);
+          expect(endLevel).toBe(1);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+});
+
 // Feature: spirit-board-look, Property 22: The Glow stays in its range
 describe("Property 22: the Glow stays in its range (Requirement 10.4)", () => {
   const calmLevels = GLOW_CALM_LEVELS.map((share) => (72 + 28 * share) / 100);

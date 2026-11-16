@@ -141,7 +141,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 22: The Glow stays in its range**
     - **Validates: Requirements 10.4**
 
-  - [ ] 5.5 Add property test for the Candle_Flicker dip
+  - [x] 5.5 Add property test for the Candle_Flicker dip
     - Test in `games/spirit-board/motion-paths.test.ts`, with trigger sequences and frame times generated inline
     - **Property 10: A Candle_Flicker dips once and comes back**
     - **Validates: Requirements 10.6, 4.6**
