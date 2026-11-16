@@ -539,7 +539,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 18. Game_Screen Lobby, Round DOM and Ambience
-  - [ ] 18.1 Add the Ambience and the heart sound level
+  - [x] 18.1 Add the Ambience and the heart sound level
     - `games/spirit-board/screen-sounds.ts`: `AMBIENCE` as a `LoopSpec` (two detuned sine drones at 55 and 82.4 Hz with a slow wobble, a quiet low-passed noise layer); `screen.ts`: the Start handler runs `audio.unlock()` first, then, while no Ambience exists and the unlock did not throw, `audio.loop(AMBIENCE)` in a `try` at level 0; each frame calls `setLevel(levels.ambience, SOUND_RAMP_MS)` when it changed by 0.005 or more; the heart sound plays with `audio.play(HEART_SOUND, levels.heart)`
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
     - _Requirements: 12.8, 14.2, 19.1, 19.2, 19.3, 19.4, 19.6, 19.7, 19.9_

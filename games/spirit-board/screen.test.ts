@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
-import type { SoundSpec } from "../../kit/outputs/sounds.ts";
+import type { LoopSpec, SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
 import { CANDLE_START_MS, JUMP_SCARE_MS } from "./constants.ts";
 import type { HostLink } from "./round-host.ts";
 import { JOIN_FAILED_TEXT, PLAY_AGAIN_TEXT, START_TEXT, TASK_TEXT, mountSpiritBoardScreen } from "./screen.ts";
-import { HEART_SOUND, SCARE_SOUNDS } from "./screen-sounds.ts";
+import { AMBIENCE, HEART_SOUND, SCARE_SOUNDS } from "./screen-sounds.ts";
 import { LOST_TEXT } from "./screen-fx.ts";
+import { HEART_SOUND_LEVEL_CALM, HEART_SOUND_LEVEL_FRENZY } from "./motion.ts";
 import { THEME } from "./theme.ts";
 
 // ---- a small fake DOM ----
@@ -120,11 +121,15 @@ function setup(
     status?: ScreenStatus;
     running?: boolean;
     playThrows?: boolean;
+    loopThrows?: boolean;
   } = {},
 ) {
   const log: string[] = [];
   const played: SoundSpec[] = [];
   const playAttempts: SoundSpec[] = [];
+  const playLevels: (number | undefined)[] = [];
+  const loopSpecs: LoopSpec[] = [];
+  const levelCalls: number[] = [];
   const clock = { t: 10_000 as Ms };
   const playersFns = new Set<(list: readonly PlayerEntry[]) => void>();
   const statusFns = new Set<(s: ScreenStatus) => void>();
@@ -170,12 +175,22 @@ function setup(
     unlock: o.unlock ?? (() => (log.push("audio:unlock"), Promise.resolve())),
     resume: () => Promise.resolve(),
     isRunning: () => o.running ?? false,
-    play: (spec: SoundSpec) => {
+    play: (spec: SoundSpec, level?: number) => {
       playAttempts.push(spec);
+      playLevels.push(level);
       if (o.playThrows) throw new Error("play");
       played.push(spec);
     },
-    loop: () => ({ setLevel: () => {}, stop: () => {} }),
+    loop: (spec: LoopSpec) => {
+      loopSpecs.push(spec);
+      if (o.loopThrows) throw new Error("loop");
+      return {
+        setLevel: (level: number) => {
+          levelCalls.push(level);
+        },
+        stop: () => {},
+      };
+    },
   };
 
   const intervals: { id: number; ms: number; fn: () => void; cleared: boolean }[] = [];
@@ -254,6 +269,9 @@ function setup(
     log,
     played,
     playAttempts,
+    playLevels,
+    loopSpecs,
+    levelCalls,
     clock,
     win,
     doc,
@@ -636,6 +654,90 @@ describe("Game_Screen sounds", () => {
     t.frame();
     expect(t.played).toEqual([HEART_SOUND]); // nothing new
     expect(rec.ops.length).toBeGreaterThan(before);
+  });
+});
+
+describe("Game_Screen Ambience", () => {
+  it("19.1, 19.2: one Ambience after the first Start, none more after later Starts or Play again", () => {
+    const t = setup({ players: FOUR, canvasCtx: recordingCtx().ctx, scareCtx: recordingCtx().ctx, running: true });
+    expect(t.loopSpecs).toEqual([]);
+    t.start().fire("click");
+    expect(t.loopSpecs).toEqual([AMBIENCE]);
+    t.start().fire("click"); // ignored outside the Lobby
+    t.frame();
+    t.tick(CANDLE_START_MS + 1000); // Lost
+    t.frame();
+    t.clock.t += JUMP_SCARE_MS + 10;
+    t.frame();
+    t.playAgain().fire("click");
+    t.frame();
+    t.start().fire("click");
+    expect(t.loopSpecs).toHaveLength(1);
+  });
+
+  it("19.6, 14.2: no Web Audio or a throwing unlock gives no Ambience and Start still deals", () => {
+    const noAudio = setup({
+      players: FOUR,
+      unlock: () => Promise.reject(new Error("no Web Audio")),
+      loopThrows: true,
+    });
+    noAudio.start().fire("click");
+    expect(noAudio.ops().filter((o) => o === "lock")).toHaveLength(1);
+    noAudio.frame();
+    expect(noAudio.levelCalls).toEqual([]);
+
+    const throwing = setup({
+      players: FOUR,
+      unlock: () => {
+        throw new Error("no audio");
+      },
+    });
+    throwing.start().fire("click");
+    expect(throwing.loopSpecs).toEqual([]);
+    expect(throwing.ops().filter((o) => o === "lock")).toHaveLength(1);
+    expect(throwing.log.some((l) => l.startsWith("link:private"))).toBe(true);
+  });
+
+  it("19.7: a throwing loop still lets the heart, wrong and scare sounds play", () => {
+    const t = setup({ players: FOUR, canvasCtx: recordingCtx().ctx, running: true, loopThrows: true });
+    t.start().fire("click");
+    t.frame();
+    t.clock.t += 1010; // Beat 1
+    t.frame();
+    expect(t.played).toEqual([HEART_SOUND]);
+    t.tick(CANDLE_START_MS + 1000);
+    t.frame();
+    expect(t.played).toEqual([HEART_SOUND, ...SCARE_SOUNDS]);
+    expect(t.levelCalls).toEqual([]);
+  });
+
+  it("12.8, 19.3: the heart sound plays at the frame's heart level", () => {
+    const t = setup({ players: FOUR, canvasCtx: recordingCtx().ctx, running: true });
+    t.start().fire("click");
+    t.frame();
+    t.clock.t += 1010;
+    t.frame();
+    expect(t.played).toEqual([HEART_SOUND]);
+    expect(t.playLevels).toHaveLength(1);
+    expect(t.playLevels[0]).toBeGreaterThanOrEqual(HEART_SOUND_LEVEL_CALM);
+    expect(t.playLevels[0]).toBeLessThanOrEqual(HEART_SOUND_LEVEL_FRENZY);
+  });
+
+  it("19.9: the Ambience level ramps to 0 during the scare and back after it", () => {
+    const t = setup({ players: FOUR, canvasCtx: recordingCtx().ctx, scareCtx: recordingCtx().ctx, running: true });
+    t.start().fire("click");
+    t.frame();
+    expect(t.levelCalls.at(-1)).toBeGreaterThan(0);
+    t.tick(CANDLE_START_MS + 1000); // Lost: the scare shows
+    const lostAt = t.clock.t;
+    t.frame();
+    expect(t.levelCalls.at(-1)).toBe(0);
+    t.clock.t = lostAt + JUMP_SCARE_MS - 1;
+    t.frame();
+    expect(t.levelCalls.at(-1)).toBe(0);
+    t.clock.t = lostAt + JUMP_SCARE_MS + 10;
+    t.frame();
+    expect(t.levelCalls.at(-1)).toBeGreaterThan(0);
   });
 });
 

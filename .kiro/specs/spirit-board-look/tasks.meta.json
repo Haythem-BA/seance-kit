@@ -1008,6 +1008,18 @@
         "chatSessionId": "sess_d40b21be-60ab-4522-b240-7189613d1419",
         "timestamp": 1794864250720
       }
+    ],
+    "18.1 Add the Ambience and the heart sound level": [
+      {
+        "executionId": "9e88cd43-0d00-4d18-82f4-43c2516597df",
+        "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
+        "timestamp": 1794864569897
+      },
+      {
+        "executionId": "9e88cd43-0d00-4d18-82f4-43c2516597df",
+        "chatSessionId": "sess_4addc1b2-4771-47fd-bd4d-3632f48df0d9",
+        "timestamp": 1794864735040
+      }
     ]
   }
 }

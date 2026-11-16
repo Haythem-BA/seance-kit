@@ -5,7 +5,7 @@
 // The Screen_Link handlers and the Round_Host report handler only store state. One
 // requestAnimationFrame loop reads the window size, calls `stepFrame`, draws the scene with the
 // `draw-*.ts` modules, updates the DOM and starts the frame's sounds (Requirements 22.1, 22.2).
-import type { AudioOut } from "../../kit/outputs/audio.ts";
+import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import { drawBoard } from "./draw-board.ts";
 import type { BoardCtx } from "./draw-board.ts";
@@ -23,7 +23,8 @@ import type { HostLink } from "./round-host.ts";
 import type { Report, SeatMode } from "./rules.ts";
 import { initialFrameState, stepFrame } from "./screen-frame.ts";
 import type { FrameState, SceneFrame, ShellInfo } from "./screen-frame.ts";
-import { SCREEN_SOUNDS } from "./screen-sounds.ts";
+import { SOUND_RAMP_MS } from "./motion.ts";
+import { AMBIENCE, SCREEN_SOUNDS } from "./screen-sounds.ts";
 import type { ScreenSoundName } from "./screen-sounds.ts";
 
 export const TITLE_TEXT = "Spirit Board";
@@ -157,6 +158,8 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   let reports: Report[] = [];
   let disposed = false;
   let rafId: number | null = null;
+  let ambience: SoundLoop | null = null;
+  let ambienceLevel = 0;
 
   const cancelReports = host.onReport((r) => {
     reports.push(r);
@@ -173,10 +176,20 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     if (host.view.phase !== "lobby" || host.humans().length === 0) return;
     // Audio_Unlock first, inside the press handler and before anything is awaited. A
     // missing or failing audio context must not stop the Start press (Requirement 2.11).
+    let unlocked = true;
     try {
       void Promise.resolve(audio.unlock()).catch(() => {});
     } catch {
-      // go on without Screen sound
+      unlocked = false; // go on without Screen sound
+    }
+    // One Ambience per page: later Starts and Play again add none (Requirements 19.1, 19.2).
+    if (ambience === null && unlocked) {
+      try {
+        ambience = audio.loop(AMBIENCE); // starts at level 0; the frame loop sets the level
+        ambienceLevel = 0;
+      } catch {
+        // go on without the Ambience; the other sounds are not affected (Requirement 19.7)
+      }
     }
     host.start(mode);
   }
@@ -217,7 +230,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
    * Start the sounds of one frame. Only while the audio context runs, and a failing
    * sound never stops the drawing (Requirements 2.11, 5.13, 19.5).
    */
-  function playSounds(names: readonly ScreenSoundName[]): void {
+  function playSounds(names: readonly ScreenSoundName[], heartLevel: number): void {
     if (names.length === 0) return;
     try {
       if (!audio.isRunning()) return;
@@ -227,7 +240,8 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     for (const name of names) {
       for (const spec of SCREEN_SOUNDS[name]) {
         try {
-          audio.play(spec);
+          if (name === "heart") audio.play(spec, heartLevel);
+          else audio.play(spec);
         } catch {
           // go on without this sound
         }
@@ -298,7 +312,15 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
 
     drawScene(out.scene, w, h, dpr);
     drawScareCanvas(out.scene.parts.has("scare"));
-    playSounds(out.sounds);
+    playSounds(out.sounds, out.levels.heart);
+    if (ambience !== null && Math.abs(out.levels.ambience - ambienceLevel) >= 0.005) {
+      try {
+        ambience.setLevel(out.levels.ambience, SOUND_RAMP_MS);
+        ambienceLevel = out.levels.ambience;
+      } catch {
+        // go on without this level change
+      }
+    }
   }
 
   function loop(): void {
@@ -320,6 +342,11 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       cancelReports();
       startBtn.removeEventListener("click", onStart);
       playAgainBtn.removeEventListener("click", onPlayAgain);
+      try {
+        ambience?.stop(SOUND_RAMP_MS);
+      } catch {
+        // nothing to stop
+      }
       host.dispose();
       for (const e of own) e.remove();
     },
