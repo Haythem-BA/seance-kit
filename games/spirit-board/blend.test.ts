@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { advanceCycle, blend, clamp01, easeIntensity, wrap01 } from "./blend.ts";
+import { advanceCycle, blend, clamp01, EASE_SNAP_TOLERANCE, easeIntensity, wrap01 } from "./blend.ts";
 import { INTENSITY_EASE_MS } from "./motion.ts";
 import { calmFrenzyArb } from "./test-arbitraries.ts";
 
@@ -116,6 +116,75 @@ describe("advanceCycle property (Requirements 2.8, 7.8)", () => {
   });
 });
 
+describe("easeIntensity property (Requirements 3.10, 3.11)", () => {
+  /** A Drawn_Intensity or target in [0, 1], the ends drawn often. */
+  const levelArb: fc.Arbitrary<number> = fc.oneof(
+    fc.double({ min: 0, max: 1, noNaN: true }),
+    fc.constantFrom(0, -0, 1, 0.5, Number.MIN_VALUE, 1 - Number.EPSILON / 2),
+  );
+
+  /** A frame time: mostly 0 to 10000 ms, often a common frame length, sometimes 0, below 0 or not finite. */
+  const dtArb: fc.Arbitrary<number> = fc.oneof(
+    { weight: 3, arbitrary: fc.double({ min: 0, max: 10000, noNaN: true }) },
+    { weight: 2, arbitrary: fc.constantFrom(1000 / 60, 1000 / 30, 50, 60, 100, 150, 200, 300, 600, 10000) },
+    {
+      weight: 1,
+      arbitrary: fc.constantFrom(
+        0,
+        -0,
+        -16,
+        -Number.MIN_VALUE,
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+      ),
+    },
+    { weight: 1, arbitrary: fc.double({ max: -Number.MIN_VALUE, noNaN: true }) },
+  );
+
+  const dtsArb = fc.array(dtArb, { minLength: 1, maxLength: 60 });
+
+  // Feature: spirit-board-look, Property 4: Ease moves toward the target at a bounded speed
+  it("stays between the previous value and the target, moves at most dt ÷ Intensity_Ease, never passes the target, reaches it after Intensity_Ease, and ignores bad frame times (3.10, 3.11)", () => {
+    fc.assert(
+      fc.property(levelArb, levelArb, dtsArb, (start, target, dts) => {
+        let p = start;
+        let sumMs = 0;
+        for (const dt of dts) {
+          const next = easeIntensity(p, target, dt, INTENSITY_EASE_MS);
+          const label = `p ${p}, target ${target}, dt ${dt}, sum ${sumMs}`;
+          if (!Number.isFinite(dt) || dt <= 0) {
+            // 3.10: a frame time of 0 or less, or not finite, returns the previous value.
+            expect(Object.is(next, p), label).toBe(true);
+          } else {
+            sumMs += dt;
+            // 3.11: between the previous value and the target, both included.
+            expect(next, label).toBeGreaterThanOrEqual(Math.min(p, target));
+            expect(next, label).toBeLessThanOrEqual(Math.max(p, target));
+            // 3.11: never passes the target (the side of the target stays the same or becomes 0).
+            expect(Math.sign(target - next) * Math.sign(target - p), label).toBeGreaterThanOrEqual(0);
+            // 3.10, 3.11: changes by at most dt ÷ Intensity_Ease in one call, plus the snap
+            // tolerance: the Ease returns the target when the distance left is within the step
+            // plus EASE_SNAP_TOLERANCE.
+            expect(Math.abs(next - p), label).toBeLessThanOrEqual(dt / INTENSITY_EASE_MS + EASE_SNAP_TOLERANCE);
+            // 3.11: once the frame times add up to Intensity_Ease or more, the result is the target.
+            if (sumMs >= INTENSITY_EASE_MS) {
+              // `===`, so 0 and −0 count as the same Drawn_Intensity.
+              expect(next === target, `${label}, next ${next}`).toBe(true);
+            }
+          }
+          p = next;
+        }
+      }),
+      {
+        numRuns: 200,
+        // Six 100 ms frames add up to exactly Intensity_Ease, so the sixth result must be the target.
+        examples: [[0, 1, [100, 100, 100, 100, 100, 100]]],
+      },
+    );
+  });
+});
+
 describe("blend (Requirements 2.4 to 2.7)", () => {
   it("blend(10, 20, 0.5) is 15 (2.4)", () => {
     expect(blend(10, 20, 0.5)).toBe(15);
@@ -157,6 +226,12 @@ describe("easeIntensity (Requirement 3.10)", () => {
   it("a long step stops at the target, in both directions (3.10)", () => {
     expect(easeIntensity(0, 1, 5000, INTENSITY_EASE_MS)).toBe(1);
     expect(easeIntensity(1, 0.25, 5000, INTENSITY_EASE_MS)).toBe(0.25);
+  });
+
+  it("six 100 ms frames from 0 toward 1 give exactly 1 (3.10)", () => {
+    let p = 0;
+    for (let i = 0; i < 6; i++) p = easeIntensity(p, 1, 100, INTENSITY_EASE_MS);
+    expect(p).toBe(1);
   });
 
   it("a frame time of 0, below 0 or not finite returns the previous Drawn_Intensity (3.10)", () => {

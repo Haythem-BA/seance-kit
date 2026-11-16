@@ -46,7 +46,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 2: Cycle positions stay continuous**
     - **Validates: Requirements 2.8, 7.8**
 
-  - [ ] 1.6 Add property test for the Ease
+  - [x] 1.6 Add property test for the Ease
     - Test in `games/spirit-board/blend.test.ts`
     - **Property 4: Ease moves toward the target at a bounded speed**
     - **Validates: Requirements 3.10, 3.11**

@@ -22,15 +22,22 @@ export function blend(calm: number, frenzy: number, t: number): number {
 }
 
 /**
+ * The rounding tolerance of the Ease_Function. When the distance left to the target is at most
+ * the step plus this, the Ease returns the target exactly, so float rounding in many small steps
+ * cannot leave it just short of the target.
+ */
+export const EASE_SNAP_TOLERANCE = 1e-9;
+
+/**
  * The Ease_Function: moves `prev` toward `target` by at most `dtMs / easeMs` and stops at
- * `target`. A frame time that is not finite or is ≤ 0 returns `prev`.
+ * `target`. When the distance left is within the step plus `EASE_SNAP_TOLERANCE`, it returns
+ * `target` exactly. A frame time that is not finite or is ≤ 0 returns `prev`.
  */
 export function easeIntensity(prev: number, target: number, dtMs: number, easeMs: number): number {
   if (!Number.isFinite(dtMs) || dtMs <= 0) return prev;
   const step = dtMs / easeMs;
-  if (target > prev) return Math.min(target, prev + step);
-  if (target < prev) return Math.max(target, prev - step);
-  return target;
+  if (Math.abs(target - prev) <= step + EASE_SNAP_TOLERANCE) return target;
+  return target > prev ? prev + step : prev - step;
 }
 
 /**

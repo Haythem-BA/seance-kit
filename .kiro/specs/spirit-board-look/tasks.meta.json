@@ -7,6 +7,10 @@
     "1.5 Add property test for continuous cycle positions": {
       "status": "passed",
       "lastRunTimestamp": 1794837081462
+    },
+    "1.6 Add property test for the Ease": {
+      "status": "passed",
+      "lastRunTimestamp": 1794837441161
     }
   },
   "executionHistory": {
@@ -68,6 +72,18 @@
         "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
         "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
         "timestamp": 1794837102882
+      }
+    ],
+    "1.6 Add property test for the Ease": [
+      {
+        "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
+        "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
+        "timestamp": 1794837119328
+      },
+      {
+        "executionId": "674db2d9-e71e-4d49-a2f4-e50de2ba196b",
+        "chatSessionId": "sess_71c1c3ba-aa12-4435-ae54-b885725c1fab",
+        "timestamp": 1794840878500
       }
     ]
   }

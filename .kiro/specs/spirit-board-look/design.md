@@ -356,13 +356,14 @@ The outer-to-core order holds at both ends: 900 > 610 > 470 and 330 > 260 > 190 
 export function clamp01(t: number): number;     // NaN, −Infinity, t < 0 → 0; +Infinity, t > 1 → 1
 export function blend(calm: number, frenzy: number, t: number): number;
 // calm + (frenzy − calm) × clamp01(t); returns calm exactly at 0 and frenzy exactly at 1
+export const EASE_SNAP_TOLERANCE = 1e-9;          // rounding tolerance of the Ease snap
 export function easeIntensity(prev: number, target: number, dtMs: number, easeMs: number): number;
 export function advanceCycle(p: number, dtMs: number, loopMs: number): number;
 export function wrap01(x: number): number;      // x − floor(x)
 ```
 
 - `blend` returns `frenzy` when `clamp01(t) === 1` and `calm` when it is 0. It does not use the formula at the ends, so the end values are exact (Requirements 2.5 to 2.7).
-- `easeIntensity`: if `dtMs` is not finite or ≤ 0, it returns `prev`. Otherwise the step is `dtMs / easeMs`, and the result moves from `prev` toward `target` by at most that step and stops at `target` (Requirement 3.10).
+- `easeIntensity`: if `dtMs` is not finite or ≤ 0, it returns `prev`. Otherwise the step is `dtMs / easeMs`, and the result moves from `prev` toward `target` by at most that step and stops at `target` (Requirement 3.10). When the distance left is at most the step plus `EASE_SNAP_TOLERANCE` (1e-9), it returns `target` exactly. Without this snap, float rounding over many small steps can stop just short of the target (six 100 ms steps from 0 give 0.9999999999999999). `EASE_SNAP_TOLERANCE` is a rounding tolerance, not a Motion_Value, so it is an exported constant in `blend.ts`.
 - `advanceCycle`: if `dtMs` is not finite or ≤ 0, or `loopMs` is not finite or ≤ 0, it returns `p`. Otherwise it returns `wrap01(p + dtMs / loopMs)`. A loop length that changes between frames never resets `p` (Requirement 2.8).
 
 ### intensity.ts (pure)
@@ -1128,7 +1129,7 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 4: Ease moves toward the target at a bounded speed
 
-*For any* previous Drawn_Intensity and target in [0, 1] and any sequence of frame times from 0 to 10000 ms (with the target fixed during the sequence), each `easeIntensity` result lies between the previous value and the target (both included), differs from the previous value by at most `dt / INTENSITY_EASE_MS`, and never passes the target. Once the frame times add up to `INTENSITY_EASE_MS` or more, the result equals the target. A frame time of 0 or less, or not finite, returns the previous value.
+*For any* previous Drawn_Intensity and target in [0, 1] and any sequence of frame times from 0 to 10000 ms (with the target fixed during the sequence), each `easeIntensity` result lies between the previous value and the target (both included), differs from the previous value by at most `dt / INTENSITY_EASE_MS + EASE_SNAP_TOLERANCE` (1e-9), and never passes the target. Once the frame times add up to `INTENSITY_EASE_MS` or more, the result equals the target exactly. A frame time of 0 or less, or not finite, returns the previous value.
 
 **Validates: Requirements 3.10, 3.11**
 
