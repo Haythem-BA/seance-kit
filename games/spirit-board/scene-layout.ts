@@ -54,7 +54,7 @@ export const RED_EDGE_UNITS = 16;
 export const HEART_REST_W = 110;
 export const HEART_REST_H = 100;
 export const COST_TEXT_H = 50;
-export const BOARD_LIGHT_REACH = 700;
+export const BOARD_LIGHT_REACH = 900; // from the flame; covers the Board's right side
 /** The largest Dust_Mote radius. The flash model counts the Dust_Mote area in full. */
 export const DUST_MOTE_R = 3;
 

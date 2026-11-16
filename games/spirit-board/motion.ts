@@ -73,6 +73,17 @@ export const GLOW_MIN_FRENZY_PCT = 30;
 export const GLOW_MAX_FRENZY_PCT = 100;
 export const GLOW_LOOP_FRENZY_MS = 700;
 
+// Candle look sizes in Board units (task 13.3); the draw code only reads them
+export const CANDLE_BULGE = 8; // the wax is this much narrower at its top and bottom than at its middle, per side
+export const CANDLE_TOP_ROUND = 16; // radius of the rounded top of the wax
+export const CANDLE_DISH_OVERHANG = 16; // the brass dish is this much wider than the wax, per side
+export const CANDLE_DRIP_SHARES = [0.2, 0.5, 0.78]; // wax drips: place across the wax (0 to 1)
+export const CANDLE_DRIP_LENS = [44, 70, 30]; // wax drips: length
+export const CANDLE_DRIP_WIDTHS = [13, 11, 10]; // wax drips: width
+export const CANDLE_FLAME_SCALE = 1.2; // the drawn flame is this much bigger than FLAME_CALM_H
+export const CANDLE_GLOW_RADIUS = 130; // the Glow round the flame
+export const CANDLE_GLOW_PEAK = 0.7; // the Glow's opacity at its centre at level 1
+
 // Smoke_Wisp, Fog, Dust_Motes
 export const SMOKE_RISE_CALM = 80;
 export const SMOKE_EVERY_CALM_MS = 5000;

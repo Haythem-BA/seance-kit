@@ -4,6 +4,17 @@
 // holds, reads colours and font names from `THEME`, and reads no clock, state or random source.
 // The flame's soft edge is made with radial gradients, never `ctx.filter`.
 import { fontStack } from "./look.ts";
+import {
+  CANDLE_BULGE,
+  CANDLE_DISH_OVERHANG,
+  CANDLE_DRIP_LENS,
+  CANDLE_DRIP_SHARES,
+  CANDLE_DRIP_WIDTHS,
+  CANDLE_FLAME_SCALE,
+  CANDLE_GLOW_PEAK,
+  CANDLE_GLOW_RADIUS,
+  CANDLE_TOP_ROUND,
+} from "./motion.ts";
 import { CANDLE_DISH_H, FLAME_CALM_H, WICK_H } from "./scene-layout.ts";
 import type { Box } from "./scene-layout.ts";
 import type { CandleLook, SceneFrame } from "./screen-frame.ts";
@@ -46,10 +57,8 @@ export type Ctx2D = Pick<
 >;
 
 // ---- shapes in Board units (scale 1), before the layout scale ----
-const DISH_OVERHANG = 14; // the dish is wider than the wax on each side, inside the 25-unit flame room
 const WAX_SHADE_SHARE = 0.22; // the right part of the wax in shade
 const WICK_W = 4;
-const GLOW_RADIUS = 80;
 const FLAME_BASE_W = 14;
 const FLAME_BASE_H = 12;
 // (width, height, bottom) of each Flame_Layer at 100 %: the outer is 36 × 90 units.
@@ -87,11 +96,12 @@ function teardrop(ctx: Ctx2D, w: number, h: number): void {
 function drawGlow(ctx: Ctx2D, cx: number, wickY: number, k: number, glow: number): void {
   const level = clamp01(glow);
   if (level <= 0) return;
-  const cy = wickY - (FLAME_CALM_H / 2) * k;
-  const r = GLOW_RADIUS * k;
+  const cy = wickY - ((FLAME_CALM_H * CANDLE_FLAME_SCALE) / 2) * k;
+  const r = CANDLE_GLOW_RADIUS * k;
   if (!(r > 0)) return;
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-  g.addColorStop(0, withAlpha(THEME.colours.glow, 0.55 * level));
+  g.addColorStop(0, withAlpha(THEME.colours.glow, CANDLE_GLOW_PEAK * level));
+  g.addColorStop(0.4, withAlpha(THEME.colours.glow, CANDLE_GLOW_PEAK * 0.4 * level));
   g.addColorStop(1, withAlpha(THEME.colours.glow, 0));
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -124,7 +134,7 @@ function drawFlame(ctx: Ctx2D, look: CandleLook, cx: number, wickY: number, k: n
   ctx.save();
   ctx.translate(cx, wickY);
   ctx.rotate(((f.sway + f.lean) * Math.PI) / 180);
-  ctx.scale(k * f.size, k * f.size);
+  ctx.scale(k * f.size * CANDLE_FLAME_SCALE, k * f.size * CANDLE_FLAME_SCALE);
   // the blue base
   const bg = ctx.createRadialGradient(0, -FLAME_BASE_H * 0.4, 0, 0, -FLAME_BASE_H * 0.4, FLAME_BASE_W * 0.7);
   bg.addColorStop(0, withAlpha(THEME.colours.flameBase, level));
@@ -168,7 +178,7 @@ function drawSmoke(ctx: Ctx2D, look: CandleLook, cx: number, startY: number, k: 
  */
 export function drawFlameLook(ctx: Ctx2D, look: CandleLook, cx: number, wickY: number, k: number): void {
   drawGlow(ctx, cx, wickY, k, look.glow);
-  const tip = look.flameLevel > 0 ? wickY - FLAME_CALM_H * k : wickY;
+  const tip = look.flameLevel > 0 ? wickY - FLAME_CALM_H * CANDLE_FLAME_SCALE * k : wickY;
   drawSmoke(ctx, look, cx, tip, k);
   drawFlame(ctx, look, cx, wickY, k);
 }
@@ -178,28 +188,67 @@ function drawWax(ctx: Ctx2D, c: NonNullable<SceneFrame["candle"]>, k: number): v
   const b = c.box;
   const bottom = b.y + b.h;
   const dishH = CANDLE_DISH_H * k;
-  // the brass dish holder
+  // the brass dish holder: a bowl wider at the rim than at the foot, with a lighter rim line
+  const dx = b.x - CANDLE_DISH_OVERHANG * k;
+  const dw = b.w + 2 * CANDLE_DISH_OVERHANG * k;
+  const dy = bottom - dishH;
+  const foot = dw * 0.12;
   ctx.fillStyle = THEME.colours.brass;
-  ctx.fillRect(b.x - DISH_OVERHANG * k, bottom - dishH, b.w + 2 * DISH_OVERHANG * k, dishH);
-  // the cream wax stands on the dish
+  ctx.beginPath();
+  ctx.moveTo(dx, dy);
+  ctx.lineTo(dx + dw, dy);
+  ctx.quadraticCurveTo(dx + dw - foot * 0.2, bottom, dx + dw - foot, bottom);
+  ctx.lineTo(dx + foot, bottom);
+  ctx.quadraticCurveTo(dx + foot * 0.2, bottom, dx, dy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = THEME.colours.cream;
+  ctx.fillRect(dx, dy, dw, Math.max(1, 3 * k));
+  ctx.globalAlpha = 1;
+  // the cream wax stands on the dish: rounded top, a slight bulge at the middle
   const waxH = Math.max(0, c.waxHeight);
   const top = bottom - dishH - waxH;
-  ctx.fillStyle = THEME.colours.cream;
-  ctx.fillRect(b.x, top, b.w, waxH);
-  const shadeW = b.w * WAX_SHADE_SHARE;
-  ctx.globalAlpha = 0.25;
-  ctx.fillStyle = THEME.colours.woodGrain;
-  ctx.fillRect(b.x + b.w - shadeW, top, shadeW, waxH);
-  ctx.globalAlpha = 1;
-  // the drips: rounded runs down the wax from its top edge
-  ctx.fillStyle = THEME.colours.cream;
-  for (const [share, len, w] of [[0.18, 38, 12], [0.52, 62, 10], [0.8, 26, 9]] as const) {
-    const h = Math.min(len * k, waxH);
-    const x = b.x + b.w * share;
-    ctx.fillRect(x - (w * k) / 2, top, w * k, h);
+  const wb = top + waxH;
+  const inset = CANDLE_BULGE * k;
+  const round = Math.max(0, Math.min(CANDLE_TOP_ROUND * k, waxH / 2, b.w / 2 - inset));
+  const mid = (top + round + wb) / 2;
+  const left = b.x + inset;
+  const right = b.x + b.w - inset;
+  const bodyPath = (): void => {
     ctx.beginPath();
-    ctx.arc(x, top + h, (w * k) / 2, 0, Math.PI * 2);
+    ctx.moveTo(left, wb);
+    ctx.quadraticCurveTo(b.x - inset, mid, left, top + round);
+    ctx.quadraticCurveTo(left, top, left + round, top);
+    ctx.lineTo(right - round, top);
+    ctx.quadraticCurveTo(right, top, right, top + round);
+    ctx.quadraticCurveTo(b.x + b.w + inset, mid, right, wb);
+    ctx.closePath();
+  };
+  ctx.fillStyle = THEME.colours.cream;
+  bodyPath();
+  ctx.fill();
+  // the right part in shade
+  const shadeW = b.w * WAX_SHADE_SHARE;
+  const shade = ctx.createLinearGradient(b.x + b.w - shadeW - inset, 0, b.x + b.w, 0);
+  shade.addColorStop(0, withAlpha(THEME.colours.woodGrain, 0));
+  shade.addColorStop(1, withAlpha(THEME.colours.woodGrain, 0.4));
+  ctx.fillStyle = shade;
+  bodyPath();
+  ctx.fill();
+  // the drips: rounded runs down the wax from its top edge, with a faint edge so they read
+  for (let n = 0; n < CANDLE_DRIP_SHARES.length; n++) {
+    const h = Math.min((CANDLE_DRIP_LENS[n] ?? 0) * k, waxH);
+    const w = (CANDLE_DRIP_WIDTHS[n] ?? 0) * k;
+    const x = b.x + b.w * (CANDLE_DRIP_SHARES[n] ?? 0);
+    const y0 = top + round * 0.5;
+    ctx.fillStyle = THEME.colours.cream;
+    ctx.fillRect(x - w / 2, y0, w, Math.max(0, h - round * 0.5));
+    ctx.beginPath();
+    ctx.arc(x, top + h, w / 2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = withAlpha(THEME.colours.woodGrain, 0.3);
+    ctx.fillRect(x + w / 2 - Math.max(1, k), y0, Math.max(1, k), Math.max(0, h - round * 0.5));
   }
   // the wick
   ctx.fillStyle = THEME.colours.crack;

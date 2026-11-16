@@ -398,7 +398,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 5.3, 5.4; design subsection "Look check fixes (task 13)", item 2_
 
-  - [ ] 13.3 Make the Candle rounder with wax drips, a brass dish and a warm glow
+  - [x] 13.3 Make the Candle rounder with wax drips, a brass dish and a warm glow
     - `games/spirit-board/draw-candle.ts`: a rounder body (rounded top, slight bulge), wax drips at the top edge, a brass dish holder under it and a bigger flame; the flame still uses `flameLevel`; sizes come from `motion.ts` or `THEME`, not the draw code
     - `games/spirit-board/draw-room.ts`: the Glow is a warm radial gradient that lights the room and the Board's right side (the Board_Light centre stays on the flame and its reach covers the right side of the Board); the Glow is still drawn with `glowLevel`
     - No new test; existing tests that the change breaks are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
