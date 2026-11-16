@@ -515,6 +515,25 @@
         "chatSessionId": "sess_00804689-8813-41d0-a39b-9f5ffaf36d88",
         "timestamp": 1794851459788
       }
+    ],
+    "7.3 Add property test for the blanks row": [
+      {
+        "executionId": "ff978eab-8c38-44ed-a7b8-3f14b2d6de6a",
+        "chatSessionId": "sess_00804689-8813-41d0-a39b-9f5ffaf36d88",
+        "timestamp": 1794851505046
+      }
+    ],
+    "7.7 Add feedback and the Intensity effects to stepFrame": [
+      {
+        "executionId": "b105d2fe-68cc-4368-b652-f351fb5c399a",
+        "chatSessionId": "sess_4d6b702d-d0ad-465a-8279-6373015b44a5",
+        "timestamp": 1794851650623
+      },
+      {
+        "executionId": "b105d2fe-68cc-4368-b652-f351fb5c399a",
+        "chatSessionId": "sess_4d6b702d-d0ad-465a-8279-6373015b44a5",
+        "timestamp": 1794852050198
+      }
     ]
   }
 }

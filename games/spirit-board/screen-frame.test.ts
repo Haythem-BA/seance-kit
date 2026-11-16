@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_FRAME_MS } from "./constants.ts";
+import { CANDLE_FLICKER_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "./constants.ts";
 import { INTENSITY_EASE_MS } from "./motion.ts";
 import type { HostView } from "./round-host.ts";
 import { startRound } from "./rules.ts";
@@ -97,5 +97,119 @@ describe("stepFrame", () => {
     expect(out.scene.lobbyCandle).toBeDefined();
     expect(out.scene.board).toBeUndefined();
     expect(out.dom.lobby?.rows.length).toBe(4);
+  });
+});
+
+describe("stepFrame feedback and Intensity effects", () => {
+  const wrongReport = { wrongLock: "A", offBeat: 0, missed: 0, offFlash: 0, beat: null, signal: false, cluesChanged: false, ended: null } as const;
+  const hotState = (): RoundState => {
+    const s = round(0);
+    return { ...s, spelled: s.name.slice(0, s.name.length - 1) };
+  };
+  /** Frames every 20 ms from 0 to `to`, calling `each` with every output. */
+  function run(s: RoundState, to: number, each: (out: ReturnType<typeof stepFrame>, now: number) => void): void {
+    let st = initialFrameState();
+    for (let now = 0; now <= to; now += 20) {
+      const out = stepFrame(st, input(now, playing(s)));
+      each(out, now);
+      st = out.state;
+    }
+  }
+
+  it("the wrong flash starts in the frame after its report, lasts WRONG_FLASH_MS, then the field is as before (8.12)", () => {
+    const s = round(0);
+    const st = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    const before = stepFrame(st, input(20, playing(s)));
+    expect(before.scene.wrongFlash).toBeUndefined();
+    const a = stepFrame(before.state, { ...input(40, playing(s)), reports: [wrongReport] });
+    expect(a.scene.wrongFlash?.letter).toBe("A");
+    expect(a.sounds).toContain("wrong");
+    const mid = stepFrame(a.state, input(40 + WRONG_FLASH_MS - 20, playing(s)));
+    expect(mid.scene.wrongFlash?.letter).toBe("A");
+    const after = stepFrame(mid.state, input(40 + WRONG_FLASH_MS, playing(s)));
+    expect(after.scene.wrongFlash).toBeUndefined();
+    expect(after.scene.letters).toEqual(before.scene.letters);
+  });
+
+  it("the Candle_Flicker dims the flame in the report frame and is over after its length", () => {
+    const s = round(0);
+    const st = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    const a = stepFrame(st, { ...input(20, playing(s)), reports: [wrongReport] });
+    expect(a.state.flicker).not.toBeNull();
+    let dim = a;
+    let lowest = 1;
+    for (let now = 40; now < 20 + CANDLE_FLICKER_MS; now += 20) {
+      dim = stepFrame(dim.state, input(now, playing(s)));
+      lowest = Math.min(lowest, dim.scene.candle?.flameLevel ?? 1);
+    }
+    expect(lowest).toBeLessThanOrEqual(0.3 + 1e-9);
+    const done = stepFrame(dim.state, input(20 + 5000, playing(s)));
+    expect(done.scene.candle?.flameLevel).toBe(1);
+  });
+
+  it("a Heart_Pulse starts in the same frame as the heart sound (11.2)", () => {
+    const s = hotState();
+    let st = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    st = stepFrame(st, input(980, playing(s))).state;
+    const beat = stepFrame(st, input(1000, playing(s)));
+    expect(beat.sounds).toContain("heart");
+    expect(beat.state.heart?.beatAt).toBe(1000);
+    const mid = stepFrame(beat.state, input(1150, playing(s)));
+    expect(mid.scene.heart?.scale).toBeGreaterThan(1);
+    expect(mid.sounds).not.toContain("heart");
+  });
+
+  it("no Crack, Wood_Face, Red_Edge_Pulse or Blackout at Drawn_Intensity 0 (12.2)", () => {
+    run(round(0), 9000, (out) => {
+      expect(out.scene.drawnI).toBe(0);
+      expect(out.scene.cracks).toBeUndefined();
+      expect(out.scene.woodFace).toBeUndefined();
+      expect(out.scene.redEdge).toBeUndefined();
+      expect(out.scene.blackout).toBeUndefined();
+    });
+  });
+
+  it("at Drawn_Intensity 1 the Cracks, Wood_Face, Red_Edge_Pulse and a Blackout all show up (12.3 to 12.7)", () => {
+    const seen = { cracks: false, wood: false, edge: false, blackout: false, shake: false };
+    run(hotState(), 6000, (out) => {
+      seen.cracks ||= out.scene.cracks !== undefined;
+      seen.wood ||= out.scene.woodFace !== undefined;
+      seen.edge ||= out.scene.redEdge !== undefined;
+      seen.blackout ||= out.scene.blackout !== undefined;
+      const b = out.scene.boardShake;
+      seen.shake ||= b !== undefined && (b.dx !== 0 || b.dy !== 0 || b.rot !== 0);
+    });
+    expect(seen).toEqual({ cracks: true, wood: true, edge: true, blackout: true, shake: true });
+  });
+
+  it("only the 17 picked letters jitter (12.12)", () => {
+    const out = stepFrame(initialFrameState(), input(130, playing(hotState())));
+    expect(out.scene.letters?.filter((l) => l.jitter !== undefined).length).toBe(17);
+    expect(out.scene.letters?.some((l) => l.jitter !== undefined && (l.id === "YES" || l.id === "NO"))).toBe(false);
+  });
+
+  it("a running Heart_Pulse stops at scale 1 in the first Won or Lost frame (11.5, 11.6)", () => {
+    const s = hotState();
+    let st = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    st = stepFrame(st, input(1000, playing(s))).state;
+    const mid = stepFrame(st, input(1150, playing(s)));
+    expect(mid.scene.heart?.scale).toBeGreaterThan(1);
+    for (const phase of ["won", "lost"] as const) {
+      const view: HostView = { phase, waiting: false, joinFailed: false, state: { ...s, phase } };
+      const out = stepFrame(mid.state, input(1170, view));
+      expect(out.scene.heart?.scale).toBe(1);
+      expect(out.state.heart).toBeNull();
+    }
+  });
+
+  it("the Board_Shake moves the Board parts and not the Heart, Candle or Red_Edge_Pulse (12.4)", () => {
+    const s = hotState();
+    const calm = stepFrame(initialFrameState(), input(130, playing(round(0))));
+    const hot = stepFrame(initialFrameState(), input(130, playing(s)));
+    expect(hot.scene.boardShake).toBeDefined();
+    expect(hot.scene.heart?.box).toEqual(calm.scene.heart?.box);
+    expect(hot.scene.candle?.box).toEqual(calm.scene.candle?.box);
+    expect(hot.scene.redEdge === undefined || !("dx" in hot.scene.redEdge)).toBe(true);
+    expect(hot.scene.letters?.[0]?.x).toBe(calm.scene.letters?.[0]?.x);
   });
 });

@@ -228,7 +228,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 21: The wax shows the Candle_Time**
     - **Validates: Requirements 10.2, 10.7**
 
-  - [ ] 7.7 Add feedback and the Intensity effects to stepFrame
+  - [x] 7.7 Add feedback and the Intensity effects to stepFrame
     - `screen-frame.ts`: steps 4 and 5 of the design: `fxFrame` drains the reports; the wrong Lock flash, the Candle_Flicker (start or restart of `FlickerState`), the Cost_Text and the Heart_Pulse (scale and glow, at the Blends of the starting frame) start in this frame; the Red_Edge_Pulse and Crack glow follow each Beat; `screenFlashFrame` records the counted starts and decides each due Blackout from the per-Round `RoundLook` plan; the `SceneFrame` gets the Board_Shake, Letter_Jitter (the 17 picked letters only), Pointer_Tremble, Cracks, Wood_Face (`woodFaceLevel × drawnI`), Red_Edge_Pulse and Blackout, all at this frame's `drawnI`; `sounds` lists `"heart"` (with its level), `"wrong"` and `"scare"`
     - `screen-frame.test.ts` examples: the wrong flash starts in the first frame after its report, lasts `WRONG_FLASH_MS` and then the field looks as before (8.12); a Heart_Pulse starts in the same frame as the `"heart"` sound (11.2); no Crack, Wood_Face, Red_Edge_Pulse or Blackout at Drawn_Intensity 0 (12.2); a running Heart_Pulse stops at scale 1 in the first Won or Lost frame (11.5, 11.6); the Board_Shake moves the Board parts and not the Heart, Candle or Red_Edge_Pulse (12.4)
     - _Requirements: 4.6, 4.8, 8.12, 9.6, 10.6, 11.2, 11.3, 11.4, 11.5, 11.6, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.10, 12.12, 19.4_

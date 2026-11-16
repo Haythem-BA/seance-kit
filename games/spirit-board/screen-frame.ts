@@ -13,7 +13,7 @@ import type { Ms } from "../../kit/sync/messages.ts";
 import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
 import { blend, advanceCycle, easeIntensity } from "./blend.ts";
 import { BOARD_W, FIELDS, POINTER_START, letterAt } from "./board.ts";
-import { CANDLE_START_MS, LOCK_HOLD_MS, MAX_FRAME_MS } from "./constants.ts";
+import { CANDLE_START_MS, LOCK_HOLD_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "./constants.ts";
 import { intensityOf } from "./intensity.ts";
 import {
   crackPaths,
@@ -26,16 +26,32 @@ import {
   pickJitter,
   blackoutPlan,
   smokeWisps,
+  boardShake,
+  crackGlowLevel,
+  flickerLevel,
+  heartPulse,
+  letterJitter,
+  pointerTremble,
+  redEdgeLevel,
+  triggerFlicker,
+  woodFaceLevel,
+  wrongFlashLevel,
 } from "./motion-paths.ts";
 import type { Cycles, FlickerState, JitterLetter } from "./motion-paths.ts";
 import {
   AMBIENCE_LEVEL_CALM,
   AMBIENCE_LEVEL_FRENZY,
   BOARD_LIGHT_OPACITY,
+  CRACK_OPACITY_FRENZY,
+  HEART_PEAK_GLOW_CALM_PCT,
+  HEART_PEAK_GLOW_FRENZY_PCT,
+  HEART_PEAK_SCALE_CALM,
+  HEART_PEAK_SCALE_FRENZY,
   HEART_RESTING_GLOW,
   HEART_SOUND_LEVEL_CALM,
   HEART_SOUND_LEVEL_FRENZY,
   INTENSITY_EASE_MS,
+  WOOD_FACE_LOOP_MS,
 } from "./motion.ts";
 import { lobbyCandlePlace, sceneLayout, CANDLE_DISH_H, HEART_REST_H, HEART_REST_W, WAX_FULL_H, WAX_STUB_H, WICK_H } from "./scene-layout.ts";
 import type { Box, SceneLayout } from "./scene-layout.ts";
@@ -45,7 +61,8 @@ import { fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothTow
 import type { Fx } from "./screen-fx.ts";
 import type { HostView } from "./round-host.ts";
 import type { Phase, Report, RoundState, Vec } from "./rules.ts";
-import type { ScreenFlash } from "./flash-guard.ts";
+import { screenFlashFrame } from "./flash-guard.ts";
+import type { ScreenFlash, ScreenFlashKind, ScreenRedKind } from "./flash-guard.ts";
 import { THEME } from "./theme.ts";
 
 // ---- types ----
@@ -113,7 +130,13 @@ export type CandleLook = {
 };
 
 /** One field of letters: centre in CSS pixels, font size in CSS pixels. */
-export type LetterLook = { id: string; x: number; y: number; size: number; colour: string; dull: boolean };
+export type LetterLook = {
+  id: string; x: number; y: number; size: number; colour: string; dull: boolean;
+  jitter?: { dx: number; dy: number; rot: number }; // Letter_Jitter (CSS px, degrees); only the picked letters
+};
+
+/** An offset in CSS pixels and a turn in degrees. */
+export type Shake = { dx: number; dy: number; rot: number };
 
 /** A plain object, one optional field per part that shows in this frame. Positions are CSS pixels. */
 export type SceneFrame = {
@@ -131,10 +154,18 @@ export type SceneFrame = {
     spelled: readonly { x: number; y: number; text: string; index: number }[];
   };
   holdMark?: { letter: string; fill: number; box: Box } | null;
-  planchette?: { cx: number; cy: number };
+  planchette?: { cx: number; cy: number; tremble: { dx: number; dy: number } };
   heart?: { box: Box; scale: number; glow: number };
   candle?: CandleLook & { box: Box; waxHeight: number; wickY: number; lit: boolean };
   costText?: { text: string; box: Box } | null;
+  // Board_Shake: applies to the Board group (board, letters, blanks, hold mark, wrong flash, Cracks,
+  // Wood_Face, Planchette). The Heart, the Candle and the Red_Edge_Pulse do not move with it.
+  boardShake?: Shake;
+  wrongFlash?: { letter: string; box: Box } | null;
+  cracks?: { paths: readonly (readonly Vec[])[]; opacity: number; glow: number };
+  woodFace?: { opacity: number };
+  redEdge?: { opacity: number; width: number };
+  blackout?: { opacity: number };
 };
 
 export type DomFrame = {
@@ -370,10 +401,68 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
 
   const phase: Phase = state === null ? view.phase : state.phase;
   const scareOn = phase === "lost" && now < f.fx.scareUntil;
+  const playingNow = state !== null && phase === "playing";
+
+  // 4. Feedback: the Candle_Flicker and the Heart_Pulse start in this frame with no guard between.
+  const flicker = f.flicker ? triggerFlicker(newRound ? null : prev.flicker, now) : newRound ? null : prev.flicker;
+  let heart = newRound || !playingNow ? null : prev.heart;
+  if (playingNow && f.heartPulse) {
+    heart = {
+      beatAt: now,
+      peakScale: blend(HEART_PEAK_SCALE_CALM, HEART_PEAK_SCALE_FRENZY, drawnI),
+      peakGlowPct: blend(HEART_PEAK_GLOW_CALM_PCT, HEART_PEAK_GLOW_FRENZY_PCT, drawnI),
+    };
+  }
+  const costStarted = f.fx.costText !== null && f.fx.costText !== fx.costText;
+  const wrongStarted = f.sounds.includes("wrong");
+  const scareStarted = f.sounds.includes("scare");
+
+  // 5. Flash_Guard: this frame's counted starts, and each due Blackout.
+  const beatStarted = heart !== null && heart.beatAt === now;
+  const kinds: ScreenFlashKind[] = [];
+  const red: ScreenRedKind[] = [];
+  if (scareStarted) {
+    kinds.push("scare");
+    red.push("scare");
+  }
+  if (wrongStarted) {
+    kinds.push("wrong-flash");
+    red.push("wrong-flash");
+  }
+  if (f.flicker) kinds.push("candle-flicker");
+  if (costStarted) red.push("cost-text");
+  if (beatStarted) {
+    kinds.push("heart-glow");
+    red.push("heart", "heart-glow");
+    if (drawnI > 0) {
+      kinds.push("red-edge", "crack-glow");
+      red.push("red-edge", "crack-glow");
+    }
+  }
+  let look = round;
+  const planDue = look !== null && playingNow && now >= look.nextBlackout.at;
+  const guarded = screenFlashFrame(
+    prev.flash,
+    now,
+    { kinds, red, blackoutDue: planDue && drawnI > 0, playing: playingNow },
+    layout,
+  );
+  if (look !== null && planDue) {
+    // The due dip starts or is skipped; the next one keeps its own planned time (Requirement 4.8).
+    const plan = look.nextBlackout;
+    const kNext = look.blackoutK + 1;
+    look = {
+      ...look,
+      blackoutK: kNext,
+      nextBlackout: blackoutPlan(look.seed, look.startedAt, kNext),
+      blackout: guarded.blackout ? { start: now, len: plan.len, depth: plan.depth } : look.blackout,
+    };
+  }
   const parts = scenePartsFor(phase, scareOn);
 
   // 6. Scene.
   const scene: SceneFrame = { parts, layout, drawnI };
+  const k = layout.scale;
   if (parts.has("room")) scene.room = { colour: phase === "lost" ? THEME.colours.roomLost : THEME.colours.room };
   if (parts.has("fog")) scene.fog = { offset: fogOffset(cycles), opacity: fogOpacity(drawnI) };
   if (parts.has("dust")) {
@@ -385,8 +474,19 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
   }
   if (state !== null && parts.has("board")) {
     scene.board = { box: layout.board, colour: phase === "lost" ? THEME.colours.woodLost : THEME.colours.wood };
+    const shake = boardShake(now, drawnI);
+    scene.boardShake = { dx: shake.dx * k, dy: shake.dy * k, rot: shake.rot };
     if (parts.has("letters")) {
       scene.letters = lettersOf(layout, state, now);
+      if (look !== null) {
+        const picked = new Map(look.jitter.map((j) => [j.letter, j]));
+        scene.letters = scene.letters.map((l) => {
+          const j = picked.get(l.id);
+          if (j === undefined) return l;
+          const o = letterJitter(now, drawnI, j);
+          return { ...l, jitter: { dx: o.dx * k, dy: o.dy * k, rot: o.rot } };
+        });
+      }
       if (phase === "playing") {
         scene.blanks = blanksOf(layout, state);
         const mark = holdMark(state, now);
@@ -395,7 +495,12 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       }
     }
     if (parts.has("planchette")) {
-      scene.planchette = { cx: layout.board.x + pointer.x * layout.scale, cy: layout.board.y + pointer.y * layout.scale };
+      const tr = pointerTremble(now, drawnI);
+      scene.planchette = {
+        cx: layout.board.x + pointer.x * layout.scale,
+        cy: layout.board.y + pointer.y * layout.scale,
+        tremble: { dx: tr.dx * k, dy: tr.dy * k },
+      };
     }
     if (parts.has("heart")) {
       const rest = { w: HEART_REST_W * layout.scale, h: HEART_REST_H * layout.scale };
@@ -405,15 +510,19 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
         scale: 1,
         glow: HEART_RESTING_GLOW,
       };
+      if (heart !== null) {
+        const p = heartPulse(now - heart.beatAt, heart.peakScale, heart.peakGlowPct);
+        scene.heart = { ...scene.heart, scale: p.scale, glow: p.glow };
+      }
     }
     if (parts.has("candle")) {
-      const k = layout.scale;
       const frac = candleFraction(state.candle);
       const waxUnits = frac > 0 ? Math.max(WAX_STUB_H, WAX_FULL_H * frac) : WAX_STUB_H;
       const cb = layout.candle;
       const wickY = cb.y + cb.h - (CANDLE_DISH_H + waxUnits + WICK_H) * k;
       scene.candle = {
         ...candleLook(cycles, drawnI, now - state.startedAt),
+        flameLevel: flicker === null ? 1 : flickerLevel(flicker, now),
         box: cb,
         waxHeight: waxUnits * k,
         wickY,
@@ -423,6 +532,27 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     if (parts.has("cost-text")) {
       const c = f.fx.costText;
       scene.costText = c !== null && now < c.until ? { text: c.text, box: layout.costText } : null;
+    }
+    const beats = heart === null ? [] : [heart.beatAt];
+    const wrong = f.fx.wrong;
+    if (wrong !== null && phase === "playing" && wrongFlashLevel(now - (wrong.until - WRONG_FLASH_MS)) > 0) {
+      const box = holdBox(layout, wrong.letter);
+      if (box !== null) scene.wrongFlash = { letter: wrong.letter, box };
+    }
+    if (parts.has("cracks") && look !== null && drawnI > 0) {
+      scene.cracks = { paths: look.cracks, opacity: blend(0, CRACK_OPACITY_FRENZY, drawnI), glow: crackGlowLevel(now, beats, drawnI) };
+    }
+    if (parts.has("wood-face")) {
+      const level = woodFaceLevel(now / WOOD_FACE_LOOP_MS) * drawnI;
+      if (level > 0) scene.woodFace = { opacity: level };
+    }
+    if (parts.has("red-edge")) {
+      const level = redEdgeLevel(now, beats, drawnI);
+      if (level > 0) scene.redEdge = { opacity: level, width: layout.redEdgeW };
+    }
+    if (parts.has("blackout") && look !== null && look.blackout !== null && now < look.blackout.start + look.blackout.len) {
+      const level = look.blackout.depth * drawnI;
+      if (level > 0) scene.blackout = { opacity: level };
     }
   }
 
@@ -466,7 +596,10 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     cycles,
     pointer,
     fx: f.fx,
-    round,
+    flicker,
+    flash: guarded.g,
+    heart,
+    round: look,
   };
   return { state: next, scene, dom, sounds: f.sounds, levels };
 }
