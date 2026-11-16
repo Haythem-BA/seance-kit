@@ -11,7 +11,7 @@
 // 10.1 to 10.4, 10.7, 10.9, 11.1, 13.3, 14.3 to 14.7, 15.1, 15.4, 15.5, 22.4.
 import type { Ms } from "../../kit/sync/messages.ts";
 import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
-import { blend, advanceCycle, clamp01, easeIntensity } from "./blend.ts";
+import { blend, advanceCycle, easeIntensity } from "./blend.ts";
 import { BOARD_W, FIELDS, POINTER_START, letterAt } from "./board.ts";
 import { CANDLE_START_MS, LOCK_HOLD_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "./constants.ts";
 import { intensityOf } from "./intensity.ts";
@@ -51,10 +51,8 @@ import {
   HEART_PEAK_SCALE_FRENZY,
   HEART_RESTING_GLOW,
   HEART_SOUND_LEVEL_CALM,
-  GHOST_RISE_MS,
   HEART_SOUND_LEVEL_FRENZY,
   INTENSITY_EASE_MS,
-  PLANCHETTE_LOST_OPACITY,
   WOOD_FACE_LOOP_MS,
 } from "./motion.ts";
 import { lobbyCandlePlace, sceneLayout, CANDLE_DISH_H, HEART_REST_H, HEART_REST_W, WAX_FULL_H, WAX_STUB_H, WICK_H } from "./scene-layout.ts";
@@ -219,12 +217,12 @@ const PLAYING_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
   "wood-face", "red-edge", "blackout",
 ]);
 const WON_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
-  "room", "fog", "dust", "board", "letters", "planchette", "heart", "candle", "cracks", "wood-face",
+  "room", "fog", "dust", "board", "letters", "heart", "candle", "cracks", "wood-face",
   "ghost", "won-text", "ghost-name",
 ]);
 const SCARE_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>(["scare"]);
 const LOST_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
-  "room", "fog", "dust", "board", "letters", "planchette", "heart", "candle", "wick-ember", "lost-smoke",
+  "room", "fog", "dust", "board", "letters", "heart", "candle", "wick-ember", "lost-smoke",
   "ghost-name", "lost-text",
 ]);
 
@@ -552,18 +550,14 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       }
     }
     if (parts.has("planchette")) {
-      // Won: fades out over the Ghost_Figure's rise and is gone after it. Lost: dimmed.
-      const opacity =
-        phase === "won" ? 1 - clamp01(wonT / GHOST_RISE_MS) : phase === "lost" ? PLANCHETTE_LOST_OPACITY : 1;
-      if (opacity > 0) {
-        const tr = live ? pointerTremble(now, drawnI) : { dx: 0, dy: 0 };
-        scene.planchette = {
-          cx: layout.board.x + pointer.x * layout.scale,
-          cy: layout.board.y + pointer.y * layout.scale,
-          tremble: { dx: tr.dx * k, dy: tr.dy * k },
-          opacity,
-        };
-      }
+      // Shown in Playing only; Won and Lost leave it out of the parts (Look check fixes, item 6).
+      const tr = live ? pointerTremble(now, drawnI) : { dx: 0, dy: 0 };
+      scene.planchette = {
+        cx: layout.board.x + pointer.x * layout.scale,
+        cy: layout.board.y + pointer.y * layout.scale,
+        tremble: { dx: tr.dx * k, dy: tr.dy * k },
+        opacity: 1,
+      };
     }
     if (parts.has("heart")) {
       const rest = { w: HEART_REST_W * layout.scale, h: HEART_REST_H * layout.scale };

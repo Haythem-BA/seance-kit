@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EASE_SNAP_TOLERANCE, wrap01 } from "./blend.ts";
 import { loopLengths } from "./motion-paths.ts";
 import { CANDLE_FLICKER_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "./constants.ts";
-import { INTENSITY_EASE_MS, PLANCHETTE_LOST_OPACITY } from "./motion.ts";
+import { INTENSITY_EASE_MS } from "./motion.ts";
 import { LOST_TEXT, WON_TEXT_PREFIX } from "./screen-fx.ts";
 import { THEME } from "./theme.ts";
 import type { HostView } from "./round-host.ts";
@@ -247,15 +247,12 @@ describe("stepFrame Won and Lost looks", () => {
     expect(a.scene.letters?.every((l) => !l.dull)).toBe(true);
   });
 
-  it("the Planchette fades out over 2.4 s of Won (9.8)", () => {
+  it("the Planchette is not in Won (Look check fixes, item 6)", () => {
     const s = round(0);
     const a = stepFrame(initialFrameState(), input(1000, endView(s, "won")));
-    expect(a.scene.planchette?.opacity).toBe(1);
-    const mid = stepFrame(a.state, input(2200, endView(s, "won")));
-    expect(mid.scene.planchette?.opacity).toBeCloseTo(0.5, 6);
-    expect(stepFrame(mid.state, input(3400, endView(s, "won"))).scene.planchette).toBeUndefined();
+    expect(a.scene.planchette).toBeUndefined();
+    expect(a.scene.parts.has("planchette")).toBe(false);
   });
-
   it("no \"The candle died\" during the scare (14.6)", () => {
     const s = round(0);
     const pl = stepFrame(initialFrameState(), input(0, playing(s))).state;
@@ -285,7 +282,7 @@ describe("stepFrame Won and Lost looks", () => {
     expect(b.scene.letters?.every((l) => l.colour === THEME.colours.lostLetter && l.jitter === undefined)).toBe(true);
     expect(b.scene.boardShake).toBeUndefined();
     expect(b.scene.cracks).toBeUndefined();
-    expect(b.scene.planchette?.opacity).toBe(PLANCHETTE_LOST_OPACITY);
+    expect(b.scene.planchette).toBeUndefined();
     expect(b.scene.heart?.glow).toBe(0);
     expect(b.scene.heart?.colour).toBe(THEME.colours.heartDull);
     expect(b.scene.candle?.lit).toBe(false);

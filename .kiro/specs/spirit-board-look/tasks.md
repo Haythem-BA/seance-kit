@@ -419,7 +419,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 4.13, 12.1, 12.5; design subsection "Look check fixes (task 13)", item 5_
 
-  - [ ] 13.6 Hide the Planchette in Won and Lost
+  - [x] 13.6 Hide the Planchette in Won and Lost
     - `games/spirit-board/screen-frame.ts`: the scene parts (and `SceneFrame.planchette`) for Won and Lost no longer include the Planchette, so `draw-planchette.ts` is not called in those phases; the Ghost_Name letters in the blanks stay visible; the Planchette comes back in a later Round's Playing phase
     - No new test; existing tests that the change breaks (for example the Planchette fade in Won and the dimmed Planchette in Lost) are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
