@@ -39,6 +39,13 @@ import {
   FOG_OPACITY_FRENZY,
   FLICKER_LOW_LEVEL,
   GLOW_CALM_LEVELS,
+  BOARD_SHAKE_FRENZY,
+  BOARD_SHAKE_FRENZY_DEG,
+  LETTER_JITTER_FRENZY,
+  LETTER_JITTER_FRENZY_DEG,
+  LETTER_JITTER_LOOP_MAX_MS,
+  LETTER_JITTER_LOOP_MIN_MS,
+  POINTER_TREMBLE_FRENZY,
 } from "./motion.ts";
 
 const at = (fog: number): Cycles => ({
@@ -414,5 +421,56 @@ describe("blackoutPlan (Requirement 12.7)", () => {
       expect(first.depth).toBeGreaterThanOrEqual(0.55);
       expect(first.depth).toBeLessThanOrEqual(0.78);
     }
+  });
+});
+
+// Feature: spirit-board-look, Property 18: Shake, jitter and tremble stay within their Blends
+describe("Property 18: shake, jitter and tremble stay within their Blends (Requirements 9.6, 12.2, 12.11)", () => {
+  const EPS = 1e-9;
+  const arbT = fc.double({ min: 0, max: 1e7, noNaN: true });
+  const arbI = fc.double({ min: 0, max: 1, noNaN: true });
+  const arbJit = fc.record({
+    letter: fc.constantFrom("A", "M", "Z"),
+    loopMs: fc.double({ min: LETTER_JITTER_LOOP_MIN_MS, max: LETTER_JITTER_LOOP_MAX_MS, noNaN: true }),
+    phase: fc.double({ min: 0, max: 1, noNaN: true }),
+  });
+
+  it("keeps every offset inside the Blend of 0 and its Frenzy size (9.6, 12.2)", () => {
+    fc.assert(
+      fc.property(arbT, arbI, arbJit, (t, i, jit) => {
+        const shift = (o: { dx: number; dy: number }) => Math.hypot(o.dx, o.dy);
+        const s = boardShake(t, i);
+        expect(shift(s)).toBeLessThanOrEqual(blend(0, BOARD_SHAKE_FRENZY, i) + EPS);
+        expect(Math.abs(s.rot)).toBeLessThanOrEqual(blend(0, BOARD_SHAKE_FRENZY_DEG, i) + EPS);
+        const j = letterJitter(t, i, jit);
+        expect(shift(j)).toBeLessThanOrEqual(blend(0, LETTER_JITTER_FRENZY, i) + EPS);
+        expect(Math.abs(j.rot)).toBeLessThanOrEqual(blend(0, LETTER_JITTER_FRENZY_DEG, i) + EPS);
+        expect(shift(pointerTremble(t, i))).toBeLessThanOrEqual(blend(0, POINTER_TREMBLE_FRENZY, i) + EPS);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("keeps the loop lengths at their Frenzy values: only the size scales with Drawn_Intensity (12.11)", () => {
+    fc.assert(
+      fc.property(arbT, arbI, arbJit, (t, i, jit) => {
+        const near = (a: number, b: number) => expect(a).toBeCloseTo(b, 9);
+        const s1 = boardShake(t, 1);
+        const s = boardShake(t, i);
+        near(s.dx, s1.dx * i);
+        near(s.dy, s1.dy * i);
+        near(s.rot, s1.rot * i);
+        const j1 = letterJitter(t, 1, jit);
+        const j = letterJitter(t, i, jit);
+        near(j.dx, j1.dx * i);
+        near(j.dy, j1.dy * i);
+        near(j.rot, j1.rot * i);
+        const p1 = pointerTremble(t, 1);
+        const p = pointerTremble(t, i);
+        near(p.dx, p1.dx * i);
+        near(p.dy, p1.dy * i);
+      }),
+      { numRuns: 200 },
+    );
   });
 });

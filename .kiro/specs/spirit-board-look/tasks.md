@@ -151,7 +151,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `motion-paths.test.ts` examples: all offsets are 0 at Drawn_Intensity 0 (12.2); `woodFaceLevel` follows the keys 0, 85, 25, 95, 0 % over 3.4 s (12.6); the first Blackout comes at least 3800 ms after the Round start (12.7)
     - _Requirements: 12.1, 12.2, 12.3, 12.5, 12.6, 12.7, 12.11_
 
-  - [ ] 5.7 Add property test for shake, jitter and tremble bounds
+  - [x] 5.7 Add property test for shake, jitter and tremble bounds
     - Test in `games/spirit-board/motion-paths.test.ts`
     - **Property 18: Shake, jitter and tremble stay within their Blends**
     - **Validates: Requirements 9.6, 12.2, 12.11**
