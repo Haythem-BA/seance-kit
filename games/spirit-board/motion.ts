@@ -122,6 +122,7 @@ export const POINTER_TREMBLE_LOOP_MS = 110;
 export const CRACK_COUNT = 3;
 export const CRACK_OPACITY_FRENZY = 0.7; // design
 export const CRACK_GLOW_FRENZY = 0.2; // design: peak glow opacity at each Heart_Pulse; kept below Saturated_Red (Property 41)
+export const FRENZY_TINT_MAX = 0.25; // design: top alpha of the dark red room tint at Drawn_Intensity 1
 export const WOOD_FACE_LOOP_MS = 3400;
 export const WOOD_FACE_KEYS_PCT = [0, 85, 25, 95, 0]; // at 0, 1/4, 1/2, 3/4 and the end of the loop
 export const BLACKOUT_EVERY_MS = 4300;

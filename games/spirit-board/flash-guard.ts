@@ -131,7 +131,7 @@ function levelRuns(effect: DarkEffect, colours: ThemeColours): LevelRun[] {
     case "crack-glow":
       return [
         { top: "crack", lo: 0, hi: CRACK_OPACITY_FRENZY, unders: wood },
-        { top: "danger", lo: 0, hi: CRACK_GLOW_FRENZY, unders: mixSteps(colours, "crack", CRACK_OPACITY_FRENZY, wood) },
+        { top: "crackGlow", lo: 0, hi: CRACK_GLOW_FRENZY, unders: mixSteps(colours, "crack", CRACK_OPACITY_FRENZY, wood) },
       ];
     case "wood-face":
       return [{ top: "woodFace", lo: 0, hi: Math.max(...WOOD_FACE_KEYS_PCT) / 100, unders: wood }];
@@ -337,7 +337,7 @@ function redRuns(effect: RedEffect, colours: ThemeColours): RedRun[] {
     case "screen-heart-glow":
       return [{ top: hex("heartGlow"), lo: 0, hi: screenGlowPeak, unders: roomFog }];
     case "screen-crack-glow":
-      return [{ top: hex("danger"), lo: 0, hi: CRACK_GLOW_FRENZY, unders: [...wood, ...crackWood, ...woodLit] }];
+      return [{ top: hex("crackGlow"), lo: 0, hi: CRACK_GLOW_FRENZY, unders: [...wood, ...crackWood, ...woodLit] }];
     case "screen-wrong-flash":
       return [{ top: hex("danger"), lo: 0, hi: 1, unders: [...wood, ...crackWood] }];
     case "screen-cost-text":

@@ -212,18 +212,19 @@ function drawCracks(ctx: BoardCtx, scene: SceneFrame, cr: NonNullable<SceneFrame
     }
   };
   ctx.save();
-  if (cr.glow > 0) {
-    ctx.globalAlpha = clamp01(cr.glow);
-    ctx.strokeStyle = THEME.colours.danger;
-    ctx.lineWidth = CRACK_GLOW_W * k;
-    trace();
-    ctx.stroke();
-  }
+  // The dark line first, for shape; the orange-red glow over it.
   ctx.globalAlpha = clamp01(cr.opacity);
   ctx.strokeStyle = THEME.colours.crack;
   ctx.lineWidth = CRACK_W * k;
   trace();
   ctx.stroke();
+  if (cr.glow > 0) {
+    ctx.globalAlpha = clamp01(cr.glow);
+    ctx.strokeStyle = THEME.colours.crackGlow;
+    ctx.lineWidth = CRACK_GLOW_W * k;
+    trace();
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

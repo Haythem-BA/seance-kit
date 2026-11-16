@@ -26,7 +26,7 @@ export const THEME = {
     creamBright: "#fff4d6", // Spelled_Letters, Won Ghost_Name
     muted: "#9a8f7c", // join URL, Phantom_Mark
     greyItalic: "#8c857a", // "Empty seat"
-    danger: "#d0352b", // Cost_Text, wrong Lock flash, join errors, Crack glow
+    danger: "#d0352b", // Cost_Text, wrong Lock flash, join errors
     heart: "#b01a34", // Heart
     heartDull: "#4a1a20", // Lost Heart
     heartGlow: "#ff4a6a", // Heart glow, Heart_Button glow
@@ -40,7 +40,9 @@ export const THEME = {
     smoke: "#b8b0a8", // Smoke_Wisps
     fog: "#8a8ca0", // Fog
     dust: "#f0e0b0", // Dust_Motes
-    crack: "#0c0604", // Crack lines
+    crack: "#0c0604", // Crack lines (the dark line under the glow)
+    crackGlow: "#e4501a", // Crack glow, orange-red
+    frenzyTint: "#3a0508", // Frenzy_Tint: dark red room tint, alpha from the Drawn_Intensity
     woodFace: "#0a0503", // Wood_Face
     redEdge: "#9a0f1e", // Red_Edge_Pulse
     blackout: "#000000", // Blackout

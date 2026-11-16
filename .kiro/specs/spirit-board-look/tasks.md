@@ -411,7 +411,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 9.1, 9.4; design subsection "Look check fixes (task 13)", item 4_
 
-  - [ ] 13.5 Add the Frenzy tint and the glowing Cracks
+  - [x] 13.5 Add the Frenzy tint and the glowing Cracks
     - `games/spirit-board/draw-room.ts`: a dark red room tint with alpha `blend(0, FRENZY_TINT_MAX, drawnI)`, drawn over the room colour and under the Board; it uses only the Drawn_Intensity (no function of time), so it moves slowly and never pulses
     - `games/spirit-board/draw-board.ts`: the Cracks glow orange-red, drawn with the existing `crackGlowLevel`, with a dark line under the glow for shape
     - `games/spirit-board/theme.ts`: the tint and Crack glow colours, chosen so the tint's Relative_Luminance step between Drawn_Intensity 0 and 1 stays under 0.1; no new Counted_Effect kind

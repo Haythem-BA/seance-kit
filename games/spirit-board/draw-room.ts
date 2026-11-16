@@ -1,6 +1,7 @@
 // Canvas drawing of the room (Requirements 7.1, 7.6, 7.7, 14.3): the room colour, the Fog, the
 // Dust_Motes, the Board_Light and, in the Lobby, the Lobby_Candle. It draws only what the
 // `SceneFrame` holds, reads colours from `THEME`, and reads no clock, state or random source.
+import { blend } from "./blend.ts";
 import { drawCandle, drawFlameLook } from "./draw-candle.ts";
 import type { Ctx2D } from "./draw-candle.ts";
 import {
@@ -13,6 +14,7 @@ import {
   WAX_FULL_H,
   WICK_H,
 } from "./scene-layout.ts";
+import { FRENZY_TINT_MAX } from "./motion.ts";
 import type { SceneFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
 
@@ -104,6 +106,11 @@ export function drawRoom(ctx: Ctx2D, scene: SceneFrame): void {
   ctx.save();
   if (scene.room !== undefined) {
     ctx.fillStyle = scene.room.colour;
+    ctx.fillRect(0, 0, w, h);
+  }
+  // Frenzy_Tint: a function of the Drawn_Intensity only, so it never pulses.
+  if (scene.room !== undefined && scene.drawnI > 0) {
+    ctx.fillStyle = withAlpha(THEME.colours.frenzyTint, blend(0, FRENZY_TINT_MAX, scene.drawnI));
     ctx.fillRect(0, 0, w, h);
   }
   if (scene.fog !== undefined) drawFog(ctx, scene, scene.fog);
