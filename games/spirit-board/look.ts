@@ -618,9 +618,11 @@ section > button:disabled, .join-form button:disabled {
   list-style: none;
   font-size: 1.4rem;
 }
-.clue-list li {
+.clue-card {
   margin: 6px 0;
   padding: 6px 10px;
+  overflow-wrap: anywhere;
+  white-space: normal;
   border-left: 3px solid var(--c-brass);
   background: var(--c-phone-glow);
   color: var(--c-cream-bright);

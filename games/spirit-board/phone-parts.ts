@@ -1,7 +1,9 @@
 // DOM builders for the Game_Phone. They set text with `textContent` only. The styles are in PHONE_CSS.
 
+import { FAKE_TELL_CLASS } from "./look.ts";
 import type { Role } from "./rules.ts";
 import { THEME } from "./theme.ts";
+import type { WireClue } from "./wire.ts";
 
 export const JOIN_TITLE_TEXT = "Spirit Board";
 
@@ -57,6 +59,22 @@ export function roleHeader(doc: Document, role: Role): HTMLElement[] {
   instruction.className = "role-instruction";
   instruction.textContent = ROLE_SENTENCES[role];
   return [label, name, divider, instruction];
+}
+
+/**
+ * The Clue_Cards (18.6): one `li.clue-card` per Clue, in Clue_Set order. The cards turn by
+ * `±var(--m-clue-turn)`, the first anticlockwise, then alternating. A Fake_Clue card has `data-fake`
+ * and the Fake_Tell class. The text goes in with `textContent` and wraps in full (see PHONE_CSS).
+ */
+export function clueCards(doc: Document, clues: readonly WireClue[]): HTMLElement[] {
+  return clues.map((c, i) => {
+    const li = doc.createElement("li");
+    li.className = c.f === 1 ? `clue-card ${FAKE_TELL_CLASS}` : "clue-card";
+    if (c.f === 1) li.setAttribute("data-fake", "");
+    li.style.transform = i % 2 === 0 ? "rotate(calc(-1 * var(--m-clue-turn)))" : "rotate(var(--m-clue-turn))";
+    li.textContent = c.t;
+    return li;
+  });
 }
 
 // Guide_Dial geometry in canvas pixels. `inner` is the inner circle (the dead zone) and `rim` is the

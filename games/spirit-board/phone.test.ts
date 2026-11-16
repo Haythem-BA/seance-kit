@@ -16,10 +16,14 @@ class FakeEl {
   type = "";
   className = "";
   textContent = "";
-  style = { cssText: "", display: "" };
+  style = { cssText: "", display: "", transform: "" };
   children: FakeEl[] = [];
+  attrs = new Map<string, string>();
   constructor(tag: string) {
     this.tag = tag;
+  }
+  setAttribute(name: string, value: string): void {
+    this.attrs.set(name, value);
   }
   append(...nodes: FakeEl[]): void {
     this.children.push(...nodes);
@@ -436,6 +440,66 @@ describe("Letter_Line and Clue_Blink", () => {
     t.firePending();
     expect(tells()).toEqual([false, true]);
     expect(list(t).children.some((c) => c.hasClass(CLUE_BLINK_CLASS))).toBe(false);
+  });
+
+  it("Clue_Cards come in Clue_Set order, turned anticlockwise first and then alternating (18.6)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "a" }, { t: "b", f: 1 }, { t: "c" }]));
+    const cards = list(t).children;
+    expect(cards.map((c) => [c.tag, c.textContent, c.hasClass("clue-card")])).toEqual([
+      ["li", "a", true],
+      ["li", "b", true],
+      ["li", "c", true],
+    ]);
+    expect(cards.map((c) => c.style.transform)).toEqual([
+      "rotate(calc(-1 * var(--m-clue-turn)))",
+      "rotate(var(--m-clue-turn))",
+      "rotate(calc(-1 * var(--m-clue-turn)))",
+    ]);
+    expect(cards.map((c) => c.attrs.has("data-fake"))).toEqual([false, true, false]);
+  });
+
+  it("a 40-character Clue is shown in full and the card may wrap it (18.6)", () => {
+    const t = setup();
+    t.joined();
+    const long = "abcdefghij".repeat(4);
+    t.priv(seerRoles(1, 5, [{ t: long }]));
+    expect(list(t).children[0]!.textContent).toBe(long);
+    expect(long).toHaveLength(40);
+    expect(PHONE_CSS).toMatch(/\.clue-card\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(PHONE_CSS).not.toMatch(/\.clue-card\s*\{[^}]*text-overflow/);
+  });
+
+  it("the blink class is on the list only, never on the Letter_Line (18.9)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "a" }]));
+    expect(list(t).hasClass(CLUE_BLINK_CLASS)).toBe(true);
+    expect(line(t).hasClass(CLUE_BLINK_CLASS)).toBe(false);
+    expect(t.byClass(CLUE_BLINK_CLASS)).toEqual([list(t)]);
+  });
+
+  it("a second blink re-arms the timer and does not remove and re-add the class (4.9)", () => {
+    const t = setup();
+    t.joined();
+    t.priv(seerRoles(1, 5, [{ t: "a" }]));
+    const el = list(t);
+    const writes: string[] = [];
+    let cls = el.className;
+    Object.defineProperty(el, "className", {
+      get: () => cls,
+      set: (v: string) => {
+        writes.push(v);
+        cls = v;
+      },
+    });
+    const first = blinkTimers(t)[0]!;
+    t.priv(cluesMsg(2, 5, [{ t: "b" }]));
+    expect(writes.filter((w) => !w.includes(CLUE_BLINK_CLASS))).toEqual([]);
+    expect(el.hasClass(CLUE_BLINK_CLASS)).toBe(true);
+    expect(first.live).toBe(false);
+    expect(live(t)).toHaveLength(1);
   });
 
   it("a new Clue_Set replaces every item and the line (10.10)", () => {

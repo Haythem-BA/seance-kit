@@ -14,9 +14,9 @@ import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import type { PhoneLink } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { loadThemeFonts } from "./fonts.ts";
-import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
+import { CLUE_BLINK_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
-import { DIAL_GEOMETRY, guideDial, roleHeader } from "./phone-parts.ts";
+import { DIAL_GEOMETRY, clueCards, guideDial, roleHeader } from "./phone-parts.ts";
 import type { GuideDial } from "./phone-parts.ts";
 import { nextPhoneView } from "./phone-view.ts";
 import type { PhoneEvent, PhoneView, SeerSet } from "./phone-view.ts";
@@ -97,7 +97,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     if (className !== undefined) e.className = className;
     return e;
   };
-  const text = <K extends "p" | "h2">(tag: K, content: string, className?: string): HTMLElementTagNameMap[K] => {
+  const text = <K extends "p" | "h2" | "h3">(tag: K, content: string, className?: string): HTMLElementTagNameMap[K] => {
     const e = el(tag, className);
     e.textContent = content;
     return e;
@@ -127,15 +127,13 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   function setBlinkClass(on: boolean): void {
     if (clueList !== null) clueList.className = on ? `clue-list ${CLUE_BLINK_CLASS}` : "clue-list";
   }
-  // One Clue_Blink on the whole Clue list. A running blink restarts: the class goes off, a reflow
-  // lets the CSS animation start from its first frame, and the class goes on again.
+  // One Clue_Blink on the whole Clue list. A blink while one shows only re-arms the timer: the
+  // class stays on, so there is no new dip (4.9).
   function startBlink(): void {
-    const list = clueList;
-    if (list === null) return;
+    if (clueList === null) return;
+    const running = cancelBlink !== null;
     stopBlink();
-    setBlinkClass(false);
-    void list.offsetWidth;
-    setBlinkClass(true);
+    if (!running) setBlinkClass(true);
     cancelBlink = setTimer(CLUE_BLINK_MS, () => {
       cancelBlink = null;
       setBlinkClass(false);
@@ -161,12 +159,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   }
 
   function fillClues(list: HTMLElement, clues: readonly WireClue[]): void {
-    const items = clues.map((c) => {
-      const li = el("li", c.f === 1 ? FAKE_TELL_CLASS : undefined);
-      li.textContent = c.t; // never innerHTML: the text comes from the wire
-      return li;
-    });
-    list.replaceChildren(...items);
+    list.replaceChildren(...clueCards(doc, clues)); // textContent only: the text comes from the wire
   }
 
   function roleBlock(role: Role, seer: SeerSet | null): HTMLElement {
@@ -188,7 +181,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       block.append(m.element, d.element);
       cancelFrame = requestFrame(dialFrame);
     } else if (role === "seer") {
-      const line = text("p", letterText(seer), "letter-line");
+      const line = text("h3", letterText(seer), "letter-line");
       const list = el("ul", "clue-list");
       fillClues(list, seer?.clues ?? []);
       letterLine = line;

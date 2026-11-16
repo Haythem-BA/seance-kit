@@ -622,7 +622,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 31: The Guide's tilt passes through unchanged**
     - **Validates: Requirements 18.5, 22.7**
 
-  - [ ] 20.10 Show the Clue_Cards and the new Clue_Blink
+  - [x] 20.10 Show the Clue_Cards and the new Clue_Blink
     - `phone-parts.ts`: `clueCards`; `phone.ts`: the Letter_Line as a caps heading, then `ul.clue-list` of `li.clue-card` cards turned by `±var(--m-clue-turn)`, first anticlockwise then alternating, `data-fake` on a Fake_Clue card, full text wrapping; the Clue_Blink is the `clue-blink` class on the list (`filter: brightness(var(--m-clue-blink-brightness))` with the fade variable), removed after `CLUE_BLINK_MS`; a blink while one shows only re-arms the timer, with no new dip
     - `phone.test.ts`: cards in Clue_Set order with alternating turns (18.6); a 40-character Clue is shown in full (18.6); the blink class is on the list only, never on the Letter_Line (18.9); a second blink re-arms the timer and does not remove and re-add the class (4.9)
     - _Requirements: 4.9, 18.6, 18.9_
