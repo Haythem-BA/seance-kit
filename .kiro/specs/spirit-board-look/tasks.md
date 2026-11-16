@@ -292,7 +292,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 9. Fonts
+- [x] 9. Fonts
   - [x] 9.1 Download the Theme_Font files and the licence text
     - Follow the design section "Font files and the font download task". The source is the Google Fonts repository, family folders for IM Fell English and IM Fell English SC. Pick one fixed commit of that repository and fetch, with `curl -fL` or a short `node -e` script using the built-in `fetch`, the raw files of that commit: the regular TTF of IM Fell English (not its italic file), the TTF of IM Fell English SC, and the `OFL.txt` of each folder. No npm package
     - Save them in `clients/public/fonts/` as `IMFeENrm28P.ttf`, `IMFeENsc28P.ttf` and `OFL.txt` (one copy if the two licence texts are byte-equal, else both texts in full, the IM Fell English text first)
@@ -302,7 +302,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - No code changes; the files are not loaded yet
     - _Requirements: 1.4, 1.7, 23.12_
 
-  - [ ] 9.2 Add the font loader
+  - [x] 9.2 Add the font loader
     - Create `games/spirit-board/fonts.ts` with `FONT_FILES` and `loadThemeFonts(doc, fetchBytes)` as in the design section "fonts.ts": fetch the bytes from the page's own origin, `new FontFace(THEME.fonts.x, bytes)`, `load()`, then `doc.fonts.add(face)`; every failure is caught and ignored
     - `games/spirit-board/fonts.test.ts` with fake `FontFace` and `fonts`: nothing is added before `load()` resolves (1.5); a failed fetch, a failed `load()` or a missing `FontFace` adds nothing and throws nothing (1.10); both paths are root-relative (1.8)
     - _Requirements: 1.4, 1.5, 1.8, 1.10_
