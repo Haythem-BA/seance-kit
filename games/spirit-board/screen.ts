@@ -1,20 +1,28 @@
-// The Game_Screen: the Round_Host, the lobby layer (DOM), the Board canvas and the
+// The Game_Screen: the Round_Host, the lobby layer (DOM), the scene canvas and the
 // animation-frame loop. The page entry passes in the Screen_Shell parts. This file
 // shows no Clue text and nothing that ties a Player to a Role.
+//
+// The Screen_Link handlers and the Round_Host report handler only store state. One
+// requestAnimationFrame loop reads the window size, calls `stepFrame`, draws the scene with the
+// `draw-*.ts` modules, updates the DOM and starts the frame's sounds (Requirements 22.1, 22.2).
 import type { AudioOut } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
-import type { Ms } from "../../kit/sync/messages.ts";
-import { drawBoard, scareRunning } from "./board-draw.ts";
-import type { Ctx2D } from "./board-draw.ts";
-import { drawScare } from "./draw-ends.ts";
-import { POINTER_START } from "./board.ts";
-import { HEART_PULSE_MS, SCREEN_CSS, themeVars } from "./look.ts";
+import { drawBoard } from "./draw-board.ts";
+import type { BoardCtx } from "./draw-board.ts";
+import { drawCandle } from "./draw-candle.ts";
+import type { Ctx2D } from "./draw-candle.ts";
+import { drawBlackout, drawRedEdge } from "./draw-effects.ts";
+import { drawEnds, drawScare } from "./draw-ends.ts";
+import { drawHeart } from "./draw-heart.ts";
+import { drawPlanchette } from "./draw-planchette.ts";
+import { drawRoom } from "./draw-room.ts";
+import { SCREEN_CSS, themeVars } from "./look.ts";
 import { loadThemeFonts } from "./fonts.ts";
 import { createRoundHost } from "./round-host.ts";
 import type { HostLink } from "./round-host.ts";
-import type { SeatMode, Vec } from "./rules.ts";
-import { fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothToward } from "./screen-fx.ts";
-import type { Fx } from "./screen-fx.ts";
+import type { Report, SeatMode } from "./rules.ts";
+import { initialFrameState, stepFrame } from "./screen-frame.ts";
+import type { FrameState, SceneFrame, ShellInfo } from "./screen-frame.ts";
 import { SCREEN_SOUNDS } from "./screen-sounds.ts";
 import type { ScreenSoundName } from "./screen-sounds.ts";
 
@@ -23,6 +31,9 @@ export const TASK_TEXT = "A spirit is here. Find its name before the candle dies
 export const START_TEXT = "Start";
 export const PLAY_AGAIN_TEXT = "Play again";
 export const JOIN_FAILED_TEXT = "The Phantoms could not join. Press Start to try again.";
+/** The Screen_Shell's status, warnings and Room_Code reach the frame in a later task; until then it sees none. */
+const SHELL_INFO: ShellInfo = { status: "", retry: false, room: null, serverFull: false };
+
 export const SEAT_OPTIONS: readonly { mode: SeatMode; label: string }[] = [
   { mode: "share", label: "share roles" },
   { mode: "fill", label: "fill with Phantoms" },
@@ -141,33 +152,21 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   );
 
   // ---- state of the frame loop ----
-  let fx: Fx = initialFx();
-  let drawn: Vec = { x: POINTER_START.x, y: POINTER_START.y };
-  // `heartPulse` from fxFrame lasts one frame, so hold it for HEART_PULSE_MS.
-  let pulseUntil: Ms = 0;
+  // The link handlers and the report handler only store state; the next frame reads it.
+  let frameState: FrameState = initialFrameState();
+  let reports: Report[] = [];
   let disposed = false;
   let rafId: number | null = null;
 
   const cancelReports = host.onReport((r) => {
-    fx = fxReport(fx, r);
+    reports.push(r);
   });
 
-  /** Show and hide the parts by Phase and Player count. */
-  function render(now: Ms): void {
-    const view = host.view;
-    const inLobby = view.phase === "lobby";
-    const humans = host.humans().length;
-
-    title.hidden = !inLobby;
-    task.hidden = !inLobby;
-    startBtn.hidden = !inLobby;
-    startBtn.disabled = humans === 0 || view.waiting;
-    seatChoice.hidden = !(inLobby && showSeatChoice(humans));
-    joinFailed.hidden = !(inLobby && view.joinFailed);
-    lobby.players.hidden = view.phase === "playing";
-    canvas.hidden = inLobby;
-    playAgainBtn.hidden = !playAgainShown(view.phase, fx, now);
-  }
+  // Before the first frame: only the Lobby parts that need no data show.
+  startBtn.disabled = true;
+  seatChoice.hidden = true;
+  joinFailed.hidden = true;
+  playAgainBtn.hidden = true;
 
   function onStart(): void {
     // Presses are ignored with no connected Human_Player and outside the Lobby.
@@ -180,21 +179,17 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       // go on without Screen sound
     }
     host.start(mode);
-    render(win.performance.now());
   }
 
   function onPlayAgain(): void {
     host.playAgain();
-    render(win.performance.now());
+    playAgainBtn.hidden = true; // the frame shows it again for a later Round's end
   }
 
   startBtn.addEventListener("click", onStart);
   playAgainBtn.addEventListener("click", onPlayAgain);
-  const cancelPlayers = link.onPlayers(() => render(win.performance.now()));
-  const cancelStatus = link.onStatus(() => render(win.performance.now()));
-
-  /** Fit the canvas to its CSS size (in device pixels). */
-  function fitCanvas(c: HTMLCanvasElement): void {
+  /** Fit the jump scare canvas to its CSS size (in device pixels). */
+  function fitScareCanvas(c: HTMLCanvasElement): void {
     const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
     const w = Math.round(c.clientWidth * dpr);
     const h = Math.round(c.clientHeight * dpr);
@@ -213,13 +208,13 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     if (!on) return;
     const ctx = scareCanvas.getContext("2d");
     if (ctx === null) return;
-    fitCanvas(scareCanvas);
+    fitScareCanvas(scareCanvas);
     drawScare(ctx as Ctx2D, scareCanvas.width, scareCanvas.height);
   }
 
   /**
    * Start the sounds of one frame. Only while the audio context runs, and a failing
-   * sound never stops the drawing (Requirements 2.11, 5.13).
+   * sound never stops the drawing (Requirements 2.11, 5.13, 19.5).
    */
   function playSounds(names: readonly ScreenSoundName[]): void {
     if (names.length === 0) return;
@@ -239,38 +234,70 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     }
   }
 
+  /** The count of fonts added to the page; it rises when a Theme font finishes loading. */
+  function fontEpoch(): number {
+    const fonts = (doc as { fonts?: { size?: number } }).fonts;
+    return fonts !== undefined && typeof fonts.size === "number" ? fonts.size : 0;
+  }
+
+  /** Draw the scene on the full-window canvas, back to front (design: "Drawing modules"). */
+  function drawScene(scene: SceneFrame, w: number, h: number, dpr: number): void {
+    const ctx = canvas.getContext("2d");
+    if (ctx === null) return;
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    if (pw > 0 && ph > 0 && (canvas.width !== pw || canvas.height !== ph)) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const c = ctx as unknown as BoardCtx;
+    drawRoom(c, scene);
+    drawBoard(c, scene, { dpr, fontEpoch: fontEpoch() });
+    drawPlanchette(c, scene);
+    drawRedEdge(c, scene);
+    drawHeart(c, scene);
+    drawCandle(c, scene);
+    drawEnds(c, scene);
+    drawBlackout(c, scene);
+  }
+
   function frame(): void {
     const now = win.performance.now();
-    const state = host.view.state;
-    const f = fxFrame(fx, now, state);
-    fx = f.fx;
-    playSounds(f.sounds);
+    const w = win.innerWidth;
+    const h = win.innerHeight;
+    const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
+    const drained = reports;
+    reports = [];
+    const out = stepFrame(frameState, {
+      now,
+      win: { w, h },
+      view: host.view,
+      reports: drained,
+      shell: SHELL_INFO,
+      phantoms: host.phantoms(),
+      players: link.players,
+      humans: host.humans().length,
+    });
+    frameState = out.state;
 
-    if (state !== null) {
-      if (f.resetPointer) {
-        drawn = { x: state.pointer.x, y: state.pointer.y }; // no smoothing from an earlier Round
-        pulseUntil = 0;
-      } else {
-        drawn = smoothToward(drawn, state.pointer);
-      }
-      if (f.heartPulse) pulseUntil = now + HEART_PULSE_MS;
-    }
-    render(now);
+    // DOM: the Lobby parts show only in the Lobby (Requirement 5.1).
+    const lob = out.dom.lobby;
+    const inLobby = lob !== null;
+    title.hidden = !inLobby;
+    task.hidden = !inLobby;
+    startBtn.hidden = !inLobby;
+    startBtn.disabled = lob === null || !lob.startEnabled;
+    seatChoice.hidden = lob === null || !lob.showSeatChoice;
+    joinFailed.hidden = lob === null || !lob.joinFailed;
+    lobby.players.hidden = !inLobby;
+    lobby.room.hidden = !inLobby;
+    playAgainBtn.hidden = !(out.dom.round !== null && out.dom.round.playAgain);
 
-    if (state !== null) {
-      const ctx = canvas.getContext("2d");
-      if (ctx !== null) {
-        fitCanvas(canvas);
-        drawBoard(ctx as Ctx2D, canvas.width, canvas.height, {
-          state,
-          now,
-          pointer: drawn,
-          fx,
-          heartPulse: state.phase === "playing" && now < pulseUntil,
-        });
-      }
-    }
-    drawScareCanvas(state !== null && state.phase === "lost" && scareRunning(fx, now));
+    drawScene(out.scene, w, h, dpr);
+    drawScareCanvas(out.scene.parts.has("scare"));
+    playSounds(out.sounds);
   }
 
   function loop(): void {
@@ -282,7 +309,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     }
   }
 
-  render(win.performance.now());
   rafId = win.requestAnimationFrame(loop);
 
   return {
@@ -291,8 +317,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       disposed = true;
       if (rafId !== null) win.cancelAnimationFrame(rafId);
       cancelReports();
-      cancelPlayers();
-      cancelStatus();
       startBtn.removeEventListener("click", onStart);
       playAgainBtn.removeEventListener("click", onPlayAgain);
       host.dispose();

@@ -60,6 +60,8 @@ html, body {
   box-sizing: border-box;
   min-height: 100vh;
   padding: 16px;
+  position: relative; /* its own stacking context: the scene canvas sits under the DOM, above the page background */
+  z-index: 0;
 }
 h1 {
   margin: 0 0 8px;
@@ -93,11 +95,14 @@ button:disabled, input:disabled, select:disabled {
   opacity: var(--m-disabled);
   box-shadow: none;
 }
+/* The scene canvas: the whole window, under the DOM */
 canvas.board {
   display: block;
-  width: 100%;
-  height: 70vh;
-  background: var(--c-room);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
 }
 
 /* Jump scare: a canvas over the whole page, above everything else */

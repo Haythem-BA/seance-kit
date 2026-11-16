@@ -242,7 +242,7 @@ export function scenePartsFor(phase: Phase, scareOn: boolean): ReadonlySet<Scene
   }
 }
 
-// ---- helpers moved from board-draw.ts ----
+// ---- helpers (moved here from the old board drawing) ----
 
 /** Share of the Candle left, from 0 (fully burned) to 1. Anything not a positive number counts as 0. */
 export function candleFraction(candle: number): number {
@@ -457,7 +457,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
   // 4. Feedback: the Candle_Flicker and the Heart_Pulse start in this frame with no guard between.
   const flicker = f.flicker ? triggerFlicker(newRound ? null : prev.flicker, now) : newRound ? null : prev.flicker;
   let heart = newRound || !playingNow ? null : prev.heart;
-  if (playingNow && f.heartPulse) {
+  if (playingNow && f.beat !== null) {
     heart = {
       beatAt: now,
       peakScale: blend(HEART_PEAK_SCALE_CALM, HEART_PEAK_SCALE_FRENZY, drawnI),

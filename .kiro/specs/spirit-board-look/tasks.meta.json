@@ -752,6 +752,25 @@
         "chatSessionId": "sess_95209921-d09f-4fde-ba9a-440f684e7bc7",
         "timestamp": 1794855089309
       }
+    ],
+    "11.11 Switch the Game_Screen to the new frame loop": [
+      {
+        "executionId": "e6f7c42e-c3b7-4c1b-8532-25dca2bb8055",
+        "chatSessionId": "sess_95209921-d09f-4fde-ba9a-440f684e7bc7",
+        "timestamp": 1794855157304
+      },
+      {
+        "executionId": "e6f7c42e-c3b7-4c1b-8532-25dca2bb8055",
+        "chatSessionId": "sess_95209921-d09f-4fde-ba9a-440f684e7bc7",
+        "timestamp": 1794855622725
+      }
+    ],
+    "11. Game_Screen drawing": [
+      {
+        "executionId": "e6f7c42e-c3b7-4c1b-8532-25dca2bb8055",
+        "chatSessionId": "sess_95209921-d09f-4fde-ba9a-440f684e7bc7",
+        "timestamp": 1794855622768
+      }
     ]
   }
 }

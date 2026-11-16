@@ -311,7 +311,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 11. Game_Screen drawing
+- [x] 11. Game_Screen drawing
   - [x] 11.1 Fix the old end text showing on the Lobby
     - `games/spirit-board/look.ts`: start `PAGE_CSS` with `[hidden] { display: none !important; }`, so `canvas.board { display: block }` no longer beats the `hidden` attribute and the old end text no longer shows after "Play again"
     - `look.test.ts`: the CSS starts with the `[hidden]` rule (15.3); `screen.test.ts`: after Play again the Board canvas has `hidden` in the Lobby (15.3)
@@ -357,7 +357,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `round-host.test.ts` examples: a Phantom is `live` once joined (16.10); after Play again its id is in `gone` and not in `live` (15.8, 16.10); a Phantom whose join was rejected is in neither
     - _Requirements: 15.8, 16.10_
 
-  - [ ] 11.11 Switch the Game_Screen to the new frame loop
+  - [x] 11.11 Switch the Game_Screen to the new frame loop
     - `screen.ts`: one full-window scene canvas under the DOM (`position: fixed; inset: 0`, resized to `innerWidth × devicePixelRatio` in the frame), one `requestAnimationFrame` loop that reads the window size, calls `stepFrame`, draws with the `draw-*.ts` modules in the design's order, updates the DOM and plays the frame's sounds; no resize handler; the link handlers and `host.onReport` only store state; the jump scare keeps its own full-page canvas on top; the Lobby DOM parts and the shell's player list are hidden outside the Lobby
     - Delete `games/spirit-board/board-draw.ts` and `games/spirit-board/board-draw.test.ts` (their checks now live in `screen-frame.test.ts`, `motion-paths.test.ts` and the `draw-*.test.ts` files); remove `heartPulse` and `Fx.flickerUntil` from `screen-fx.ts` and its tests
     - `screen.test.ts`: link events draw nothing until a frame (22.1, 22.2); the player list cases for Won and Lost now check that the Round_Screen hides the player list (5.1); the frame draws the scene from `stepFrame` and plays its sounds only while `audio.isRunning()` (19.5)

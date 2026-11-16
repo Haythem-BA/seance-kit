@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { POINTER_START } from "./board.ts";
-import { CANDLE_FLICKER_MS, COST_TEXT_MS, JUMP_SCARE_MS, WRONG_FLASH_MS } from "./constants.ts";
+import { COST_TEXT_MS, JUMP_SCARE_MS, WRONG_FLASH_MS } from "./constants.ts";
 import {
   LOST_TEXT,
   WON_TEXT_PREFIX,
@@ -34,35 +34,35 @@ const REPORT: Report = {
   ended: null,
 };
 
-describe("fxFrame heart pulse", () => {
+describe("fxFrame Beats (11.2)", () => {
   const s = round(10_000);
 
   it("pulses once per newly reached Beat", () => {
     let fx: Fx = initialFx();
     fx = fxFrame(fx, 10_000, s).fx; // first frame: Beat 0, no pulse
     const at1 = fxFrame(fx, 11_000, s);
-    expect(at1.heartPulse).toBe(true);
+    expect(at1.beat).toBe(1);
     expect(at1.sounds).toEqual(["heart"]);
     const again = fxFrame(at1.fx, 11_016, s);
-    expect(again.heartPulse).toBe(false);
+    expect(again.beat).toBeNull();
     expect(again.sounds).toEqual([]);
     const at2 = fxFrame(again.fx, 12_005, s);
-    expect(at2.heartPulse).toBe(true);
+    expect(at2.beat).toBe(2);
     expect(at2.sounds).toEqual(["heart"]);
   });
 
   it("pulses once, for the latest, when a frame passes several Beats", () => {
     const first = fxFrame(initialFx(), 10_000, s);
     const jump = fxFrame(first.fx, 14_300, s);
-    expect(jump.heartPulse).toBe(true);
+    expect(jump.beat).toBe(4);
     expect(jump.sounds).toEqual(["heart"]);
     expect(jump.fx.pulsedBeat).toBe(4);
-    expect(fxFrame(jump.fx, 14_316, s).heartPulse).toBe(false);
+    expect(fxFrame(jump.fx, 14_316, s).beat).toBeNull();
   });
 
   it("does not pulse before the first Beat", () => {
     const f = fxFrame(initialFx(), 10_999, s);
-    expect(f.heartPulse).toBe(false);
+    expect(f.beat).toBeNull();
     expect(f.sounds).toEqual([]);
   });
 
@@ -70,7 +70,7 @@ describe("fxFrame heart pulse", () => {
     for (const phase of ["won", "lost"] as const) {
       const ended: RoundState = { ...s, phase };
       const f = fxFrame(initialFx(), 15_000, ended);
-      expect(f.heartPulse).toBe(false);
+      expect(f.beat).toBeNull();
       expect(f.sounds).toEqual([]);
     }
   });
@@ -80,7 +80,7 @@ describe("fxFrame heart pulse", () => {
     expect(f1.fx.pulsedBeat).toBe(8);
     const s2 = round(30_000, 2);
     const f2 = fxFrame(f1.fx, 31_000, s2);
-    expect(f2.heartPulse).toBe(true);
+    expect(f2.beat).toBe(1);
     expect(f2.fx.pulsedBeat).toBe(1);
   });
 
@@ -92,7 +92,7 @@ describe("fxFrame heart pulse", () => {
     const loud = fxFrame(fx, 10_500, s);
     expect(loud.fx.pending).toEqual([]);
     expect(loud.sounds).toEqual([]);
-    expect(loud.heartPulse).toBe(false);
+    expect(loud.beat).toBeNull();
   });
 });
 
@@ -162,31 +162,31 @@ describe("fxFrame wrong Lock, Candle_Flicker and jump scare", () => {
     const f = frameWith(primed(), { wrongLock: "Q" });
     expect(f.sounds).toEqual(["wrong"]);
     expect(f.fx.wrong).toEqual({ letter: "Q", until: T + WRONG_FLASH_MS });
-    expect(f.fx.flickerUntil).toBe(T + CANDLE_FLICKER_MS);
+    expect(f.flicker).toBe(true);
     const again = fxFrame(f.fx, T + 16, s);
     expect(again.sounds).toEqual([]);
     expect(again.fx.wrong).toEqual(f.fx.wrong);
-    expect(again.fx.flickerUntil).toBe(f.fx.flickerUntil);
+    expect(again.flicker).toBe(false);
   });
 
   it("several misses give one flicker and no sound", () => {
     const f = frameWith(primed(), { missed: 3, offBeat: 1 });
     expect(f.sounds).toEqual([]);
-    expect(f.fx.flickerUntil).toBe(T + CANDLE_FLICKER_MS);
+    expect(f.flicker).toBe(true);
     expect(f.fx.wrong).toBeNull();
   });
 
-  it("a new flicker restarts the running one", () => {
+  it("a second flicker report in a later frame gives flicker again", () => {
     const first = frameWith(primed(), { missed: 1 });
     const second = frameWith(first.fx, { offBeat: 1 }, T + 100);
-    expect(second.fx.flickerUntil).toBe(T + 100 + CANDLE_FLICKER_MS);
+    expect(second.flicker).toBe(true);
     expect(second.sounds).toEqual([]);
   });
 
   it("an Off_Flash_Shake, a signal or a cue change nothing", () => {
     const f = frameWith(primed(), { offFlash: 2, signal: true, beat: 2, cluesChanged: true });
     expect(f.sounds).toEqual([]);
-    expect(f.fx.flickerUntil).toBe(0);
+    expect(f.flicker).toBe(false);
     expect(f.fx.wrong).toBeNull();
     expect(f.fx.costText).toBeNull();
   });
@@ -214,7 +214,7 @@ describe("fxFrame wrong Lock, Candle_Flicker and jump scare", () => {
     );
     expect(f.sounds).toEqual(["scare"]);
     expect(f.fx.wrong).toBeNull();
-    expect(f.fx.flickerUntil).toBe(0);
+    expect(f.flicker).toBe(false);
     expect(f.fx.costText).toBeNull();
   });
 });

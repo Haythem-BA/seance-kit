@@ -4,18 +4,11 @@ import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
 import { CANDLE_START_MS, JUMP_SCARE_MS } from "./constants.ts";
-import { HEART_PULSE_MS } from "./look.ts";
 import type { HostLink } from "./round-host.ts";
 import { JOIN_FAILED_TEXT, PLAY_AGAIN_TEXT, START_TEXT, TASK_TEXT, mountSpiritBoardScreen } from "./screen.ts";
 import { HEART_SOUND, SCARE_SOUNDS } from "./screen-sounds.ts";
-import {
-  FLAME_BRIGHT_COLOUR,
-  FLAME_DIM_COLOUR,
-  NAME_COLOUR,
-  SCARE_BACKGROUND,
-  SCARE_FACE_COLOUR,
-} from "./board-draw.ts";
 import { LOST_TEXT } from "./screen-fx.ts";
+import { THEME } from "./theme.ts";
 
 // ---- a small fake DOM ----
 
@@ -89,6 +82,13 @@ function recordingCtx() {
     {
       get(_t, key: string) {
         if (key in props) return props[key];
+        if (key === "measureText") return () => ({ width: 0 });
+        if (key === "createLinearGradient" || key === "createRadialGradient") {
+          return (...args: unknown[]) => {
+            ops.push({ op: key, fill: props.fillStyle, stroke: props.strokeStyle, args });
+            return { addColorStop: () => {} };
+          };
+        }
         return (...args: unknown[]) => {
           ops.push({ op: key, fill: props.fillStyle, stroke: props.strokeStyle, args });
         };
@@ -184,6 +184,8 @@ function setup(
   const win = {
     performance: { now: () => clock.t },
     devicePixelRatio: 1,
+    innerWidth: 800,
+    innerHeight: 500,
     setInterval: (fn: () => void, ms: number) => {
       const entry = { id: intervals.length + 1, ms, fn, cleared: false };
       intervals.push(entry);
@@ -317,6 +319,7 @@ describe("Game_Screen lobby", () => {
 
   it("2.2: Start is disabled with 0 connected Players and ignores presses", () => {
     const t = setup({ players: [player(1, "dropped"), player(2, "unknown")] });
+    t.frame();
     expect(t.start().disabled).toBe(true);
     t.start().fire("click");
     t.start().fire("click");
@@ -325,8 +328,10 @@ describe("Game_Screen lobby", () => {
     expect(t.log.filter((l) => l.startsWith("link:private"))).toEqual([]);
 
     t.setPlayers([player(1)]);
+    t.frame();
     expect(t.start().disabled).toBe(false);
     t.setPlayers([player(1, "dropped")]);
+    t.frame();
     expect(t.start().disabled).toBe(true);
   });
 
@@ -348,6 +353,7 @@ describe("Game_Screen lobby", () => {
     });
     throwing.start().fire("click");
     expect(throwing.ops().filter((o) => o === "lock")).toHaveLength(1);
+    throwing.frame();
     expect(throwing.find("start").hidden).toBe(true);
 
     const rejecting = setup({ players: FOUR, unlock: () => Promise.reject(new Error("blocked")) });
@@ -359,6 +365,7 @@ describe("Game_Screen lobby", () => {
 
   it("2.3, 2.10: the Seat_Mode choice shows for 2 or 3 Players only and keeps its selection", () => {
     const t = setup({ players: [player(1), player(2)] });
+    t.frame();
     const labels = t.seatChoice().all().filter((e) => e.tag === "span").map((e) => e.textContent);
     expect(labels).toEqual(["share roles", "fill with Phantoms"]);
     expect(t.seatChoice().hidden).toBe(false);
@@ -371,9 +378,11 @@ describe("Game_Screen lobby", () => {
 
     for (const n of [0, 1, 4, 5]) {
       t.setPlayers([1, 2, 3, 4, 5].slice(0, n).map((id) => player(id)));
+      t.frame();
       expect(t.seatChoice().hidden).toBe(true);
     }
     t.setPlayers([player(1), player(2), player(3)]);
+    t.frame();
     expect(t.seatChoice().hidden).toBe(false);
     expect(t.radio("fill").checked).toBe(true);
     expect(t.radio("share").checked).toBe(false);
@@ -391,17 +400,44 @@ describe("Game_Screen lobby", () => {
     expect(share.ops()).toContain("lock");
   });
 
-  it("2.7, 3.8: the lobby shows no Role, no Clue and no locked letter, and draws no Board", () => {
+  it("2.7, 3.8, 5.1: the lobby shows no Role, no Clue and no locked letter, and the scene has only the room and the Lobby_Candle", () => {
     const rec = recordingCtx();
     const t = setup({ players: FOUR, canvasCtx: rec.ctx });
     t.frame();
     t.frame();
     expect(t.text()).not.toMatch(ROLE_WORDS);
     expect(t.text()).not.toMatch(/clue/i);
-    expect(t.canvas().hidden).toBe(true);
-    expect(t.canvas().contextRequests).toBe(0);
-    expect(rec.ops).toEqual([]);
+    expect(t.canvas().hidden).toBe(false);
+    expect(rec.ops.length).toBeGreaterThan(0);
+    expect(rec.ops.some((o) => o.op === "clearRect")).toBe(true);
+    // No letter, YES, NO or blank of the Board is drawn in the Lobby.
+    expect(rec.ops.some((o) => o.op === "fillText")).toBe(false);
     expect(t.playAgain().hidden).toBe(true);
+    expect(t.playersEl.hidden).toBe(false);
+  });
+
+  it("22.1, 22.2: link events, the Round_Host tick and its reports draw nothing and play nothing until the next frame", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: true });
+    expect(rec.ops).toEqual([]);
+    expect(t.canvas().contextRequests).toBe(0);
+    t.setPlayers([player(1), player(2)]);
+    expect(rec.ops).toEqual([]);
+    expect(t.canvas().contextRequests).toBe(0);
+
+    t.setPlayers(FOUR);
+    t.start().fire("click");
+    t.frame();
+    const marks = { ops: rec.ops.length, asked: t.canvas().contextRequests, played: t.played.length };
+    expect(marks.ops).toBeGreaterThan(0);
+    t.tick(1010); // Beat 1 is reached and the Round_Host tick runs
+    t.setPlayers([player(1), player(2), player(3)]);
+    expect(rec.ops.length).toBe(marks.ops);
+    expect(t.canvas().contextRequests).toBe(marks.asked);
+    expect(t.played.length).toBe(marks.played);
+    t.frame();
+    expect(rec.ops.length).toBeGreaterThan(marks.ops);
+    expect(t.played).toEqual([HEART_SOUND]);
   });
 
   it("2.6: a host created on a link that is already ready unlocks the room and sends the Lobby broadcast", () => {
@@ -411,9 +447,12 @@ describe("Game_Screen lobby", () => {
 });
 
 describe("Game_Screen Rounds", () => {
-  it("2.9, 3.8: Start, the Seat_Mode choice and the Player list are hidden while Playing; no Role text", () => {
+  it("2.9, 3.8, 5.1: Start, the Seat_Mode choice and the Player list are hidden while Playing; no Role text", () => {
     const t = setup({ players: [player(1), player(2), player(3)] });
+    t.frame();
+    expect(t.seatChoice().hidden).toBe(false); // the Lobby shows it for 3 Players
     t.start().fire("click");
+    t.frame();
     expect(t.start().hidden).toBe(true);
     expect(t.seatChoice().hidden).toBe(true);
     expect(t.playersEl.hidden).toBe(true);
@@ -425,20 +464,22 @@ describe("Game_Screen Rounds", () => {
     // Late presses and player changes do not bring them back.
     t.start().fire("click");
     t.setPlayers([player(1), player(2)]);
+    t.frame();
     expect(t.seatChoice().hidden).toBe(true);
     expect(t.ops().filter((o) => o === "lock")).toHaveLength(1);
     expect(t.text()).not.toMatch(ROLE_WORDS);
   });
 
-  it("2.9, 9.10: no Start or Seat_Mode choice in Lost, Play again shows, and it returns to the Lobby", () => {
-    const t = setup({ players: [player(1), player(2)] });
+  it("2.9, 5.1, 9.10, 15.1, 15.3: no Start, Seat_Mode choice or Player list in Lost, Play again shows, and it returns to a clean Lobby", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: [player(1), player(2)], canvasCtx: rec.ctx });
     t.choose("share");
     t.start().fire("click");
     t.tick(CANDLE_START_MS + 1000);
     t.frame();
     expect(t.start().hidden).toBe(true);
     expect(t.seatChoice().hidden).toBe(true);
-    expect(t.playersEl.hidden).toBe(false);
+    expect(t.playersEl.hidden).toBe(true); // the Round_Screen hides the Player list in Lost (5.1)
     // Play again waits for the jump scare to end (9.10).
     expect(t.playAgain().hidden).toBe(true);
     t.clock.t += JUMP_SCARE_MS;
@@ -448,37 +489,52 @@ describe("Game_Screen Rounds", () => {
 
     t.playAgain().fire("click");
     expect(t.playAgain().hidden).toBe(true);
-    expect(t.canvas().hidden).toBe(true); // 15.3
+    const mark = rec.ops.length;
+    t.frame();
+    expect(t.playersEl.hidden).toBe(false);
     expect(t.start().hidden).toBe(false);
     expect(t.seatChoice().hidden).toBe(false);
+    expect(t.playAgain().hidden).toBe(true);
+    // The Lobby frame draws none of the end looks or the Board's text (15.1, 15.3).
+    expect(rec.ops.slice(mark).some((o) => o.op === "fillText")).toBe(false);
     expect(t.radio("share").checked).toBe(true);
     expect(t.ops().filter((o) => o === "unlock")).toHaveLength(2);
   });
 
-  it("4.6, 4.8, 8.12: draws the Board each frame; the heart pulse is held for HEART_PULSE_MS", () => {
+  it("3.7, 3.12, 5.6, 22.4: each frame draws the scene from stepFrame on a window-sized canvas, sized in the frame", () => {
     const rec = recordingCtx();
     const t = setup({ players: FOUR, canvasCtx: rec.ctx });
     t.start().fire("click"); // Round starts at 10000
+    expect(rec.ops).toEqual([]); // the press itself draws nothing
     t.frame(); // first frame of the Round
     expect(t.canvas().width).toBe(800);
     expect(t.canvas().height).toBe(500);
-    expect(rec.ops.length).toBeGreaterThan(0);
+    expect(rec.ops.some((o) => o.op === "clearRect")).toBe(true);
+    const room = rec.ops.find((o) => o.op === "fillRect");
+    expect(room?.args).toEqual([0, 0, 800, 500]);
+    expect(room?.fill).toBe(THEME.colours.room);
+    // The Board's letters are drawn (Playing).
+    expect(rec.ops.filter((o) => o.op === "fillText").length).toBeGreaterThan(20);
 
-    const pulses = () => rec.ops.filter((o) => o.op === "stroke" && o.stroke === "#ff8090").length;
-    expect(pulses()).toBe(0);
+    // A resized window is taken up in the next frame, with no resize handler on the window
+    // (the fake window has no addEventListener).
+    t.win.innerWidth = 1000;
+    t.win.innerHeight = 600;
+    expect(t.canvas().width).toBe(800);
+    t.frame();
+    expect(t.canvas().width).toBe(1000);
+    expect(t.canvas().height).toBe(600);
+  });
 
-    t.clock.t += 1010; // Beat 1
+  it("3.7: the canvas is sized to the window times devicePixelRatio, and the context is scaled by it", () => {
+    const rec = recordingCtx();
+    const t = setup({ players: FOUR, canvasCtx: rec.ctx });
+    t.win.devicePixelRatio = 2;
     t.frame();
-    expect(pulses()).toBe(1);
-    t.clock.t += 16; // the next frame has no new pulse from fxFrame, but the pulse is held
-    t.frame();
-    expect(pulses()).toBe(2);
-    t.clock.t += HEART_PULSE_MS - 16 - 1;
-    t.frame();
-    expect(pulses()).toBe(3);
-    t.clock.t += 2; // 250 ms since the pulse began
-    t.frame();
-    expect(pulses()).toBe(3);
+    expect(t.canvas().width).toBe(1600);
+    expect(t.canvas().height).toBe(1000);
+    const set = rec.ops.find((o) => o.op === "setTransform");
+    expect(set?.args).toEqual([2, 0, 0, 2, 0, 0]);
   });
 
   it("one frame loop: each frame asks for the next one, and dispose stops everything", () => {
@@ -502,15 +558,13 @@ describe("Game_Screen Rounds", () => {
 
   it("the Phantom join failure line is not shown in the Lobby by default", () => {
     const t = setup({ players: FOUR });
+    t.frame();
     expect(t.find("join-failed").hidden).toBe(true);
     expect(t.find("join-failed").textContent).toBe(JOIN_FAILED_TEXT);
   });
 });
 
 describe("Game_Screen sounds", () => {
-  const flickerFills = (ops: { op: string; fill: unknown }[]) =>
-    ops.filter((o) => o.op === "fill" && (o.fill === FLAME_DIM_COLOUR || o.fill === FLAME_BRIGHT_COLOUR)).length;
-
   it("8.12: the heart sound plays once per pulse, with the context running", () => {
     const rec = recordingCtx();
     const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: true });
@@ -528,7 +582,7 @@ describe("Game_Screen sounds", () => {
     expect(t.played).toEqual([HEART_SOUND, HEART_SOUND]);
   });
 
-  it("2.11: no sound is started while isRunning() is false, and the Board is still drawn", () => {
+  it("2.11, 19.5: no sound is started while isRunning() is false, and the scene is still drawn", () => {
     const rec = recordingCtx();
     const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: false });
     t.start().fire("click");
@@ -567,7 +621,7 @@ describe("Game_Screen sounds", () => {
     expect(bad.playAttempts).toEqual([...SCARE_SOUNDS]);
   });
 
-  it("8.15: a frame with only a Candle_Flicker plays no sound but changes the flame", () => {
+  it("19.5: a frame with only a Candle_Flicker plays no sound and still draws", () => {
     const rec = recordingCtx();
     const t = setup({ players: FOUR, canvasCtx: rec.ctx, running: true });
     t.start().fire("click");
@@ -575,12 +629,12 @@ describe("Game_Screen sounds", () => {
     t.clock.t += 1010;
     t.frame(); // Beat 1: heart sound
     expect(t.played).toEqual([HEART_SOUND]);
-    expect(flickerFills(rec.ops)).toBe(0);
 
     t.tick(390); // Beat 1's window ends at 1350 ms with no Keeper tap: one Missed_Beat
+    const before = rec.ops.length;
     t.frame();
     expect(t.played).toEqual([HEART_SOUND]); // nothing new
-    expect(flickerFills(rec.ops)).toBe(1);
+    expect(rec.ops.length).toBeGreaterThan(before);
   });
 });
 
@@ -592,7 +646,7 @@ describe("Game_Screen jump scare on Lost", () => {
     const texts = (ops: typeof board.ops, from: number) =>
       ops.slice(from).filter((o) => o.op === "fillText");
     const lostTexts = (from: number) => texts(board.ops, from).filter((o) => o.args[0] === LOST_TEXT);
-    const nameTexts = (from: number) => texts(board.ops, from).filter((o) => o.fill === NAME_COLOUR);
+    const nameTexts = (from: number) => texts(board.ops, from).filter((o) => o.fill === THEME.colours.lostName);
 
     t.start().fire("click");
     t.frame();
@@ -611,8 +665,8 @@ describe("Game_Screen jump scare on Lost", () => {
     expect(t.scareCanvas().height).toBe(500);
     const cover = scare.ops.find((o) => o.op === "fillRect");
     expect(cover?.args).toEqual([0, 0, 800, 500]);
-    expect(cover?.fill).toBe(SCARE_BACKGROUND);
-    expect(scare.ops.some((o) => o.op === "fill" && o.fill === SCARE_FACE_COLOUR)).toBe(true);
+    expect(cover?.fill).toBe(THEME.colours.scareBg);
+    expect(scare.ops.some((o) => o.op === "fill" && o.fill === THEME.colours.scareFace)).toBe(true);
     expect(scare.ops.some((o) => o.op === "fillText")).toBe(false);
     expect(t.playAgain().hidden).toBe(true);
 
@@ -634,8 +688,9 @@ describe("Game_Screen jump scare on Lost", () => {
     expect(t.scareCanvas().hidden).toBe(true);
     expect(lostTexts(after)).toHaveLength(1);
     const names = nameTexts(after);
-    expect(names).toHaveLength(1);
-    expect(String(names[0]?.args[0])).toMatch(/^[A-Z]{4,6}$/);
+    expect(names.length).toBeGreaterThanOrEqual(4);
+    expect(names.length).toBeLessThanOrEqual(6);
+    expect(names.map((n) => String(n.args[0])).join("")).toMatch(/^[A-Z]{4,6}$/);
     expect(t.playAgain().hidden).toBe(false);
     expect(t.playAgain().textContent).toBe(PLAY_AGAIN_TEXT);
   });
