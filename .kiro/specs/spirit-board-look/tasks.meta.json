@@ -316,6 +316,18 @@
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794849246470
       }
+    ],
+    "5.3 Add the flame, Glow, Smoke_Wisp and Candle_Flicker paths": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849258214
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849385681
+      }
     ]
   }
 }

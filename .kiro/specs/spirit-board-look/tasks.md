@@ -131,7 +131,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 17: The room is never still**
     - **Validates: Requirements 7.4**
 
-  - [ ] 5.3 Add the flame, Glow, Smoke_Wisp and Candle_Flicker paths
+  - [x] 5.3 Add the flame, Glow, Smoke_Wisp and Candle_Flicker paths
     - `motion-paths.ts`: `flameShape`, `glowLevel` (Calm step curve, Frenzy smooth curve, one shared cycle), `smokeWisps` (Calm and Lost timing), `FlickerState` and `flickerLevel` (fall, low, rise; a restart during the rise holds the level), as in the design
     - `motion-paths.test.ts` examples: flame layer ranges at Drawn_Intensity 0 and 1, size 100 % and 80 %, lean 0° and 6–26° (10.3); one Smoke_Wisp every 5 s rising 80 units and fading (10.5); Lost wisps every 3 s rising 150 units over 6 s, at most two at once (10.8); `flickerLevel` dips to 0.3 or less and is back to 1 at `until` (10.6)
     - _Requirements: 7.6, 10.3, 10.4, 10.5, 10.6, 10.8_

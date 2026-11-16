@@ -1,32 +1,63 @@
 // Motion paths of the room (pure): Fog and Dust_Motes. No clock, random source, DOM or network:
 // every time value comes in as an argument. All sizes come from `motion.ts` through `blend`.
 //
-// Requirements: 7.2 (Fog), 7.3 (Dust_Motes).
+// Requirements: 7.2 (Fog), 7.3 (Dust_Motes), 7.6, 10.3 to 10.6 and 10.8 (flame, Glow, Smoke_Wisps, Candle_Flicker).
 import type { Ms } from "../../kit/sync/messages.ts";
 
-import { blend, wrap01 } from "./blend.ts";
+import { blend, clamp01, wrap01 } from "./blend.ts";
+import { CANDLE_FLICKER_MS } from "./constants.ts";
 import {
   DUST_COUNT,
   DUST_LIFE_MS,
   DUST_OPACITY,
   DUST_RISE,
+  FLAME_BLUR_CALM,
+  FLAME_BLUR_FRENZY,
   FLAME_CORE_LOOP_CALM_MS,
   FLAME_CORE_LOOP_FRENZY_MS,
+  FLAME_HEIGHT_MAX_CALM_PCT,
+  FLAME_HEIGHT_MIN_CALM_PCT,
+  FLAME_LEAN_CALM_DEG,
   FLAME_LEAN_LOOP_MS,
+  FLAME_LEAN_MAX_FRENZY_DEG,
+  FLAME_LEAN_MIN_FRENZY_DEG,
   FLAME_MIDDLE_LOOP_CALM_MS,
   FLAME_MIDDLE_LOOP_FRENZY_MS,
   FLAME_OUTER_LOOP_CALM_MS,
   FLAME_OUTER_LOOP_FRENZY_MS,
+  FLAME_SIZE_CALM_PCT,
+  FLAME_SIZE_FRENZY_PCT,
+  FLAME_SQUASH_MAX_FRENZY_PCT,
+  FLAME_SQUASH_MIN_FRENZY_PCT,
+  FLAME_SWAY_CALM_DEG,
+  FLAME_SWAY_FRENZY_DEG,
   FLAME_SWAY_LOOP_CALM_MS,
   FLAME_SWAY_LOOP_FRENZY_MS,
+  FLAME_WIDTH_MAX_CALM_PCT,
+  FLAME_WIDTH_MIN_CALM_PCT,
+  FLICKER_FALL_MS,
+  FLICKER_LOW_LEVEL,
+  FLICKER_RISE_MS,
   FOG_DRIFT,
   FOG_LEG_CALM_MS,
   FOG_LEG_FRENZY_MAX_MS,
   FOG_LEG_FRENZY_MIN_MS,
   FOG_OPACITY_CALM,
   FOG_OPACITY_FRENZY,
+  GLOW_CALM_LEVELS,
   GLOW_LOOP_CALM_MS,
   GLOW_LOOP_FRENZY_MS,
+  GLOW_MAX_CALM_PCT,
+  GLOW_MAX_FRENZY_PCT,
+  GLOW_MIN_CALM_PCT,
+  GLOW_MIN_FRENZY_PCT,
+  LOST_SMOKE_EVERY_MS,
+  LOST_SMOKE_LIFE_MS,
+  LOST_SMOKE_RISE,
+  SMOKE_EVERY_CALM_MS,
+  SMOKE_LIFE_CALM_MS,
+  SMOKE_RISE_CALM,
+  SMOKE_WAVE,
 } from "./motion.ts";
 
 /** The cycle positions (each in [0, 1)) that the frame state advances once per frame. */
@@ -101,4 +132,98 @@ export function dustMotes(t: Ms): readonly { x: number; y: number; alpha: number
     motes.push({ x: hash01(k, lifeNumber), y: DUST_RISE * life, alpha: DUST_OPACITY * fade });
   }
   return motes;
+}
+
+/** A smooth loop value from 0 up to 1 and back, for a cycle position `p`: 0.5 − 0.5 cos(2πp). */
+function wave01(p: number): number {
+  return (1 - Math.cos(2 * Math.PI * p)) / 2;
+}
+
+/** `lo` to `hi` over one smooth loop. */
+function between(lo: number, hi: number, p: number): number {
+  return lo + (hi - lo) * wave01(p);
+}
+
+/**
+ * The flame at Drawn_Intensity `i`: the width and height scale (1 = 100 %) of the outer, middle and
+ * core layers, the sway angle and the lean angle in degrees, the overall size (1 = 100 %) and the
+ * blur. The lean is 0 when Calm and wanders in 6 to 26 degrees when Frenzy, towards `leanSide`.
+ */
+export function flameShape(
+  c: Cycles,
+  i: number,
+  leanSide: 1 | -1,
+): { layers: readonly { sx: number; sy: number }[]; sway: number; lean: number; size: number; blur: number } {
+  const widthMin = blend(FLAME_WIDTH_MIN_CALM_PCT, FLAME_SQUASH_MIN_FRENZY_PCT, i);
+  const widthMax = blend(FLAME_WIDTH_MAX_CALM_PCT, FLAME_SQUASH_MAX_FRENZY_PCT, i);
+  const heightMin = blend(FLAME_HEIGHT_MIN_CALM_PCT, FLAME_SQUASH_MIN_FRENZY_PCT, i);
+  const heightMax = blend(FLAME_HEIGHT_MAX_CALM_PCT, FLAME_SQUASH_MAX_FRENZY_PCT, i);
+  const layer = (p: number) => ({ sx: between(widthMin, widthMax, p) / 100, sy: between(heightMin, heightMax, p) / 100 });
+  const frenzyLean = between(FLAME_LEAN_MIN_FRENZY_DEG, FLAME_LEAN_MAX_FRENZY_DEG, c.lean);
+  return {
+    layers: [layer(c.flameOuter), layer(c.flameMiddle), layer(c.flameCore)],
+    sway: blend(FLAME_SWAY_CALM_DEG, FLAME_SWAY_FRENZY_DEG, i) * Math.sin(2 * Math.PI * c.sway),
+    lean: leanSide * blend(FLAME_LEAN_CALM_DEG, frenzyLean, i),
+    size: blend(FLAME_SIZE_CALM_PCT, FLAME_SIZE_FRENZY_PCT, i) / 100,
+    blur: blend(FLAME_BLUR_CALM, FLAME_BLUR_FRENZY, i),
+  };
+}
+
+/**
+ * The Glow level in [0, 1] (1 = 100 %). The Calm curve is a step curve over `GLOW_CALM_LEVELS`
+ * mapped onto 72 to 100 %, the Frenzy curve is smooth over 30 to 100 %; the result is their Blend
+ * at one shared cycle position.
+ */
+export function glowLevel(c: Cycles, i: number): number {
+  const step = Math.min(GLOW_CALM_LEVELS.length - 1, Math.floor(wrap01(c.glow) * GLOW_CALM_LEVELS.length));
+  const share = GLOW_CALM_LEVELS[step]!;
+  const calm = (GLOW_MIN_CALM_PCT + (GLOW_MAX_CALM_PCT - GLOW_MIN_CALM_PCT) * share) / 100;
+  const frenzy = between(GLOW_MIN_FRENZY_PCT, GLOW_MAX_FRENZY_PCT, c.glow) / 100;
+  return blend(calm, frenzy, i);
+}
+
+/**
+ * The Smoke_Wisps alive at time `t` (ms since the Round or Lobby start). Wisp `k` starts at
+ * `k × every`, lives `life` ms and rises `rise × age / life` while its `alpha` fades from 1 to 0.
+ * Calm: one every 5 s, rising 80 units. Lost: one every 3 s, rising 150 units over 6 s.
+ */
+export function smokeWisps(t: Ms, lost: boolean): readonly { rise: number; alpha: number; wave: number }[] {
+  if (!Number.isFinite(t) || t < 0) return [];
+  const every = lost ? LOST_SMOKE_EVERY_MS : SMOKE_EVERY_CALM_MS;
+  const life = lost ? LOST_SMOKE_LIFE_MS : SMOKE_LIFE_CALM_MS;
+  const rise = lost ? LOST_SMOKE_RISE : SMOKE_RISE_CALM;
+  const wisps: { rise: number; alpha: number; wave: number }[] = [];
+  for (let k = Math.max(0, Math.floor((t - life) / every) + 1); k <= Math.floor(t / every); k++) {
+    const p = (t - k * every) / life;
+    if (p < 0 || p >= 1) continue;
+    wisps.push({ rise: rise * p, alpha: 1 - p, wave: SMOKE_WAVE * Math.sin(2 * Math.PI * p) });
+  }
+  return wisps;
+}
+
+/** A Candle_Flicker: starts at `start`, ends at `until`; `holdFrom` holds the level after a restart in the rise. */
+export type FlickerState = { start: Ms; until: Ms; holdFrom: number | null };
+
+/** The flame brightness (1 = full) of a Candle_Flicker at `now`: falls, stays low, then rises back by `until`. */
+export function flickerLevel(f: FlickerState, now: Ms): number {
+  if (!(now >= f.start) || now >= f.until) return 1;
+  const riseStart = f.until - FLICKER_RISE_MS;
+  const fall = (at: number) => {
+    const share = clamp01((at - f.start) / FLICKER_FALL_MS);
+    return share >= 1 ? FLICKER_LOW_LEVEL : 1 - (1 - FLICKER_LOW_LEVEL) * share;
+  };
+  if (now < riseStart) return f.holdFrom ?? fall(now);
+  const from = f.holdFrom ?? fall(riseStart);
+  return from + (1 - from) * clamp01((now - riseStart) / FLICKER_RISE_MS);
+}
+
+/**
+ * Starts or restarts a Candle_Flicker at `now`. A restart before the rise only moves `until`; a
+ * restart during the rise holds the level it has, so no new dip starts (Requirement 10.6).
+ */
+export function triggerFlicker(f: FlickerState | null, now: Ms): FlickerState {
+  const until = now + CANDLE_FLICKER_MS;
+  if (f === null || !(now >= f.start) || now >= f.until) return { start: now, until, holdFrom: null };
+  if (now < f.until - FLICKER_RISE_MS) return { ...f, until };
+  return { start: f.start, until, holdFrom: flickerLevel(f, now) };
 }

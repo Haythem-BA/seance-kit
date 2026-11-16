@@ -2,7 +2,19 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Cycles } from "./motion-paths.ts";
 import { advanceCycle } from "./blend.ts";
-import { DUST_RADIUS_MAX, dustMotes, fogOffset, fogOpacity, loopLengths } from "./motion-paths.ts";
+import {
+  DUST_RADIUS_MAX,
+  dustMotes,
+  flameShape,
+  flickerLevel,
+  fogOffset,
+  fogOpacity,
+  glowLevel,
+  loopLengths,
+  smokeWisps,
+  triggerFlicker,
+} from "./motion-paths.ts";
+import { CANDLE_FLICKER_MS } from "./constants.ts";
 import {
   DUST_COUNT,
   DUST_LIFE_MS,
@@ -13,6 +25,8 @@ import {
   FOG_LEG_FRENZY_MIN_MS,
   FOG_OPACITY_CALM,
   FOG_OPACITY_FRENZY,
+  FLICKER_LOW_LEVEL,
+  GLOW_CALM_LEVELS,
 } from "./motion.ts";
 
 const at = (fog: number): Cycles => ({
@@ -121,5 +135,125 @@ describe("Property 17: the room is never still (Requirement 7.4)", () => {
       ),
       { numRuns: 200 },
     );
+  });
+});
+
+const unit = (p: number): Cycles => ({ ...at(0), flameOuter: p, flameMiddle: p, flameCore: p, sway: p, lean: p, glow: p });
+
+describe("flameShape (Requirement 10.3)", () => {
+  const sweep = (i: number, side: 1 | -1 = 1) =>
+    Array.from({ length: 101 }, (_, n) => flameShape(unit(n / 100), i, side));
+
+  it("keeps every layer in 93-105 % wide and 95-114 % high at Drawn_Intensity 0, size 100 %, lean 0", () => {
+    for (const f of sweep(0)) {
+      for (const l of f.layers) {
+        expect(l.sx).toBeGreaterThanOrEqual(0.93 - 1e-9);
+        expect(l.sx).toBeLessThanOrEqual(1.05 + 1e-9);
+        expect(l.sy).toBeGreaterThanOrEqual(0.95 - 1e-9);
+        expect(l.sy).toBeLessThanOrEqual(1.14 + 1e-9);
+      }
+      expect(f.size).toBe(1);
+      expect(f.lean).toBe(0);
+      expect(Math.abs(f.sway)).toBeLessThanOrEqual(4 + 1e-9);
+    }
+  });
+
+  it("keeps every layer in 78-122 % at Drawn_Intensity 1, size 80 %, lean 6-26 degrees", () => {
+    for (const side of [1, -1] as const) {
+      for (const f of sweep(1, side)) {
+        for (const l of f.layers) {
+          for (const v of [l.sx, l.sy]) {
+            expect(v).toBeGreaterThanOrEqual(0.78 - 1e-9);
+            expect(v).toBeLessThanOrEqual(1.22 + 1e-9);
+          }
+        }
+        expect(f.size).toBeCloseTo(0.8, 12);
+        expect(Math.abs(f.lean)).toBeGreaterThanOrEqual(6 - 1e-9);
+        expect(Math.abs(f.lean)).toBeLessThanOrEqual(26 + 1e-9);
+        expect(Math.sign(f.lean)).toBe(side);
+      }
+    }
+  });
+
+  it("reaches both ends of the Frenzy squash range", () => {
+    const widths = sweep(1).map((f) => f.layers[0]!.sx);
+    expect(Math.min(...widths)).toBeCloseTo(0.78, 9);
+    expect(Math.max(...widths)).toBeCloseTo(1.22, 9);
+  });
+});
+
+describe("glowLevel (Requirement 10.4)", () => {
+  it("takes only the 8 step levels at Drawn_Intensity 0", () => {
+    const values = new Set<number>();
+    for (let n = 0; n < 800; n++) values.add(glowLevel(unit(n / 800), 0));
+    expect(values.size).toBe(GLOW_CALM_LEVELS.length);
+    for (const v of values) {
+      expect(v).toBeGreaterThanOrEqual(0.72);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("is the smooth 30-100 % curve at Drawn_Intensity 1", () => {
+    expect(glowLevel(unit(0), 1)).toBeCloseTo(0.3, 12);
+    expect(glowLevel(unit(0.5), 1)).toBeCloseTo(1, 12);
+    expect(glowLevel(unit(0.25), 1)).toBeCloseTo(0.65, 12);
+  });
+});
+
+describe("smokeWisps (Requirements 10.5, 10.8)", () => {
+  it("makes one Calm wisp every 5 s that rises 80 units and fades", () => {
+    expect(smokeWisps(0, false)).toHaveLength(1);
+    for (const t of [1, 2500, 4999, 5000, 12_345]) expect(smokeWisps(t, false)).toHaveLength(1);
+    const early = smokeWisps(1000, false)[0]!;
+    const late = smokeWisps(4000, false)[0]!;
+    expect(late.rise).toBeGreaterThan(early.rise);
+    expect(late.alpha).toBeLessThan(early.alpha);
+    expect(smokeWisps(4999.999, false)[0]!.rise).toBeCloseTo(80, 3);
+    expect(smokeWisps(5000, false)[0]!.rise).toBe(0);
+  });
+
+  it("makes Lost wisps every 3 s that rise 150 units over 6 s, at most two at once", () => {
+    for (let t = 0; t < 30_000; t += 250) expect(smokeWisps(t, true).length).toBeLessThanOrEqual(2);
+    expect(smokeWisps(3500, true)).toHaveLength(2);
+    expect(smokeWisps(3000, true).map((w) => w.rise)).toEqual([75, 0]);
+    expect(smokeWisps(5999.999, true)[0]!.rise).toBeCloseTo(75 * 2 * (5999.999 / 6000), 3);
+    expect(smokeWisps(5999.999, true)[0]!.rise).toBeLessThanOrEqual(150);
+  });
+});
+
+describe("flickerLevel (Requirement 10.6)", () => {
+  it("dips to 0.3 or less and is back to 1 at until", () => {
+    const f = triggerFlicker(null, 1000);
+    expect(f.until).toBe(1000 + CANDLE_FLICKER_MS);
+    expect(flickerLevel(f, 999)).toBe(1);
+    expect(flickerLevel(f, 1000)).toBe(1);
+    let min = 1;
+    for (let t = 1000; t <= f.until; t += 5) min = Math.min(min, flickerLevel(f, t));
+    expect(min).toBeLessThanOrEqual(FLICKER_LOW_LEVEL);
+    expect(flickerLevel(f, f.until)).toBe(1);
+  });
+
+  it("holds the level on a restart during the rise, so no new dip starts", () => {
+    const f = triggerFlicker(null, 0);
+    const now = f.until - 60;
+    const before = flickerLevel(f, now);
+    const g = triggerFlicker(f, now);
+    expect(flickerLevel(g, now)).toBeCloseTo(before, 12);
+    expect(flickerLevel(g, now + 50)).toBeCloseTo(before, 12);
+    let prev = before;
+    for (let t = now; t <= g.until; t += 5) {
+      const v = flickerLevel(g, t);
+      expect(v).toBeGreaterThanOrEqual(prev - 1e-12);
+      prev = v;
+    }
+    expect(flickerLevel(g, g.until)).toBe(1);
+  });
+
+  it("only moves until on a restart during the low part", () => {
+    const f = triggerFlicker(null, 0);
+    const g = triggerFlicker(f, 100);
+    expect(g.start).toBe(0);
+    expect(g.until).toBe(100 + CANDLE_FLICKER_MS);
+    expect(g.holdFrom).toBeNull();
   });
 });
