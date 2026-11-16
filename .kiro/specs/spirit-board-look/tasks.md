@@ -258,7 +258,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 37: The Planchette sits on the drawn Pointer**
     - **Validates: Requirements 9.2**
 
-  - [ ] 7.13 Add the Won and Lost looks to stepFrame
+  - [x] 7.13 Add the Won and Lost looks to stepFrame
     - `screen-frame.ts`: `ends` (`wonAt`, `scareFrom`); Won: Ghost_Figure from `ghostRise`, dimmed letters, Ghost_Name in the blanks, Won text below it, Planchette fading over 2.4 s; Lost: the scare only while it shows, then the Lost room and wood, the Intensity-0 Board, letters faded to `lostLetter`, the Lost Ghost_Name, "The candle died", the dimmed Planchette, the dull Heart, the Stub with Wick_Ember and Lost Smoke_Wisps; the Ambience level is 0 while the scare shows; `RoundLook` and every end animation are dropped on the first Lobby frame
     - `screen-frame.test.ts` examples: the Ghost_Figure starts at opacity 0 in the first Won frame (13.1); the Won text uses `WON_TEXT_PREFIX` and the name (13.3); the first frame after the scare shows the Lost look and `dom` shows "Play again" (14.8); no "The candle died" during the scare (14.6); a Won → Lobby frame draws none of the parts of 15.1 and the normal room colour (15.2, 15.6); a resize in Won keeps the rise point (13.9); these replace the `board-draw.test.ts` blocks "ghost reveal on Won (9.4)", "what the screen shows" (Ghost_Name in Won and Lost) and "Cost_Text (8.17, 8.18)", whose new titles name 13.1, 13.3, 14.5, 14.6 and 10.9
     - _Requirements: 9.8, 11.5, 11.6, 13.1, 13.2, 13.3, 13.5, 13.7, 13.9, 14.1, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 15.2, 15.6, 19.9_

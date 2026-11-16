@@ -11,7 +11,7 @@
 // 10.1 to 10.4, 10.7, 10.9, 11.1, 13.3, 14.3 to 14.7, 15.1, 15.4, 15.5, 22.4.
 import type { Ms } from "../../kit/sync/messages.ts";
 import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
-import { blend, advanceCycle, easeIntensity } from "./blend.ts";
+import { blend, advanceCycle, clamp01, easeIntensity } from "./blend.ts";
 import { BOARD_W, FIELDS, POINTER_START, letterAt } from "./board.ts";
 import { CANDLE_START_MS, LOCK_HOLD_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "./constants.ts";
 import { intensityOf } from "./intensity.ts";
@@ -28,7 +28,9 @@ import {
   smokeWisps,
   boardShake,
   crackGlowLevel,
+  emberLevel,
   flickerLevel,
+  ghostRise,
   heartPulse,
   letterJitter,
   pointerTremble,
@@ -49,15 +51,17 @@ import {
   HEART_PEAK_SCALE_FRENZY,
   HEART_RESTING_GLOW,
   HEART_SOUND_LEVEL_CALM,
+  GHOST_RISE_MS,
   HEART_SOUND_LEVEL_FRENZY,
   INTENSITY_EASE_MS,
+  PLANCHETTE_LOST_OPACITY,
   WOOD_FACE_LOOP_MS,
 } from "./motion.ts";
 import { lobbyCandlePlace, sceneLayout, CANDLE_DISH_H, HEART_REST_H, HEART_REST_W, WAX_FULL_H, WAX_STUB_H, WICK_H } from "./scene-layout.ts";
 import type { Box, SceneLayout } from "./scene-layout.ts";
 import { seatRows } from "./seat-rows.ts";
 import type { PhantomView, SeatRow } from "./seat-rows.ts";
-import { fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothToward } from "./screen-fx.ts";
+import { LOST_TEXT, WON_TEXT_PREFIX, fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothToward } from "./screen-fx.ts";
 import type { Fx } from "./screen-fx.ts";
 import type { HostView } from "./round-host.ts";
 import type { Phase, Report, RoundState, Vec } from "./rules.ts";
@@ -129,6 +133,9 @@ export type CandleLook = {
   smoke: readonly { rise: number; alpha: number; wave: number }[];
 };
 
+/** A line of text centred on (x, y), in CSS pixels, with the Theme colour it is drawn in. */
+export type TextLook = { text: string; x: number; y: number; size: number; colour: string };
+
 /** One field of letters: centre in CSS pixels, font size in CSS pixels. */
 export type LetterLook = {
   id: string; x: number; y: number; size: number; colour: string; dull: boolean;
@@ -147,16 +154,19 @@ export type SceneFrame = {
   fog?: { offset: number; opacity: number };
   dust?: readonly { x: number; y: number; alpha: number }[];
   lobbyCandle?: CandleLook & { base: { x: number; y: number }; scale: number };
-  board?: { box: Box; colour: string };
+  board?: { box: Box; colour: string; ornament: string }; // `ornament`: moon and divider colour
   letters?: readonly LetterLook[];
   blanks?: {
     underlines: readonly { x: number; y: number; w: number }[];
     spelled: readonly { x: number; y: number; text: string; index: number }[];
   };
   holdMark?: { letter: string; fill: number; box: Box } | null;
-  planchette?: { cx: number; cy: number; tremble: { dx: number; dy: number } };
-  heart?: { box: Box; scale: number; glow: number };
-  candle?: CandleLook & { box: Box; waxHeight: number; wickY: number; lit: boolean };
+  planchette?: { cx: number; cy: number; tremble: { dx: number; dy: number }; opacity: number };
+  heart?: { box: Box; scale: number; glow: number; colour: string };
+  candle?: CandleLook & {
+    box: Box; waxHeight: number; wickY: number; lit: boolean;
+    ember?: number; // Wick_Ember brightness, only while the Candle_Time is 0 or less
+  };
   costText?: { text: string; box: Box } | null;
   // Board_Shake: applies to the Board group (board, letters, blanks, hold mark, wrong flash, Cracks,
   // Wood_Face, Planchette). The Heart, the Candle and the Red_Edge_Pulse do not move with it.
@@ -166,6 +176,17 @@ export type SceneFrame = {
   woodFace?: { opacity: number };
   redEdge?: { opacity: number; width: number };
   blackout?: { opacity: number };
+  // Won: the Ghost_Figure at rest in `box`, moved up by `offset` and drawn at `opacity`.
+  ghost?: { box: Box; offset: number; opacity: number; colour: string };
+  wonText?: TextLook;
+  // The Ghost_Name in the blanks of Won and Lost: every letter, one per blank.
+  ghostName?: {
+    underlines: readonly { x: number; y: number; w: number }[];
+    letters: readonly { x: number; y: number; text: string; index: number }[];
+    colour: string;
+    glow: boolean;
+  };
+  lostText?: TextLook;
 };
 
 export type DomFrame = {
@@ -275,6 +296,15 @@ const LETTER_FONT_UNITS = 50;
 const BLANK_Y = 410; // baseline of the blanks, between row 2 and YES / NO
 const BLANK_W = 60;
 const BLANK_PITCH = 90;
+// The Ghost_Figure at rest: tall (height over twice its width), centred across the Board, its
+// bottom above the Ghost_Name row. It only moves up from here (Requirements 13.2, 13.4).
+const GHOST_W = 150;
+const GHOST_H = 340;
+const GHOST_BOTTOM = 360;
+const WON_TEXT_Y = 480; // below the Ghost_Name row, between YES and NO
+const WON_TEXT_SIZE = 36;
+const LOST_TEXT_Y = 160; // over the letter rows
+const LOST_TEXT_SIZE = 80;
 
 function advanceAll(c: Cycles, i: number, dt: number): Cycles {
   const len = loopLengths(i, c.fogLoop);
@@ -320,13 +350,17 @@ function lettersOf(layout: SceneLayout, s: RoundState, now: Ms): LetterLook[] {
   const k = layout.scale;
   return FIELDS.map((f) => {
     const r = f.rect;
-    const dull = f.row !== null && s.dark.includes(f.id) && !(now < s.litUntil);
+    // Won and Lost draw every letter the same way, Dark_Letters included (13.3, 14.4).
+    const ends = s.phase === "won" || s.phase === "lost";
+    const dull = !ends && f.row !== null && s.dark.includes(f.id) && !(now < s.litUntil);
     return {
       id: f.id,
       x: layout.board.x + ((r.x0 + r.x1) / 2) * k,
       y: layout.board.y + ((r.y0 + r.y1) / 2) * k,
       size: LETTER_FONT_UNITS * k,
-      colour: f.row === null ? THEME.colours.gold : dull ? THEME.colours.darkLetter : THEME.colours.goldCream,
+      colour: ends
+        ? s.phase === "won" ? THEME.colours.wonLetter : THEME.colours.lostLetter
+        : f.row === null ? THEME.colours.gold : dull ? THEME.colours.darkLetter : THEME.colours.goldCream,
       dull,
     };
   });
@@ -396,12 +430,29 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
   const cycles = advanceAll(prev.cycles, drawnI, dt);
 
   // The drawn Pointer moves part of the way to the Rules' Pointer; a new Round starts on it.
+  // In Lost the Planchette stays at its last drawn place (Requirement 9.8).
   let pointer = prev.pointer;
-  if (state !== null) pointer = newRound ? { x: state.pointer.x, y: state.pointer.y } : smoothToward(prev.pointer, state.pointer);
+  if (state !== null && (newRound || state.phase !== "lost")) {
+    pointer = newRound ? { x: state.pointer.x, y: state.pointer.y } : smoothToward(prev.pointer, state.pointer);
+  }
 
   const phase: Phase = state === null ? view.phase : state.phase;
   const scareOn = phase === "lost" && now < f.fx.scareUntil;
   const playingNow = state !== null && phase === "playing";
+
+  // End animations run from the first frame of their Phase and are dropped in every other Phase,
+  // so none survives into the Lobby or a later Round (Requirements 15.2, 15.4, 15.6).
+  const ends: FrameState["ends"] =
+    state === null
+      ? { wonAt: null, scareFrom: null }
+      : phase === "won"
+        ? { wonAt: prev.ends.wonAt ?? now, scareFrom: null }
+        : phase === "lost"
+          ? { wonAt: null, scareFrom: prev.ends.scareFrom ?? now }
+          : { wonAt: null, scareFrom: null };
+  const wonT = ends.wonAt === null ? 0 : now - ends.wonAt;
+  const lostT = ends.scareFrom === null ? 0 : now - Math.max(ends.scareFrom, f.fx.scareUntil);
+  const live = phase === "playing" || phase === "won"; // the Intensity effects of Requirement 12.1
 
   // 4. Feedback: the Candle_Flicker and the Heart_Pulse start in this frame with no guard between.
   const flicker = f.flicker ? triggerFlicker(newRound ? null : prev.flicker, now) : newRound ? null : prev.flicker;
@@ -473,12 +524,18 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     scene.lobbyCandle = { ...candleLook(cycles, drawnI, now), base: lobbyPlace.base, scale: lobbyPlace.scale };
   }
   if (state !== null && parts.has("board")) {
-    scene.board = { box: layout.board, colour: phase === "lost" ? THEME.colours.woodLost : THEME.colours.wood };
-    const shake = boardShake(now, drawnI);
-    scene.boardShake = { dx: shake.dx * k, dy: shake.dy * k, rot: shake.rot };
+    scene.board = {
+      box: layout.board,
+      colour: phase === "lost" ? THEME.colours.woodLost : THEME.colours.wood,
+      ornament: phase === "lost" ? THEME.colours.lostLetter : THEME.colours.brass,
+    };
+    if (live) {
+      const shake = boardShake(now, drawnI);
+      scene.boardShake = { dx: shake.dx * k, dy: shake.dy * k, rot: shake.rot };
+    }
     if (parts.has("letters")) {
       scene.letters = lettersOf(layout, state, now);
-      if (look !== null) {
+      if (look !== null && live) {
         const picked = new Map(look.jitter.map((j) => [j.letter, j]));
         scene.letters = scene.letters.map((l) => {
           const j = picked.get(l.id);
@@ -495,12 +552,18 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       }
     }
     if (parts.has("planchette")) {
-      const tr = pointerTremble(now, drawnI);
-      scene.planchette = {
-        cx: layout.board.x + pointer.x * layout.scale,
-        cy: layout.board.y + pointer.y * layout.scale,
-        tremble: { dx: tr.dx * k, dy: tr.dy * k },
-      };
+      // Won: fades out over the Ghost_Figure's rise and is gone after it. Lost: dimmed.
+      const opacity =
+        phase === "won" ? 1 - clamp01(wonT / GHOST_RISE_MS) : phase === "lost" ? PLANCHETTE_LOST_OPACITY : 1;
+      if (opacity > 0) {
+        const tr = live ? pointerTremble(now, drawnI) : { dx: 0, dy: 0 };
+        scene.planchette = {
+          cx: layout.board.x + pointer.x * layout.scale,
+          cy: layout.board.y + pointer.y * layout.scale,
+          tremble: { dx: tr.dx * k, dy: tr.dy * k },
+          opacity,
+        };
+      }
     }
     if (parts.has("heart")) {
       const rest = { w: HEART_REST_W * layout.scale, h: HEART_REST_H * layout.scale };
@@ -508,7 +571,8 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       scene.heart = {
         box: { x: hb.x + (hb.w - rest.w) / 2, y: hb.y + (hb.h - rest.h) / 2, w: rest.w, h: rest.h },
         scale: 1,
-        glow: HEART_RESTING_GLOW,
+        glow: phase === "lost" ? 0 : HEART_RESTING_GLOW,
+        colour: phase === "lost" ? THEME.colours.heartDull : THEME.colours.heart,
       };
       if (heart !== null) {
         const p = heartPulse(now - heart.beatAt, heart.peakScale, heart.peakGlowPct);
@@ -520,13 +584,59 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       const waxUnits = frac > 0 ? Math.max(WAX_STUB_H, WAX_FULL_H * frac) : WAX_STUB_H;
       const cb = layout.candle;
       const wickY = cb.y + cb.h - (CANDLE_DISH_H + waxUnits + WICK_H) * k;
-      scene.candle = {
-        ...candleLook(cycles, drawnI, now - state.startedAt),
-        flameLevel: flicker === null ? 1 : flickerLevel(flicker, now),
-        box: cb,
-        waxHeight: waxUnits * k,
-        wickY,
-        lit: frac > 0,
+      const lit = frac > 0;
+      const look0 = candleLook(cycles, drawnI, now - state.startedAt);
+      scene.candle = lit
+        ? { ...look0, flameLevel: flicker === null ? 1 : flickerLevel(flicker, now), box: cb, waxHeight: waxUnits * k, wickY, lit }
+        : {
+            // The Stub: no flame, Glow or Board_Light; the Wick_Ember pulses and Lost wisps rise (10.7, 10.8).
+            ...look0,
+            flameLevel: 0,
+            glow: 0,
+            boardLight: 0,
+            smoke: smokeWisps(phase === "lost" ? lostT : now - state.startedAt, true),
+            ember: emberLevel(phase === "lost" ? lostT : now - state.startedAt),
+            box: cb,
+            waxHeight: waxUnits * k,
+            wickY,
+            lit,
+          };
+    }
+    if (phase === "won") {
+      const g = ghostRise(wonT);
+      const gw = GHOST_W * k;
+      const gh = GHOST_H * k;
+      scene.ghost = {
+        box: { x: layout.board.x + (BOARD_W / 2) * k - gw / 2, y: layout.board.y + (GHOST_BOTTOM - GHOST_H) * k, w: gw, h: gh },
+        offset: g.offset * k,
+        opacity: g.opacity,
+        colour: THEME.colours.ghost,
+      };
+      scene.wonText = {
+        text: WON_TEXT_PREFIX + state.name,
+        x: layout.board.x + (BOARD_W / 2) * k,
+        y: layout.board.y + WON_TEXT_Y * k,
+        size: WON_TEXT_SIZE * k,
+        colour: THEME.colours.wonText,
+      };
+    }
+    if (phase === "won" || phase === "lost") {
+      const b = blanksOf(layout, state);
+      const full = state.name;
+      scene.ghostName = {
+        underlines: b.underlines,
+        letters: b.underlines.map((u, index) => ({ x: u.x, y: u.y, text: full.charAt(index), index })),
+        colour: phase === "won" ? THEME.colours.creamBright : THEME.colours.lostName,
+        glow: phase === "won",
+      };
+    }
+    if (parts.has("lost-text")) {
+      scene.lostText = {
+        text: LOST_TEXT,
+        x: layout.board.x + (BOARD_W / 2) * k,
+        y: layout.board.y + LOST_TEXT_Y * k,
+        size: LOST_TEXT_SIZE * k,
+        colour: THEME.colours.lostText,
       };
     }
     if (parts.has("cost-text")) {
@@ -600,6 +710,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     flash: guarded.g,
     heart,
     round: look,
+    ends,
   };
   return { state: next, scene, dom, sounds: f.sounds, levels };
 }

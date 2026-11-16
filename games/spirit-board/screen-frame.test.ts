@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CANDLE_FLICKER_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "./constants.ts";
-import { INTENSITY_EASE_MS } from "./motion.ts";
+import { INTENSITY_EASE_MS, PLANCHETTE_LOST_OPACITY } from "./motion.ts";
+import { LOST_TEXT, WON_TEXT_PREFIX } from "./screen-fx.ts";
+import { THEME } from "./theme.ts";
 import type { HostView } from "./round-host.ts";
 import { startRound } from "./rules.ts";
 import type { RoundState } from "./rules.ts";
@@ -211,5 +213,109 @@ describe("stepFrame feedback and Intensity effects", () => {
     expect(hot.scene.candle?.box).toEqual(calm.scene.candle?.box);
     expect(hot.scene.redEdge === undefined || !("dx" in hot.scene.redEdge)).toBe(true);
     expect(hot.scene.letters?.[0]?.x).toBe(calm.scene.letters?.[0]?.x);
+  });
+});
+
+describe("stepFrame Won and Lost looks", () => {
+  const endView = (s: RoundState, phase: "won" | "lost"): HostView => ({
+    phase, waiting: false, joinFailed: false, state: { ...s, phase, candle: phase === "lost" ? 0 : s.candle },
+  });
+  const lostReport = { wrongLock: null, offBeat: 0, missed: 0, offFlash: 0, beat: null, signal: false, cluesChanged: false, ended: "lost" } as const;
+  const wonParts = ["ghost", "won-text", "ghost-name"] as const;
+  const endScene = ["ghost", "ghostName", "wonText", "lostText"] as const;
+
+  it("the Ghost_Figure starts at opacity 0 in the first Won frame and rises (13.1)", () => {
+    const s = round(0);
+    const pl = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    const a = stepFrame(pl, input(1000, endView(s, "won")));
+    expect(a.scene.ghost?.opacity).toBe(0);
+    expect(a.scene.ghost?.offset).toBe(0);
+    const b = stepFrame(a.state, input(1000 + 2400, endView(s, "won")));
+    expect(b.scene.ghost?.opacity).toBeGreaterThan(0);
+    expect(b.scene.ghost?.offset).toBeCloseTo(60 * b.scene.layout.scale, 6);
+  });
+
+  it("the Won text uses WON_TEXT_PREFIX and the name; the name fills the blanks (13.3)", () => {
+    const s = round(0);
+    const a = stepFrame(initialFrameState(), input(1000, endView(s, "won")));
+    expect(a.scene.wonText?.text).toBe(WON_TEXT_PREFIX + s.name);
+    expect(a.scene.ghostName?.letters.map((l) => l.text).join("")).toBe(s.name);
+    expect(a.scene.ghostName?.glow).toBe(true);
+    expect(a.scene.letters?.every((l) => !l.dull)).toBe(true);
+  });
+
+  it("the Planchette fades out over 2.4 s of Won (9.8)", () => {
+    const s = round(0);
+    const a = stepFrame(initialFrameState(), input(1000, endView(s, "won")));
+    expect(a.scene.planchette?.opacity).toBe(1);
+    const mid = stepFrame(a.state, input(2200, endView(s, "won")));
+    expect(mid.scene.planchette?.opacity).toBeCloseTo(0.5, 6);
+    expect(stepFrame(mid.state, input(3400, endView(s, "won"))).scene.planchette).toBeUndefined();
+  });
+
+  it("no \"The candle died\" during the scare (14.6)", () => {
+    const s = round(0);
+    const pl = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    const a = stepFrame(pl, { ...input(1000, endView(s, "lost")), reports: [lostReport] });
+    expect(a.sounds).toContain("scare");
+    expect([...a.scene.parts]).toEqual(["scare"]);
+    expect(a.scene.lostText).toBeUndefined();
+    expect(a.scene.board).toBeUndefined();
+    expect(a.levels.ambience).toBe(0);
+    const late = stepFrame(a.state, input(2999, endView(s, "lost")));
+    expect(late.scene.lostText).toBeUndefined();
+    expect(late.levels.ambience).toBe(0);
+  });
+
+  it("the first frame after the scare shows the Lost look and \"Play again\" (14.3 to 14.5, 14.7, 14.8)", () => {
+    const s = round(0);
+    const pl = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    const a = stepFrame(pl, { ...input(1000, endView(s, "lost")), reports: [lostReport] });
+    expect(a.dom.round?.playAgain).toBe(false);
+    const b = stepFrame(a.state, input(3000, endView(s, "lost")));
+    expect(b.dom.round?.playAgain).toBe(true);
+    expect(b.scene.room?.colour).toBe(THEME.colours.roomLost);
+    expect(b.scene.board?.colour).toBe(THEME.colours.woodLost);
+    expect(b.scene.lostText?.text).toBe(LOST_TEXT);
+    expect(b.scene.ghostName?.letters.map((l) => l.text).join("")).toBe(s.name);
+    expect(b.scene.ghostName?.glow).toBe(false);
+    expect(b.scene.letters?.every((l) => l.colour === THEME.colours.lostLetter && l.jitter === undefined)).toBe(true);
+    expect(b.scene.boardShake).toBeUndefined();
+    expect(b.scene.cracks).toBeUndefined();
+    expect(b.scene.planchette?.opacity).toBe(PLANCHETTE_LOST_OPACITY);
+    expect(b.scene.heart?.glow).toBe(0);
+    expect(b.scene.heart?.colour).toBe(THEME.colours.heartDull);
+    expect(b.scene.candle?.lit).toBe(false);
+    expect(b.scene.candle?.ember).toBeGreaterThanOrEqual(0);
+    expect(b.sounds).toEqual([]);
+    const later = stepFrame(b.state, input(3000 + 3100, endView(s, "lost")));
+    expect(later.scene.candle?.smoke.length).toBeGreaterThan(0);
+  });
+
+  it("a Won → Lobby frame draws none of the end parts and the normal room colour (15.2, 15.6)", () => {
+    const s = round(0);
+    const a = stepFrame(initialFrameState(), input(1000, endView(s, "won")));
+    const out = stepFrame(a.state, input(1020, lobby));
+    expect(out.state.ends).toEqual({ wonAt: null, scareFrom: null });
+    expect(out.state.round).toBeNull();
+    for (const k of endScene) expect(out.scene[k]).toBeUndefined();
+    for (const p of [...wonParts, "board", "planchette", "heart", "candle", "lost-text", "wick-ember", "lost-smoke", "scare"] as const) {
+      expect(out.scene.parts.has(p)).toBe(false);
+    }
+    expect(out.scene.room?.colour).toBe(THEME.colours.room);
+    expect(out.dom.round).toBeNull();
+    const rise = stepFrame(out.state, input(1040, endView(s, "won")));
+    expect(rise.scene.ghost?.opacity).toBe(0);
+  });
+
+  it("a resize in Won keeps the rise point (13.9)", () => {
+    const s = round(0);
+    const a = stepFrame(initialFrameState(), input(1000, endView(s, "won")));
+    const b = stepFrame(a.state, input(1000 + 1200, endView(s, "won")));
+    const c = stepFrame(b.state, input(1000 + 1200, endView(s, "won"), 1920, 1080));
+    const k = (o: typeof b) => (o.scene.ghost?.offset ?? 0) / o.scene.layout.scale;
+    expect(k(c)).toBeCloseTo(k(b), 9);
+    expect(c.scene.ghost?.opacity).toBe(b.scene.ghost?.opacity);
+    expect(c.state.ends.wonAt).toBe(1000);
   });
 });
