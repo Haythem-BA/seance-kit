@@ -560,11 +560,11 @@ Algorithm:
 
 1. Inputs that are not finite or below 1 count as 1 (Requirement 5.11).
 2. Top row: `cornerTitle` and `cornerRoom` sit at the top corners, `CORNER_TEXT_H` high. Bottom row: `playAgain` is centred at the bottom. `status` sits in the bottom-left corner, as wide as the space left of `playAgain` minus the margins.
-3. The group, from left to right, is: Heart, reach, Board (1000), reach, Cost_Text column, Candle. It is `150 + 100 + 1000 + 100 + 160 + 150 = 1660` units wide and `600 + 2 × 100 = 800` units high (the Board with its reach above and below).
-4. `scale = max(0, min(availW / 1660, availH / 800))`, where `availW` and `availH` are the space between the margins and between the two rows. This is the largest scale at which the group fits, so a 1 % wider Board would leave the window or overlap a row (Requirement 5.4).
+3. The group, from left to right, is: Heart, reach, Board (1000), reach, Cost_Text column, Candle, flame room. The flame box (`FLAME_BOX_W = 200` units, centred on the wick) is 50 units wider than the Candle box (`CANDLE_W = 150`), so `FLAME_ROOM = 25` units are kept right of the Candle box and the group's right end is the flame box's right edge. On the left the flame box may overlap the Cost_Text column. The group is `150 + 100 + 1000 + 100 + 160 + 150 + 25 = 1685` units wide and `600 + 2 × 100 = 800` units high (the Board with its reach above and below).
+4. `scale = max(0, min(availW / 1685, availH / 800))`, where `availW` and `availH` are the space between the margins and between the two rows. This is the largest scale at which the group fits in that space, so a 1 % larger scale would put a part past a margin or into a row (Requirement 5.4).
 5. The group is centred in that space. The Board is 1000 × 600 units scaled. The Heart is centred vertically on the Board. The Candle's bottom is level with the Board's bottom. The Cost_Text box is a column left of the Candle, from the Stub's flame height to the full-wax flame height, so the text can follow the flame as the wax burns (Requirement 10.9).
 
-At 1280 × 720 the scale is about 0.75 (a Board of about 750 × 450 CSS pixels). At 1920 × 1080 it is about 1.14.
+At 1280 × 720 the scale is about 0.74 (a Board of about 741 × 444 CSS pixels). At 1920 × 1080 it is about 1.12. Both windows are width-limited.
 
 The reach of 100 units is larger than the Board_Shake's worst case (4 units shift plus a 0.6° turn, which moves a corner by under 6 units). So the shaken Board also stays inside the window and clear of the other boxes (Requirement 5.5).
 
@@ -1193,11 +1193,14 @@ A realizable run is made only of what the game can produce: 1 to 3 Rounds, each 
 
 *For any* window width from 1280 to 3840 and height from 720 to 2160 CSS pixels:
 
-- `sceneLayout` returns boxes for the Board, Heart, Candle, Cost_Text, Corner_Title, Corner_Room, Round_Status_Line and "Play again" that all lie inside the window and do not overlap;
+Here "inside the margins" means inside the window less `MARGIN` on each side. For the Board, the Heart, the Candle, the Cost_Text, the shaken Board, the grown Board and the flame box it also means between the top row (below `MARGIN + CORNER_TEXT_H`) and the bottom row (above `MARGIN + PLAY_AGAIN_H + MARGIN` from the bottom), the space of design step 4. Inside the margins is inside the window, so Requirement 5.3 and 5.5 follow.
+
+- `sceneLayout` returns boxes for the Board, Heart, Candle, Cost_Text, Corner_Title, Corner_Room, Round_Status_Line and "Play again" that all lie inside the margins and do not overlap;
 - the Board's height is its width × 0.6 within 1 CSS pixel;
-- the Board's box, shifted by `BOARD_SHAKE_FRENZY` units and turned by `BOARD_SHAKE_FRENZY_DEG` in any direction, stays inside the window;
-- the Board's box grown by the Planchette reach on every side stays inside the window and overlaps no other box;
-- a layout whose scale is 1.01 times larger breaks at least one of these rules.
+- the Board's box, shifted by `BOARD_SHAKE_FRENZY` units and turned by `BOARD_SHAKE_FRENZY_DEG` in any direction, stays inside the margins;
+- the Board's box grown by the Planchette reach on every side stays inside the margins and overlaps no other box;
+- the flame box (`FLAME_BOX_W` × `FLAME_BOX_H` units, centred on the wick and standing on it) stays inside the margins at every wax height from the Stub to full wax; it may overlap the Candle and the Cost_Text column;
+- a layout whose scale is 1.01 times larger, centred the same way, breaks at least one of these rules.
 
 *For any* width and height from 1 to 1279 and 1 to 719 (and non-finite inputs), every box is finite with a size of 0 or more, and the Board keeps the 1000 : 600 ratio.
 

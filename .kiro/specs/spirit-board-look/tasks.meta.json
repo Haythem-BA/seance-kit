@@ -19,6 +19,10 @@
     "1.10 Add property test for warm light below Saturated_Red": {
       "status": "passed",
       "lastRunTimestamp": 1794843370499
+    },
+    "3.2 Add property test for the Scene_Layout": {
+      "status": "passed",
+      "lastRunTimestamp": 1794845872069
     }
   },
   "executionHistory": {
@@ -171,6 +175,18 @@
         "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
         "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
         "timestamp": 1794845540731
+      }
+    ],
+    "3.2 Add property test for the Scene_Layout": [
+      {
+        "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
+        "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
+        "timestamp": 1794845674761
+      },
+      {
+        "executionId": "3b6521b4-a6e2-4ee9-8b59-81e687652a51",
+        "chatSessionId": "sess_f7af2578-83fe-40e2-9444-079454347621",
+        "timestamp": 1794845923036
       }
     ]
   }

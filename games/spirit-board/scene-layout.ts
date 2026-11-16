@@ -2,7 +2,7 @@
 // texts sit in a window, and where the Lobby_Candle stands. It takes only the window size, never
 // the Phase, so the parts keep their place and size from Playing into Won and Lost.
 //
-// Requirements: 5.3, 5.4, 5.10, 5.11, 10.9.
+// Requirements: 5.3, 5.4, 5.5, 5.10, 5.11, 10.9.
 
 import { BOARD_H, BOARD_W } from "./board.ts";
 
@@ -60,8 +60,17 @@ export const PLAY_AGAIN_H = 52;
 export const PLAY_AGAIN_W = 220;
 export const RED_EDGE_MAX_PX = 24;
 
-/** The group, left to right: Heart, reach, Board, reach, Cost_Text column, Candle. */
-export const GROUP_W = HEART_W + REACH + BOARD_W + REACH + COST_W + CANDLE_W; // 1660
+/**
+ * Room kept right of the Candle box for the flame box, which is centred on the wick and wider than
+ * the Candle box (Requirement 5.3). On the left the flame box may overlap the Cost_Text column.
+ */
+export const FLAME_ROOM = (FLAME_BOX_W - CANDLE_W) / 2; // 25
+
+/**
+ * The group, left to right: Heart, reach, Board, reach, Cost_Text column, Candle, and the flame
+ * room. Its right end is the right edge of the flame box.
+ */
+export const GROUP_W = HEART_W + REACH + BOARD_W + REACH + COST_W + CANDLE_W + FLAME_ROOM; // 1685
 /** The Board with its reach above and below. */
 export const GROUP_H = BOARD_H + 2 * REACH; // 800
 
@@ -104,7 +113,8 @@ export function sceneLayout(w: number, h: number): SceneLayout {
   const board = box(x0 + (HEART_W + REACH) * scale, y0 + REACH * scale, BOARD_W * scale, BOARD_H * scale);
   const boardBottom = board.y + board.h;
   const heart = box(x0, board.y + ((BOARD_H - HEART_W) / 2) * scale, HEART_W * scale, HEART_W * scale);
-  const candle = box(x0 + (GROUP_W - CANDLE_W) * scale, boardBottom - CANDLE_H * scale, CANDLE_W * scale, CANDLE_H * scale);
+  const candleX = x0 + (GROUP_W - FLAME_ROOM - CANDLE_W) * scale;
+  const candle = box(candleX, boardBottom - CANDLE_H * scale, CANDLE_W * scale, CANDLE_H * scale);
 
   // The Cost_Text column: its text is centred halfway between the wax top and the Calm flame top,
   // which lies (WICK_H + FLAME_CALM_H) / 2 above the wax top. The column runs from that centre at
@@ -113,7 +123,7 @@ export function sceneLayout(w: number, h: number): SceneLayout {
   const fullCentre = CANDLE_H - CANDLE_DISH_H - WAX_FULL_H - toCentre; // from the Candle box top
   const stubCentre = CANDLE_H - CANDLE_DISH_H - WAX_STUB_H - toCentre;
   const costText = box(
-    x0 + (GROUP_W - CANDLE_W - COST_W) * scale,
+    candleX - COST_W * scale,
     candle.y + (fullCentre - COST_TEXT_H / 2) * scale,
     COST_W * scale,
     (stubCentre - fullCentre + COST_TEXT_H) * scale,

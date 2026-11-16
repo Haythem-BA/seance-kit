@@ -81,7 +81,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/scene-layout.test.ts` examples: at 1280 × 720 the scale is about 0.75 and at 1920 × 1080 about 1.14; the Heart is left of the Board and the Candle right of it with its base level with the Board's bottom (5.4); the Cost_Text box lies left of the Candle and clear of the Board (10.9); `redEdgeW` is `min(16 × scale, 24)`; inputs of 0, NaN and −Infinity give finite boxes with sizes ≥ 0 (5.11); `sceneLayout` takes no Phase (5.10)
     - _Requirements: 5.3, 5.4, 5.10, 5.11, 10.9_
 
-  - [ ] 3.2 Add property test for the Scene_Layout
+  - [x] 3.2 Add property test for the Scene_Layout
     - Add `windowArb` and `smallWindowArb` to `games/spirit-board/test-arbitraries.ts`; test in `games/spirit-board/scene-layout.test.ts`
     - **Property 11: Scene_Layout fits every part**
     - **Validates: Requirements 5.3, 5.4, 5.5, 5.11, 9.9**

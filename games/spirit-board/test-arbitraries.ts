@@ -177,6 +177,40 @@ export function underColourArb(list: UnderColourList): fc.Arbitrary<UnderColour>
   }
 }
 
+/** A size from `min` to `max` CSS pixels: whole or fractional, the two ends drawn often. */
+function windowSideArb(min: number, max: number): fc.Arbitrary<number> {
+  return fc.oneof(
+    { arbitrary: fc.constantFrom(min, max), weight: 1 },
+    { arbitrary: fc.integer({ min, max }), weight: 2 },
+    { arbitrary: fc.double({ min, max, noNaN: true, noDefaultInfinity: true }), weight: 1 },
+  );
+}
+
+/** A window of 1280 to 3840 × 720 to 2160 CSS pixels in any combination, edges and corners drawn often. */
+export const windowArb: fc.Arbitrary<{ w: number; h: number }> = fc
+  .tuple(windowSideArb(1280, 3840), windowSideArb(720, 2160))
+  .map(([w, h]) => ({ w, h }));
+
+/** A window size that counts as 1: NaN, ±Infinity, 0, negative or below 1. */
+const badWindowSideArb: fc.Arbitrary<number> = fc.oneof(
+  fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -0, -1, 0.5, -Number.MAX_VALUE),
+  fc.double({ min: -1e6, max: 1, maxExcluded: true, noNaN: true, noDefaultInfinity: true }),
+);
+
+/**
+ * A window narrower than 1280 or shorter than 720 CSS pixels (down to 1 × 1), or with a size that
+ * is not finite or below 1 (Requirement 5.11).
+ */
+export const smallWindowArb: fc.Arbitrary<{ w: number; h: number }> = fc
+  .oneof(
+    { arbitrary: fc.tuple(windowSideArb(1, 1279), windowSideArb(1, 719)), weight: 3 },
+    { arbitrary: fc.tuple(windowSideArb(1, 1279), windowSideArb(1, 2160)), weight: 2 },
+    { arbitrary: fc.tuple(windowSideArb(1, 3840), windowSideArb(1, 719)), weight: 2 },
+    { arbitrary: fc.tuple(badWindowSideArb, fc.oneof(badWindowSideArb, windowSideArb(1, 2160))), weight: 1 },
+    { arbitrary: fc.tuple(windowSideArb(1, 3840), badWindowSideArb), weight: 1 },
+  )
+  .map(([w, h]) => ({ w, h }));
+
 /** One Board letter, A to Z. */
 export const letterArb: fc.Arbitrary<string> = fc.constantFrom(
   ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),
