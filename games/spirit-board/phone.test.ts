@@ -32,8 +32,18 @@ class FakeEl {
   replaceChildren(...nodes: FakeEl[]): void {
     this.children = nodes;
   }
-  addEventListener(): void {}
-  removeEventListener(): void {}
+  listeners = new Map<string, Set<() => void>>();
+  addEventListener(t: string, fn: () => void): void {
+    const set = this.listeners.get(t) ?? new Set();
+    set.add(fn);
+    this.listeners.set(t, set);
+  }
+  removeEventListener(t: string, fn: () => void): void {
+    this.listeners.get(t)?.delete(fn);
+  }
+  fire(t: string): void {
+    for (const fn of [...(this.listeners.get(t) ?? [])]) fn();
+  }
   hasClass(name: string): boolean {
     return this.className.split(" ").includes(name);
   }
@@ -78,7 +88,8 @@ function fakeWin() {
   };
 }
 
-function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
+function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted", shakeGrant: PhoneParts["grants"]["shake"] = "granted") {
+  const flashFns = new Set<(lit: boolean) => void>();
   const w = fakeWin();
   const doc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
   const root = new FakeEl("section");
@@ -109,7 +120,7 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
       },
     },
     view: asEl(root),
-    grants: { tilt: tiltGrant, shake: "granted" },
+    grants: { tilt: tiltGrant, shake: shakeGrant },
     feedback: {
       controllerTap: () => {
         taps += 1;
@@ -119,7 +130,12 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
       signals += 1;
     },
     audio: {} as PhoneParts["audio"],
-    onFlash: () => () => {},
+    onFlash: (fn) => {
+      flashFns.add(fn);
+      return () => {
+        flashFns.delete(fn);
+      };
+    },
     now: () => clock.t,
     frame: (fn) => {
       const f = { fn, live: true };
@@ -169,12 +185,73 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
         .map((e) => (e.children.length === 0 ? e.textContent : ""))
         .filter((s) => s !== ""),
     setInputs,
+    flash: (lit: boolean) => {
+      for (const fn of [...flashFns]) fn(lit);
+    },
     byClass: (name: string) => root.all().filter((e) => e.hasClass(name)),
     inputs: () => root.all().filter((e) => ["drag-pad", "shake-button", "tap-button"].some((c) => e.hasClass(c))),
   };
 }
 
 const roles = (r: Role[], c?: { t: string; f?: 1 }[]): Json => (c === undefined ? { k: "roles", r } : { k: "roles", r, c, n: 1, m: 5 });
+
+describe("Spirit_Glass", () => {
+  const glass = (t: ReturnType<typeof setup>) => t.byClass("spirit-glass")[0]!;
+  const lit = (t: ReturnType<typeof setup>) => glass(t).hasClass("lit");
+
+  it("18.10: the glass shows unlit with no Flash", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["medium", "keeper"]));
+    expect(t.byClass("spirit-glass")).toHaveLength(1);
+    expect(glass(t).tag).toBe("div");
+    expect(lit(t)).toBe(false);
+  });
+
+  it("18.11: it lights with the Flash and goes dark when the Flash ends", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["medium", "keeper"]));
+    t.flash(true);
+    expect(lit(t)).toBe(true);
+    t.flash(false);
+    expect(lit(t)).toBe(false);
+  });
+
+  it("18.16: a shake leaves the glass unchanged", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["medium"]));
+    const before = glass(t).className;
+    t.w.fire("devicemotion", { accelerationIncludingGravity: { x: 30, y: 30, z: 30 } });
+    expect(t.sent).toContainEqual({ k: "shake" });
+    expect(glass(t).className).toBe(before);
+    t.flash(true);
+    const litClass = glass(t).className;
+    t.setNow(5000);
+    t.w.fire("devicemotion", { accelerationIncludingGravity: { x: 30, y: 30, z: 30 } });
+    expect(glass(t).className).toBe(litClass);
+  });
+
+  it("18.16, 18.12: a Shake_Button press leaves the glass unchanged, and the button shows with the glass", () => {
+    const t = setup("granted", "denied");
+    t.joined();
+    t.priv(roles(["medium"]));
+    const button = t.byClass("shake-button")[0]!;
+    expect(button.style.display).toBe("block");
+    const block = t.byClass("role")[0]!;
+    expect(block.children).toContain(glass(t));
+    expect(block.children).toContain(button);
+    const before = glass(t).className;
+    button.fire("click");
+    expect(t.sent.length).toBeGreaterThan(0);
+    expect(glass(t).className).toBe(before);
+    expect(lit(t)).toBe(false);
+    t.flash(true);
+    button.fire("click");
+    expect(lit(t)).toBe(true);
+  });
+});
 
 describe("Role_View", () => {
   it("18.1: each held Role has a section.role with a Role_Header followed directly by its part, in Roles order", () => {
@@ -202,7 +279,8 @@ describe("Role_View", () => {
     expect(blocks[0]!.children[4]!.hasClass("drag-pad")).toBe(true);
     expect(blocks[1]!.children[4]!.hasClass("letter-line")).toBe(true);
     expect(blocks[1]!.children[5]!.hasClass("clue-list")).toBe(true);
-    expect(blocks[2]!.children[4]!.hasClass("shake-button")).toBe(true);
+    expect(blocks[2]!.children[4]!.hasClass("spirit-glass")).toBe(true);
+    expect(blocks[2]!.children[5]!.hasClass("shake-button")).toBe(true);
     expect(blocks[3]!.children[4]!.hasClass("tap-button")).toBe(true);
     expect(blocks[3]!.children[4]!.textContent).toBe(HEART_TEXT);
   });

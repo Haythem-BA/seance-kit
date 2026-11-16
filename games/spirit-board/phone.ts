@@ -19,7 +19,7 @@ import { loadThemeFonts } from "./fonts.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { FAKE_TELL_FLICK_MS } from "./motion.ts";
-import { DIAL_GEOMETRY, clueCards, guideDial, roleHeader } from "./phone-parts.ts";
+import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, clueCards, guideDial, roleHeader, spiritGlass } from "./phone-parts.ts";
 import type { GuideDial } from "./phone-parts.ts";
 import { flickDue } from "./phone-fx.ts";
 import { nextPhoneView } from "./phone-view.ts";
@@ -87,6 +87,8 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   let clueList: HTMLElement | null = null;
   let letterLine: HTMLElement | null = null;
   let heart: HTMLElement | null = null;
+  let glass: HTMLElement | null = null;
+  let flashLit = false; // true exactly while the Flash shows, from parts.onFlash
   let dial: GuideDial | null = null;
   let latestTilt: readonly number[] | null = null; // newest Tilt_Value from the Tilt_Input
   let drawnTilt: readonly number[] | null = null; // the Tilt_Value the dial shows
@@ -130,6 +132,10 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     clueList = null;
     letterLine = null;
     heart = null;
+    glass = null;
+  }
+  function setGlassLit(g: HTMLElement, lit: boolean): void {
+    g.className = lit ? `${SPIRIT_GLASS_CLASS} ${SPIRIT_GLASS_LIT_CLASS}` : SPIRIT_GLASS_CLASS;
   }
   const isFake = (card: Element): boolean => (card.className as string).split(" ").includes(FAKE_TELL_CLASS);
   const fakeCards = (): Element[] => (clueList === null ? [] : Array.from(clueList.children).filter(isFake));
@@ -247,7 +253,10 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
         feedback,
       });
       shake = m.input;
-      block.append(m.element);
+      const g = spiritGlass(doc);
+      setGlassLit(g, flashLit); // a rebuild during a Flash keeps the light on
+      glass = g;
+      block.append(g, m.element);
     } else {
       const m = mountTapInput(doc, { sendEvent: (p) => link.sendEvent(p), feedback });
       m.element.textContent = HEART_TEXT;
@@ -343,12 +352,19 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     }
   });
 
+  // The Spirit_Glass follows the kit Flash exactly: it lights and darkens with it, at no other time.
+  const cancelFlash = parts.onFlash((lit) => {
+    flashLit = lit;
+    if (glass !== null) setGlassLit(glass, lit);
+  });
+
   render(current);
 
   return {
     dispose() {
       if (disposed) return;
       disposed = true;
+      cancelFlash();
       cancelLink();
       stopInputs();
       stopBlink();

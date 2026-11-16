@@ -660,6 +660,30 @@ section > button:disabled, .join-form button:disabled {
   text-transform: uppercase;
 }
 
+/* Medium: the Spirit_Glass is dark until the Flash; .lit uses the Flash colour (--signal-flash-bg is glassLit). The Shake_Button gets the Theme look (the kit's inline style stays). */
+.spirit-glass {
+  box-sizing: border-box;
+  width: 9rem;
+  height: 9rem;
+  margin: 12px auto;
+  border: 4px solid var(--c-brass);
+  border-radius: 50%;
+  background: var(--c-glass-dark);
+  box-shadow: inset 0 0 14px var(--c-room);
+}
+.spirit-glass.lit {
+  background: var(--c-glass-lit);
+}
+.shake-button {
+  border: 2px solid var(--c-brass);
+  border-radius: 12px;
+  background: var(--c-control-fill);
+  color: var(--c-cream-bright);
+  font-family: var(--f-caps);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 /* Heart button: a round blood-red button. A pulse scales it up and brightens its glow, then back. */
 .heart-button {
   display: block;

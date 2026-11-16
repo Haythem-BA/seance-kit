@@ -77,6 +77,19 @@ export function clueCards(doc: Document, clues: readonly WireClue[]): HTMLElemen
   });
 }
 
+export const SPIRIT_GLASS_CLASS = "spirit-glass";
+export const SPIRIT_GLASS_LIT_CLASS = "lit";
+
+/**
+ * The Spirit_Glass (18.10): a round misty glass disc with a brass rim and a soft highlight (PHONE_CSS).
+ * It is built unlit; the Game_Phone adds the `lit` class exactly while the Flash shows (18.11).
+ */
+export function spiritGlass(doc: Document): HTMLElement {
+  const glass = doc.createElement("div");
+  glass.className = SPIRIT_GLASS_CLASS;
+  return glass;
+}
+
 // Guide_Dial geometry in canvas pixels. `inner` is the inner circle (the dead zone) and `rim` is the
 // farthest distance of the small Planchette's centre from the middle.
 export const DIAL_SIZE = 200;

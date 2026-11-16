@@ -637,7 +637,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts` with fake time: flicks start only on Fake_Clue cards and never on a Real_Clue card, also during a Clue_Blink (18.7, 18.8); flicks after a long gap are at least 1000 ms apart (4.9)
     - _Requirements: 4.9, 18.7, 18.8_
 
-  - [ ] 20.13 Show the Spirit_Glass
+  - [x] 20.13 Show the Spirit_Glass
     - `phone-parts.ts`: `spiritGlass`; `phone.ts`: the unlit `div.spirit-glass` in the Medium's part, lit by `parts.onFlash(lit => …)` exactly while the Flash shows; the Shake_Button keeps its kit element with the Theme look
     - `phone.test.ts`: the glass is unlit with no Flash (18.10); it lights with the Flash and goes dark when the Flash ends (18.11); a shake or a Shake_Button press leaves it unchanged (18.16); the Shake_Button shows with the glass (18.12)
     - _Requirements: 18.10, 18.11, 18.12, 18.16_
