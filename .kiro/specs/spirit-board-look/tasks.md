@@ -166,7 +166,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 20: Blackouts follow their plan**
     - **Validates: Requirements 12.7**
 
-  - [ ] 5.10 Add the pulse, glow, ghost and ember paths
+  - [x] 5.10 Add the pulse, glow, ghost and ember paths
     - `motion-paths.ts`: `heartPulse`, `heartGlowLevel`, `redEdgeLevel` and `redEdgeColour(t, beats, i)`, `crackGlowLevel`, `wrongFlashLevel`, `ghostRise` (smoothstep rise, then the float from its middle point) and `emberLevel`, as in the design sections "motion-paths.ts (pure)" and "Red flash rule"
     - `motion-paths.test.ts` examples: a Heart_Pulse reaches its peak and is back to scale 1 and resting glow within 300 ms of the Beat (11.3); the Red_Edge_Pulse and the Crack glow follow each Beat for 300 ms (12.5); `ghostRise` at 0, 1200 and 2400 ms, and the float stays within 60 ± 7 (13.1, 13.7); the Wick_Ember pulses once every 1.8 s (10.8)
     - _Requirements: 10.8, 11.3, 12.1, 12.5, 13.1, 13.7, 13.8_

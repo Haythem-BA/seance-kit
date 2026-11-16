@@ -5,6 +5,14 @@ import { advanceCycle, blend } from "./blend.ts";
 import {
   blackoutPlan,
   boardShake,
+  crackGlowLevel,
+  emberLevel,
+  ghostRise,
+  heartGlowLevel,
+  heartPulse,
+  redEdgeColour,
+  redEdgeLevel,
+  wrongFlashLevel,
   crackPaths,
   letterJitter,
   pickJitter,
@@ -46,7 +54,17 @@ import {
   LETTER_JITTER_LOOP_MAX_MS,
   LETTER_JITTER_LOOP_MIN_MS,
   POINTER_TREMBLE_FRENZY,
+  CRACK_GLOW_FRENZY,
+  EMBER_LOOP_MS,
+  GHOST_FLOAT,
+  GHOST_OPACITY,
+  GHOST_RISE,
+  GHOST_RISE_MS,
+  HEART_PEAK_SCALE_FRENZY,
+  HEART_RESTING_GLOW,
+  RED_EDGE_PEAK_FRENZY,
 } from "./motion.ts";
+import { WRONG_FLASH_MS } from "./constants.ts";
 
 const at = (fog: number): Cycles => ({
   flameOuter: 0,
@@ -543,5 +561,59 @@ describe("Property 20: Blackouts follow their plan (Requirement 12.7)", () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+describe("pulse, glow, ghost and ember paths", () => {
+  it("a Heart_Pulse peaks mid-pulse and is back to rest within 300 ms of the Beat (11.3)", () => {
+    const peak = heartPulse(150, HEART_PEAK_SCALE_FRENZY, 100);
+    expect(peak.scale).toBeCloseTo(HEART_PEAK_SCALE_FRENZY, 9);
+    expect(peak.glow).toBeCloseTo(HEART_RESTING_GLOW * 2, 9);
+    expect(heartPulse(0, 1.35, 100)).toEqual({ scale: 1, glow: HEART_RESTING_GLOW });
+    expect(heartPulse(300, 1.35, 100)).toEqual({ scale: 1, glow: HEART_RESTING_GLOW });
+    expect(heartPulse(900, 1.35, 100)).toEqual({ scale: 1, glow: HEART_RESTING_GLOW });
+    expect(heartGlowLevel(150, 0)).toBeCloseTo(HEART_RESTING_GLOW * 1.5, 9);
+    expect(heartGlowLevel(150, 1)).toBeCloseTo(HEART_RESTING_GLOW * 2, 9);
+  });
+
+  it("the Red_Edge_Pulse and the Crack glow follow each Beat for 300 ms (12.5)", () => {
+    const beats = [1000, 2000];
+    expect(redEdgeLevel(1150, beats, 1)).toBeCloseTo(RED_EDGE_PEAK_FRENZY, 9);
+    expect(redEdgeLevel(2150, beats, 1)).toBeCloseTo(RED_EDGE_PEAK_FRENZY, 9);
+    expect(redEdgeLevel(1300, beats, 1)).toBe(0);
+    expect(redEdgeLevel(1700, beats, 1)).toBe(0);
+    expect(redEdgeLevel(500, beats, 1)).toBe(0);
+    expect(redEdgeLevel(1150, beats, 0)).toBe(0);
+    expect(redEdgeColour(1150, beats, 1).a).toBeCloseTo(RED_EDGE_PEAK_FRENZY, 9);
+    expect(crackGlowLevel(1150, beats, 1)).toBeCloseTo(CRACK_GLOW_FRENZY, 9);
+    expect(crackGlowLevel(1300, beats, 1)).toBe(0);
+    expect(crackGlowLevel(1150, beats, 0)).toBe(0);
+  });
+
+  it("the wrong Lock flash lasts Wrong_Flash_Length", () => {
+    expect(wrongFlashLevel(0)).toBe(1);
+    expect(wrongFlashLevel(WRONG_FLASH_MS - 1)).toBe(1);
+    expect(wrongFlashLevel(WRONG_FLASH_MS)).toBe(0);
+    expect(wrongFlashLevel(-1)).toBe(0);
+  });
+
+  it("the Ghost_Figure rises over 2400 ms, then floats within 60 ± 7 (13.1, 13.7)", () => {
+    expect(ghostRise(0)).toEqual({ offset: 0, opacity: 0 });
+    const mid = ghostRise(1200);
+    expect(mid.offset).toBeCloseTo(GHOST_RISE / 2, 9);
+    expect(mid.opacity).toBeCloseTo(GHOST_OPACITY / 2, 9);
+    expect(ghostRise(GHOST_RISE_MS)).toEqual({ offset: GHOST_RISE, opacity: GHOST_OPACITY });
+    for (let t = GHOST_RISE_MS; t < GHOST_RISE_MS + 12_000; t += 100) {
+      const g = ghostRise(t);
+      expect(Math.abs(g.offset - GHOST_RISE)).toBeLessThanOrEqual(GHOST_FLOAT + 1e-9);
+      expect(g.opacity).toBe(GHOST_OPACITY);
+    }
+  });
+
+  it("the Wick_Ember pulses once every 1.8 s (10.8)", () => {
+    expect(emberLevel(0)).toBeCloseTo(0, 9);
+    expect(emberLevel(EMBER_LOOP_MS / 2)).toBeCloseTo(1, 9);
+    expect(emberLevel(EMBER_LOOP_MS)).toBeCloseTo(0, 9);
+    expect(emberLevel(EMBER_LOOP_MS * 3 + 450)).toBeCloseTo(emberLevel(450), 9);
   });
 });

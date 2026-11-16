@@ -6,9 +6,12 @@ import type { Ms } from "../../kit/sync/messages.ts";
 
 import { BOARD_H, BOARD_W } from "./board.ts";
 import { blend, clamp01, wrap01 } from "./blend.ts";
-import { CANDLE_FLICKER_MS } from "./constants.ts";
+import { parseHex } from "./colour.ts";
+import type { Rgba } from "./colour.ts";
+import { BEAT_INTERVAL_MS, CANDLE_FLICKER_MS, WRONG_FLASH_MS } from "./constants.ts";
 import { nextRandom, randomInt, randomRange, seedRng, shuffle } from "./random.ts";
 import type { Vec } from "./rules.ts";
+import { THEME } from "./theme.ts";
 import {
   BLACKOUT_DEPTH_MAX_PCT,
   BLACKOUT_DEPTH_MIN_PCT,
@@ -20,6 +23,20 @@ import {
   BOARD_SHAKE_FRENZY_DEG,
   BOARD_SHAKE_LOOP_MS,
   CRACK_COUNT,
+  CRACK_GLOW_FRENZY,
+  EMBER_LOOP_MS,
+  GHOST_FLOAT,
+  GHOST_FLOAT_LOOP_MS,
+  GHOST_OPACITY,
+  GHOST_RISE,
+  GHOST_RISE_MS,
+  HEART_PEAK_GLOW_CALM_PCT,
+  HEART_PEAK_GLOW_FRENZY_PCT,
+  HEART_PEAK_SCALE_CALM,
+  HEART_PEAK_SCALE_FRENZY,
+  HEART_RESTING_GLOW,
+  PULSE_SHARE_OF_BEAT,
+  RED_EDGE_PEAK_FRENZY,
   LETTER_JITTER_COUNT,
   LETTER_JITTER_FRENZY,
   LETTER_JITTER_FRENZY_DEG,
@@ -378,4 +395,85 @@ export function blackoutPlan(seed: number, startedAt: Ms, k: number): { at: Ms; 
     depth = Math.min(BLACKOUT_DEPTH_MAX_PCT, d.value) / 100;
   }
   return { at, len, depth };
+}
+
+// ---- Heart_Pulse, Red_Edge_Pulse, Crack glow, wrong Lock flash (Requirements 11.3, 12.1, 12.5) ----
+
+/** The length of one pulse: the first `PULSE_SHARE_OF_BEAT` of the Beat_Interval. */
+const PULSE_MS = PULSE_SHARE_OF_BEAT * BEAT_INTERVAL_MS;
+
+/** The pulse shape in [0, 1] `sinceBeat` ms after a Beat: 0 outside the pulse, 1 at its middle. */
+function pulseShape(sinceBeat: Ms): number {
+  if (!(sinceBeat >= 0) || sinceBeat >= PULSE_MS) return 0;
+  return Math.sin(Math.PI * (sinceBeat / PULSE_MS));
+}
+
+/** The time since the latest Beat at or before `t`, or `Infinity` when there is none. */
+function sinceLatestBeat(t: Ms, beats: readonly Ms[]): Ms {
+  let latest = -Infinity;
+  for (const b of beats) if (b <= t && b > latest) latest = b;
+  return t - latest;
+}
+
+/**
+ * One Heart_Pulse `sinceBeat` ms after its Beat: the scale goes from 1 to `peakScale` and back, and
+ * the glow opacity from the resting glow to resting × (1 + `peakGlowPct` / 100) and back, all in
+ * the first 30 % of the Beat_Interval. Outside that time: scale 1 and the resting glow.
+ */
+export function heartPulse(sinceBeat: Ms, peakScale: number, peakGlowPct: number): { scale: number; glow: number } {
+  const shape = pulseShape(sinceBeat);
+  return {
+    scale: 1 + (peakScale - 1) * shape,
+    glow: HEART_RESTING_GLOW * (1 + (peakGlowPct / 100) * shape),
+  };
+}
+
+/** The Heart glow opacity `sinceBeat` ms after a Beat, with the peak taken at Drawn_Intensity `i`. */
+export function heartGlowLevel(sinceBeat: Ms, i: number): number {
+  const peakScale = blend(HEART_PEAK_SCALE_CALM, HEART_PEAK_SCALE_FRENZY, i);
+  const peakGlow = blend(HEART_PEAK_GLOW_CALM_PCT, HEART_PEAK_GLOW_FRENZY_PCT, i);
+  return heartPulse(sinceBeat, peakScale, peakGlow).glow;
+}
+
+/** The Red_Edge_Pulse opacity at `t`: 0 to the Blend of 0 and 0.6, following the latest Beat for 300 ms. */
+export function redEdgeLevel(t: Ms, beats: readonly Ms[], i: number): number {
+  return blend(0, RED_EDGE_PEAK_FRENZY, i) * pulseShape(sinceLatestBeat(t, beats));
+}
+
+/** The Red_Edge_Pulse's drawn colour at `t`: the Theme's `redEdge` with its level as the alpha. */
+export function redEdgeColour(t: Ms, beats: readonly Ms[], i: number): Rgba {
+  return { ...parseHex(THEME.colours.redEdge), a: redEdgeLevel(t, beats, i) };
+}
+
+/** The Crack glow opacity at `t`: 0 to the Blend of 0 and `CRACK_GLOW_FRENZY`, following each Beat for 300 ms. */
+export function crackGlowLevel(t: Ms, beats: readonly Ms[], i: number): number {
+  return blend(0, CRACK_GLOW_FRENZY, i) * pulseShape(sinceLatestBeat(t, beats));
+}
+
+/** The wrong Lock flash fill (1 or 0): on for `WRONG_FLASH_MS` from the wrong Lock, then off. */
+export function wrongFlashLevel(sinceWrong: Ms): number {
+  return sinceWrong >= 0 && sinceWrong < WRONG_FLASH_MS ? 1 : 0;
+}
+
+// ---- Ghost_Figure and Wick_Ember (Requirements 10.8, 13.1, 13.7, 13.8) ----
+
+/**
+ * The Ghost_Figure `sinceWon` ms after the Won Phase starts. During the rise, offset and opacity
+ * follow a smoothstep. After it the figure floats up and down around the top of the rise, starting
+ * from its middle point, so nothing jumps.
+ */
+export function ghostRise(sinceWon: Ms): { offset: number; opacity: number } {
+  const t = Number.isFinite(sinceWon) && sinceWon > 0 ? sinceWon : 0;
+  if (t < GHOST_RISE_MS) {
+    const p = t / GHOST_RISE_MS;
+    const e = p * p * (3 - 2 * p);
+    return { offset: GHOST_RISE * e, opacity: GHOST_OPACITY * e };
+  }
+  const phase = (2 * Math.PI * (t - GHOST_RISE_MS)) / GHOST_FLOAT_LOOP_MS;
+  return { offset: GHOST_RISE + GHOST_FLOAT * Math.sin(phase), opacity: GHOST_OPACITY };
+}
+
+/** The Wick_Ember brightness in [0, 1] at `t`: one smooth pulse every `EMBER_LOOP_MS`. */
+export function emberLevel(t: Ms): number {
+  return wave01((Number.isFinite(t) ? t : 0) / EMBER_LOOP_MS);
 }
