@@ -1,0 +1,1492 @@
+# Design Document: spirit-board-look
+
+## Overview
+
+This design covers the look-and-sound pass for Game 1, Spirit Board. The pass changes how the Game_Screen and the Game_Phone draw, style and sound. It adds two small Round_Host messages (the Wrong_Notice and the Intensity_Notice). It also adds real Phantom names. `rules.ts` and the field layout in `board.ts` do not change.
+
+This document replaces the sections of `.kiro/specs/spirit-board/design.md` that are marked "Changed by spirit-board-look". Each section below says which old section it replaces. Every old section without that mark still holds.
+
+Main decisions:
+
+- **Pure core, thin shell.** Each new rule lives in a small pure file that takes time, Drawn_Intensity and random values as arguments: Blend, Ease, Intensity, Flash_Guard, Scene_Layout, the motion paths, Seat_Rows, Phantom_Namer, Guide_Dial place, Grant_Dots. `screen-frame.ts` combines them into one pure `stepFrame` call per animation frame. `screen.ts` and `phone.ts` only do the DOM, canvas, timer and audio work. This keeps every criterion that Requirement 23.1 lists testable in Node.
+- **One Theme, one Motion_File.** `theme.ts` holds every colour (as `#rrggbb` or `#rrggbbaa` strings) and every font family name. `motion.ts` holds every Motion_Value. CSS gets both through CSS custom properties that a script sets on `<html>`, so no CSS text in the Game_Folder holds a colour, a font name or a motion number.
+- **One scene canvas behind the DOM.** The Game_Screen has one full-window canvas in every Phase. It draws the room, the Fog, the Dust_Motes and the Lobby_Candle in the Lobby, and the whole Round in the other Phases. The Lobby_Screen and the Round_Screen texts and controls are DOM elements above it. The jump scare keeps its own full-page canvas on top.
+- **Fonts load through the FontFace API.** The page fetches the two font files from `/fonts/` on its own origin and adds them with `document.fonts.add` only once they have loaded. Until then the family name matches no face, so the browser draws the Fallback_Fonts with no invisible text. A failed load is never added, and the page keeps the Fallback_Fonts.
+- **The Flash_Guard measures, then skips almost nothing.** Flash_Cycles are measured by Relative_Luminance over a Flash_Field, as the requirements define. A pure flash model gives each Counted_Effect a footprint: the area of pixels whose Relative_Luminance it can change by 0.1 or more. With the Theme colours, the dark effects (Red_Edge_Pulse, Crack glow, Wood_Face, Heart_Pulse glow, Heart_Button glow) change no pixel by 0.1 or more except the few Dust_Mote pixels under them, and the wrong Lock flash and the Candle_Flicker are too small to count. So the only Screen effects that make a counted Flash_Cycle are the Blackout and the jump scare, and on a phone the Flash, the Clue_Blink and the Fake_Tell flick. The Screen guard skips a Blackout only when it would break the limit, which never happens with the starting values. The phone guard keeps Fake_Tell flicks at least 1000 ms apart. Nothing else is skipped, delayed or held.
+- **Kit additions stay small and keep the demo look.** `kit/outputs` gets a sound loop with a loudness ramp, a loudness argument for `play`, a noise wave, and an optional sound argument for the Tap_Sound and the Signal_Sound. Kit colours that the game must replace become CSS custom properties whose fallback is today's colour, so the demo pages look the same.
+
+### Values chosen in design
+
+Replaces these rows of the old "Values chosen in design" table: Page background, Phone heart pulse, Screen sounds and Jump scare image. The other rows still hold.
+
+| Value | Choice | Why |
+|---|---|---|
+| Font_Folder | `clients/public/fonts/` | Vite's root is `clients`, so its default public folder is `clients/public/`. Vite serves it at `/fonts/…` in dev and copies it to `dist/fonts/` in a build, where the Node static file code already serves it. |
+| Page background | Theme `room` = `#07060a` (relative luminance about 0.002) | The value of today's `BACKGROUND`, now in the Theme. |
+| Phone heart pulse | The Heart_Pulse shape at its Calm_Values: scale 1 → 1.2 → 1 and glow up to 50 % above resting, within 300 ms | Requirement 18.14. It replaces the 250 ms, scale 1.25 pulse. |
+| Screen sounds | Heart, "wrong" and scare sounds as today, plus the Ambience loop | The Ambience is described in "Screen sound" below. |
+| Jump scare face | Today's pale face drawn in code, in Theme colours | Requirement 14.1 keeps it. |
+| Planchette | 110 × 140 Board units, Glass_Window inner radius 40, centre 45 below the top | A 50-unit "W" (about 48 × 34) fits inside the ring with room to spare (Requirement 9.3). |
+| Planchette reach | 100 Board units | The Planchette and its shadow lie within 100 units of the Glass_Window centre in every direction. Scene_Layout keeps this much room round the Board (Requirements 5.5, 9.9). |
+| Letter font size | 50 Board units | At least 48 (Requirement 8.2), and the widest letter still fits in a 60-unit field. |
+| Flame box | The flame, at every size, squash, sway and lean, lies inside a box 200 Board units wide and 130 high, centred on the wick and standing on it (26 000 units²) | The outer layer is 36 × 90 units at 100 %. Turned by 30° (26° lean plus 4° sway) at 122 % squash, it reaches about 93 units to one side and 117 up. The box bounds the Candle_Flicker footprint (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
+| Red_Edge band | Along each window edge, `min(30 Board units, 48 CSS pixels)` wide. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette in any window from 1280 × 720 to 3840 × 2160 (Property 39), so it only darkens room pixels (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
+| Board_Light peak opacity | 0.35 | Keeps the Red_Edge_Pulse change over the lit room under 0.1 (about 0.02). |
+| Heart glow levels | Resting glow opacity 0.25; peak = resting × (1 + peak glow %) | At the Frenzy peak (0.5) the glow changes Relative_Luminance by about 0.05 over the room, so it makes no Flash_Cycle. |
+| Phantom_Name_List | Beatrice, Cornelius, Dorothea, Ezra, Florence, Gideon, Harriet, Ignatius, Josephine, Lavinia, Mortimer, Ophelia, Percival, Rosalind, Thaddeus, Winifred | 16 old-fashioned given names. None is on the Name_List, a Role name, "Phantom" or a name in `.kiro/trademarks.txt` (Requirement 16.1). |
+
+## Architecture
+
+### Runtime view
+
+Replaces the old "Runtime view" only where it names `board-draw.ts`, `screen-fx.ts` and `look.ts`. The rest of that diagram still holds.
+
+```mermaid
+flowchart LR
+  subgraph Screen["Game_Screen page"]
+    SE["clients/screen/spirit-board.ts"] --> SS["Screen_Shell<br/>(info, drawQr, retry)"]
+    SE --> GS["screen.ts<br/>DOM, canvas, audio"]
+    GS --> SF["screen-frame.ts (pure)<br/>stepFrame()"]
+    SF --> P1["intensity.ts, blend.ts,<br/>flash-guard.ts, scene-layout.ts,<br/>motion-paths.ts, screen-fx.ts"]
+    GS --> DR["draw-*.ts<br/>canvas drawing"]
+    GS --> LV["lobby-view.ts, round-view.ts<br/>DOM views"]
+    GS --> RH["round-host.ts<br/>+ Wrong_Notice, Intensity_Notice,<br/>Phantom_Namer"]
+    GS --> AO["kit/outputs AudioOut<br/>play + loop"]
+  end
+  subgraph Phone["Game_Phone page"]
+    PE["clients/phone/spirit-board.ts"] --> PS["Phone_Shell<br/>(grant dots, join header, onFlash)"]
+    PE --> GP["phone.ts"]
+    GP --> PV["phone-view.ts (pure)"]
+    GP --> PF["phone-fx.ts, guide-dial.ts,<br/>grant-dots.ts (pure)"]
+    GP --> PP["phone-parts.ts<br/>role header, dial, cards, glass, heart"]
+    GP --> PA["kit/outputs<br/>Thump, Chime, Whisper, Rumble, Sting"]
+  end
+  RH <-- "relay (unchanged)" --> GP
+```
+
+### Frame loop on the Game_Screen
+
+Replaces the old "Round flow" only for the drawing side. The Round_Host tick does not change.
+
+The Round_Host keeps its own 20 ms tick on `setInterval` (`HOST_TICK_MS`, Requirement 22.3). The Screen_Link handlers and the tick only update stored state: the Round_Host's Round_State, a queue of reports, and a "players changed" flag. Nothing in them draws, starts a sound of this spec or runs an effect (Requirement 22.2). The tick also calls the Intensity_Function and sends the two new notices.
+
+One `requestAnimationFrame` loop does all drawing and all effect timing:
+
+```text
+frame(now):
+  win    = { w: innerWidth, h: innerHeight }            # read, never in a resize handler
+  input  = { now, win, view: host.view, reports: drained queue,
+             shell: shell.info(), phantoms: host.phantoms(), humans }
+  { state, scene, dom, sounds, levels } = stepFrame(state, input)   # pure
+  if dom.layoutChanged: place the DOM corners, status line and button
+  drawScene(ctx, scene)                                  # draw-*.ts
+  updateLobbyDom(dom.lobby) / updateRoundDom(dom.round)  # only when changed
+  play(sounds); ambience.setLevel(levels.ambience, SOUND_RAMP_MS)
+```
+
+`stepFrame` runs these steps in this order, each exactly once per frame:
+
+1. **Layout.** If the window size differs from the last layout's size, run `sceneLayout(w, h)` (Requirement 5.6). There is no resize handler.
+2. **Intensity.** `target = intensityOf(...)` from the view's Round_State, or 0 with no Round. On the first frame of a new Round, `drawnI = target` (Requirement 3.13). Otherwise `drawnI = easeIntensity(prev.drawnI, target, dt, INTENSITY_EASE_MS)` (Requirements 3.7, 3.12).
+3. **Cycles.** Every looping motion keeps a cycle position `p` from 0 up to but not including 1. Each one moves by `advanceCycle(p, dt, loopMs(drawnI))`, where the loop length is the Blend at this frame's `drawnI` (Requirement 2.8).
+4. **Feedback.** `fxFrame` drains the reports. It sets the wrong Lock flash, the Candle_Flicker, the Cost_Text and the scare, and it notes newly reached Beats (as today). The wrong Lock flash, the Candle_Flicker, the scare and the Heart_Pulse start in this frame with no guard in between (Requirements 4.6, 10.6).
+5. **Flash_Guard.** `screenFlashFrame` records this frame's counted start, if any, and decides whether a Blackout that comes due in this frame starts or is skipped. It is the only guard step on the Screen.
+6. **Scene.** `buildScene` turns the state into a plain `SceneFrame`: what to draw, where, at which offsets, opacities and brightness levels. Every Blend in it uses this frame's one `drawnI` (Requirement 3.8).
+7. **Sound levels.** The Ambience and heartbeat levels are Blends at the same `drawnI`. They are 0 for the Ambience while the scare shows (Requirement 19.9).
+
+Requirement 22.4 holds because step 6 moves the drawn Pointer toward `view.state.pointer`, the Pointer of the latest finished tick, with today's `smoothToward` and nothing else. No effect changes the Rules' Pointer: the Board_Shake and the Pointer_Tremble are offsets in the `SceneFrame` only (Requirements 9.7, 12.9, 22.5).
+
+```mermaid
+sequenceDiagram
+  participant T as Round_Host tick (20 ms)
+  participant Q as stored state
+  participant F as rAF frame
+  participant G as stepFrame (pure)
+  participant D as draw-*.ts / DOM / audio
+  T->>Q: Round_State, reports, notices sent
+  F->>Q: read latest Round_State and drain reports
+  F->>G: stepFrame(prev, input)
+  G-->>F: SceneFrame, DOM view, sounds, levels
+  F->>D: draw, update DOM, play
+```
+
+### Module list
+
+Replaces the old "File layout" for the files named here. `(pure)` marks a file that the banned-API check of spirit-board Requirement 13.2 scans.
+
+New files in `games/spirit-board/`:
+
+| File | Purpose |
+|---|---|
+| `theme.ts` | The Theme: one plain object of colours and font family names. Imports nothing. |
+| `motion.ts` (pure) | The Motion_File: every Motion_Value as a named constant. |
+| `blend.ts` (pure) | `blend`, `clamp01`, `easeIntensity`, `advanceCycle`. |
+| `intensity.ts` (pure) | `letterPart`, `candlePart`, `intensityOf`, `toTwentieths`. |
+| `colour.ts` (pure) | `parseHex`, `over` (alpha mix of two colours), `relLum` (WCAG 2 Relative_Luminance) and `contrast`. Used by the flash model and by the Theme checks in `tests/`. |
+| `flash-guard.ts` (pure) | The flash model (footprints, `countsAsFlash`), the Screen guard (Blackout check) and the phone flick gate. |
+| `scene-layout.ts` (pure) | `sceneLayout(w, h)` and `lobbyCandlePlace(w, h)`. |
+| `motion-paths.ts` (pure) | Position, offset and level functions: Fog, Dust_Motes, flame, Glow, Smoke_Wisps, Heart_Pulse, Board_Shake, Letter_Jitter, Pointer_Tremble, Cracks, Wood_Face, Blackouts, Candle_Flicker, Ghost_Figure, Wick_Ember. |
+| `screen-frame.ts` (pure) | `FrameState`, `stepFrame`, `buildScene`, `scenePartsFor`. |
+| `seat-rows.ts` (pure) | `seatRows`: the Seat_Row list with the Phantom_Mark. |
+| `draw-room.ts` | Canvas: room background, Fog, Dust_Motes, Board_Light, Lobby_Candle. |
+| `draw-board.ts` | Canvas: wood, grain, brass border, letters, YES and NO, moon, divider, blanks, Spelled_Letters, hold mark, wrong flash, Cracks, Wood_Face. |
+| `draw-planchette.ts` | Canvas: the Planchette, its Glass_Window and its shadow. |
+| `draw-candle.ts` | Canvas: wax, drips, dish, flame layers, Glow, Smoke_Wisps, Stub, Wick_Ember, Cost_Text. |
+| `draw-heart.ts` | Canvas: the Heart and its glow. |
+| `draw-effects.ts` | Canvas: Red_Edge_Pulse and Blackout. |
+| `draw-ends.ts` | Canvas: Ghost_Figure, Won text, the Lost look texts, and the jump scare face (moved from `board-draw.ts`). |
+| `lobby-view.ts` | DOM of the Lobby_Screen: title, task, QR_Card, join URL, warnings, status, Seat_Rows, Reserved_Row, Option_Row, Start, messages. |
+| `round-view.ts` | DOM of the Round_Screen: Corner_Title, Corner_Room, Round_Status_Line, "Play again". |
+| `fonts.ts` | `loadThemeFonts(doc, fetch)`: fetch, FontFace, `document.fonts.add`. |
+| `guide-dial.ts` (pure) | `dialPlace(tilt, dial)`. |
+| `grant-dots.ts` | Pure `grantDotLook` and `grantDotName`, plus `createGrantDots(doc)` for the Phone_Shell. |
+| `phone-fx.ts` (pure) | Fake_Tell flick plan, the call into the phone flick gate, Rumble level. |
+| `phone-parts.ts` | DOM of the Role_Header, Guide_Dial canvas, Clue_Cards, Spirit_Glass and Heart_Button, and the join header (candle and title). |
+| `phone-sounds.ts` | `SoundSpec` and `LoopSpec` data for the Thump, Chime, Whisper, Rumble and Sting. |
+
+Changed files in `games/spirit-board/`:
+
+| File | Change |
+|---|---|
+| `screen.ts` | New frame loop, scene canvas, Lobby and Round DOM views, Ambience. |
+| `screen-fx.ts` | Keeps `costTextOf`, `endText`, `smoothToward`, `showSeatChoice`. `fxFrame` reports flicker triggers and Beats to the frame step instead of drawing them. |
+| `screen-sounds.ts` | Adds the Ambience `LoopSpec`. The heart sound is played at a loudness level. |
+| `look.ts` | Builds the CSS text of both pages from CSS custom properties. Holds no colour, font name or motion number. Adds the `[hidden]` fix. |
+| `phone.ts` | Theme look for every view, Role parts, phone sounds, the phone flick gate, `installPhoneLook`. |
+| `phone-view.ts` | Handles the Wrong_Notice and the Intensity_Notice, and reports `sting`, `whisper` and `intensity`. |
+| `phantom-names.ts` | `PHANTOM_NAME_LIST` and `phantomNamer` replace `phantomNames`. |
+| `round-host.ts` | Phantom_Namer, Wrong_Notice, Intensity_Notice, `i` in the Guide's reply, `phantoms()`. |
+| `wire.ts` | `wrongMsg`, `intensityMsg`, `i` in `roles`; the parser accepts them. |
+| `constants.ts` | Adds `INTENSITY_STEPS = 20`, `NOTICE_GAP_MS = 500` and the flash limit numbers: `FLASH_SPAN_MS = 1000`, `FLASH_MAX_CYCLES = 3`, `FLASH_MIN_CHANGE = 0.1`, `FLASH_DARK_BELOW = 0.8`, `FLASH_FIELD_SHARE = 0.25`. |
+| `game.yaml` | `outputs` lists the new outputs (spirit-board Requirement 14.8, new wording). |
+| `test-arbitraries.ts` | New generators (see Testing Strategy). |
+| `board-draw.ts` | Deleted. Its parts move to the `draw-*.ts` files. `holdMark` and `candleFraction` move to `screen-frame.ts`. |
+
+Changed files outside the Game_Folder:
+
+| File | Change |
+|---|---|
+| `kit/outputs/sounds.ts` | `SoundSpec` gets more wave types (`"sawtooth"`, `"square"`, `"noise"`) and optional `endHz` and `filterHz`. New `LoopSpec`. |
+| `kit/outputs/audio.ts` | `play(spec, level = 1)`, `loop(spec): SoundLoop`, `createBiquadFilter` in `AudioContextLike`. |
+| `kit/outputs/tap-feedback.ts` | `controllerTap(withSound, sound = TAP_SOUND)`. |
+| `kit/inputs/tap-input.ts` | Optional `sound` in `TapInputDeps`, passed to `controllerTap`. |
+| `kit/outputs/signal-output.ts` | `signal(sound = SIGNAL_SOUND)`. |
+| `kit/outputs/flash.ts` | Background is `var(--signal-flash-bg, #c8ffd8)`. |
+| `clients/phone/away-overlay.ts` | Background and text are `var(--away-bg, rgba(0,0,0,0.85))` and `var(--away-fg, #fff)`. |
+| `clients/screen/shell.ts` | Adds `info()`, `onInfo()`, `drawQr` and `retry()` to `ScreenShell` (Requirement 23.6). The demo keeps the elements. |
+| `clients/screen/spirit-board.ts` | Installs the screen look first, then passes the new shell parts. |
+| `clients/phone/shell.ts` | Options `grantDots` and `joinHeader`; parts `audio`, `onFlash`, `signal(sound?)` (Requirement 23.6). |
+| `clients/phone/spirit-board.ts` | Calls `installPhoneLook(document)` before `startPhoneShell`. |
+| `clients/spirit-board/index.html`, `phone/index.html` | Empty `#app` (no placeholder text). The body background stays as today. |
+| `clients/public/fonts/` | New: the two font files and the Font_Licence_File. |
+| `tests/spirit-board-look-files.test.ts` | New source-text and Theme checks (Requirements 23.2, 23.4, 23.5, 23.7, 23.8, 23.12, 23.13, 23.14, 23.15). |
+| `tests/spirit-board-files.test.ts` | The background check reads the Theme instead of `look.ts` (Requirement 23.3). |
+| `.kiro/specs/spirit-board-look/look-check.md` | New: the Look_Check checklist. |
+
+### Dependency rules
+
+The rules of the old "Dependency rules" table stay. `theme.ts` imports nothing at run time and has no type-only import at all, which is stricter than Requirement 1.12 (that allows type-only imports from `kit/`). `motion.ts` and `colour.ts` import nothing. The `draw-*.ts` files import only from their own folder and type-only from `kit/`. `clients/screen/spirit-board.ts` and `clients/phone/spirit-board.ts` still import only `screen.ts` and `phone.ts` from `games/` (spirit-board Requirement 14.2). They get `installPhoneLook`, `createGrantDots` and `buildJoinHeader` as exports of `phone.ts`, and `installScreenLook` as an export of `screen.ts`.
+
+## Components and Interfaces
+
+All code follows `tech.md`: no enums, namespaces or parameter properties; string unions and plain objects; `import type` for types; relative imports end in `.ts`. `Ms`, `Cancel`, `Json` and `PlayerId` come from `kit/sync/messages.ts`.
+
+### theme.ts
+
+```ts
+export const THEME = {
+  colours: { room: "#07060a", wood: "#2a1a10", /* … full table in Data Models */ },
+  fonts: {
+    body: "IM Fell English",         // normal text
+    caps: "IM Fell English SC",      // small capitals
+    fallback: ["Palatino", "Georgia"],
+    generic: "serif",
+  },
+} as const;
+export type Theme = typeof THEME;
+```
+
+Rules:
+
+- Every value in `colours` is `#rrggbb` or `#rrggbbaa`, so a test can compute red, green, blue and alpha (Requirement 1.3).
+- `look.ts` builds the two font stacks from `THEME.fonts`: `"IM Fell English", Palatino, Georgia, serif` and the same with the SC family first. No other file names a font family (Requirements 1.1, 1.2).
+- The object holds only strings, arrays and nested objects (Requirement 1.12).
+
+### motion.ts (the Motion_File)
+
+Every number of the Motion_Values section, with the starting values of the requirements. Percent values are kept as percent numbers (93 for 93 %). Values marked "design" are the ones the requirements leave to design.
+
+```ts
+// Fixed values
+export const INTENSITY_EASE_MS = 600;
+export const LOW_CANDLE_FRACTION = 0.25;
+export const SOUND_RAMP_MS = 300;
+export const PULSE_SHARE_OF_BEAT = 0.3;       // Heart_Pulse and Red_Edge_Pulse length
+export const FLICKER_LOW_LEVEL = 0.3;         // the flame dims to 30 % or less
+export const FLICKER_FALL_MS = 60;            // design: fall to the low level
+export const FLICKER_RISE_MS = 120;           // design: rise back at the end
+export const GHOST_RISE = 60;
+export const GHOST_RISE_MS = 2400;
+export const GHOST_OPACITY = 0.6;
+export const GHOST_FLOAT = 7;                 // each way, 14 in total
+export const GHOST_FLOAT_LOOP_MS = 5000;
+export const LOST_SMOKE_EVERY_MS = 3000;
+export const LOST_SMOKE_RISE = 150;
+export const LOST_SMOKE_LIFE_MS = 6000;
+export const EMBER_LOOP_MS = 1800;
+export const FAKE_TELL_LOOP_MS = 2600;
+export const FAKE_TELL_FLICKS = 2;
+export const FAKE_TELL_FLICK_MS = 120;
+export const QR_CARD_TURN_MIN_DEG = 1;
+export const QR_CARD_TURN_MAX_DEG = 3;
+export const QR_CARD_TURN_DEG = 2;            // design, inside the range
+export const CLUE_CARD_TURN_MIN_DEG = 1;
+export const CLUE_CARD_TURN_MAX_DEG = 2;
+export const CLUE_CARD_TURN_DEG = 1.5;        // design, inside the range
+export const CLUE_BLINK_FADE_MS = 150;        // design: rise and fall of the Clue_Blink
+export const PLANCHETTE_LOST_OPACITY = 0.4;   // design: the dimmed Planchette in Lost
+export const HEART_RESTING_GLOW = 0.25;       // design: resting glow opacity (Screen Heart and Heart_Button)
+export const BOARD_LIGHT_OPACITY = 0.35;      // design: Board_Light opacity at 100 % brightness
+export const CLUE_BLINK_BRIGHTNESS = 1.25;    // design: CSS brightness() of the Clue list during a Clue_Blink
+
+// Flame
+export const FLAME_OUTER_LOOP_CALM_MS = 900;
+export const FLAME_MIDDLE_LOOP_CALM_MS = 610;
+export const FLAME_CORE_LOOP_CALM_MS = 470;
+export const FLAME_OUTER_LOOP_FRENZY_MS = 330;
+export const FLAME_MIDDLE_LOOP_FRENZY_MS = 260;
+export const FLAME_CORE_LOOP_FRENZY_MS = 190;
+export const FLAME_WIDTH_MIN_CALM_PCT = 93;
+export const FLAME_WIDTH_MAX_CALM_PCT = 105;
+export const FLAME_HEIGHT_MIN_CALM_PCT = 95;
+export const FLAME_HEIGHT_MAX_CALM_PCT = 114;
+export const FLAME_SQUASH_MIN_FRENZY_PCT = 78;  // width and height at Frenzy
+export const FLAME_SQUASH_MAX_FRENZY_PCT = 122;
+export const FLAME_SWAY_CALM_DEG = 4;
+export const FLAME_SWAY_FRENZY_DEG = 4;       // design: the brief gives no Frenzy angle
+export const FLAME_SWAY_LOOP_CALM_MS = 2700;
+export const FLAME_SWAY_LOOP_FRENZY_MS = 500;
+export const FLAME_BLUR_CALM = 2;
+export const FLAME_BLUR_FRENZY = 2;           // design: unchanged
+export const FLAME_SIZE_CALM_PCT = 100;
+export const FLAME_SIZE_FRENZY_PCT = 80;
+export const FLAME_LEAN_CALM_DEG = 0;
+export const FLAME_LEAN_MIN_FRENZY_DEG = 6;
+export const FLAME_LEAN_MAX_FRENZY_DEG = 26;
+export const FLAME_LEAN_LOOP_MS = 1900;       // design: how fast the lean wanders in its range
+
+// Glow and Board_Light
+export const GLOW_MIN_CALM_PCT = 72;
+export const GLOW_MAX_CALM_PCT = 100;
+export const GLOW_LOOP_CALM_MS = 3100;
+export const GLOW_CALM_STEPS = 8;
+export const GLOW_CALM_LEVELS = [1, 0.84, 0.96, 0.72, 0.9, 0.78, 0.98, 0.86]; // design: share of the range per step
+export const GLOW_MIN_FRENZY_PCT = 30;
+export const GLOW_MAX_FRENZY_PCT = 100;
+export const GLOW_LOOP_FRENZY_MS = 700;
+
+// Smoke_Wisp, Fog, Dust_Motes
+export const SMOKE_RISE_CALM = 80;
+export const SMOKE_EVERY_CALM_MS = 5000;
+export const SMOKE_LIFE_CALM_MS = 5000;       // design
+export const SMOKE_WAVE = 6;                  // design: sideways wave of a wisp
+export const FOG_DRIFT = 200;
+export const FOG_LEG_CALM_MS = 28_000;
+export const FOG_LEG_FRENZY_MIN_MS = 7000;
+export const FOG_LEG_FRENZY_MAX_MS = 9000;
+export const FOG_OPACITY_CALM = 0.06;         // design
+export const FOG_OPACITY_FRENZY = 0.12;       // twice the Calm opacity
+export const FOG_BANDS = 1;
+export const DUST_COUNT = 5;
+export const DUST_RISE = 90;
+export const DUST_LIFE_MS = 9000;
+export const DUST_OPACITY = 0.5;              // design
+
+// Heart and Red_Edge_Pulse
+export const HEART_PEAK_SCALE_CALM = 1.2;
+export const HEART_PEAK_SCALE_FRENZY = 1.35;
+export const HEART_PEAK_GLOW_CALM_PCT = 50;
+export const HEART_PEAK_GLOW_FRENZY_PCT = 100;
+export const RED_EDGE_PEAK_FRENZY = 0.6;
+
+// Effects with no Calm_Value (size 0 at Intensity 0)
+export const BOARD_SHAKE_FRENZY = 4;
+export const BOARD_SHAKE_FRENZY_DEG = 0.6;
+export const BOARD_SHAKE_LOOP_MS = 160;
+export const LETTER_JITTER_COUNT = 17;
+export const LETTER_JITTER_FRENZY = 2;
+export const LETTER_JITTER_FRENZY_DEG = 3;
+export const LETTER_JITTER_LOOP_MIN_MS = 170;
+export const LETTER_JITTER_LOOP_MAX_MS = 290;
+export const POINTER_TREMBLE_FRENZY = 3;
+export const POINTER_TREMBLE_LOOP_MS = 110;
+export const CRACK_COUNT = 3;
+export const CRACK_OPACITY_FRENZY = 0.7;      // design
+export const CRACK_GLOW_FRENZY = 0.5;         // design: extra glow at each Heart_Pulse
+export const WOOD_FACE_LOOP_MS = 3400;
+export const WOOD_FACE_KEYS_PCT = [0, 85, 25, 95, 0]; // at 0, 1/4, 1/2, 3/4 and the end of the loop
+export const BLACKOUT_EVERY_MS = 4300;
+export const BLACKOUT_JITTER_MS = 500;
+export const BLACKOUT_DIP_MIN_MS = 80;        // one dip per Blackout (Requirement 12.7)
+export const BLACKOUT_DIP_MAX_MS = 100;
+export const BLACKOUT_DEPTH_MIN_PCT = 55;
+export const BLACKOUT_DEPTH_MAX_PCT = 78;
+
+// Sound levels (gain, 0 to 1), all design
+export const AMBIENCE_LEVEL_CALM = 0.12;
+export const AMBIENCE_LEVEL_FRENZY = 0.3;
+export const HEART_SOUND_LEVEL_CALM = 0.5;
+export const HEART_SOUND_LEVEL_FRENZY = 0.9;
+export const RUMBLE_LEVEL_CALM = 0.08;
+export const RUMBLE_LEVEL_FRENZY = 0.4;
+```
+
+The outer-to-core order holds at both ends: 900 > 610 > 470 and 330 > 260 > 190 (Requirement 2.9). `INTENSITY_EASE_MS` (600) ≤ `JUMP_SCARE_MS` (2000) (Requirement 3.14). A test in `tests/` checks both.
+
+### blend.ts (pure)
+
+```ts
+export function clamp01(t: number): number;     // NaN, −Infinity, t < 0 → 0; +Infinity, t > 1 → 1
+export function blend(calm: number, frenzy: number, t: number): number;
+// calm + (frenzy − calm) × clamp01(t); returns calm exactly at 0 and frenzy exactly at 1
+export function easeIntensity(prev: number, target: number, dtMs: number, easeMs: number): number;
+export function advanceCycle(p: number, dtMs: number, loopMs: number): number;
+export function wrap01(x: number): number;      // x − floor(x)
+```
+
+- `blend` returns `frenzy` when `clamp01(t) === 1` and `calm` when it is 0. It does not use the formula at the ends, so the end values are exact (Requirements 2.5 to 2.7).
+- `easeIntensity`: if `dtMs` is not finite or ≤ 0, it returns `prev`. Otherwise the step is `dtMs / easeMs`, and the result moves from `prev` toward `target` by at most that step and stops at `target` (Requirement 3.10).
+- `advanceCycle`: if `dtMs` is not finite or ≤ 0, or `loopMs` is not finite or ≤ 0, it returns `p`. Otherwise it returns `wrap01(p + dtMs / loopMs)`. A loop length that changes between frames never resets `p` (Requirement 2.8).
+
+### intensity.ts (pure)
+
+```ts
+export type IntensityInput = {
+  phase: Phase; spelled: number; nameLength: number; candle: number; candleStart: number;
+};
+export function letterPart(spelled: number, nameLength: number): number;   // min(1, spelled / (nameLength − 1))
+export function candlePart(candle: number, candleStart: number): number;
+export function intensityOf(a: IntensityInput): number;
+export function toTwentieths(i: number): number;   // Math.round(clamp01(i) × INTENSITY_STEPS), 0..20
+```
+
+- `candlePart`: NaN gives 0. A value ≤ 0 (including −Infinity) gives 1. Otherwise `clamp01((LOW_CANDLE_FRACTION − candle / candleStart) / LOW_CANDLE_FRACTION)`, so +Infinity gives 0.
+- `intensityOf`: 0 when the Phase is not `"playing"`. Otherwise `min(1, max(letterPart, candlePart))`. A NaN `candle` gives `letterPart` (Requirement 3.5).
+- The Round_Host passes `s.spelled.length`, `s.name.length`, `s.candle` and `CANDLE_START_MS`. The Screen passes the same fields of the Round_State the frame draws (Requirement 3.7).
+
+### flash-guard.ts (pure): flash model and Flash_Guard
+
+**What counts.** A Flash_Cycle needs two opposing changes of Relative_Luminance of 0.1 or more each, a darker state below 0.80, and changed pixels that cover at least 25 % of some Flash_Field (one third of the display's width by one third of its height). So the changed pixels must cover at least 1/36 of the display. Starts in the same frame on the Screen, or in the same handler call on a phone, count as one. The jump scare counts as one (Glossary, Requirement 4.7).
+
+**Counting rule.** A start at time `c` lies in a whole-millisecond span `[s, s + 1000)` when `s ≤ c < s + 1000`. A span that holds both a new start `t` and an older start `c` exists exactly when `t < floor(c) + 1000`.
+
+**Footprints.** The flash model gives each Counted_Effect a footprint: an upper bound on the area of pixels whose Relative_Luminance the effect can change by `FLASH_MIN_CHANGE` (0.1) or more. It is computed with `colour.ts` from the Theme colours, the effect's level range in `motion.ts`, the colours that can lie under the effect, and the boxes of the Scene_Layout. The model ignores the 0.80 rule, which can only make fewer changes count, so it never counts too few. For a dark effect, the footprint function first computes the largest change over its under-colours. If that change is 0.1 or more (for example after someone tunes a colour), it returns the effect's whole box, so the effect starts to count instead of passing unseen.
+
+Screen footprints, with the starting Theme colours and Motion_Values:
+
+| Counted_Effect | Footprint | Why |
+|---|---|---|
+| Jump scare | whole display | Counted as one Flash_Cycle by definition. |
+| Blackout dip | whole display | A 55–78 % dip darkens the Glow by about 0.43 to 0.50. The model counts the whole display, which is an upper bound. |
+| Wrong Lock flash | one Letter_Field, 60 × 80 = 4800 units² | Danger red on wood is a change of about 0.15, so the whole field may count. |
+| Candle_Flicker | the flame box, 26 000 units² | The flame dims to 30 % or less, so all of it may count. The Glow and the Board_Light do not change (Requirement 4.4). |
+| Heart_Pulse glow | Dust_Mote area only (at most 150 units²) | Glow opacity from 0.25 to at most 0.5: a change of at most about 0.05 over the room, the Fog and the Board_Light. The Heart is drawn above its glow. |
+| Red_Edge_Pulse | Dust_Mote area only | `redEdge` at up to 60 % over the room layers: a change of at most about 0.03 (about 0.02 over the room lit by the Board_Light at 0.35). The band reaches no Board and no Planchette. The Heart, the Candle, the Cost_Text, the end texts and every DOM text are drawn above it. |
+| Crack lines and Crack glow | Dust_Mote area only | Dark lines on wood change it by under 0.013. The danger-red glow at up to 0.5 opacity changes it by about 0.05. The letters are drawn above. |
+| Wood_Face | Dust_Mote area only | `woodFace` at up to 95 % over wood: a change of about 0.01. The letters are drawn above. |
+
+The Dust_Motes (5 motes, each at most 3 units in radius) are the only bright pixels that can lie under a dark effect. Their area is counted in full.
+
+Phone footprints:
+
+| Counted_Effect | Footprint | Why |
+|---|---|---|
+| Flash | whole page | A full-page pale layer. |
+| Spirit_Glass light | joins the Flash | It starts in the same handler as the Flash, so it never adds a start. |
+| Clue_Blink | the whole Clue list | `brightness(1.25)` on the paper cards is a change above 0.1, and the cards cover more than 1/36 of the page. |
+| Fake_Tell flick | one Clue_Card | Paper (about 0.72) to violet (about 0.16). |
+| Heart_Button glow | 0 | Opacity from 0.25 to 0.375 over the phone background: a change of about 0.02. |
+
+**Area bound on the Screen.** The scale is at most `min(W / 1660, H / 800)`, so an area of A units² covers at most `A × W × H / 1 328 000` CSS pixels. Small footprints that add up to less than `1 328 000 / 36 ≈ 36 889` units² therefore never reach 1/36 of the window, at any window size. The wrong Lock flash, the Candle_Flicker and the Dust_Mote share of the four dark effects add up to at most `4800 + 26 000 + 4 × 150 = 31 400` units², even when all start in one frame (a wrong Lock starts the first two together). So none of them makes a counted Flash_Cycle.
+
+```ts
+export type ScreenFlashKind =
+  | "scare" | "blackout" | "wrong-flash" | "candle-flicker"
+  | "heart-glow" | "red-edge" | "crack-glow" | "wood-face";
+export type PhoneFlashKind = "flash" | "clue-blink" | "fake-flick" | "heart-glow";
+export function screenFootprint(k: ScreenFlashKind, layout: SceneLayout): number;      // CSS px²; Infinity = whole display
+export function phoneFootprint(k: PhoneFlashKind, page: { w: number; h: number }): number;
+export function countsAsFlash(area: number, display: { w: number; h: number }): boolean;
+// area ≥ FLASH_FIELD_SHARE × (w / 3) × (h / 3)
+export function startsInSpan(starts: readonly Ms[], t: Ms): number;   // count of c with t < floor(c) + FLASH_SPAN_MS
+```
+
+**Screen guard.**
+
+```ts
+export type ScreenFlash = { starts: readonly Ms[] };   // counted starts, pruned to the last FLASH_SPAN_MS
+export type ScreenFlashInput = {
+  kinds: readonly ScreenFlashKind[];   // Counted_Effects other than the Blackout that start in this frame
+  blackoutDue: boolean;                // a planned Blackout dip comes due in this frame
+  playing: boolean;
+};
+export function screenFlashFrame(g: ScreenFlash, now: Ms, f: ScreenFlashInput, layout: SceneLayout): { g: ScreenFlash; blackout: boolean };
+```
+
+In each frame:
+
+1. The kinds of this frame always start. Nothing in this step is skipped or delayed (Requirement 4.6). If the sum of their footprints counts as a flash, the frame commits one start.
+2. If a Blackout dip comes due and the frame already committed a start, the dip joins it at no cost. Otherwise the dip starts when `startsInSpan(starts, now) + 1 + (playing ? 1 : 0) ≤ FLASH_MAX_CYCLES`. The extra 1 while Playing keeps room for a jump scare that may still come. If the check fails, that Blackout is skipped, and the next one keeps its own planned time (Requirement 4.8).
+3. No Blackout dip comes due outside Playing (Requirement 12.10).
+
+With the starting values, the only counted starts on the Screen are Blackout dips and the jump scare. Blackouts are at least 3800 ms apart, so a span holds at most one. The jump scare comes once per Round, and no Blackout starts after it. Any 1000 ms span therefore holds at most 2 counted starts, and step 2 never skips a Blackout. The check stays so that a tuned Motion_File (for example a shorter Blackout gap) still keeps the limit, with the Blackout skipped first.
+
+The guard skips, delays and holds nothing else. The Red_Edge_Pulse, the Crack glow, the Wood_Face and the Heart_Pulse glow never go through a skip decision, because their footprints are too small to count. If a Theme or Motion_File change makes one of them count, Property 39 fails and names it.
+
+**Phone flick gate.**
+
+```ts
+export type FlickGate = { lastFlick: Ms | null; waiting: boolean };
+export function flickGate(g: FlickGate, now: Ms, due: boolean): { g: FlickGate; flick: boolean };
+```
+
+A Fake_Tell flick that comes due starts when no flick started in the last `FLASH_SPAN_MS`. Otherwise it waits and starts at the first call where that holds. A flick that comes due while one waits merges with it, so at most one waits (Requirement 4.9). The plan puts flicks `FAKE_TELL_LOOP_MS / FAKE_TELL_FLICKS` = 1300 ms apart, so the gate only acts when timers were held back, for example while the phone tab was in the background.
+
+This keeps every phone at 3 or fewer counted starts in any span. The deal gives one phone one Role, the Guide and the Seer, or the Medium and the Keeper, so no phone holds both the Seer and the Medium (spirit-board Requirements 3.4 and 3.5):
+
+- The Medium's Flash, with the Spirit_Glass light, comes at most once per `SHAKE_WINDOW_MS` (3000 ms).
+- The Seer gets at most 2 Clue_Blink starts in a span, because at most two different Clue_Sets come in any 2000 ms and a blink while one shows only extends it. The gate allows at most 1 flick in a span. That makes 3 at most.
+- The Guide and the Keeper add no counted start. The Heart_Button glow has a footprint of 0, so it is never left out.
+
+The Flash, the Spirit_Glass light and the Clue_Blink never wait (Requirement 4.9).
+
+**Brightness curves.** Every Brightness_Effect has a pure level function of time, Drawn_Intensity, trigger start times and random values (Requirement 4.5). They live in `motion-paths.ts`: `flameLevel`, `glowLevel`, `heartGlowLevel`, `redEdgeLevel`, `crackGlowLevel`, `woodFaceLevel`, `blackoutLevel`, `wrongFlashLevel`, and on the phone `fakeTellLevel`, `clueBlinkLevel`, `heartButtonGlowLevel`. The Glow and the Board_Light are not Counted_Effects. The flash model has no kind for them, so the guard never counts, skips, delays or holds them (Requirement 4.10). A Candle_Flicker changes only `flameLevel` and leaves `glowLevel` unchanged (Requirements 4.3, 4.4).
+
+### scene-layout.ts (pure)
+
+```ts
+export type Box = { x: number; y: number; w: number; h: number };   // CSS pixels, from the window's top-left
+export type SceneLayout = {
+  win: { w: number; h: number };
+  scale: number;                 // CSS pixels per Board unit (= per Scene_Unit)
+  board: Box; heart: Box; candle: Box; costText: Box;
+  cornerTitle: Box; cornerRoom: Box; status: Box; playAgain: Box;
+  redEdgeW: number;              // width of the Red_Edge_Pulse band along each window edge, CSS pixels
+};
+export function sceneLayout(w: number, h: number): SceneLayout;
+export function lobbyCandlePlace(w: number, h: number): { base: { x: number; y: number }; scale: number; column: number };
+```
+
+Constants in Board units (layout sizes, not Motion_Values): `HEART_W = 150`, `REACH = 100` (the Planchette reach), `COST_W = 160`, `CANDLE_W = 150`, `CANDLE_H = 420`, `FLAME_BOX_W = 200`, `FLAME_BOX_H = 130`, `RED_EDGE_UNITS = 30`. In CSS pixels: `MARGIN = 16`, `CORNER_TEXT_H = 22`, `PLAY_AGAIN_H = 52`, `PLAY_AGAIN_W = 220`, `RED_EDGE_MAX_PX = 48`.
+
+Algorithm:
+
+1. Inputs that are not finite or below 1 count as 1 (Requirement 5.11).
+2. Top row: `cornerTitle` and `cornerRoom` sit at the top corners, `CORNER_TEXT_H` high. Bottom row: `playAgain` is centred at the bottom. `status` sits in the bottom-left corner, as wide as the space left of `playAgain` minus the margins.
+3. The group, from left to right, is: Heart, reach, Board (1000), reach, Cost_Text column, Candle. It is `150 + 100 + 1000 + 100 + 160 + 150 = 1660` units wide and `600 + 2 × 100 = 800` units high (the Board with its reach above and below).
+4. `scale = max(0, min(availW / 1660, availH / 800))`, where `availW` and `availH` are the space between the margins and between the two rows. This is the largest scale at which the group fits, so a 1 % wider Board would leave the window or overlap a row (Requirement 5.4).
+5. The group is centred in that space. The Board is 1000 × 600 units scaled. The Heart is centred vertically on the Board. The Candle's bottom is level with the Board's bottom. The Cost_Text box is a column left of the Candle, from the Stub's flame height to the full-wax flame height, so the text can follow the flame as the wax burns (Requirement 10.9).
+
+At 1280 × 720 the scale is about 0.75 (a Board of about 750 × 450 CSS pixels). At 1920 × 1080 it is about 1.14.
+
+The reach of 100 units is larger than the Board_Shake's worst case (4 units shift plus a 0.6° turn, which moves a corner by under 6 units). So the shaken Board also stays inside the window and clear of the other boxes (Requirement 5.5).
+
+`redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The Planchette reaches at most 45 units above the Board's top (plus about 7 units of shake and tremble), and the Board's top sits 100 units below the top row. Its bottom hangs at most about 12 units past the reach (95 below the Pointer plus the Board_Shake and the Pointer_Tremble), and the bottom row keeps 84 CSS pixels free. So the band never meets the Planchette or the Board. Property 39 checks this for every window from 1280 × 720 to 3840 × 2160.
+
+`lobbyCandlePlace` gives the Lobby_Candle's base point and the width of the right-hand Lobby column. Its scale is `sceneLayout(w, h).scale`, so Scene_Units match on both screens.
+
+### motion-paths.ts (pure)
+
+Each function takes cycle positions or times, the Drawn_Intensity and seeds, and returns plain numbers. All sizes come from `motion.ts` through `blend`.
+
+```ts
+export type Cycles = {
+  flameOuter: number; flameMiddle: number; flameCore: number; sway: number; lean: number;
+  glow: number; fog: number; fogLoop: number;         // fogLoop: count of finished Fog loops (picks the Frenzy leg length)
+};
+export function loopLengths(i: number, fogLoop: number): Record<keyof Omit<Cycles, "fogLoop">, number>;
+export function fogOffset(c: Cycles): number;                         // −FOG_DRIFT/2 .. +FOG_DRIFT/2, smooth
+export function fogOpacity(i: number): number;
+export function dustMotes(t: Ms): readonly { x: number; y: number; alpha: number }[];   // DUST_COUNT motes
+export function flameShape(c: Cycles, i: number, leanSide: 1 | -1): { layers: readonly { sx: number; sy: number }[]; sway: number; lean: number; size: number; blur: number };
+export function glowLevel(c: Cycles, i: number): number;              // 0..1, Glow loop
+export function smokeWisps(t: Ms, lost: boolean): readonly { rise: number; alpha: number; wave: number }[];
+export function heartPulse(sinceBeat: Ms, peakScale: number, peakGlowPct: number): { scale: number; glow: number };
+export function boardShake(t: Ms, i: number): { dx: number; dy: number; rot: number };
+export function letterJitter(t: Ms, i: number, jit: JitterLetter): { dx: number; dy: number; rot: number };
+export function pointerTremble(t: Ms, i: number): { dx: number; dy: number };
+export function pickJitter(seed: number): readonly JitterLetter[];    // LETTER_JITTER_COUNT letters, each with its loop and phase
+export function crackPaths(seed: number): readonly (readonly Vec[])[];   // CRACK_COUNT polylines from the Board edges
+export function woodFaceLevel(p: number): number;                      // loop value 0..0.95 from WOOD_FACE_KEYS_PCT
+export function blackoutPlan(seed: number, startedAt: Ms, k: number): { at: Ms; len: number; depth: number };   // Blackout k, one dip
+export function flickerLevel(f: FlickerState, now: Ms): number;        // 1, or the dip shape
+export function ghostRise(sinceWon: Ms): { offset: number; opacity: number };
+export function emberLevel(t: Ms): number;
+export type JitterLetter = { letter: string; loopMs: number; phase: number };
+```
+
+Notes:
+
+- **Dust_Motes.** Mote `k` has life position `wrap01(t / DUST_LIFE_MS + k / DUST_COUNT)`. It rises `DUST_RISE × life` and fades in and out. Each mote is drawn at most 3 units in radius, which the flash model uses as their area bound. Its x is a hash of `k` and its life number. At any time at least 4 of the 5 motes are mid-life and rise `DUST_RISE × 500 / DUST_LIFE_MS = 5` units in 500 ms. So the Game_Screen is never still (Requirement 7.4).
+- **Fog.** One loop is two legs (out and back). The Calm leg is 28 s. The Frenzy leg is `FOG_LEG_FRENZY_MIN_MS + (MAX − MIN) × hash(fogLoop)`, so each loop gets a new length from 7 to 9 s with no random source. The offset is a cosine of the cycle position, so the Fog slows smoothly at its turning points instead of stopping in one frame.
+- **Glow loop.** The Calm curve is a step curve over `GLOW_CALM_STEPS` steps with the levels `GLOW_CALM_LEVELS`, mapped onto 72–100 %. The Frenzy curve is `0.5 − 0.5 cos(2πp)`, mapped onto 30–100 %. The result is `blend(calmCurve(p), frenzyCurve(p), i)` with one shared cycle position whose loop length is `blend(3100, 700, i)` (Requirement 10.4).
+- **Board_Shake, Letter_Jitter, Pointer_Tremble.** Each is `amplitude(i) × wave(t / loop)`, where `wave` is a fixed sum of two sines scaled so that its absolute value never exceeds 1, and `amplitude(i) = blend(0, FRENZY, i)`. The loop lengths stay at their Frenzy values at every Drawn_Intensity (Requirements 12.1, 12.11).
+- **Seeds.** `pickJitter`, `crackPaths` and `blackoutPlan` use the mulberry32 generator of `random.ts`, seeded from the Round's `startedAt`. Equal inputs give equal picks, and the picks stay fixed for the Round (Requirement 12.3).
+- **Blackouts.** Blackout `k` comes `BLACKOUT_EVERY_MS ± BLACKOUT_JITTER_MS` after Blackout `k − 1`, and the first comes no sooner than one such gap after the Round starts. Each Blackout is one dip with its own length (80–100 ms) and depth (55–78 %). The drawn depth is `depth × drawnI` of the dip's frame (Requirement 12.7). A Blackout that the Flash_Guard skips is not drawn, and Blackout `k + 1` keeps its planned time. A dip that is running when the Phase leaves Playing ends at its planned end (Requirement 12.10).
+- **Candle_Flicker.** `FlickerState = { start: Ms; until: Ms; holdFrom: number | null }`. The level falls from 1 to `FLICKER_LOW_LEVEL` over `FLICKER_FALL_MS`, stays low, then rises back over the last `FLICKER_RISE_MS` before `until`. A restart during the fall or the low part only moves `until`. A restart during the rise holds the level where it is (`holdFrom`) until the new rise, so no new dip starts (Requirement 10.6).
+- **Ghost.** For `t < GHOST_RISE_MS`, with `e = smoothstep(t / GHOST_RISE_MS)`: offset `GHOST_RISE × e`, opacity `GHOST_OPACITY × e`. After that: offset `GHOST_RISE + GHOST_FLOAT × sin(2π (t − GHOST_RISE_MS) / GHOST_FLOAT_LOOP_MS)`, opacity `GHOST_OPACITY`. The float starts at its middle point, so there is no jump (Requirements 13.1, 13.7, 13.8).
+
+### screen-frame.ts (pure)
+
+```ts
+export type FrameInput = {
+  now: Ms; win: { w: number; h: number };
+  view: HostView; reports: readonly Report[];
+  shell: ShellInfo; phantoms: PhantomView; humans: number;
+};
+export type FrameOut = {
+  state: FrameState;
+  scene: SceneFrame;                 // everything the draw-*.ts files draw
+  dom: DomFrame;                     // Lobby or Round DOM view, layout boxes
+  sounds: readonly ("heart" | "wrong" | "scare")[];
+  levels: { ambience: number; heart: number };
+};
+export function initialFrameState(): FrameState;
+export function stepFrame(prev: FrameState, input: FrameInput): FrameOut;
+export function scenePartsFor(phase: Phase, scareOn: boolean): ReadonlySet<ScenePart>;
+export function holdMark(s: RoundState, now: Ms): { letter: string; fill: number } | null;   // moved from board-draw.ts
+export function candleFraction(candle: number): number;                                     // moved from board-draw.ts
+export type ScenePart =
+  | "room" | "fog" | "dust" | "lobby-candle" | "board" | "letters" | "planchette" | "heart"
+  | "candle" | "cost-text" | "cracks" | "wood-face" | "red-edge" | "blackout" | "ghost"
+  | "won-text" | "ghost-name" | "lost-text" | "wick-ember" | "lost-smoke" | "scare";
+```
+
+`scenePartsFor` is the one table of which parts show in each Phase (Requirements 5.1, 13.3, 14.1, 14.3 to 14.7, 15.1):
+
+| Phase | Parts |
+|---|---|
+| Lobby | room, fog, dust, lobby-candle |
+| Playing | room, fog, dust, board, letters, planchette, heart, candle, cost-text, cracks, wood-face, red-edge, blackout |
+| Won | room, fog, dust, board, letters, planchette (fading), heart, candle, cracks, wood-face (fading with the Drawn_Intensity), ghost, won-text, ghost-name |
+| Lost, scare on | scare only |
+| Lost, scare over | room (Lost colour), fog, dust, board (Lost wood, Intensity-0 state), letters (faded), planchette (dimmed), heart (dull), candle (Stub), wick-ember, lost-smoke, ghost-name, lost-text |
+
+The DOM parts follow the same Phase: the Lobby_Screen DOM shows only in Lobby. The Corner_Title, Corner_Room and Round_Status_Line show in Playing, Won and Lost. "Play again" shows in Won, and in Lost once the scare is over (spirit-board Requirement 9.10, new wording).
+
+`stepFrame` also holds the per-Round picks (`RoundLook`: `startedAt`, jitter letters, crack paths, Blackout plan). They are made on the first frame of a new `startedAt` and dropped on the first Lobby frame. So no Ghost_Figure, end text, Wick_Ember, Lost Smoke_Wisp or faded letter survives into the Lobby or a later Round (Requirements 15.2, 15.4 to 15.6).
+
+### Drawing modules (draw-*.ts)
+
+Replaces the old `board-draw.ts` part of "screen.ts, board-draw.ts, look.ts, screen-sounds.ts".
+
+Each module takes a `Ctx2D` (the canvas context subset, extended with `globalAlpha`, `createLinearGradient`, `createRadialGradient`, `shadowBlur`, `shadowColor`, `translate`, `rotate`, `scale`, `quadraticCurveTo`, `lineTo`, `measureText` and `drawImage`) and the part of the `SceneFrame` it needs. It reads colours from `THEME`. It reads no clock, no state of its own and no random source.
+
+Draw order (back to front):
+
+1. `draw-room.ts`: room colour, Fog, Dust_Motes, Board_Light (Round: near the Candle; Lobby: round the Lobby_Candle), the Lobby_Candle.
+2. `draw-board.ts`, inside the Board_Shake transform: wood panel (a cached grain image, re-made only when the layout changes), Cracks, Wood_Face, hold mark, wrong flash, letters (each with its own Letter_Jitter), YES and NO, moon, divider, blanks, Spelled_Letters. In Won it also draws the Ghost_Name letters in the blanks. In Lost (scare over) it draws the Lost Ghost_Name letters.
+3. `draw-planchette.ts`, inside the Board_Shake transform plus the Pointer_Tremble: shadow, wood body, brass ring, glass, engraved arrow.
+4. `draw-effects.ts`: the Red_Edge_Pulse, in the band of width `redEdgeW` along the window edges, outside the Board_Shake.
+5. `draw-heart.ts` and `draw-candle.ts`, outside the Board_Shake: Heart over its glow; Candle with its Glow, flame, Smoke_Wisps, Stub and Wick_Ember; Cost_Text.
+6. `draw-ends.ts`: Ghost_Figure and Won text (Won), "The candle died" (Lost).
+7. `draw-effects.ts`: the Blackout over everything.
+
+This order keeps the Planchette below the Red_Edge_Pulse, the Ghost_Figure and the Blackout (Requirement 9.4). Drawing the Heart and the Candle above the Red_Edge_Pulse means the band only covers room pixels, which keeps its footprint in the flash model at the Dust_Mote area.
+
+Letters are drawn at the centre of their `board.ts` field, times the scale, from the Board's top-left corner (Requirement 5.7). The text font is set from the Theme stack each frame and measured with `measureText` each frame, so a font that finishes loading is used and measured in the next frame (Requirement 1.6).
+
+Performance (Requirement 22.6): the wood grain and each letter's glow are drawn once into offscreen canvases per layout and per font load, and then copied with `drawImage`. The flame's soft edge uses radial gradients rather than `ctx.filter` blur.
+
+### screen-fx.ts (pure)
+
+Replaces the old "screen-fx.ts (pure)" section.
+
+`costTextOf`, `endText`, `WON_TEXT_PREFIX`, `LOST_TEXT`, `smoothToward`, `showSeatChoice` and `playAgainShown` stay as they are. `Fx` loses `flickerUntil`: `fxFrame` now returns `flicker: boolean`, true when this frame's reports trigger a Candle_Flicker. `stepFrame` starts or restarts the `FlickerState` in the same frame, with no delay (Requirements 4.6, 10.6). It also returns `beat: number | null`, the latest Beat newly reached in this frame, in place of `heartPulse`. `stepFrame` uses `beat` to start the Heart_Pulse (scale and glow, never left out), the Red_Edge_Pulse and Crack glow of that Beat, and the "heart" sound. Beats are counted only while Playing. In the first Won or Lost frame a running Heart_Pulse stops at scale 1 (Requirements 11.2, 11.5, 11.6).
+
+### Lobby_Screen: lobby-view.ts and seat-rows.ts
+
+Replaces the lobby part of the old "screen.ts …" section.
+
+```ts
+export type SeatRow = {
+  slot: number;
+  player: { name: string; status: "connected" | "dropped" | "unknown"; phantom: boolean } | null;
+};
+export type PhantomView = { live: ReadonlySet<PlayerId>; gone: ReadonlySet<PlayerId> };
+export function seatRows(players: readonly PlayerEntry[], phantoms: PhantomView): SeatRow[];
+```
+
+`seatRows` leaves out every Player in `phantoms.gone` (kicked by this Round_Host, Requirement 15.8). It gives one row for each Slot 1 to 4, and one row for each Player in Slots 5 to 8, all in Slot order. `phantom` is true exactly for Players in `phantoms.live` (Requirement 6.16).
+
+`lobby-view.ts` builds the Lobby DOM once and updates it from `DomFrame.lobby`, only when the data changed:
+
+- A CSS grid with three columns. Left: the title (h1, caps font, gold, glow), the task text (italic cream), the QR_Card, the join URL (muted, `overflow-wrap: anywhere`, Requirement 6.4), the warnings and the status line with its "Try again" button. Middle: the Seat_Rows, the Reserved_Row, the Seat_Mode Option_Row, Start, the "server full" message and the Phantom join failure message. Right: an empty column of width `lobbyCandlePlace(...).column`, where the scene canvas draws the Lobby_Candle.
+- The QR_Card is a `div` turned with `transform: rotate(var(--m-qr-turn))`. It holds "Scan to join", a `canvas` filled with `shell.drawQr(canvas, url)`, the label "Room code" and the code. With no Room_Code it keeps the texts and shows no canvas and no code (Requirement 6.13). Because the canvas is inside the card, the QR code turns with the card only (Requirement 6.3).
+- Each Seat_Row is `li.seat-row` with a CSS-drawn Seat_Candle (`.seat-candle` with the class `lit`, `dim` or `out`), the Slot number, the name (`overflow-wrap: anywhere`, Requirement 6.15) or "Empty seat", the Phantom_Mark, and "reconnecting" or "away".
+- The Option_Row is a `div role="group"` of `button`s with `aria-pressed`. Every button is in the Tab order, and Enter and Space press it, which is the native button behaviour (Requirement 6.8). The radios of today are removed. When the Option_Row must hide (spirit-board Requirement 2.10), it gets `visibility: hidden`. This keeps its space, takes it out of the Tab order and hides it from assistive technology (Requirements 6.17, 15.3).
+- The Reserved_Row is an empty `div` with the height of one Option_Row (`--option-row-h`) (Requirement 6.12).
+
+### Round_Screen DOM: round-view.ts
+
+`round-view.ts` holds the Corner_Title, the Corner_Room, the Round_Status_Line and "Play again". Each is an absolutely placed element whose box comes from `SceneLayout`, set in the frame only when the layout changes. The Round_Status_Line is one line with `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`. Its `textContent` holds the full text (the warnings and the status text joined with " · "), so assistive technology reads all of it (Requirement 5.8).
+
+"Play again" hides itself inside its click handler and sets `armed = false`. It ignores presses until the frame shows it again for a later Round's end (Requirement 15.7).
+
+### screen.ts
+
+Replaces the rest of the old "screen.ts, board-draw.ts, look.ts, screen-sounds.ts" section.
+
+```ts
+export type ScreenParts = {
+  doc: Document; win: Window; app: HTMLElement;
+  link: HostLink;
+  shell: Pick<ScreenShell, "info" | "onInfo" | "drawQr" | "retry">;
+  wsUrl: string;
+  audio: AudioOut;
+};
+export function installScreenLook(doc: Document): void;   // CSS variables, page CSS, font load
+export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void };
+```
+
+- `installScreenLook` sets every CSS custom property from `themeVars()` on `doc.documentElement`, adds the one `<style>` element with `SCREEN_CSS`, and starts `loadThemeFonts`. The Page_Entry calls it before `startScreenShell`.
+- The scene canvas is `position: fixed; inset: 0` under the DOM. It is resized to `innerWidth × devicePixelRatio` in the frame when the size changed.
+- The Start handler runs `audio.unlock()` first, as today. Then, while no Ambience exists and the unlock did not throw, it calls `audio.loop(AMBIENCE)` inside a `try` with level 0. The frame then ramps the level up (Requirements 19.1, 19.6, 19.7). The Ambience object lives for the page, so a later press never makes a second one (Requirement 19.2).
+- The Screen_Link and `onInfo` handlers only set a "dirty" flag (Requirement 22.2).
+
+### Screen sound
+
+The Ambience is a `LoopSpec` in `screen-sounds.ts`. It has two low detuned sine drones (55 Hz and 82.4 Hz) with a slow gain wobble, and a quiet noise layer through a low-pass filter. It uses no audio file and no music.
+
+Each frame sets `ambience.setLevel(levels.ambience, SOUND_RAMP_MS)` when the level changed by at least 0.005:
+
+- `levels.ambience = blend(AMBIENCE_LEVEL_CALM, AMBIENCE_LEVEL_FRENZY, drawnI)` in every Phase.
+- It is 0 while the scare shows (Requirement 19.9).
+- After the scare it is the Calm level, because the Drawn_Intensity is 0 by then.
+
+The heart sound plays as `audio.play(HEART_SOUND, blend(HEART_SOUND_LEVEL_CALM, HEART_SOUND_LEVEL_FRENZY, drawnI))` in the frame that starts the Heart_Pulse (Requirement 19.4). The "wrong" and scare sounds are unchanged (Requirement 19.5).
+
+### kit/outputs additions
+
+```ts
+// sounds.ts
+export type Wave = "sine" | "triangle" | "sawtooth" | "square" | "noise";
+export type SoundSpec = { wave: Wave; hz: number; peak: number; attackMs: number; releaseMs: number;
+                          endHz?: number; filterHz?: number };   // endHz: pitch glide; filterHz: band-pass for noise
+export type LoopLayer = { wave: Wave; hz: number; gain: number; wobbleHz?: number; wobble?: number; filterHz?: number };
+export type LoopSpec = { layers: readonly LoopLayer[] };
+// audio.ts
+export type SoundLoop = { setLevel(level: number, rampMs: number): void; stop(rampMs: number): void };
+export type AudioOut = { /* as today */ play(spec: SoundSpec, level?: number): void; loop(spec: LoopSpec): SoundLoop };
+```
+
+- `play(spec, level)` multiplies `peak` by `clamp(level, 0, 1)`.
+- `loop` builds the layers into one gain node at level 0. `setLevel` uses `setTargetAtTime(level, now, rampMs / 3000)`, which reaches about 95 % of the new level within `rampMs` with no click. `stop` ramps to 0, then stops and disconnects the nodes.
+- Noise uses one 1-second white-noise buffer per context, filled by a small fixed generator so tests are repeatable.
+- `controllerTap(withSound, sound = TAP_SOUND)`, `TapInputDeps.sound?` and `signal(sound = SIGNAL_SOUND)` let the game choose its sounds while the kit plays them (Requirements 20.1, 20.2). The kit demo passes nothing and sounds as before.
+
+### phantom-names.ts (pure)
+
+Replaces the old "phantom-names.ts (pure)" section.
+
+```ts
+export const PHANTOM_NAME_LIST: readonly string[];   // the 16 names of "Values chosen in design"
+export function phantomNamer(list: readonly { name: string }[], count: number, randoms: readonly number[]): string[];
+```
+
+For Phantom `j` (0-based), `free` is the list names that no Player in `list` and no earlier result uses, compared case-insensitively. If `free` is not empty, the result is `free[min(free.length − 1, floor(clamp01(randoms[j] ?? 0) × free.length))]`, so a value spread evenly over [0, 1) makes every free name equally likely (Requirement 16.3). Otherwise the result is "Phantom N" with the lowest free N, as the old `phantomNames` (Requirement 16.4). The Round_Host calls it with `link.players`, the count, and one `random()` per Phantom.
+
+### wire.ts (pure)
+
+Replaces the old "wire.ts (pure)" section.
+
+```ts
+export type HostMsg =
+  | { k: "roles"; r: Role[]; c?: WireClue[]; n?: number; m?: number; i?: number }
+  | { k: "watch" }
+  | { k: "clues"; c: WireClue[]; n: number; m: number }
+  | { k: "beat" }
+  | { k: "signal" }
+  | { k: "wrong" }                          // Wrong_Notice, broadcast
+  | { k: "intensity"; i: number }           // Intensity_Notice, private to the Guide's holder
+  | { k: "phase"; ph: "lobby" }
+  | { k: "phase"; ph: "won" | "lost"; name: string };
+export function rolesMsg(r: readonly Role[], seer?: { clues: readonly ShownClue[]; ln: LetterNumber }, intensity?: number): HostMsg;
+export function wrongMsg(): HostMsg;
+export function intensityMsg(i: number): HostMsg;
+export function parseHostMsg(p: unknown): HostMsg | null;
+```
+
+- `i` is the Intensity in twentieths: a whole number from 0 to 20, so 0.05 steps travel as small numbers (`realtime.md`). The phone reads `i / INTENSITY_STEPS`.
+- A `roles` message has exactly one of the key sets `{k, r}`, `{k, r, c, n, m}`, `{k, r, i}` or `{k, r, c, n, m, i}`. `c`, `n` and `m` are allowed only when `r` holds `"seer"`, and `i` only when `r` holds `"guide"`. An `i` that is not a whole number from 0 to 20 makes the message unreadable.
+- `wrong` has exactly the key `k`. `intensity` has exactly `k` and `i`.
+- No new message carries a Role name, Player_Id, Player_Name, letter or Clue (Requirement 20.8).
+- The Phantom_Bot already ignores every message kind it does not know, so it ignores both new kinds with no change (Requirement 20.12).
+
+### round-host.ts (pure)
+
+Replaces the old "round-host.ts (pure)" section for the parts named here. Everything else stays.
+
+```ts
+export type RoundHost = { /* as today */ phantoms(): PhantomView };
+export type NoticeState = { sent: number | null; at: Ms };      // last sent twentieths and its time
+export function noticeStep(n: NoticeState, value: number, now: Ms): { n: NoticeState; send: number | null };
+```
+
+- **Phantom names.** `start()` uses `phantomNamer(link.players, need, [random(), …])`.
+- **`phantoms()`.** `live` holds the ids of own Phantoms that have joined and were not yet kicked or closed. `gone` holds every id this page kicked (Requirement 16.10). Player_Ids are never reused, so `gone` can grow for the life of the page.
+- **Wrong_Notice.** In `route`, when the merged report has `wrongLock !== null` and `ended === null`, the Round_Host broadcasts `wrongMsg()` once (Requirement 20.5). A tick whose sub-steps make a wrong Lock and then end the Round sends only the end broadcast, because the Phase is Lost by the time the Round_Host sends (Requirement 20.15).
+- **Intensity_Notice.** In the deal, right after the Guide holder's Roles message, the Round_Host sends `intensityMsg(toTwentieths(intensityOf(state)))` and sets `notice = { sent, at: now }` (Requirement 20.7). At the end of every tick while Playing, it runs `noticeStep(notice, toTwentieths(intensityOf(state)), now)`. `noticeStep` sends when the value differs from `sent` and `now − at ≥ NOTICE_GAP_MS`. A change inside the 500 ms is sent by the first tick after the 500 ms end, with the value of that tick. It sends only to `holders.guide`, and never in Lobby, Won or Lost (Requirements 20.8, 20.15).
+- **State_Request.** For a holder of the Guide Role while Playing, the reply is `rolesMsg(roles, seerPart?, toTwentieths(intensityOf(state)))` (Requirement 20.14, spirit-board Requirement 11.2 new wording).
+
+### Phone: phone.ts, phone-view.ts, phone-parts.ts, phone-fx.ts, guide-dial.ts, grant-dots.ts
+
+Replaces the old "phone-view.ts (pure) and phone.ts" section for the parts named here.
+
+**phone-view.ts.** `PhoneStep` gets three fields:
+
+```ts
+export type PhoneStep = { view: PhoneView; rebuild: boolean; signal: boolean; pulse: boolean; blink: boolean;
+                          sting: boolean; whisper: boolean; intensity: number | null };
+export function newFakeClue(shown: SeerSet | null, received: SeerSet): boolean;
+```
+
+| Input | Result |
+|---|---|
+| broadcast `wrong` while the view is a Role_View or the Watcher_View | view unchanged, `sting` (Requirement 20.6) |
+| `wrong` in any other view, or private | unchanged, all flags false (Requirement 20.11) |
+| private `intensity` (readable) | view unchanged, `intensity = i / 20` (kept even outside a Guide Role_View, Requirement 20.11) |
+| private `roles` with `i` | as today, plus `intensity = i / 20` |
+| a Clue_Set for a Seer view (in `roles` or `clues`) | as today, plus `whisper = newFakeClue(shown, received)` |
+| `joined` | as today; `phone.ts` resets its kept Intensity to 0 (Requirement 20.4) |
+
+`newFakeClue` is true when `received` holds a Fake_Clue whose text differs from every Fake_Clue text in `shown` (`shown` is `null` after `joined` or a page reload). A repeat of the same Clue_Set gives false (Requirement 20.3).
+
+**phone.ts.**
+
+```ts
+export type PhoneParts = { /* as today */ audio: AudioOut; soundStatus: SoundStatus;
+  onFlash: (fn: (lit: boolean) => void) => Cancel; signal: (sound?: SoundSpec) => void };
+export function installPhoneLook(doc: Document): void;              // CSS variables, CSS, font load
+export function createGrantDots(doc: Document): GrantDotsView;      // for the Phone_Shell option
+export function buildJoinHeader(doc: Document): HTMLElement;        // candle + "Spirit Board"
+export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void };
+```
+
+- The style is installed once by the Page_Entry, before the Phone_Shell builds its first view (Requirement 17.2). `render` no longer adds a `<style>` per view.
+- Role_View: one `section.role` per held Role in `ROLES` order. Each holds the Role_Header (`p.role-label` "Your role", `h2.role-name`, `div.role-divider`, `p.role-instruction`), followed directly by the Role part (Requirement 18.1).
+- Guide: the kit Tilt_Input is mounted with `setInput: (v) => { latestTilt = v; link.setInput(v); }`, so the Send_Loop and the values are unchanged (Requirement 18.5). The Guide_Dial is a `canvas.guide-dial`. A small phone frame loop redraws it at most once per animation frame, and only when `latestTilt` changed since the last drawing (Requirement 22.8). The Drag_Pad gets the Theme look through its class (Requirement 18.4).
+- Seer: the Letter_Line (`p.letter-line`, caps), then `ul.clue-list` of `li.clue-card` cards turned by `±var(--m-clue-turn)`, the first anticlockwise and then alternating (Requirement 18.6). A Fake_Clue card has `data-fake`. The phone frame loop toggles `.flick` on it at the times the phone flick gate allows (Requirements 4.9, 18.7). A Real_Clue card never gets `.flick` (Requirement 18.8).
+- Clue_Blink: the class `clue-blink` on the list sets `filter: brightness(var(--m-clue-blink-brightness))` with a CSS transition of `--m-clue-blink-fade`. It starts in the message handler and never waits (Requirement 4.9). A timer of `CLUE_BLINK_MS` removes it. A second blink while one shows only re-arms the timer, so the list stays bright with no new dip (Requirement 4.9).
+- Medium: `div.spirit-glass`, unlit. `parts.onFlash(lit => glass.classList.toggle("lit", lit))` follows the kit Flash exactly. The Shake_Input keeps its kit element, styled (Requirements 18.10 to 18.12, 18.16).
+- Keeper: the kit Tap_Input with `sound: THUMP`. The element gets the class `heart-button` and `aria-label="Heartbeat"`. A Beat_Cue adds the classes `pulse` and `pulse-glow` in the handler (CSS scale transition to `--m-heart-peak` and glow up to 50 % above `--m-heart-resting-glow`, within `--m-pulse-ms`). The glow is never left out, because its footprint in the flash model is 0. A timer removes both classes. A pulse restarted while shown only re-arms the timer (Requirements 18.13, 18.14, 21.1).
+- Sounds, all only while `soundStatus.get() === "granted"` and `audio.isRunning()`, each in a `try` (Requirement 20.9):
+  - `sting` → `audio.play(STING)`.
+  - `whisper` → `audio.play(WHISPER)`.
+  - Medium_Signal → `parts.signal(CHIME)`.
+  - Rumble: when a rebuild shows a Role_View with the Guide Role, `rumble = audio.loop(RUMBLE)` and `setLevel(blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, intensity), SOUND_RAMP_MS)`. Each new `intensity` ramps the level. A rebuild to any other view calls `rumble.stop(SOUND_RAMP_MS)` in that handler (Requirement 20.13).
+- No path calls `navigator.vibrate` or a Tap_Haptic except the kit Tap_Input's own tap (Requirement 21.3).
+
+**phone-parts.ts.** DOM builders only: `roleHeader`, `guideDial` (canvas plus a `draw(place)`), `clueCards`, `spiritGlass`, `styleHeartButton`, `buildJoinHeader` (`div.join-candle` with CSS flame layers animated by `--m-flame-*` variables, then `h1` "Spirit Board"). They set text with `textContent` only.
+
+**guide-dial.ts (pure).**
+
+```ts
+export function dialPlace(tilt: readonly [number, number] | null, dial: { inner: number; rim: number }): { x: number; y: number };
+```
+
+With `s = hypot(x, y)`: `null` or `s = 0` gives `{0, 0}`. For `s ≤ TILT_DEAD_ZONE` the distance is `inner × s / TILT_DEAD_ZONE`. Between the two angles it is `inner + (rim − inner) × (s − 4) / (30 − 4)`. At or above `TILT_FULL_SPEED` it is `rim`. The direction is `(x / s, y / s)`, with screen y down, so `y > 0` is below the centre (Requirements 18.2, 18.3).
+
+**grant-dots.ts.**
+
+```ts
+export type GrantLabel = "Tilt" | "Shake" | "Wake lock" | "Sound";
+export function grantDotLook(g: Grant): "filled" | "ring" | "cross";   // granted, denied, not supported
+export function grantDotName(label: GrantLabel, g: Grant): string;     // "Wake lock: denied"
+export type GrantDotsView = { element: HTMLElement; set(k: keyof StartGrants, g: Grant): void };
+export function createGrantDots(doc: Document): GrantDotsView;
+```
+
+The three looks differ in shape and fill (a filled dot, an empty ring, a dot with a cross), so they are told apart in greyscale (Requirement 17.6). Each dot is `span.grant-dot[role="img"][aria-label]` followed by its label as visible text (Requirement 17.11).
+
+**phone-fx.ts (pure).**
+
+```ts
+export function flickDue(shownAt: Ms, lastDue: Ms | null, now: Ms): Ms | null;   // latest due time in (lastDue, now], or null
+```
+
+Flick `k` (k = 1, 2, …) is due at `shownAt + k × FAKE_TELL_LOOP_MS / FAKE_TELL_FLICKS`, so 1300 ms apart, 2 in every 2.6 s. `shownAt` is the time a Fake_Clue card with this text first showed. It is kept while that text stays shown, and reset when a new Fake_Clue text shows. Several overdue flicks give one due time. `phone.ts` passes each due time to `flickGate` (see "flash-guard.ts (pure): flash model and Flash_Guard"), which starts it or lets it wait.
+
+### look.ts
+
+Replaces the `look.ts` part of the old "screen.ts …" section.
+
+```ts
+export function themeVars(): Readonly<Record<string, string>>;   // "--c-gold" → THEME.colours.gold, "--f-body" → stack, "--m-qr-turn" → "2deg", …
+export const SCREEN_CSS: string;
+export const PHONE_CSS: string;
+export function fontStack(primary: string): string;               // from THEME.fonts
+```
+
+- `themeVars` maps every Theme colour to `--c-<name>`, the two stacks to `--f-body` and `--f-caps`, and every Motion_Value that CSS needs to `--m-<name>`, with its unit (`ms`, `deg`, a scale factor or an opacity). It also sets the kit hooks `--signal-flash-bg` (Theme `glassLit`), `--away-bg` and `--away-fg`.
+- The CSS text uses only `var(--…)` for colours, fonts, times, angles, scales and opacities. Layout sizes (padding, gaps, radii) stay as plain CSS numbers.
+- Both CSS texts start with `[hidden] { display: none !important; }`. This fixes the old bug where `canvas.board { display: block }` beat the `hidden` attribute and left the old end text on the Lobby. Together with the one scene canvas, whose Lobby frame draws no Board part, a hidden element is never shown, focusable or exposed (Requirement 15.3).
+- Every control on both pages gets a dark fill, a thin gold border, Theme text colour and the body stack. A focused control shows `outline: 2px solid var(--c-gold-bright)`. A disabled one shows `opacity: var(--m-disabled)` and no glow (Requirements 6.9, 6.10, 17.12).
+
+### fonts.ts
+
+```ts
+export const FONT_FILES = { body: "/fonts/IMFeENrm28P.ttf", caps: "/fonts/IMFeENsc28P.ttf" } as const;
+export function loadThemeFonts(doc: Document, fetchBytes: (path: string) => Promise<ArrayBuffer>): void;
+```
+
+For each face, `loadThemeFonts` fetches the bytes from the page's own origin and builds `new FontFace(THEME.fonts.x, bytes)`. It calls `face.load()` and, once that resolves, `doc.fonts.add(face)`. Any failure is caught and ignored, so the Fallback_Fonts stay and nothing is shown (Requirement 1.10). Loading bytes this way does not depend on the Content-Type the server sends for `.ttf`, so the Node static file code needs no change. A loaded font applies to the DOM at once and to the canvas from its next frame (Requirements 1.5, 1.6).
+
+### Screen_Shell: clients/screen/shell.ts
+
+Replaces the old "Screen_Shell: clients/screen/shell.ts" section for the parts named here.
+
+```ts
+export type ShellInfo = {
+  status: string;                      // the status line text, "" when none
+  retry: boolean;                      // "Try again" applies
+  room: { code: string; url: string; warnings: readonly string[] } | null;
+  serverFull: boolean;
+};
+export type ScreenShell = { /* as today */ info(): ShellInfo; onInfo(fn: () => void): Cancel;
+  drawQr(canvas: HTMLCanvasElement, text: string): void; retry(): void };
+```
+
+The shell's `render()` already computes all of this. It now stores it in `info` and calls the `onInfo` listeners. `drawQr` is today's `drawQr` from `room-view.ts` (dark modules on white, quiet zone of 4). The demo keeps appending the shell elements, so its page does not change. The Spirit Board entry does not append them. The Game_Screen builds its own Lobby DOM from `info()` (Requirements 6.2 to 6.4, 6.13, 23.6).
+
+### Phone_Shell: clients/phone/shell.ts
+
+Replaces the old "Phone_Shell: clients/phone/shell.ts" section for the parts named here.
+
+```ts
+export function startPhoneShell(opts: {
+  doc: Document; win: Window;
+  createGame: (parts: PhoneShellParts) => { dispose(): void };
+  grantDots?: (doc: Document) => GrantDotsView;   // in place of the four grant lines
+  joinHeader?: (doc: Document) => HTMLElement;    // put before the join form
+}): void;
+```
+
+- With `grantDots`, the shell puts the view's element where the grant lines are (after every section, so it sits at the bottom of every view after the Start_Tap). It calls `set` for the four Grants once the Start_Tap is done. It calls `set("wakeLock", g)` from `keepWakeLock` and `set("sound", g)` from `soundStatus.onChange` (Requirement 17.7). Without the option, the four text lines stay as today (Requirement 17.9).
+- `PhoneShellParts` gets `audio`, `onFlash` and `signal(sound?)`, the parts that Requirement 23.6 names. `onFlash` wraps the Flash view, so listeners hear `true` when the Flash layer shows and `false` when it hides.
+- The Away overlay keeps `position: fixed; inset: 0; z-index: 1000` over the whole page, which covers the Grant_Dots too (Requirement 17.14).
+- The Upright_Note stays one in-flow line inside the view, as the controller spec builds it. It is not fixed or absolutely placed, so it covers no part of the view and the Grant_Dots below it stay visible (Requirement 17.15).
+
+### Pages, fonts, Vite and the Server
+
+Replaces the old "Pages, Vite and the Server" section for the parts named here.
+
+- `clients/spirit-board/index.html` and `phone/index.html`: `#app` is empty. A placeholder text would paint in the browser's default look. The `<body style="background:#07060a">` stays, so the first painted frame, before any script runs, is dark (Requirement 1.13). It is the only colour in those files. `tests/spirit-board-look-files.test.ts` requires it to equal `THEME.colours.room` and finds no other colour in either file (Requirement 23.15).
+- `clients/public/fonts/` holds `IMFeENrm28P.ttf`, `IMFeENsc28P.ttf` and `OFL.txt` (see "Font files and the font download task"). The demo pages never reference these files (Requirement 1.11).
+- Vite serves `clients/public/` at `/` in dev and copies it to `dist/` in a build. `vite.config.ts` does not change. The Node static file code serves `dist/fonts/…` through its existing rule.
+
+### Font files and the font download task
+
+The source is the Google Fonts repository: the family folder for IM Fell English (`ofl/imfellenglish/`) and the family folder for IM Fell English SC (`ofl/imfellenglishsc/`). This spec names the source in words only, with no web address. The files are used as released: TTF only, no woff2, no subsetting, no italic file (Requirement 1.7).
+
+| File in the Font_Folder | Taken from |
+|---|---|
+| `IMFeENrm28P.ttf` | the IM Fell English folder (the regular face only; its italic file is not taken) |
+| `IMFeENsc28P.ttf` | the IM Fell English SC folder |
+| `OFL.txt` | the `OFL.txt` of both folders. If the two are byte-equal, one copy. If they differ, both texts in full, one after the other, the IM Fell English text first (Glossary, Font_Licence_File). |
+
+A later task downloads the files once, by hand, with no npm package:
+
+1. Fetch the four files (two TTF, two `OFL.txt`) from the repository's raw file paths of a fixed commit, with `curl -fL` or a short `node -e` script using the built-in `fetch`. Note the commit id in the task's git commit message.
+2. Check each TTF:
+   - Its first four bytes are `00 01 00 00`, the TrueType sfnt version.
+   - Its `name` table, read by a short Node script with `node:fs` only, gives the family name of that face (IM FELL English, and IM FELL English SC), compared case-insensitively.
+   - `git hash-object` of the file equals the blob hash that the repository lists for that path at the noted commit. This shows the file is unchanged.
+3. Check each `OFL.txt` with the same blob hash test, then build the Font_Licence_File as the table says. It contains "SIL Open Font License" and a line that starts with "Copyright" (Requirement 23.12).
+4. Commit the files. `tests/spirit-board-look-files.test.ts` then checks the folder on every run (Requirement 23.12).
+
+### game.yaml
+
+Replaces the old "game.yaml" section. `outputs` becomes:
+
+```yaml
+outputs:
+  medium: signal, chime
+  keeper: heart pulse, thump
+  seer: clue text, whisper
+  guide: rumble
+  everyone: wrong notice, sting
+  game-screen: ambience
+```
+
+The other keys stay as they are (spirit-board Requirement 14.8, new wording).
+
+## Data Models
+
+### Theme colours
+
+Starting values. Luminance means WCAG 2 relative luminance. The checks named in the last column are the ones `tests/spirit-board-look-files.test.ts` runs.
+
+| Entry | Value | Used for | Check |
+|---|---|---|---|
+| `room` | `#07060a` | Room background, both pages (L ≈ 0.002) | L ≤ 0.05 |
+| `roomLost` | `#030204` | Lost room | L < L(`room`) |
+| `phoneBg` | `#0d0907` | Phone page background | L ≤ 0.05 |
+| `phoneGlow` | `#3a1e0c` | The faint warm glow on the phone | |
+| `wood` | `#2a1a10` | Board panel (L ≈ 0.013) | |
+| `woodLost` | `#140c08` | Lost Board (L ≈ 0.004) | L < L(`wood`) |
+| `woodGrain` | `#3a2416` | Grain lines | |
+| `brass` | `#a8833f` | Border, divider, moon, ring, dish | |
+| `gold` | `#d9b86a` | Titles, YES, NO, corners, Slot numbers, Option_Row | |
+| `goldBright` | `#f2d58a` | Focus mark, selected border | |
+| `goldCream` | `#ead7a0` | Letters A–Z | |
+| `letterGlow` | `#f5d78a66` | Glow round the letters | |
+| `darkLetter` | `#7a6f66` | Unlit Dark_Letter, dull brown-grey (L ≈ 0.165) | contrast with `wood` ≥ 3:1 (about 3.5) |
+| `wonLetter` | `#8a7d62` | Dimmed letters in Won | |
+| `cream` | `#eadfc4` | Body text, Player_Names (L ≈ 0.74) | contrast with `phoneBg` ≥ 4.5:1 |
+| `creamBright` | `#fff4d6` | Spelled_Letters, Won Ghost_Name | |
+| `muted` | `#9a8f7c` | Join URL, Phantom_Mark | contrast with `room` ≥ 4.5:1 |
+| `greyItalic` | `#8c857a` | "Empty seat" | contrast with `room` ≥ 4.5:1 |
+| `danger` | `#d0352b` | Cost_Text, wrong Lock flash, join errors, Crack glow | |
+| `heart` | `#b01a34` | Heart | |
+| `heartDull` | `#4a1a20` | Lost Heart | |
+| `heartGlow` | `#ff4a6a` | Heart glow, Heart_Button glow | glow change < 0.1 over its under-colours (Property 39) |
+| `ember` | `#e8892c` | Hold mark (orange, not one of the reds) | |
+| `wickEmber` | `#ff3a1a` | Wick_Ember | |
+| `flameOuter`, `flameMiddle`, `flameCore`, `flameBase` | `#ff8a2a`, `#ffd25a`, `#fffbe8`, `#4a7aff` | Flame layers and blue base | |
+| `glow` | `#ffb04a` | Glow and Board_Light | |
+| `smoke` | `#b8b0a8` | Smoke_Wisps | |
+| `fog` | `#8a8ca0` | Fog | text over Fog at `FOG_OPACITY_FRENZY` keeps 4.5:1 |
+| `dust` | `#f0e0b0` | Dust_Motes | |
+| `crack` | `#0c0604` | Crack lines | change < 0.1 over `wood` (Property 39); the Crack glow uses `danger` with the same check |
+| `woodFace` | `#0a0503` | Wood_Face | change < 0.1 over `wood` (Property 39) |
+| `redEdge` | `#9a0f1e` | Red_Edge_Pulse | change < 0.1 over the room layers (Property 39) |
+| `blackout` | `#000000` | Blackout | |
+| `ghost` | `#e8ecff` | Ghost_Figure (drawn at ≤ 60 % opacity) | |
+| `wonText` | `#d8d0f0` | "You found the spirit: NAME" (pale white-violet) | |
+| `lostLetter` | `#382e28` | Lost letters, YES, NO, moon, divider | contrast with `woodLost` > 1:1 and ≤ 1.5:1 (about 1.46) |
+| `lostName` | `#9a948a` | Lost Ghost_Name (muted grey-cream) | contrast with `woodLost` ≥ 3:1 |
+| `lostText` | `#eadfc4` | "The candle died" | |
+| `paper`, `paperInk` | `#e9dcbc`, `#2a1e14` | QR_Card and Clue_Card paper and ink | |
+| `violet` | `#7a5cc8` | Fake_Tell flick card (the text keeps `paperInk`) | contrast of `paperInk` with `violet` ≥ 3:1 (about 3.2) |
+| `glassDark`, `glassLit` | `#2a3240`, `#e4f0ff` | Spirit_Glass; the Flash (`--signal-flash-bg`) | |
+| `controlFill`, `controlBorder` | `#1a120d`, `#a8833f` | Buttons and inputs | |
+| `overlayBg`, `overlayText` | `#07060ad9`, `#eadfc4` | Away overlay | |
+| `scareBg`, `scareFace`, `scareDark` | `#000000`, `#e9e9f2`, `#000000` | Jump scare | |
+
+### Frame state
+
+```ts
+export type FrameState = {
+  at: Ms | null;                       // previous frame time
+  layout: SceneLayout | null;
+  drawnI: number;                      // Drawn_Intensity
+  cycles: Cycles;
+  pointer: Vec;                        // drawn Pointer
+  fx: Fx;                              // screen-fx.ts
+  flicker: FlickerState | null;        // the Candle_Flicker that shows
+  flash: ScreenFlash;                  // counted Flash_Cycle starts (flash-guard.ts)
+  heart: { beatAt: Ms; peakScale: number; peakGlowPct: number } | null;
+  round: RoundLook | null;             // per-Round picks
+  ends: { wonAt: Ms | null; scareFrom: Ms | null };
+  lobbyDirty: boolean;
+};
+export type RoundLook = {
+  startedAt: Ms; seed: number; jitter: readonly JitterLetter[];
+  cracks: readonly (readonly Vec[])[];
+  blackoutK: number;                                     // index of the next planned Blackout
+  nextBlackout: { at: Ms; len: number; depth: number };  // one dip
+  blackout: { start: Ms; len: number; depth: number } | null;   // the dip that shows
+};
+```
+
+`SceneFrame` is a plain object with one field per `ScenePart` that shows in this frame. Each field holds only numbers, strings and arrays (positions in Board units, offsets, opacities, levels, texts). A test can therefore check what a frame draws without a canvas.
+
+### Payloads
+
+Replaces the old "Payloads" table for these rows. Every other row stays.
+
+| Direction | Payload | When |
+|---|---|---|
+| Screen → Guide's holder | `{ k: "roles", r: ["guide"] }`, then `{ k: "intensity", i: 0 }` | deal |
+| Screen → Guide's holder | `{ k: "roles", r: ["guide","seer"], c: [...], n: 1, m: 5, i: 7 }` | State_Request while Playing |
+| Screen → Guide's holder | `{ k: "intensity", i: 12 }` (Intensity 0.6) | rounded Intensity changed, at least 500 ms after the last notice |
+| Screen → all phones | `{ k: "wrong" }` | a wrong Lock that did not end the Round |
+
+The largest payload, a Guide-and-Seer `roles` message with two clues, is under 160 bytes.
+
+### Round_Host state additions
+
+| Field | Type | Start |
+|---|---|---|
+| `notice` | `NoticeState` | set in the deal |
+| `kicked` | `Set<PlayerId>` (whole page) | empty |
+
+### Phone state additions
+
+The kept Intensity (0 after each `joined`), the Rumble loop or `null`, `latestTilt` and the last drawn tilt, the `FlickGate`, the Fake_Tell shown-at time and last due time, and the heart pulse and Clue_Blink timers.
+
+## Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+These properties are new for this spec. Property 32 replaces Property 17 of the spirit-board design, and Properties 27 and 28 replace its Property 20. Property 36 extends its Property 19. Every other spirit-board property still holds.
+
+Several criteria are merged into one property where one check covers them all. "A frame sequence" means a list of frames with generated times (gaps from 0 to 1500 ms, including repeats and long gaps), window sizes, and Round_States built by `startRound` and stepped by the Rules.
+
+### Property 1: Blend hits both ends and stays between them
+
+*For any* finite Calm_Value and Frenzy_Value with an absolute value of at most 1,000,000, `blend(calm, frenzy, 0)` is the Calm_Value, `blend(calm, frenzy, 1)` is the Frenzy_Value, and *for any* t in [0, 1] the result lies between the two (both included), within 1e-9 × max(1, |calm|, |frenzy|). *For any* t that is NaN, −Infinity or below 0, the result is the Calm_Value. *For any* t that is +Infinity or above 1, it is the Frenzy_Value. No call throws, and equal arguments give equal results.
+
+**Validates: Requirements 2.4, 2.5, 2.6, 2.7**
+
+### Property 2: Cycle positions stay continuous
+
+*For any* start position in [0, 1), any sequence of frame times from 0 to 10000 ms and any sequence of loop lengths (one per frame, from 1 to 60000 ms), the position after each `advanceCycle` call equals `wrap01(previous + dt / loop)` for that frame's loop length, lies in [0, 1), and is never reset to 0 because the loop length changed. A frame time of 0 or less, or one that is not finite, leaves the position unchanged.
+
+**Validates: Requirements 2.8, 7.8**
+
+### Property 3: Intensity matches its definition and never falls the wrong way
+
+*For any* Phase, Ghost_Name length from 4 to 6, Spelled_Letters count from 0 to length − 1, and Candle_Time (including negative values, 0, values above Candle_Start, ±Infinity and NaN), `intensityOf` returns a finite number in [0, 1] without throwing and without changing its frozen argument. It equals 0 outside Playing, and `min(1, max(letterPart, candlePart))` while Playing, with `letterPart` alone for a NaN Candle_Time. *For any* such arguments with a Candle_Time that is not NaN, a larger Spelled_Letters count never gives a smaller result, and a smaller Candle_Time never gives a smaller result. The examples 45000 → 0, 22500 → 0.5 and 0 → 1 (with 0 letters) hold.
+
+**Validates: Requirements 3.1, 3.2, 3.4, 3.5, 3.6, 3.9**
+
+### Property 4: Ease moves toward the target at a bounded speed
+
+*For any* previous Drawn_Intensity and target in [0, 1] and any sequence of frame times from 0 to 10000 ms (with the target fixed during the sequence), each `easeIntensity` result lies between the previous value and the target (both included), differs from the previous value by at most `dt / INTENSITY_EASE_MS`, and never passes the target. Once the frame times add up to `INTENSITY_EASE_MS` or more, the result equals the target. A frame time of 0 or less, or not finite, returns the previous value.
+
+**Validates: Requirements 3.10, 3.11**
+
+### Property 5: One Drawn_Intensity per frame drives every Blend
+
+*For any* frame sequence over every Phase, each `stepFrame` output has one `drawnI`. That value equals `easeIntensity(prev.drawnI, intensityOf(view state), dt, INTENSITY_EASE_MS)`, or the target itself on the first frame of a new Round. In that output:
+
+- every effect size in the `SceneFrame` (Board_Shake, Letter_Jitter and Pointer_Tremble amplitudes, flame size, lean, sway and squash ranges, Glow range, Crack opacity, Red_Edge_Pulse peak, Blackout depth factor, Fog opacity) equals the Blend of its Motion_Values at that `drawnI`;
+- the Wood_Face opacity equals `woodFaceLevel(p) × drawnI`;
+- the Ambience level and the heart sound level equal their Blends at that `drawnI` (the Ambience is 0 while the scare shows);
+- the drawn Pointer equals `smoothToward(prev.pointer, state.pointer)`, or the Pointer start position on the first frame of a Round.
+
+**Validates: Requirements 3.7, 3.8, 3.12, 7.2, 10.3, 12.1, 12.6, 19.3, 19.4, 19.9, 22.4**
+
+### Property 6: Frames never change the Round_State
+
+*For any* frame sequence, `stepFrame` leaves its deeply frozen `view.state` unchanged (no throw in strict mode), and the Rules' Pointer read by the next Round_Host tick is the one the Rules produced, whatever the Board_Shake, Letter_Jitter and Pointer_Tremble offsets were.
+
+**Validates: Requirements 9.7, 12.9, 22.5**
+
+### Property 7: The Game_Screen never shows more than 3 Flash_Cycles in 1000 ms
+
+*For any* realizable Screen run, the frames whose Counted_Effects count as a Flash_Cycle never number more than 3 in any span `[s, s + 1000)` with a whole-millisecond `s ≥ 0`. A frame counts when it starts the jump scare or a Blackout dip, or when the footprints (`screenFootprint`, measured by Relative_Luminance with `colour.ts`) of the Counted_Effects that start in it add up to at least `FLASH_FIELD_SHARE` of a Flash_Field (`countsAsFlash`). Starts in one frame count once.
+
+A realizable run is made only of what the game can produce: 1 to 3 Rounds, each started by Start and ended by Won or Lost then "Play again"; frame gaps from 0 to 1500 ms; Drawn_Intensity paths from the Rules' states; random seeds; a window of 1280 × 720 or 1920 × 1080; wrong Locks at least `LOCK_HOLD_MS` apart; at most one change to Lost per Round, with no trigger after it in that Round; Beats exactly `BEAT_INTERVAL_MS` apart on the Screen clock, reached by frames at any times; at most one Missed_Beat per Beat; and Off_Beat_Taps at any times. In the same runs:
+
+- every wrong Lock flash, Candle_Flicker and jump scare starts in the first frame after the report that brings it, and every Heart_Pulse (scale and glow) starts in its Beat frame;
+- a Candle_Flicker trigger while one shows restarts it with no new start;
+- no Blackout dip starts outside Playing;
+- a Blackout is skipped only in a frame where starting it would make the counted starts in a span, plus 1 kept for the jump scare while Playing, exceed 3; and no other Counted_Effect is ever skipped, delayed or held;
+- with the starting Motion_Values, no Blackout is skipped.
+
+**Validates: Requirements 4.1, 4.6, 4.7, 4.8, 10.6, 12.10**
+
+### Property 8: A Game_Phone never shows more than 3 Flash_Cycles in 1000 ms
+
+*For any* realizable phone run, the handler calls whose Counted_Effects count as a Flash_Cycle (`phoneFootprint` and `countsAsFlash`, on a page of 360 × 640 or 430 × 932) never number more than 3 in any whole-millisecond span of 1000 ms. A realizable run has one Role combination that the deal can give one Player (Guide, Seer, Medium, Keeper, Guide and Seer, or Medium and Keeper) and only messages the Round_Host can send it: Medium_Signals at least `SHAKE_WINDOW_MS` apart; Clue_Sets with at most two different ones in any 2000 ms; at most one Beat_Cue per Beat, each arriving at any time; and any Wrong_Notices, Intensity_Notices and repeats of the shown Clue_Set. In the same runs:
+
+- every Flash, Spirit_Glass light and Clue_Blink starts in the handler call that brings it;
+- every Heart_Button pulse, size and glow, starts in its Beat_Cue call;
+- Fake_Tell flicks start only on Fake_Clue cards, never on a Real_Clue card, and at least `FLASH_SPAN_MS` apart;
+- a trigger that comes while the same effect is shown makes no new start.
+
+**Validates: Requirements 4.2, 4.9, 18.7, 18.8**
+
+### Property 9: A Candle_Flicker changes only the flame
+
+*For any* frame input, the `SceneFrame` built with a running Candle_Flicker and the one built with none differ only in the flame brightness level. The Glow and Board_Light levels, the wax height and the flame shape are equal. The Glow and Board_Light levels are also the same for every state of the Flash_Guard, including a frame where it skips a Blackout.
+
+**Validates: Requirements 4.3, 4.4, 4.10**
+
+### Property 10: A Candle_Flicker dips once and comes back
+
+*For any* sequence of Candle_Flicker triggers and frame times, the flame level from `flickerLevel` reaches `FLICKER_LOW_LEVEL` or less at least once within `CANDLE_FLICKER_MS` of the first trigger, returns to 1 at the last trigger + `CANDLE_FLICKER_MS`, and, between the first trigger and that end, never falls again after it has started to rise (so a restart adds no new dip).
+
+**Validates: Requirements 10.6, 4.6**
+
+### Property 11: Scene_Layout fits every part
+
+*For any* window width from 1280 to 3840 and height from 720 to 2160 CSS pixels:
+
+- `sceneLayout` returns boxes for the Board, Heart, Candle, Cost_Text, Corner_Title, Corner_Room, Round_Status_Line and "Play again" that all lie inside the window and do not overlap;
+- the Board's height is its width × 0.6 within 1 CSS pixel;
+- the Board's box, shifted by `BOARD_SHAKE_FRENZY` units and turned by `BOARD_SHAKE_FRENZY_DEG` in any direction, stays inside the window;
+- the Board's box grown by the Planchette reach on every side stays inside the window and overlaps no other box;
+- a layout whose scale is 1.01 times larger breaks at least one of these rules.
+
+*For any* width and height from 1 to 1279 and 1 to 719 (and non-finite inputs), every box is finite with a size of 0 or more, and the Board keeps the 1000 : 600 ratio.
+
+**Validates: Requirements 5.3, 5.4, 5.5, 5.11, 9.9**
+
+### Property 12: Letters sit on their fields
+
+*For any* layout and any frame with Drawn_Intensity 0, each letter A–Z, YES and NO in the `SceneFrame` is centred on its `board.ts` field centre × `scale` + the Board's top-left corner, at a letter font size of at least 48 Board units. *For any* Drawn_Intensity, only the 17 letters picked for the Round have a Letter_Jitter offset. No Spelled_Letter, YES, NO, hold mark or wrong flash has one.
+
+**Validates: Requirements 5.7, 8.2, 12.12**
+
+### Property 13: The blanks row shows exactly the Spelled_Letters
+
+*For any* Round_State while Playing, the `SceneFrame` has exactly `name.length` underlines, and letter `n` of the Spelled_Letters above underline `n` and above no other underline. A wrong Lock adds no letter.
+
+**Validates: Requirements 8.7, 8.8**
+
+### Property 14: Dark_Letters are dull only when unlit
+
+*For any* Round_State while Playing and any Screen time, each Dark_Letter has the Theme's `darkLetter` colour and no glow when the time is at or after Lit_Until. Otherwise it has the same colour, glow and size as the other letters.
+
+**Validates: Requirements 8.9, 8.10**
+
+### Property 15: The hold mark fills from the bottom
+
+*For any* Round_State and Screen time, the hold mark is drawn only when `holdMark` returns a letter. Its fill height is the field height × `min(1, hold.ms / LOCK_HOLD_MS)`, measured from the field's bottom edge. It has height 0 at a hold of 0.
+
+**Validates: Requirements 8.11**
+
+### Property 16: Red shows only where allowed
+
+*For any* `SceneFrame`, the Theme colours `danger`, `heart`, `heartDull`, `wickEmber` and `redEdge` are used only by the wrong Lock flash, the Cost_Text, the Heart, the Crack glow, the Red_Edge_Pulse and the Wick_Ember. The letters, YES, NO, moon, divider, blanks, Spelled_Letters and hold mark never use them.
+
+**Validates: Requirements 8.13**
+
+### Property 17: The room is never still
+
+*For any* Screen time t ≥ 0 and any Drawn_Intensity in [0, 1], the Fog offset or at least one Dust_Mote position at t + 500 ms differs from its position at t by at least 1 Scene_Unit.
+
+**Validates: Requirements 7.4**
+
+### Property 18: Shake, jitter and tremble stay within their Blends
+
+*For any* time and any Drawn_Intensity in [0, 1], the Board_Shake shift is at most `blend(0, BOARD_SHAKE_FRENZY, i)` and its turn at most `blend(0, BOARD_SHAKE_FRENZY_DEG, i)`. Each jittering letter's shift and turn are at most `blend(0, LETTER_JITTER_FRENZY, i)` and `blend(0, LETTER_JITTER_FRENZY_DEG, i)`, and its loop length lies in [170, 290] ms. The Pointer_Tremble shift is at most `blend(0, POINTER_TREMBLE_FRENZY, i)`. At Drawn_Intensity 0, all of them are 0.
+
+**Validates: Requirements 9.6, 12.2, 12.11**
+
+### Property 19: Per-Round picks depend only on the seed
+
+*For any* seed, `pickJitter` returns 17 distinct letters A–Z and `crackPaths` returns 3 paths, each starting on a Board edge. Calling them again with the same seed gives deep-equal results.
+
+**Validates: Requirements 12.3, 12.5**
+
+### Property 20: Blackouts follow their plan
+
+*For any* seed and Round start time, the Blackouts of `blackoutPlan` are 3800 to 4800 ms apart, the first is at least 3800 ms after the Round start, each is one dip that lasts 80 to 100 ms, and each dip's depth lies in 55–78 %. Equal arguments give equal plans.
+
+**Validates: Requirements 12.7**
+
+### Property 21: The wax shows the Candle_Time
+
+*For any* Candle_Time (including negative, NaN and ±Infinity), the drawn wax height is the Stub height + (full height − Stub height) × `clamp01(candle / CANDLE_START_MS)`, with NaN counted as 0. The flame, Glow and Board_Light are drawn exactly when the Candle_Time is above 0.
+
+**Validates: Requirements 10.2, 10.7**
+
+### Property 22: The Glow stays in its range
+
+*For any* cycle position and Drawn_Intensity, `glowLevel` lies between `blend(72, 30, i)` and 100 percent. At Drawn_Intensity 0 it takes only the `GLOW_CALM_STEPS` step levels. At Drawn_Intensity 1 it is the smooth curve.
+
+**Validates: Requirements 10.4**
+
+### Property 23: The Heart pulses once per Beat
+
+*For any* frame sequence while Playing:
+
+- exactly one Heart_Pulse starts in each frame that reaches one or more new Beats, and none in any other frame;
+- each Heart_Pulse has both its scale change and its glow change (the glow is never left out);
+- during a pulse, the scale stays between 1 and the peak scale, and the glow between resting and the peak glow, with both peaks being the Blends at the starting frame's `drawnI`;
+- both are back to rest once `PULSE_SHARE_OF_BEAT × BEAT_INTERVAL_MS` has passed since the Beat;
+- with no pulse running, the scale is 1 and the glow is resting.
+
+**Validates: Requirements 11.1, 11.2, 11.3**
+
+### Property 24: The Ghost_Figure rises, then floats
+
+*For any* time since the Won Phase started, `ghostRise` gives an offset and an opacity. During the first 2400 ms both grow from 0 (to 60 Scene_Units and to `GHOST_OPACITY`) and never fall. From 2400 ms on, the opacity is `GHOST_OPACITY` and the offset stays within 60 ± 7 with no jump at 2400 ms.
+
+**Validates: Requirements 13.1, 13.7, 13.8**
+
+### Property 25: The Ghost_Figure covers no text it must not cover
+
+*For any* time since the Won Phase started and any layout, the Ghost_Figure's bounding box (its faded lower edge included) does not overlap the Ghost_Name row, the Won text or the "Play again" box, and lies inside the window.
+
+**Validates: Requirements 13.4**
+
+### Property 26: Seat_Rows list the seats as specified
+
+*For any* Player list of 0 to 8 Players with distinct Slots from 1 to 8 and any statuses, and any `live` and `gone` sets of ids:
+
+- `seatRows` gives one row per Slot 1–4 and one row per Player in Slots 5–8 (Players in `gone` left out), in ascending Slot order;
+- a row holds its Player's name and status, or `null` for an empty Slot 1–4;
+- the Phantom_Mark flag is true exactly for Players in `live`.
+
+**Validates: Requirements 6.5, 6.6, 6.14, 6.16, 15.8**
+
+### Property 27: Phantom_Namer gives valid, distinct names
+
+*For any* Player list of 0 to 8 accepted Player_Names (including names from the Phantom_Name_List and "Phantom N" names in any letter case), a Phantom count from 0 to 2 and any random values:
+
+- `phantomNamer` returns exactly that many names;
+- every name is accepted unchanged by `checkName`;
+- every name differs from the others and from every listed name, compared case-insensitively;
+- when the free list names run out, the rest are "Phantom N" with the lowest free N.
+
+**Validates: Requirements 16.4, 16.5**
+
+### Property 28: Phantom_Namer matches its model
+
+*For any* arguments as in Property 27, `phantomNamer` returns the same names in the same order as a reference model that, for each Phantom, takes the free names in list order and picks index `floor(r × free.length)`. So equal arguments give equal results, and each free name has an equal share of [0, 1).
+
+**Validates: Requirements 16.3, 16.7**
+
+### Property 29: Every listed name can be picked
+
+*For any* name in `PHANTOM_NAME_LIST`, there is a random value r in [0, 1) for which `phantomNamer([], 1, [r])` returns that name.
+
+**Validates: Requirements 16.6**
+
+### Property 30: The Guide_Dial shows the tilt
+
+*For any* Tilt_Value with each axis from −90 to 90, `dialPlace` returns a point inside the rim (rim included). It is the centre for `[0, 0]`. It lies in the direction of `(x, y)` (right for x > 0, below for y > 0). It is at the inner circle's radius when the tilt size equals `TILT_DEAD_ZONE`, and at the rim for every tilt size at or above `TILT_FULL_SPEED`. Its distance from the centre never falls when the tilt size grows.
+
+**Validates: Requirements 18.2, 18.3**
+
+### Property 31: The Guide's tilt passes through unchanged
+
+*For any* sequence of Tilt_Values that the kit Tilt_Input hands to the Game_Phone, the values passed to `link.setInput` are the same values in the same order. The Guide_Dial adds no `setInput` or `sendEvent` call.
+
+**Validates: Requirements 18.5, 22.7**
+
+### Property 32: Host payloads round-trip and the parser is exact
+
+Replaces Property 17 of the spirit-board design.
+
+*For any* valid `HostMsg`, including `roles` with and without `i`, `wrong` and `intensity` with `i` from 0 to 20, `parseHostMsg(JSON.parse(JSON.stringify(msg)))` deep-equals `msg`. *For any* JSON value and any valid payload with one change, `parseHostMsg` does not throw and returns `null` exactly when a reference predicate rejects it. The changes cover a field added, removed or retyped; `i` fractional, negative, above 20 or present without `"guide"` in `r`; and `c`, `n` or `m` present without `"seer"`. No valid `wrong` or `intensity` message has a field other than `k` and `i`.
+
+**Validates: Requirements 20.8, 20.11, 20.14**
+
+### Property 33: Intensity_Notices are spaced and carry the latest value
+
+*For any* sequence of rounded Intensity values (0 to 20) at increasing tick times, folding `noticeStep` from the deal's notice:
+
+- two sends are at least `NOTICE_GAP_MS` apart;
+- each send carries the value of its own tick, and that value differs from the last sent one;
+- a value that differs from the last sent one is sent no later than the first tick at or after the last send + `NOTICE_GAP_MS`, unless the value has gone back to the sent one by then.
+
+**Validates: Requirements 20.7**
+
+### Property 34: The phone answers the notices only where it should
+
+*For any* sequence of phone events (`joined`, and private or broadcast payloads from a pool with `wrong`, `intensity`, `roles` with and without `i`, broken payloads and all older kinds):
+
+- `nextPhoneView` sets `sting` exactly for a broadcast `wrong` while the view is a Role_View or the Watcher_View;
+- it reports `intensity` exactly for a readable private `intensity` or a `roles` message with `i`, with the value `i / 20`;
+- a notice never changes the view.
+
+The Intensity that `phone.ts` keeps is the latest reported value since the latest `joined`, or 0 before the first one.
+
+**Validates: Requirements 20.4, 20.6, 20.11**
+
+### Property 35: A Whisper plays only for a new Fake_Clue
+
+*For any* shown Clue_Set (or none) and any received Clue_Set, `newFakeClue` is true exactly when the received set holds a Fake_Clue whose text is not the text of any Fake_Clue in the shown set. The same set received again always gives false.
+
+**Validates: Requirements 20.3**
+
+### Property 36: Phantom_Bots ignore the new notices
+
+Extends Property 19 of the spirit-board design.
+
+*For any* sequence of payloads as in that property with `wrong` and `intensity` messages mixed in, the acts of `botReceive` and `botDue` are the same as for the sequence with those messages removed.
+
+**Validates: Requirements 20.12**
+
+### Property 37: The Planchette sits on the drawn Pointer
+
+*For any* frame while Playing, the Glass_Window centre in the `SceneFrame` equals the drawn Pointer plus the Pointer_Tremble offset, inside the Board_Shake transform. The Planchette is upright, with no turn other than the Board_Shake's.
+
+**Validates: Requirements 9.2**
+
+### Property 38: Small bright effects stay under the counted area
+
+*For any* window width from 1280 to 3840 and height from 720 to 2160 CSS pixels, the sum of the Screen footprints of the wrong Lock flash, the Candle_Flicker and the four dark effects (`screenFootprint` for `wrong-flash`, `candle-flicker`, `heart-glow`, `red-edge`, `crack-glow` and `wood-face`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsFlash` is false for any frame that starts only these effects. In the same windows, the Red_Edge band of width `redEdgeW` along each window edge overlaps neither the Board's box nor the Planchette's box (with its shadow) at any Pointer position on the Board, shifted by any Board_Shake and Pointer_Tremble offset up to their Frenzy_Values.
+
+**Validates: Requirements 4.1, 4.7**
+
+### Property 39: Dark effects stay under the counted change
+
+*For any* level pair `a1`, `a2` within an effect's level range at any Drawn_Intensity, and *for any* under-colour that the effect can cover, the Relative_Luminance change `|relLum(over(c, a2, u)) − relLum(over(c, a1, u))|` is below `FLASH_MIN_CHANGE` (0.1). The effects, colours, ranges and under-colours are:
+
+- Red_Edge_Pulse: `redEdge`, opacity 0 to `RED_EDGE_PEAK_FRENZY`, over `room`, `room` with `fog` at up to `FOG_OPACITY_FRENZY`, and both of those lit by `glow` at up to `BOARD_LIGHT_OPACITY`;
+- Heart_Pulse glow: `heartGlow`, opacity from `HEART_RESTING_GLOW` to its Frenzy peak, over the same room under-colours;
+- Crack lines and Crack glow: `crack` at up to `CRACK_OPACITY_FRENZY` and `danger` at up to `CRACK_GLOW_FRENZY`, over `wood`;
+- Wood_Face: `woodFace` at up to the loop peak (95 %), over `wood`;
+- Heart_Button glow: `heartGlow`, opacity from `HEART_RESTING_GLOW` to its Calm peak, over `phoneBg` and `phoneGlow`.
+
+In the same runs, `screenFootprint` and `phoneFootprint` give these effects no more than the Dust_Mote area (0 on the phone).
+
+**Validates: Requirements 4.7, 4.1, 4.2**
+
+### Checks that are not properties
+
+These run once per `vitest --run` as plain tests, because their input does not vary:
+
+- source text of the Game_Folder: no colour literal or font family name outside `theme.ts` (Requirement 1.2);
+- source text of the files of Requirement 2.3: no banned number literal (Requirement 23.14, rule in "Decisions");
+- the Theme: luminance and contrast checks of the Data Models table (Requirements 1.3, 7.5, 8.9, 14.3 to 14.5, 17.13);
+- `theme.ts` imports and contents (Requirements 1.12, 23.13);
+- Font_Folder contents and no other origin (Requirements 1.7, 1.8, 23.12);
+- `rules.ts` unchanged and `board.ts` fields unchanged (Requirement 23.4);
+- `package.json` and the lockfile with no new package (Requirement 23.5);
+- no image or audio file, and no encoded image or audio data (Requirement 23.8);
+- no trademark name (Requirement 23.7);
+- Motion_File orders and limits (Requirements 2.1, 2.9, 3.14);
+- the two game HTML pages: inline `<body>` background equal to `THEME.colours.room` and no other colour (Requirements 1.13, 23.15).
+
+## Error Handling
+
+| Situation | Handling | Requirement |
+|---|---|---|
+| A font fetch fails, the bytes are not a font, or `FontFace` is missing | Caught in `loadThemeFonts`. The face is never added, so the text stays in the Fallback_Fonts. No message shows. | 1.10 |
+| A font finishes loading mid-Round | DOM text changes at once. The canvas sets the font and measures again in the next frame. The cached letter images are re-made. | 1.6 |
+| No Web Audio on the Screen, or the unlock throws | No Ambience is made and the frame skips every sound. The Start press goes on, and the jump scare still shows for `JUMP_SCARE_MS`. | 14.2, 19.6 |
+| `audio.loop` throws for the Ambience | Caught. The Ambience stays `null`. Heart, "wrong" and scare sounds still play. | 19.7 |
+| `audio.play` throws | Caught for each sound. The drawing goes on. | 19.5 |
+| The phone's Sound_Status is not "granted" or its context is not running | No Thump, Chime, Whisper, Rumble or Sting. Nothing is queued for later. Views, inputs and the Short_Buzz work as usual. | 20.9, 21.5 |
+| No `navigator.vibrate` and the switch trick fails | The kit Tap_Haptic already swallows errors. The Heart_Button, the Thump and the Tap_Event go on. | 21.6 |
+| `wrong` or `intensity` message that does not parse, or in the wrong view | `nextPhoneView` keeps the view and plays nothing. A readable `intensity` is still kept for later. | 20.11 |
+| Wrong Lock and Lost in the same tick (different sub-steps) | Only the end broadcast. No Wrong_Notice, because the Phase is Lost when the Round_Host sends. | 20.5, 20.15 |
+| Window smaller than 1280 × 720 | The layout still gives finite boxes. Parts may overlap. The Round goes on. | 5.11 |
+| Window size changes during a Round | The next frame lays out again. The Round_State, Candle_Time, Pointer, cycle positions and the Ghost_Figure's point in its rise all stay. | 5.6, 13.9 |
+| Very long gap between frames (tab in the background) | `dt` is clamped to `INTENSITY_EASE_MS` for the Ease and to one loop length for each cycle. The Flash_Guard counts by real time, so a long gap only frees span room. Several Blackouts that came due during the gap give one dip at most. On a phone, overdue Fake_Tell flicks merge into one, and the flick gate keeps it at least 1000 ms after the last flick. | 3.11, 4.1, 4.2, 4.9 |
+| Screen_Shell has no Room_Code or the server is full | The QR_Card shows its texts with no QR code and no code. The "server full" message shows in the Lobby. | 6.13 |
+| A Phantom is kicked but the Player list still holds it | `seatRows` leaves it out from the next frame through `phantoms().gone`. | 15.8 |
+| "Play again" pressed twice | The first press hides the button and disarms it. The second press does nothing. | 15.7 |
+| Room lost during a Round | The Round_Status_Line shows the status text. "Try again" is offered in the Lobby only. | 5.8 |
+
+## Testing Strategy
+
+### Approach
+
+- **Property tests** cover Properties 1–37 with fast-check, which the project already pins (`"fast-check": "4.10.2"` in `devDependencies`). No package is added (Requirement 23.5). Each property is one `it(...)` running `fc.assert(fc.property(...), { numRuns: 100 })` or more. Each has the comment tag `Feature: spirit-board-look, Property N: <title>`, and its title holds the criterion numbers it validates (Requirement 23.1).
+- **Unit tests** cover the examples and edge cases of the prework: the Motion_File values, the Phase table of `scenePartsFor`, the first frames after Won → Lobby → Playing, the font loader with fakes, the Lobby and Round DOM with the fake `Document` of `games/spirit-board/screen.test.ts`, the phone parts with the fake `Document` of `phone.test.ts`, the Round_Host notices, and the kit loop with a fake `AudioContextLike`.
+- **Source-text checks** in `tests/` read files with `node:fs` and reuse `maskSource` and `withoutComments` from the existing test files.
+- **The Look_Check** covers drawing, sound and frame rate (Requirements 23.9, 23.10).
+- `tsc --noEmit` and `vitest --run` from the repository root, exit code 0, nothing skipped or marked todo (Requirement 23.3).
+
+PBT fits the pure core well: Blend, Ease, Intensity, the guards, the layout, the motion paths, Seat_Rows, Phantom_Namer, Guide_Dial, the wire parser and the notice timing are pure functions over large input spaces. The DOM, canvas output and audio get example tests and the Look_Check instead.
+
+### Generators (games/spirit-board/test-arbitraries.ts)
+
+New generators: `calmFrenzyArb`, `intensityArgArb` (with NaN and ±Infinity), `frameSeqArb` (frame gaps, window sizes, Phase path), `drawnIPathArb`, `screenRunArb`, `phoneRunArb`, `levelPairArb` and `underColourArb` (per dark effect, from the lists of Property 39), `windowArb` and `smallWindowArb`, `playerListArb` with `live` and `gone` sets, `acceptedNameArb`, `tiltArb`, `hostMsgArb` with one-change mutations, `noticeSeqArb`.
+
+The two run generators produce only what the game can produce (Requirements 4.1 and 4.2), and nothing else:
+
+- `screenRunArb` drives the real Rules. It builds 1 to 3 Rounds with `startRound`, each ended by Won or Lost and then "Play again". Between frames it feeds Rules inputs (tilt paths, taps, shakes), so wrong Locks, Off_Beat_Taps, Missed_Beats, Beats and the change to Lost come from the Rules themselves. That makes wrong Locks at least `LOCK_HOLD_MS` apart, Beats exactly `BEAT_INTERVAL_MS` apart on the Screen clock, at most one Missed_Beat per Beat, and at most one change to Lost per Round with no trigger after it. Frame gaps are 0 to 1500 ms, chosen apart from the Rules' 20 ms ticks, so frames reach Beats at any times. The window is 1280 × 720 or 1920 × 1080. Seeds come from fast-check.
+- `phoneRunArb` picks one Role combination the deal can give (Guide, Seer, Medium, Keeper, Guide and Seer, Medium and Keeper) and a page of 360 × 640 or 430 × 932. It then builds the messages for that phone: Medium_Signals with gaps of at least `SHAKE_WINDOW_MS`; Clue_Sets where any 2000 ms holds at most two different ones (repeats of the shown set allowed at any time); one Beat_Cue per Beat, each with its own arrival delay from 0 to 2000 ms; and Wrong_Notices and Intensity_Notices at any times.
+
+### Test files
+
+Replaces the old "Test files" table for the files named here. Every other row stays.
+
+| File | What it covers |
+|---|---|
+| `games/spirit-board/blend.test.ts` | Properties 1, 2, 4 |
+| `games/spirit-board/intensity.test.ts` | Property 3; examples for 3.3, 3.4 and 3.9 |
+| `games/spirit-board/motion.test.ts` | Motion_File values (2.1), loop orders (2.9), `INTENSITY_EASE_MS ≤ JUMP_SCARE_MS` (3.14), turn values inside their ranges, Frenzy sound levels above Calm (12.8) |
+| `games/spirit-board/colour.test.ts` | `relLum` and `contrast` on known WCAG values (black, white, mid grey); `over` at alpha 0 and 1 |
+| `games/spirit-board/flash-guard.test.ts` | Properties 7, 8, 38, 39; examples: a wrong Lock frame (wrong flash plus Candle_Flicker) counts as no Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.7); a Blackout due in a span that already holds 2 counted starts is skipped and the next one keeps its time (4.8); a dark effect whose colour is changed to white gets its whole box as footprint (4.7); a flick due 500 ms after the last one waits until 1000 ms (4.9) |
+| `games/spirit-board/scene-layout.test.ts` | Property 11; examples at 1280 × 720 and 1920 × 1080; 5.10 (no Phase input) |
+| `games/spirit-board/motion-paths.test.ts` | Properties 10, 17, 18, 19, 20, 22, 24; Smoke_Wisp timing examples (10.5, 10.8) |
+| `games/spirit-board/screen-frame.test.ts` | Properties 5, 6, 9, 12, 13, 14, 15, 16, 21, 23, 25, 37; examples: `scenePartsFor` for each Phase (5.1, 13.3, 14.3–14.7, 15.1); first Round frame (3.13, 15.4, 15.5); Won → Lobby clean frame (15.2, 15.6); resize (5.6, 13.9); wrong flash timing (8.12); Lost after the scare with "Play again" in the same frame (14.8) |
+| `games/spirit-board/seat-rows.test.ts` | Property 26 |
+| `games/spirit-board/lobby-view.test.ts` | 6.1–6.4, 6.8, 6.12, 6.13, 6.17: QR_Card parts, `drawQr` called with the URL, Option_Row buttons with `aria-pressed`, Reserved_Row empty, hidden Option_Row keeps its space |
+| `games/spirit-board/round-view.test.ts` | 5.2, 5.8, 13.6, 15.7: corners, status text joined in full, "Play again" hides in its handler and ignores a second press |
+| `games/spirit-board/screen.test.ts` | Changed: the Start handler unlocks, then starts one Ambience (19.1, 19.2); no Web Audio and a throwing loop (19.6, 19.7, 14.2); link events draw nothing until a frame (22.1, 22.2). Radio cases become Option_Row button cases. |
+| `games/spirit-board/phantom-names.test.ts` | Properties 27, 28, 29; the list rules (16.1) |
+| `games/spirit-board/wire.test.ts` | Property 32; examples for `wrong`, `intensity` and `roles` with `i` |
+| `games/spirit-board/round-host.test.ts` | Property 33 (`noticeStep`); examples: Phantom names come from the namer (16.2); `phantoms()` live and gone (16.10); one Wrong_Notice per wrong Lock and none for an ended report (20.5); the Intensity_Notice after the Guide's Roles message, to the Guide only (20.7, 20.8); the Guide's State_Request reply has `i` (20.14); no notices in Lobby, Won or Lost (20.15) |
+| `games/spirit-board/phantom-bot.test.ts` | Property 36 |
+| `games/spirit-board/phone-view.test.ts` | Properties 34, 35 |
+| `games/spirit-board/guide-dial.test.ts` | Property 30 |
+| `games/spirit-board/grant-dots.test.ts` | 17.6, 17.11: three distinct looks; all 12 accessible names |
+| `games/spirit-board/phone.test.ts` | Property 31; examples: Role_Headers per held Role in order (18.1); Clue_Cards and turns (18.6); Clue_Blink on the list, restart with no new dip (18.9, 4.9); Spirit_Glass follows `onFlash` and ignores shakes (18.10, 18.11, 18.16); Heart_Button pulse on Beat_Cue with no sound or haptic (18.14); Thump, Chime, Whisper, Sting and Rumble calls, and none without sound (20.1, 20.2, 20.9, 20.10, 20.13); no `vibrate` for any message (21.3); dial redrawn at most once per frame (22.8) |
+| `games/spirit-board/fonts.test.ts` | 1.5, 1.10: no `fonts.add` before `load()` resolves; a failed fetch or load adds nothing and throws nothing |
+| `games/spirit-board/look.test.ts` | Changed: the CSS starts with the `[hidden]` rule (15.3); every `var(--…)` that the CSS uses has an entry in `themeVars()`; both stacks come from `THEME.fonts` (1.1, 1.4) |
+| `kit/outputs/audio.test.ts` | `play` with a level; `loop` builds nodes, ramps with `setTargetAtTime`, stops and disconnects (19.8) |
+| `kit/outputs/tap-feedback.test.ts`, `signal-output.test.ts`, `kit/inputs/tap-input.test.ts` | A chosen sound is played. With none, `TAP_SOUND` and `SIGNAL_SOUND` play as before. |
+| `kit/outputs/flash.test.ts`, `clients/phone/away-overlay.test.ts` | The inline style uses the CSS variable with today's colour as fallback (1.11) |
+| `clients/phone/shell` tests (new, `clients/phone/shell.test.ts`) | With `grantDots`: four dots after the Start_Tap, none before, updates on wake-lock and sound changes (17.5, 17.7, 17.10). Without it: the four grant lines as today (17.9). The join header comes before the form (17.4). |
+| `tests/spirit-board-look-files.test.ts` | The "Checks that are not properties" list, including the HTML body background check (23.15) |
+| `tests/spirit-board-files.test.ts` | Changed: the background check reads `THEME.colours.room` and checks that each page's body background equals it |
+
+### Existing tests that change
+
+Requirement 23.3 lets these tests change or be replaced, because this spec replaces what they check. Each changed or new `describe` or `it` title names the criterion in the right-hand column.
+
+| Existing test | What happens to it | Title names |
+|---|---|---|
+| The "Phantom N" name cases in `phantom-names.test.ts` and `round-host.test.ts` | Replaced by Properties 27 to 29 and the Round_Host naming example | 16.2, 16.3, 16.4 |
+| The cases that show the player list in Won and Lost (`screen.test.ts`) | Now check that the Round_Screen hides the player list | 5.1 |
+| The grant text line cases of the Game_Phone (`clients/phone` shell and `phone.test.ts`) | Now check the Grant_Dots on the Game_Phone; the demo cases keep the lines | 17.5, 17.9 |
+| `games/spirit-board/board-draw.test.ts`, "hold mark (5.7)" | Moved to `screen-frame.test.ts`, Property 15 | 8.11 |
+| `board-draw.test.ts`, "blanks (5.8)" | Moved to `screen-frame.test.ts`, Property 13 | 8.7, 8.8 |
+| `board-draw.test.ts`, "Candle (8.8)" | Moved to `screen-frame.test.ts`, Property 21 | 10.2, 10.7 |
+| `board-draw.test.ts`, "what the screen shows" (Ghost_Name in Won and Lost, text only letters, Dark_Letters, scaling, heart enlarges) | Moved to `screen-frame.test.ts`: the Phase table, Property 14, Property 11 and Property 23 | 5.1, 13.3, 14.5, 8.9, 8.10, 5.4, 11.3 |
+| `board-draw.test.ts`, "wrong flash (5.13)" | Moved to `screen-frame.test.ts`, the wrong flash timing example | 8.12 |
+| `board-draw.test.ts`, "Candle_Flicker (8.15)" | Moved to `screen-frame.test.ts` and `motion-paths.test.ts`, Properties 9 and 10 | 10.6, 4.3 |
+| `board-draw.test.ts`, "Cost_Text (8.17, 8.18)" | Moved to `screen-frame.test.ts`; the place check uses the Cost_Text box | 10.9 |
+| `board-draw.test.ts`, "ghost reveal on Won (9.4)" | Moved to `screen-frame.test.ts` and `motion-paths.test.ts`, Properties 24 and 25, and the Lost text example | 13.1, 13.3, 14.6 |
+| `look.test.ts`, "uses the dark page background" | Reads `THEME.colours.room`; the luminance check moves to `tests/spirit-board-look-files.test.ts` | 1.3 |
+| `look.test.ts`, "has the Fake_Tell flicker class and the heart pulse class" (250 ms, scale 1.25) | Checks the classes use `--m-heart-peak`, `--m-pulse-ms` and the Fake_Tell variables | 18.14, 18.7 |
+| The radio button cases of `screen.test.ts` | Become Option_Row button cases | 6.8 |
+| The `role-block` markup cases of `phone.test.ts` | Become Role_Header cases | 18.1 |
+| The heart-pulse timer cases of `phone.test.ts` | Check the `pulse` and `pulse-glow` classes and their timer | 18.14 |
+| The background colour check in `tests/spirit-board-files.test.ts` | Compares each HTML body background to `THEME.colours.room` | 1.13, 23.15 |
+
+The case "loads no other stylesheet" in `look.test.ts` keeps holding unchanged (Requirement 1.9).
+
+### Look_Check
+
+The checklist file is `.kiro/specs/spirit-board-look/look-check.md`. It has one line per criterion number of Requirements 5 to 14, 17 to 20 and 22.6, with a pass or fail field and the setup of Requirement 23.10:
+
+- Game_Screen at 1280 × 720 and 1920 × 1080: Lobby; Playing with 0 letters; Playing with one letter left; Won; Lost.
+- Game_Phone on a real iPhone and a real Android phone in portrait, in every view of Requirement 17.1 and every Role_View combination of Requirement 18.15.
+- Game_Phone at 360 × 640 in portrait.
+- The frame rate check of Requirement 22.6: 1920 × 1080 in the latest Chrome on the user's laptop, 4 Role_Holders, one letter left, frames counted per second for 10 s.
+
+## Decisions
+
+Things the requirements left to design, with the reason for each choice.
+
+- **Font_Folder is `clients/public/fonts/`.** It is Vite's default public folder for the `clients` root, so dev and build serve it at `/fonts/` on the page's own origin with no config change.
+- **Fonts load as bytes through `fetch` and `FontFace`.** This gives no invisible-text period, since a family is unknown to the page until it is added. It also does not depend on the MIME type the server sends for `.ttf`, so `server/static-files.ts` needs no change.
+- **Font files are TTF from the Google Fonts repository.** The two family folders are the fonts' official release (Requirement 1.7). They ship TTF files and no woff2, so the files are used as released. `OFL.txt` holds the two folders' licence texts: one copy if they are byte-equal, both in full if they differ (see "Font files and the font download task").
+- **Colours are hex strings.** `#rrggbb` and `#rrggbbaa` work in canvas and CSS, and a test can parse them. An `rgba(` built in code would itself be a colour literal under Requirement 1.2.
+- **CSS gets Theme and Motion values through custom properties.** One `themeVars()` call per page sets them on `<html>`. The CSS text holds only `var(--…)`, so it carries no literal, and Game 2 can swap the palette by swapping the values.
+- **Kit colours become CSS variables with today's value as fallback** (`--signal-flash-bg`, `--away-bg`, `--away-fg`). The demo pages never set them, so they look as before (Requirement 1.11).
+- **The Screen knows its Phantoms from the Round_Host.** The Round_Host already keeps the ids of the Phantoms it creates. `phantoms()` exposes `live` and `gone`, and the Phantoms send nothing new (Requirement 16.10).
+- **The flash model uses footprints, an upper bound.** Measuring every drawn pixel would need a canvas in Node. Instead each Counted_Effect gets the largest area it can change by 0.1 or more in Relative_Luminance, computed from the Theme colours, its level range and the layout. The model can count too much but never too little, so a pass in Node is a pass on the real display.
+- **Dark effects are kept dark by design values, not by the guard.** The Heart glow's resting opacity (0.25), the Board_Light opacity (0.35), the Red_Edge band and the draw order were chosen so that every dark effect stays under a change of 0.1 (Property 39). The guard then has nothing to skip but a Blackout, and the Keeper's rhythm on the Heart is never cut.
+- **The Screen guard checks only Blackouts.** Requirement 4.8 says the Blackout goes first. With the other optional effects at a footprint of 0, it is also the only one that needs a check. It keeps 1 of the 3 span places free for the jump scare while Playing. With the starting values, no Blackout is ever skipped.
+- **The phone gate spaces Fake_Tell flicks by 1000 ms.** With at most 2 Clue_Blinks in a span, 1 flick fills the third place. The Flash comes at most every 3000 ms, and no phone holds both the Medium and the Seer, so no reserve logic is needed.
+- **A Flash_Cycle counts in a span when it starts in that span.** This matches "start in the same drawn frame", and it gives the guard a simple, exact test (`t < floor(c) + 1000`).
+- **The Red_Edge_Pulse is drawn above the Planchette and below the Heart and the Candle.** Requirement 9.4 wants the Planchette below it. Drawing the Heart and the Candle on top keeps the band off every bright pixel, so its change stays at about 0.03.
+- **The Planchette's size for Requirement 5.5 is measured from the Glass_Window centre.** The window sits near the top, so the body reaches 95 units below the Pointer and only 45 above. The reach of 100 units round the Board is half of the Planchette's box when that box is centred on the Pointer, so Requirement 9.9 holds at every edge.
+- **The Cost_Text box is a column.** Requirement 10.9 ties the text's height to the flame, which moves down as the wax burns. The column covers that whole range, and the text is drawn inside it at the current flame height.
+- **Number-literal rule for Requirement 23.14.** The test scans the files of Requirement 2.3 with comments and strings masked, except CSS template text, which it scans separately. It flags a TypeScript number literal when it is not 0, 1, 2 (as `2 * Math.PI` or a divisor of 2 for a half), 100, 1000, 180 or 360, and the same statement contains one of these words (case-insensitive): `ms`, `loop`, `period`, `fade`, `alpha`, `opacity`, `angle`, `deg`, `rot`, `turn`, `scale`, `sway`, `jitter`, `tremble`, `shake`, `drift`, `rise`, `float`, `pulse`, `flicker`, `blink`, `count`, `speed`, `duration`, `level`, `gain`. In CSS text it flags any number with the unit `ms`, `s`, `deg`, `turn` or `rad`, any number in an `opacity`, `scale(`, `rotate(`, `translate`, `brightness(`, `animation` or `transition` value, and any `@keyframes` step other than `0%` and `100%`. Layout and shape numbers in drawing code (Board positions, control sizes, bezier points) are not flagged. A false hit is fixed by moving the number to the Motion_File, which keeps the rule strict.
+- **"Try again" stays in the Lobby.** The Round_Status_Line is one line of text (Requirement 5.8). A lost room during a Round shows there as text, and the host can retry after "Play again".
+- **The Rumble checks sound when the Guide Role_View is built.** If sound is not available then, no Rumble plays until the next Guide Role_View (Requirement 20.9, "not later").
+- **The Seat_Mode choice uses buttons with `aria-pressed`.** Radios are reached by Tab only once per group, and Requirement 6.8 asks that Tab reach each option.
+
+## Risks
+
+Replaces the old "Risks" bullet about placeholder art and sound. The other old bullets stay.
+
+- **Frame rate.** Glows, gradients and 26 jittering letters at 60 fps are the heaviest part. Cached grain and letter images and gradient flames keep the frame cheap. The Look_Check of Requirement 22.6 is the gate. If it fails, cut the Letter_Jitter glow first.
+- **Flash model values sit close to their limits.** The small Screen footprints add up to about 31 400 of the 36 889 units² allowed, and the Heart glow is at about half of the 0.1 change. A tuning of the flame size, the Heart glow or the Board_Light can push one over. Properties 38 and 39 then fail and name the effect. The fix is to tune it back, or, for the effects that Requirement 4.8 lets the guard skip, to add a skip check like the Blackout's.
+- **Font licence lines.** The test of Requirement 23.12 wants a line that starts with "Copyright". The download task checks this before it commits the files. If the release's licence text does not have such a line, the test or the file needs a decision then.

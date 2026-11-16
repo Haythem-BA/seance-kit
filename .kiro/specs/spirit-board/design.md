@@ -2,25 +2,23 @@
 
 ## Overview
 
-Changed by spirit-board-look — see its design.md.
+This design covers Game 1, Spirit Board, in `games/spirit-board/`, plus the small shell, server and kit changes the requirements list: two game pages, a Screen_Shell and a Phone_Shell split out of the kit demo clients, two more server redirects, and the move of the Phantom class to `kit/phantoms/phantom.ts`. The look and sound of the game (Theme, fonts, the scene canvas, the Lobby_Screen and Round_Screen, the phone Role parts, the Screen and phone sounds, Phantom names, the Wrong_Notice and the Intensity_Notice) belong to the spirit-board-look design. This document summarises them where they touch the parts below.
 
-This design covers Game 1, Spirit Board, in `games/spirit-board/`, plus the small shell, server and kit changes the requirements list: two game pages, a Screen_Shell and a Phone_Shell split out of the kit demo clients, two more server redirects, and the move of the Phantom class to `kit/phantoms/phantom.ts`.
-
-It builds on the lobby-sync design (`.kiro/specs/lobby-sync/design.md`) and the controller design (`.kiro/specs/controller/design.md`). Nothing in `kit/lobby/`, `kit/sync/`, `kit/inputs/` or `kit/outputs/` changes. The game only uses the existing Screen_Link calls (`onInput`, `onEvent`, `onPlayers`, `onStatus`, `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`), the existing Phone_Link calls (`on`, `setInput`, `sendEvent`), the kit inputs and outputs, and the Phantom class as it is.
+It builds on the lobby-sync design (`.kiro/specs/lobby-sync/design.md`) and the controller design (`.kiro/specs/controller/design.md`). Nothing in `kit/lobby/` or `kit/sync/` changes. `kit/outputs/` gets the small additions of the spirit-board-look spec: a sound loop with a loudness ramp, a loudness argument for `play`, more wave types (noise included), a sound argument for the Tap_Sound and the Signal_Sound, and CSS variables with today's colours as fallback for the Flash. `kit/inputs/tap-input.ts` gets an optional `sound`. The kit demo pages keep their look and sounds. The game uses the existing Screen_Link calls (`onInput`, `onEvent`, `onPlayers`, `onStatus`, `sendPrivate`, `broadcast`, `lock`, `unlock`, `kick`), the existing Phone_Link calls (`on`, `setInput`, `sendEvent`), the kit inputs and outputs, and the Phantom class as it is.
 
 Main decisions:
 
-- **Three layers in the Game_Folder.** `rules.ts` (with its helpers `board.ts`, `clues.ts`, `names.ts`, `random.ts`, `constants.ts`) is pure. `round-host.ts` connects the Rules to a Screen_Link with an injected clock, scheduler and random source, and runs in Node. `screen.ts` and `phone.ts` are the only files that touch the DOM, timers and Web Audio.
+- **Three layers in the Game_Folder.** `rules.ts` (with its helpers `board.ts`, `clues.ts`, `names.ts`, `random.ts`, `constants.ts`) is pure. `round-host.ts` connects the Rules to a Screen_Link with an injected clock, scheduler and random source, and runs in Node. A pure frame step (`screen-frame.ts` and the pure look files it calls) decides what each frame draws and plays. `screen.ts`, `phone.ts` and the drawing and DOM files they use (`draw-*.ts`, `lobby-view.ts`, `round-view.ts`, `phone-parts.ts`, `grant-dots.ts`, `fonts.ts`) are the only files that touch the DOM, canvas, timers and Web Audio.
 - **Random values are one seed per Round.** `startRound` takes a 32-bit seed. The Round_State carries the state of a small seeded generator (mulberry32), and every later draw (Drift, Medium_Signal gaps, new Clue_Sets) takes it from there and stores the next state. The same arguments always give the same result (Requirement 13.1), and a test fixes a whole Round with one number.
-- **The Round_Host steps the Rules on a fixed 20 ms tick**, separate from drawing. The Game_Screen draws on `requestAnimationFrame` from the Round_Host's latest state and smooths the Pointer (`realtime.md`, "Screen side").
+- **The Round_Host steps the Rules on a fixed 20 ms tick**, separate from drawing. The Game_Screen draws on `requestAnimationFrame` from the Round_Host's latest state through one pure `stepFrame` call per frame, and smooths the Pointer (`realtime.md`, "Screen side").
 - **Page entries without URL rewrites.** The two HTML pages live at `clients/spirit-board/index.html` and `clients/spirit-board/phone/index.html`, so Vite serves them at `/spirit-board/` and `/spirit-board/phone/` in dev and builds them to `dist/spirit-board/…`, which the existing static file code already serves. Their start scripts live in `clients/screen/` and `clients/phone/`, next to the shell parts they pass in.
 - **Phantoms stay dumb.** The Phantom_Bot is a pure function of received payloads, the time and random numbers. A small driver reads new entries of `Phantom.privates` on each Round_Host tick and calls `Phantom.shake()` / `Phantom.tap()`. No new Phantom API is needed.
 
+Details: spirit-board-look design.md, section "Overview".
+
 ### Values chosen in design
 
-Changed by spirit-board-look — see its design.md.
-
-The requirements leave these values to design. All are named constants in `games/spirit-board/constants.ts` (or the file named), so tuning changes one line.
+The requirements leave these values to design. The game values are named constants in `games/spirit-board/constants.ts` (or the file named), so tuning changes one line. Colours and font names live in the Theme (`theme.ts`) and every motion number in the Motion_File (`motion.ts`), as the spirit-board-look spec sets.
 
 | Value | Choice | Why |
 |---|---|---|
@@ -44,13 +42,15 @@ The requirements leave these values to design. All are named constants in `games
 | Round_Host tick (`HOST_TICK_MS`) | 20 ms | 50 steps per second, faster than the 30 Hz tilt. A Lock lands within 20 ms of the 2000 ms hold. |
 | Pointer smoothing | Each frame the drawn Pointer moves 30 % of the remaining distance toward the Rules' position | Never jumps and never overshoots (Requirement 4.6). At 60 fps it reaches 95 % in about 140 ms. |
 | Random generator | mulberry32 over a 32-bit state stored in the Round_State | Tiny, pure, good enough for a game. Seeds come from the caller (`Math.random` on the Screen, fixed numbers in tests). |
-| Page background | `#07060a` | Relative luminance about 0.002 (limit 0.05, [WCAG 2.1 definition](https://www.w3.org/TR/WCAG21/#dfn-relative-luminance)). |
-| Phone heart pulse | Scale 1.25 and brighter for 250 ms, CSS transition | Ends well before the next Beat (Requirement 10.4). |
-| Candle_Flicker, wrong flash, jump scare | 300 ms, 500 ms, 2000 ms (the Tunable_Constants) | As the requirements give them. |
-| Clue_Blink | `CLUE_BLINK_MS` = 600 ms, one CSS animation iteration on the whole Clue list: brightness 1 → 1.8 → 1 | One brightness change, applied alike to every Clue, so the text stays readable (it gets brighter, never dimmer). Different from the Fake_Tell, which is a per-line flicker on Fake_Clues only (Requirements 6.15, 6.16). |
-| Cost_Text | `COST_TEXT_MS` = 1200 ms, drawn above the Candle | Long enough to read "−10 s" at a glance, shorter than the 2000 ms jump scare (Requirements 8.17, 8.18). |
-| Screen sounds | `HEART_SOUND` (triangle 55 Hz, 5 ms attack, 180 ms release), `WRONG_SOUND` (triangle 110 Hz, 5 ms, 250 ms), `SCARE_SOUNDS` (sine 90 Hz and triangle 233 Hz together, 2 ms attack, 1500 ms release) | Built from the kit `SoundSpec`, played through the kit `AudioOut`. Art and sound polish is out of scope. |
-| Jump scare image | A pale face drawn on a full-page canvas (two black eyes, open mouth) | No asset pipeline needed now. Replaced by real art in polish. |
+| Page background | Theme `room` = `#07060a`, also written as the inline `<body>` background of both game HTML pages | Relative luminance about 0.002 (limit 0.05, [WCAG 2.1 definition](https://www.w3.org/TR/WCAG21/#dfn-relative-luminance)). The inline colour keeps the first painted frame dark. |
+| Phone heart pulse | The Heart_Button pulse has the Heart_Pulse shape at its Calm_Values: scale 1 → 1.2 → 1 and glow up to 50 % above resting, within the first 30 % of Beat_Interval (300 ms) | Ends well before the next Beat (Requirement 10.4). |
+| Candle_Flicker, wrong flash, jump scare | 300 ms, 500 ms, 2000 ms (the Tunable_Constants). A Candle_Flicker dims only the flame to 30 % or less and starts in the first frame after its report, with no delay | As the requirements give them. |
+| Clue_Blink | `CLUE_BLINK_MS` = 600 ms. The class `clue-blink` on the whole Clue list sets `brightness(1.25)` (`CLUE_BLINK_BRIGHTNESS`) with a 150 ms fade (`CLUE_BLINK_FADE_MS`); a second blink while one shows only re-arms the timer | One brightness change, applied alike to every Clue_Card, so the text stays readable (it gets brighter, never dimmer). Different from the Fake_Tell, which flicks a Fake_Clue card to violet (Requirements 6.15, 6.16). |
+| Cost_Text | `COST_TEXT_MS` = 1200 ms, in danger red, in the Cost_Text column left of the Candle, at the flame's height | Long enough to read "−10 s" at a glance, shorter than the 2000 ms jump scare (Requirements 8.17, 8.18). |
+| Screen sounds | `HEART_SOUND` (triangle 55 Hz, 5 ms attack, 180 ms release, played at a loudness that blends from 0.5 to 0.9 with the Drawn_Intensity), `WRONG_SOUND` (triangle 110 Hz, 5 ms, 250 ms), `SCARE_SOUNDS` (sine 90 Hz and triangle 233 Hz together, 2 ms attack, 1500 ms release), and the Ambience loop (two low sine drones, 55 Hz and 82.4 Hz, and a quiet low-passed noise layer) | Built from the kit `SoundSpec` and `LoopSpec`, played through the kit `AudioOut`. |
+| Jump scare face | A pale face drawn in code on a full-page canvas (two black eyes, open mouth), in Theme colours | No image file (spirit-board-look Requirement 14.1). |
+
+Details: spirit-board-look design.md, sections "Values chosen in design" and "motion.ts (the Motion_File)".
 
 ## Architecture
 
@@ -65,7 +65,8 @@ flowchart LR
     RH --> R["rules.ts (pure)"]
     RH --> PB["phantom-bot.ts (pure)"]
     RH --> PH["kit/phantoms/phantom.ts<br/>(solo seats)"]
-    GS --> DR["board-draw.ts, screen-fx.ts<br/>rAF drawing, Screen sounds"]
+    GS --> SF["screen-frame.ts (pure)<br/>stepFrame(): screen-fx, intensity,<br/>flash-guard, scene-layout, motion-paths"]
+    GS --> DR["draw-*.ts, lobby-view.ts, round-view.ts<br/>rAF drawing, Screen sounds, Ambience"]
     SS --> SL["kit Screen_Link"]
     RH --> SL
   end
@@ -76,7 +77,8 @@ flowchart LR
     PE["clients/phone/spirit-board.ts<br/>(Page_Entry)"] --> PS["clients/phone/shell.ts<br/>Phone_Shell"]
     PE --> GP["games/spirit-board/phone.ts"]
     GP --> PV["phone-view.ts (pure)"]
-    GP --> KI["kit inputs: Tilt, Shake, Tap<br/>kit Signal_Output"]
+    GP --> PF["phone-fx.ts, guide-dial.ts (pure)<br/>phone-parts.ts, grant-dots.ts"]
+    GP --> KI["kit inputs: Tilt, Shake, Tap<br/>kit Signal_Output, kit sounds"]
     PS --> PL["kit Phone_Link"]
     GP --> PL
   end
@@ -85,9 +87,9 @@ flowchart LR
   PH <-- "same messages as a phone" --> RL
 ```
 
-### Round flow
+Details: spirit-board-look design.md, section "Runtime view".
 
-Changed by spirit-board-look — see its design.md.
+### Round flow
 
 ```mermaid
 sequenceDiagram
@@ -98,10 +100,10 @@ sequenceDiagram
   participant L as Screen_Link
   participant Ph as Game_Phones
   H->>S: Start (seat mode)
-  S->>S: audio.unlock() (before any await)
+  S->>S: audio.unlock() (before any await), then audio.loop(AMBIENCE) once per page
   S->>RH: start(mode)
   alt Phantoms needed (Req 3.5)
-    RH->>P: new Phantom, join(room, "Phantom N")
+    RH->>P: new Phantom, join(room, name from phantomNamer)
     loop every tick, up to 5000 ms
       RH->>RH: all Phantoms connected in Player list?
     end
@@ -109,19 +111,24 @@ sequenceDiagram
   RH->>RH: startRound(snapshot of humans, Phantom ids, mode, seed, now)
   RH->>L: lock()
   RH->>L: sendPrivate(roles [+ clues for the Seer]) to each Role_Holder
+  RH->>L: sendPrivate({k:"intensity", i}) to the Guide's holder, after its roles
   RH->>L: sendPrivate(watch) to each Watcher
   loop every 20 ms tick while Playing
     RH->>RH: step(state, now, dt) → Call_Result
     RH->>L: Beat_Cue → Keeper, Medium_Signal → Medium, Clue_Set → Seer
+    RH->>L: broadcast {k:"wrong"} for a wrong Lock that did not end the Round
+    RH->>L: Intensity_Notice → Guide (rounded value changed, ≥ 500 ms after the last)
     RH->>P: Phantom_Bot drivers poll (shake / tap)
   end
   Ph->>L: input (tilt), event (tap, shake, sync)
-  L->>RH: applyTilt / applyEvent / State_Request reply
+  L->>RH: applyTilt / applyEvent / State_Request reply (the Guide's reply carries i)
   RH->>L: broadcast {k:"phase", ph:"won"|"lost", name}
   H->>S: Play again
   S->>RH: playAgain()
   RH->>L: kick each own Phantom, unlock(), broadcast {k:"phase", ph:"lobby"}
 ```
+
+Details: spirit-board-look design.md, sections "round-host.ts (pure)" and "Frame loop on the Game_Screen".
 
 ### Round_Host states
 
@@ -157,36 +164,58 @@ games/spirit-board/
                          letterNumber()
   wire.ts        (pure)  payload builders and parsers for Round_Host ↔ Game_Phone
                          (the Seer's Clue_Set carries the Letter_Number)
-  phantom-names.ts (pure) phantomNames()
-  round-host.ts  (pure)  createRoundHost(): Rules ↔ Screen_Link, Phantom seats
+  phantom-names.ts (pure) PHANTOM_NAME_LIST, phantomNamer()
+  round-host.ts  (pure)  createRoundHost(): Rules ↔ Screen_Link, Phantom seats, Wrong_Notice,
+                         Intensity_Notice
   phantom-bot.ts (pure)  botReceive(), botDue(), createBotDriver()
-  screen-fx.ts   (pure)  feedback timers for the Game_Screen (flash, flicker, scare, pulse,
-                         Cost_Text) and the end texts
-  phone-view.ts  (pure)  nextPhoneView(): which Phone_View to show, and whether a Clue_Blink starts
-  look.ts                colours and CSS text for both pages (Fake_Tell and Clue_Blink classes)
-  screen-sounds.ts       HEART_SOUND, WRONG_SOUND, SCARE_SOUNDS (SoundSpec data)
-  board-draw.ts          canvas drawing of Board, Pointer, hold mark, Candle, Cost_Text, blanks,
-                         end text, ghost, scare
-  screen.ts              mountSpiritBoardScreen(): Round_Host + DOM + rAF + audio
-  phone.ts               mountSpiritBoardPhone(): Phone_Views + kit inputs, Letter_Line, Clue_Blink
+  screen-fx.ts   (pure)  Cost_Text, end texts, Pointer smoothing, and the wrong flash, flicker,
+                         scare and Beat triggers that the frame step uses
+  phone-view.ts  (pure)  nextPhoneView(): which Phone_View to show, and whether a Clue_Blink,
+                         Sting or Whisper starts
+  theme.ts               the Theme: every colour and font family name (spirit-board-look)
+  motion.ts      (pure)  the Motion_File: every Motion_Value (spirit-board-look)
+  blend.ts, intensity.ts, colour.ts, flash-guard.ts, scene-layout.ts, motion-paths.ts,
+  screen-frame.ts, seat-rows.ts, guide-dial.ts, phone-fx.ts
+                 (pure)  the look logic of the spirit-board-look spec
+  look.ts                CSS text of both pages, built from CSS custom properties (themeVars())
+  fonts.ts               loads the Theme_Fonts with FontFace
+  screen-sounds.ts       HEART_SOUND, WRONG_SOUND, SCARE_SOUNDS (SoundSpec) and AMBIENCE (LoopSpec)
+  phone-sounds.ts        THUMP, CHIME, WHISPER, RUMBLE, STING
+  draw-room.ts, draw-board.ts, draw-planchette.ts, draw-candle.ts, draw-heart.ts,
+  draw-effects.ts, draw-ends.ts
+                         canvas drawing of the scene (replaces the deleted board-draw.ts)
+  lobby-view.ts, round-view.ts
+                         DOM of the Lobby_Screen and the Round_Screen
+  screen.ts              mountSpiritBoardScreen(), installScreenLook(): Round_Host + DOM + rAF + audio
+  phone-parts.ts, grant-dots.ts
+                         DOM of the Role_Headers, Role parts, join header and Grant_Dots
+  phone.ts               mountSpiritBoardPhone(), installPhoneLook(), createGrantDots(),
+                         buildJoinHeader(): Phone_Views, kit inputs, Letter_Line, Clue_Blink, sounds
   test-arbitraries.ts    fast-check generators (test support)
   *.test.ts              unit and property tests next to each file
 kit/phantoms/
   phantom.ts             moved from phantoms/phantom.ts; imports now "../sync/…", "../inputs/…"
   phantom.test.ts        moved from phantoms/phantom.test.ts
 phantoms/                deleted
+kit/outputs/, kit/inputs/tap-input.ts
+                         changed by spirit-board-look: sound loop, loudness, noise wave, chosen
+                         Tap_Sound and Signal_Sound, CSS variable for the Flash colour
 clients/
+  public/fonts/          the two Theme_Font TTF files and OFL.txt (spirit-board-look)
   spirit-board/
-    index.html           Game_Screen page: title "Spirit Board", script /screen/spirit-board.ts
-    phone/index.html     Game_Phone page: title "Spirit Board – phone", script /phone/spirit-board.ts
+    index.html           Game_Screen page: title "Spirit Board", empty #app, script /screen/spirit-board.ts
+    phone/index.html     Game_Phone page: title "Spirit Board – phone", empty #app, script /phone/spirit-board.ts
   screen/
-    shell.ts             new: Screen_Shell (link, status line, retry, room view, Player list)
+    shell.ts             new: Screen_Shell (link, status line, retry, room view, Player list,
+                         info(), onInfo(), drawQr(), retry())
     main.ts              changed: kit demo built on shell.ts plus New room, Delay_Stats_Panel, debug
     room-view.ts         changed: joinUrl() and the room state take a phone path
     room-view.test.ts    changed: one case for "/spirit-board/phone/"
     spirit-board.ts      new: Game_Screen Page_Entry
   phone/
-    shell.ts             new: Phone_Shell (start tap, join form, reconnect and end views, outputs)
+    shell.ts             new: Phone_Shell (start tap, join form, reconnect and end views, outputs,
+                         grantDots and joinHeader options)
+    away-overlay.ts      changed by spirit-board-look: colours as CSS variables with today's fallback
     main.ts              changed: kit demo built on shell.ts plus the Demo_Controller
     spirit-board.ts      new: Game_Phone Page_Entry
 server/
@@ -201,9 +230,12 @@ tests/
   spirit-board-lose.test.ts       new: Requirement 13.5
   spirit-board-rejoin.test.ts     new: Requirement 13.6
   spirit-board-files.test.ts      new: Requirements 1.4, 1.7, 13.2, 14.3–14.5, 14.8, 14.9 as text checks
+  spirit-board-look-files.test.ts new (spirit-board-look): Theme, Font_Folder and source-text checks
   imports.test.ts        changed: kit/phantoms and games rules (below)
   *.test.ts              changed: Phantom import path only
 ```
+
+Details: spirit-board-look design.md, section "Module list".
 
 ### Dependency rules
 
@@ -263,7 +295,17 @@ export const PHANTOM_JOIN_LIMIT_MS = 5000;
 export const BOT_MEDIUM = { delay: { min: 300, max: 1500 }, miss: 0.15 };
 export const BOT_KEEPER = { delay: { min: 30, max: 150 }, miss: 0.05 };
 export const POINTER_SMOOTHING = 0.3;
+// Added by spirit-board-look
+export const INTENSITY_STEPS = 20;        // Intensity travels in twentieths
+export const NOTICE_GAP_MS = 500;         // shortest gap between two Intensity_Notices
+export const FLASH_SPAN_MS = 1000;
+export const FLASH_MAX_CYCLES = 3;
+export const FLASH_MIN_CHANGE = 0.1;
+export const FLASH_DARK_BELOW = 0.8;
+export const FLASH_FIELD_SHARE = 0.25;
 ```
+
+The look and motion values (flame, glow, pulses, shake, Blackouts, sound levels and so on) are in `motion.ts`, not here. Details: spirit-board-look design.md, sections "Module list" and "motion.ts (the Motion_File)".
 
 ### random.ts (pure)
 
@@ -397,42 +439,52 @@ A shake that arrives after `open.end` but before the next step closed the window
 
 ### wire.ts (pure)
 
-Changed by spirit-board-look — see its design.md.
-
 Payload builders and one parser per direction. Parsers never throw and accept only the exact shapes below. The `k` values are kebab-case and do not clash with the kit's `signal`, `vote-open`, `vote-close`, `tap`, `shake` and `vote`.
 
 ```ts
 export type WireClue = { t: string; f?: 1 };        // f: 1 marks a Fake_Clue (Requirement 6.3)
 export type HostMsg =
-  | { k: "roles"; r: Role[]; c?: WireClue[]; n?: number; m?: number }   // c, n and m together, only for a Seer
+  | { k: "roles"; r: Role[]; c?: WireClue[]; n?: number; m?: number; i?: number }
+                                                     // c, n, m together, only for a Seer; i only for a Guide
   | { k: "watch" }
   | { k: "clues"; c: WireClue[]; n: number; m: number }                 // n, m: the Letter_Number
   | { k: "beat" }                                    // Beat_Cue
   | { k: "signal" }                                  // Medium_Signal = kit signalCommand()
+  | { k: "wrong" }                                   // Wrong_Notice, broadcast
+  | { k: "intensity"; i: number }                    // Intensity_Notice, private to the Guide's holder
   | { k: "phase"; ph: "lobby" }
   | { k: "phase"; ph: "won" | "lost"; name: string };
 export type PhoneMsg = { k: "sync" };                // State_Request
 
-export function rolesMsg(r: readonly Role[], seer?: { clues: readonly ShownClue[]; ln: LetterNumber }): HostMsg;
+export function rolesMsg(r: readonly Role[], seer?: { clues: readonly ShownClue[]; ln: LetterNumber }, intensity?: number): HostMsg;
 export function cluesMsg(clues: readonly ShownClue[], ln: LetterNumber): HostMsg;
+export function wrongMsg(): HostMsg;
+export function intensityMsg(i: number): HostMsg;
 export function parseHostMsg(p: unknown): HostMsg | null;
 export function isStateRequest(p: unknown): boolean;
 ```
 
-- `rolesMsg` adds `c`, `n` and `m` only when `seer` is given. `cluesMsg` always carries `n` and `m`. `n` is `ln.n` and `m` is `ln.m`.
-- `parseHostMsg` keeps its exact-shape style: a `roles` message has exactly the keys `k, r` or exactly `k, r, c, n, m`, and a `clues` message exactly `k, c, n, m`. For `roles`, the second shape is accepted exactly when `r` holds `"seer"`, so a Seer's message never lacks a Clue_Set and no other Player's message carries one. `n` and `m` must be whole numbers with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m` (the Name_List and Requirement 6.12); a missing, fractional, non-numeric or out-of-range value makes the whole message unreadable (`null`), and the phone then ignores it (Requirement 10.11).
+- `rolesMsg` adds `c`, `n` and `m` only when `seer` is given, and `i` only when `intensity` is given. `cluesMsg` always carries `n` and `m`. `n` is `ln.n` and `m` is `ln.m`.
+- `i` is the Intensity in twentieths, a whole number from 0 to 20 (`INTENSITY_STEPS`); the phone reads `i / 20`.
+- `parseHostMsg` keeps its exact-shape style. A `roles` message has exactly one of the key sets `k, r`; `k, r, c, n, m`; `k, r, i`; or `k, r, c, n, m, i`. `c`, `n` and `m` are accepted only when `r` holds `"seer"`, so a Seer's message never lacks a Clue_Set and no other Player's message carries one, and `i` only when `r` holds `"guide"`. A `clues` message has exactly `k, c, n, m`, a `wrong` message exactly `k`, and an `intensity` message exactly `k, i`. `n` and `m` must be whole numbers with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m` (the Name_List and Requirement 6.12), and `i` a whole number from 0 to 20. A missing, fractional, non-numeric or out-of-range value makes the whole message unreadable (`null`), and the phone then ignores it (Requirement 10.11).
+- The `wrong` and `intensity` messages carry no Role name, Player_Id, Player_Name, letter or Clue. The Phantom_Bot ignores both kinds.
 
 Role and Phase values are short strings rather than numbers. They go out a few times per Round, so readability wins over the few bytes `realtime.md` asks to save on high-rate messages.
 
+Details: spirit-board-look design.md, section "wire.ts (pure)".
+
 ### phantom-names.ts (pure)
 
-Changed by spirit-board-look — see its design.md.
+```ts
+export const PHANTOM_NAME_LIST: readonly string[];   // 16 old-fashioned given names (Beatrice … Winifred)
+export function phantomNamer(list: readonly { name: string }[], count: number, randoms: readonly number[]): string[];
+```
 
-`phantomNames(list: readonly { name: string }[], count: number): string[]` returns `count` names "Phantom N", each with the lowest N ≥ 1 not used by `list` or by an earlier name in the result, compared case-insensitively.
+For each Phantom in turn, `phantomNamer` picks a name from `PHANTOM_NAME_LIST` that no Player in `list` and no earlier result uses (case-insensitive), at index `floor(r × free.length)` with that Phantom's random value `r`, so every free name is equally likely. Only when the list names run out does a Phantom get "Phantom N" with the lowest free N. The Round_Host calls it with `link.players`, the Phantom count and one `random()` per Phantom.
+
+Details: spirit-board-look design.md, section "phantom-names.ts (pure)".
 
 ### round-host.ts (pure)
-
-Changed by spirit-board-look — see its design.md.
 
 ```ts
 export type HostLink = Pick<ScreenLink,
@@ -457,31 +509,37 @@ export type RoundHost = {
   playAgain(): void;
   humans(): readonly PlayerEntry[];      // connected Players that are not own Phantoms
   readonly view: HostView;
+  phantoms(): PhantomView;               // { live, gone }: own Phantoms joined, and own Phantoms kicked
   onReport(fn: (r: Report, at: Ms) => void): Cancel;
   dispose(): void;
 };
 export function createRoundHost(deps: RoundHostDeps): RoundHost;
+export type NoticeState = { sent: number | null; at: Ms };      // last sent twentieths and its time
+export function noticeStep(n: NoticeState, value: number, now: Ms): { n: NoticeState; send: number | null };
 ```
 
 It imports `ScreenLink`, `PlayerEntry` and `Phantom` with `import type` only, so it holds no socket code. `screen.ts` passes `() => new Phantom({ url: wsUrl })`.
 
 Behaviour:
 
-- **Own Phantoms.** The Round_Host keeps a set of the Player_Ids of every Phantom it created, for the life of the page. Player_Ids are never reused (`kit/lobby/lobby.ts`), so `humans()` can always tell them apart.
-- **Tick.** `every(HOST_TICK_MS, tick)` runs from creation to `dispose()`. While Waiting, a tick checks whether each Phantom's `id` shows `"connected"` in `link.players` (then deal) or whether `now() − pressedAt ≥ 5000` (then fail: kick the joined ones, close all, `joinFailed = true`). While Playing, a tick runs the Rules from `lastStep` up to `now()` in sub-steps of at most `MAX_STEP_MS` (100 ms) each, merges the sub-step reports into one report (see "Step length" below), sets `lastStep = now()`, acts on the merged report, and then polls the bot drivers. A gap of 0 or less runs no sub-step.
+- **Own Phantoms.** The Round_Host keeps a set of the Player_Ids of every Phantom it created, for the life of the page. Player_Ids are never reused (`kit/lobby/lobby.ts`), so `humans()` can always tell them apart. `phantoms()` gives the Game_Screen `live` (own Phantoms that joined and were not yet kicked or closed, for the Phantom_Mark) and `gone` (every id this page kicked, left out of the Seat_Rows).
+- **Tick.** `every(HOST_TICK_MS, tick)` runs from creation to `dispose()`. While Waiting, a tick checks whether each Phantom's `id` shows `"connected"` in `link.players` (then deal) or whether `now() − pressedAt ≥ 5000` (then fail: kick the joined ones, close all, `joinFailed = true`). While Playing, a tick runs the Rules from `lastStep` up to `now()` in sub-steps of at most `MAX_STEP_MS` (100 ms) each, merges the sub-step reports into one report (see "Step length" below), sets `lastStep = now()`, acts on the merged report, runs the Intensity_Notice check (below), and then polls the bot drivers. A gap of 0 or less runs no sub-step.
 - **Step length.** The Round_Host never calls `step` with a gap longer than `MAX_STEP_MS`. A longer gap (a throttled tab, a laptop that wakes up) is split into steps of at most 100 ms, each with its own advancing `now`: with `t = lastStep`, it repeats `len = min(MAX_STEP_MS, now() − t)`, `t += len`, `step(state, t, len)` while `t < now()` and the Phase is Playing. So a letter can only lock if the Pointer really held it for the Lock_Hold, whatever the tab did. The sub-step reports of one tick are merged into one report for that tick:
   - `beat` is the latest Beat any sub-step reached, so the Round_Host sends exactly one Beat_Cue per tick (Requirement 8.9);
   - `signal` and `cluesChanged` are set if any sub-step set them;
   - `missed`, `offBeat` and `offFlash` are added up, and `wrongLock` is the last letter set, so every Missed_Beat is still charged and counted (Requirement 8.6);
   - `ended` stops the loop: no further sub-step runs after the Phase leaves Playing.
-- **`start(mode)`.** Ignored unless the Phase is Lobby, not Waiting, `link.status === "ready"` and `link.room` is set. It takes a snapshot of `humans()` as Seats, sets `joinFailed = false`, and either deals at once or creates `phantomsNeeded(n, mode)` Phantoms with `phantomNames(link.players, need)` and calls `join(room.code, name)` on each.
-- **Deal.** `startRound({ humans: snapshot, phantoms: ids, mode, seed: Math.floor(random() * 2**32), now })`. `random()` is in [0, 1), so the seed is always a whole number from 0 to 2³² − 1; a fraction is never passed to the seeded generator. On success: `lock()` once; Phase Playing; `lastStep = now`; one `sendPrivate(id, rolesMsg(rolesOf(id), seer ? { clues: clueSet(state), ln: letterNumber(state) } : undefined))` per Role_Holder, where `seer` is true only for the holder of the Seer Role (Requirements 6.13, 6.14); one `sendPrivate(id, { k: "watch" })` per other connected Player; one bot driver per own Phantom; then `playersChanged` with the current list, in case a snapshot human already left.
-- **Acting on a Call_Result.** `beat` → `{ k: "beat" }` to the Keeper's holder; `signal` → `signalCommand()` to the Medium's holder; `cluesChanged` → `cluesMsg(clueSet(state), letterNumber(state))` to the Seer's holder, built from the Round_State after the tick's last sub-step, so the Clue_Set and its Letter_Number come from the same state (Requirement 6.3); `ended` → one broadcast `{ k: "phase", ph, name }`. When a report has `ended` set, the Round_Host sends no beat, signal or clues message from that report, only the one end broadcast (Requirement 9.9). An unheld Role gets nothing. The Letter_Number is sent only in these private messages to the Seer's holder and never in a broadcast (Requirement 6.14); the `phase` broadcasts carry none. Every non-empty report goes to `onReport` listeners with the time. `sendPrivate` results are ignored: "not sent" and later "player-away" notices are never retried (Requirements 8.13, 11.6).
+- **`start(mode)`.** Ignored unless the Phase is Lobby, not Waiting, `link.status === "ready"` and `link.room` is set. It takes a snapshot of `humans()` as Seats, sets `joinFailed = false`, and either deals at once or creates `phantomsNeeded(n, mode)` Phantoms with `phantomNamer(link.players, need, [random(), …])` (one random value per Phantom) and calls `join(room.code, name)` on each.
+- **Deal.** `startRound({ humans: snapshot, phantoms: ids, mode, seed: Math.floor(random() * 2**32), now })`. `random()` is in [0, 1), so the seed is always a whole number from 0 to 2³² − 1; a fraction is never passed to the seeded generator. On success: `lock()` once; Phase Playing; `lastStep = now`; one `sendPrivate(id, rolesMsg(rolesOf(id), seer ? { clues: clueSet(state), ln: letterNumber(state) } : undefined))` per Role_Holder, where `seer` is true only for the holder of the Seer Role (Requirements 6.13, 6.14); right after the Guide holder's Roles message, `sendPrivate(guide, intensityMsg(toTwentieths(intensityOf(state))))` and `notice = { sent, at: now }`; one `sendPrivate(id, { k: "watch" })` per other connected Player; one bot driver per own Phantom; then `playersChanged` with the current list, in case a snapshot human already left.
+- **Acting on a Call_Result.** `beat` → `{ k: "beat" }` to the Keeper's holder; `signal` → `signalCommand()` to the Medium's holder; `cluesChanged` → `cluesMsg(clueSet(state), letterNumber(state))` to the Seer's holder, built from the Round_State after the tick's last sub-step, so the Clue_Set and its Letter_Number come from the same state (Requirement 6.3); `wrongLock !== null` → one broadcast `wrongMsg()` (the Wrong_Notice); `ended` → one broadcast `{ k: "phase", ph, name }`. When a report has `ended` set, the Round_Host sends no beat, signal, clues or Wrong_Notice message from that report, only the one end broadcast (Requirement 9.9). An unheld Role gets nothing. The Letter_Number is sent only in these private messages to the Seer's holder and never in a broadcast (Requirement 6.14); the `phase` broadcasts carry none. Every non-empty report goes to `onReport` listeners with the time. `sendPrivate` results are ignored: "not sent" and later "player-away" notices are never retried (Requirements 8.13, 11.6).
+- **Intensity_Notice.** At the end of every tick while Playing, `noticeStep(notice, toTwentieths(intensityOf(state)), now)` decides whether to send `intensityMsg(i)` to `holders.guide`: only when the value differs from the last sent one and at least `NOTICE_GAP_MS` (500 ms) have passed, with the value of that tick. No notice goes out in Lobby, Won or Lost, and none to an unheld Guide Role.
 - **`onInput`.** While Playing: `state = applyTilt(state, from, v)`.
-- **`onEvent`.** A State_Request is answered at once with exactly one private message: Playing and holder → `rolesMsg` (with the current Clue_Set and Letter_Number for a Seer, built as in "Deal"; a holder without the Seer Role gets neither); Playing and no Role → `{ k: "watch" }`; Lobby (also while Waiting) → `{ k: "phase", ph: "lobby" }`; Won or Lost → `{ k: "phase", ph, name }` (Requirements 11.2–11.4). Otherwise `parseEvent(p)` and, while Playing, `applyEvent(state, from, ev, now())`, then act on the result.
+- **`onEvent`.** A State_Request is answered at once with exactly one private message: Playing and holder → `rolesMsg` (with the current Clue_Set and Letter_Number for a Seer, built as in "Deal"; a holder without the Seer Role gets neither; a Guide's reply also carries `i = toTwentieths(intensityOf(state))`); Playing and no Role → `{ k: "watch" }`; Lobby (also while Waiting) → `{ k: "phase", ph: "lobby" }`; Won or Lost → `{ k: "phase", ph, name }` (Requirements 11.2–11.4). Otherwise `parseEvent(p)` and, while Playing, `applyEvent(state, from, ev, now())`, then act on the result.
 - **`onPlayers`.** While Playing: `state = playersChanged(state, list)`.
 - **`onStatus`.** `"ready"` while the Phase is Lobby → `unlock()` and broadcast `{ k: "phase", ph: "lobby" }` (Requirements 2.6, 11.7). Any other status while Playing → `state = linkDown(state)`.
-- **`playAgain()`.** Only in Won or Lost: `kick(id)` for each own Phantom of the Round, `close()` each, drop the drivers, Phase Lobby, `state = null`, then `unlock()` and the Lobby broadcast.
+- **`playAgain()`.** Only in Won or Lost: `kick(id)` for each own Phantom of the Round (its id moves to `gone`), `close()` each, drop the drivers, Phase Lobby, `state = null`, then `unlock()` and the Lobby broadcast.
+
+Details: spirit-board-look design.md, section "round-host.ts (pure)".
 
 ### phantom-bot.ts (pure)
 
@@ -502,12 +560,10 @@ The driver sees a message at the first poll after it arrives, at most one tick l
 
 ### screen-fx.ts (pure)
 
-Changed by spirit-board-look — see its design.md.
-
-Turns reports and frame times into what to draw and play, so the timing rules are tested in Node.
+Turns reports and frame times into feedback triggers, so the timing rules are tested in Node. `stepFrame` in `screen-frame.ts` calls `fxFrame` once per frame and turns its triggers into the drawn effects.
 
 ```ts
-export type Fx = { wrong: { letter: string; until: Ms } | null; flickerUntil: Ms; scareUntil: Ms;
+export type Fx = { wrong: { letter: string; until: Ms } | null; scareUntil: Ms;
                    pulsedBeat: number; pending: readonly Report[];
                    costText: { text: string; until: Ms } | null;   // the Cost_Text shown now, if any
                    roundAt: Ms | null };                   // `startedAt` of the Round the last frame saw
@@ -515,7 +571,7 @@ export function initialFx(): Fx;                           // nothing running, n
 export function costTextOf(r: Report): string | null;      // "−N s" for one Call_Result, or null
 export function fxReport(fx: Fx, r: Report): Fx;          // queue; drained by the next frame
 export function fxFrame(fx: Fx, now: Ms, state: RoundState | null):
-  { fx: Fx; sounds: ("heart" | "wrong" | "scare")[]; heartPulse: boolean; resetPointer: boolean };
+  { fx: Fx; sounds: ("wrong" | "scare")[]; flicker: boolean; beat: number | null; resetPointer: boolean };
 export function smoothToward(drawn: Vec, target: Vec): Vec;        // drawn + 0.3 · (target − drawn)
 export function showSeatChoice(humans: number): boolean;           // true only for 2 or 3 (Requirement 2.10)
 export function playAgainShown(phase: Phase, fx: Fx, now: Ms): boolean;   // Won, or Lost after the scare
@@ -526,7 +582,7 @@ export function endText(phase: Phase, name: string, fx: Fx, now: Ms): string | n
 
 `resetPointer` is true on the first frame of a new Round (a `startedAt` different from `fx.roundAt`; the frame then stores it in `roundAt` and sets `pulsedBeat` to 0), so the drawn Pointer jumps to the start position once instead of being smoothed from the last Round (Requirement 4.8).
 
-`fxFrame` drains the queue at the frame's time: a wrong Lock sets the red flash for 500 ms, one Candle_Flicker and the `"wrong"` sound; any `offBeat` or `missed` sets one Candle_Flicker with no sound; `ended: "lost"` sets `scareUntil = now + 2000` and the `"scare"` sound and drops the other feedback of that report (Requirements 5.13, 8.15, 9.5). While Playing, a frame whose `floor((now − startedAt) / 1000)` is above `pulsedBeat` sets `heartPulse` and the `"heart"` sound once (Requirement 8.12). It never reads `report.signal`, `shake` or `offFlash` (Requirements 7.11, 7.12, 7.13).
+`fxFrame` drains the queue at the frame's time: a wrong Lock sets the red flash for 500 ms, `flicker` and the `"wrong"` sound; any `offBeat` or `missed` sets `flicker` with no sound; `ended: "lost"` sets `scareUntil = now + 2000` and the `"scare"` sound and drops the other feedback of that report (Requirements 5.13, 8.15, 9.5). `stepFrame` starts or restarts the Candle_Flicker in that same frame, with no delay; a restart while one shows makes no new dip. While Playing, a frame whose `floor((now − startedAt) / 1000)` is above `pulsedBeat` returns that Beat in `beat` once. `stepFrame` then starts the Heart_Pulse (scale and glow), the Red_Edge_Pulse and the Crack glow of that Beat and plays the heart sound at its blended loudness (Requirement 8.12). In the first Won or Lost frame a running Heart_Pulse stops at scale 1. `fxFrame` never reads `report.signal`, `shake` or `offFlash` (Requirements 7.11, 7.12, 7.13).
 
 **Cost_Text.** `costTextOf(r)` is the one place that builds the text, from one report only: `total = (r.wrongLock !== null ? WRONG_LOCK_COST_MS : 0) + r.offBeat · OFF_BEAT_COST_MS + r.missed · MISS_COST_MS`. It returns `null` when `r.ended === "lost"` or `total` is 0, and otherwise `"−" + Math.round(total / 1000) + " s"`, with the real minus sign U+2212 (for example `"−10 s"`, `"−2 s"`; Requirements 8.17, 8.19). `offFlash`, `signal` and `beat` do not enter it, so an Off_Flash_Shake gives no Cost_Text (Requirement 7.13). Because the Rules already put the counts of each Call_Result into its `Report`, neither the Rules nor `Report` change. `fxFrame` handles each queued report like this, in order:
 
@@ -536,36 +592,42 @@ export function endText(phase: Phase, name: string, fx: Fx, now: Ms): string | n
 | `ended: "lost"` | `null`. The jump scare covers the page and no Cost_Text shows for that call (Requirements 5.13, 8.15, 8.19). |
 | any other report (total 0) | unchanged |
 
-A frame clears `costText` once `now ≥ until`, and on the first frame of a new Round (`resetPointer`). `board-draw.ts` draws `fx.costText.text` above the Candle while it is not `null`. The Candle_Flicker and the "wrong" sound stay as listed above; the Cost_Text adds no sound.
+A frame clears `costText` once `now ≥ until`, and on the first frame of a new Round (`resetPointer`). `draw-candle.ts` draws `fx.costText.text` in danger red in the Cost_Text box left of the Candle, at the flame's height, while it is not `null`. The Candle_Flicker and the "wrong" sound stay as listed above; the Cost_Text adds no sound.
 
-**End texts.** `endText(phase, name, fx, now)` returns `WON_TEXT_PREFIX + name` while the Phase is Won, `LOST_TEXT` while the Phase is Lost and `now ≥ fx.scareUntil`, and `null` in every other case, so the text of a lost Round never shows during the jump scare (Requirements 9.4, 9.5). `board-draw.ts` draws the returned string, when not `null`, as one line of canvas text centred under the blanks row that shows the letters of the Ghost_Name (`fillText` with `textAlign = "center"`), and draws no other end text.
+**End texts.** `endText(phase, name, fx, now)` returns `WON_TEXT_PREFIX + name` while the Phase is Won, `LOST_TEXT` while the Phase is Lost and `now ≥ fx.scareUntil`, and `null` in every other case, so the text of a lost Round never shows during the jump scare (Requirements 9.4, 9.5). `draw-ends.ts` draws the returned string, when not `null`, and no other end text: the Won text in pale white-violet italics below the Ghost_Name row, and "The candle died" in large cream small capitals, centred across the Board over the letter rows.
+
+Details: spirit-board-look design.md, sections "screen-fx.ts (pure)", "screen-frame.ts (pure)" and "Drawing modules (draw-*.ts)".
 
 ### screen.ts, board-draw.ts, look.ts, screen-sounds.ts
 
-Changed by spirit-board-look — see its design.md.
+`board-draw.ts` no longer exists: its drawing moved to the `draw-*.ts` files, and `holdMark` and `candleFraction` moved to `screen-frame.ts`.
 
 ```ts
 export type ScreenParts = {
   doc: Document; win: Window; app: HTMLElement;
   link: HostLink;
-  lobby: { status: HTMLElement; room: HTMLElement; players: HTMLElement };   // filled by the Screen_Shell
+  shell: Pick<ScreenShell, "info" | "onInfo" | "drawQr" | "retry">;
   wsUrl: string;
   audio: AudioOut;
 };
+export function installScreenLook(doc: Document): void;   // CSS variables, page CSS, font load
 export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void };
 ```
 
-- Creates the Round_Host with `now: () => performance.now()`, `every` over `setInterval`, `random: Math.random` and the Phantom factory.
-- **Lobby layer (DOM).** Title, task text "A spirit is here. Find its name before the candle dies.", the shell's room and Player list elements, the Seat_Mode radios (shown only with 2 or 3 humans; selection kept in a page variable, "share roles" first), the Start button (disabled with 0 humans), and the "The Phantoms could not join. Press Start to try again." line. The shell's status line stays at the top in every Phase.
-- **Start handler.** Calls `parts.audio.unlock()` first, in a `try`, and ignores its promise (Requirements 2.4, 2.11). Then `host.start(selectedMode)`.
-- **Game layer (canvas).** One `requestAnimationFrame` loop reads `host.view` and runs `fxFrame`. It draws the Board scaled to fit, Dark_Letters dimmed unless `now < litUntil`, the hold mark on `hold.letter` filled to `hold.ms / 2000`, the wrong flash, the blanks with the Spelled_Letters, the Candle with length `max(0, candle) / 180000` and flicker brightness, the Cost_Text above the Candle while `fx.costText` is set, the heart pulse, the smoothed Pointer (snapped to the start position on the first frame of a new Round, Requirement 4.8), and the ghost, the letters of the name and the `endText` line in Won, the scare canvas over the whole page, then the letters of the name and the `endText` line in Lost (the line only after the scare, as `endText` decides). It never draws Clue text or anything tied to a Player's Role, and hides the Player list while Playing.
-- **Play again** button: shown in Won, and in Lost once `now ≥ scareUntil` (Requirement 9.10).
-- Sounds: `audio.play(spec)` only when `audio.isRunning()`, in a `try`.
-- `look.ts` holds `BACKGROUND = "#07060a"` and the CSS text, injected as one `<style>` element by each page module. The phone CSS has two separate classes for the Seer's clues: the Fake_Tell class on a single Fake_Clue item (a flicker of that line only), and `clue-blink` on the whole clue list, a keyframe animation of `filter: brightness(1)` → `brightness(1.8)` → `brightness(1)` that runs once for `CLUE_BLINK_MS` (the CSS text is built from the constant, so the two cannot disagree). The blink only brightens, so every Clue stays readable, and it has a different name, element and effect than the Fake_Tell (Requirement 6.16).
+- Creates the Round_Host with `now: () => performance.now()`, `every` over `setInterval`, `random: Math.random` and the Phantom factory. The Screen_Link handlers and the tick only store state; nothing in them draws.
+- **Scene canvas.** One full-window canvas sits under the DOM in every Phase. In the Lobby it draws the room, the Fog, the Dust_Motes and the Lobby_Candle; in a Round it draws the whole Round. The jump scare keeps its own full-page canvas on top.
+- **Lobby_Screen (DOM, `lobby-view.ts`).** Title, task text "A spirit is here. Find its name before the candle dies.", the QR_Card (filled with `shell.drawQr`, Room_Code below it), the join URL, the warnings and status line with "Try again", the Seat_Rows with Seat_Candles and the Phantom_Mark, the Reserved_Row, the Seat_Mode Option_Row of `button`s with `aria-pressed` (hidden with `visibility: hidden` outside 2 or 3 humans; selection kept in a page variable, "share roles" first), the Start button (disabled with 0 humans), and the "The Phantoms could not join. Press Start to try again." line.
+- **Round_Screen (DOM, `round-view.ts`).** The Corner_Title, the Corner_Room ("Room " + Room_Code), the one-line Round_Status_Line, and "Play again". No QR code and no player list show in Playing, Won or Lost.
+- **Start handler.** Calls `parts.audio.unlock()` first, in a `try`, and ignores its promise (Requirements 2.4, 2.11). If no Ambience exists yet and the unlock did not throw, it starts one with `audio.loop(AMBIENCE)` in a `try`. Then `host.start(selectedMode)`.
+- **Frame loop.** One `requestAnimationFrame` loop calls the pure `stepFrame` with `host.view`, the drained reports, the window size, `shell.info()` and `host.phantoms()`, then draws the returned `SceneFrame`, updates the DOM views and plays the returned sounds. The scene holds the Board in the Scene_Layout box, the Planchette on the smoothed Pointer (snapped to the start position on the first frame of a new Round, Requirement 4.8), Dark_Letters dull unless `now < litUntil`, the hold mark, the wrong flash, the blanks with the Spelled_Letters, the Heart left of the Board, and the Candle right of it with a wax height above the Stub proportional to the Candle_Time, the Cost_Text and the Intensity effects. In Won it draws the Ghost_Figure, the Ghost_Name and the Won text; in Lost the scare face, then the Lost look with the Stub, the Ghost_Name and "The candle died". It never draws Clue text or anything tied to a Player's Role.
+- **Play again** button: shown in Won, and in Lost once `now ≥ scareUntil` (Requirement 9.10). It hides itself in its click handler and ignores later presses until the next Round's end.
+- Sounds: `audio.play(spec, level)` only when `audio.isRunning()`, in a `try`. The Ambience level follows the Drawn_Intensity with a 300 ms ramp and is 0 during the scare.
+- `look.ts` builds the CSS text of both pages from CSS custom properties that `themeVars()` sets from the Theme and the Motion_File, so it holds no colour, font name or motion number. Each page module adds it as one `<style>` element. Both CSS texts start with `[hidden] { display: none !important; }`. The Seer's CSS has two separate effects: the Fake_Tell flick of a single Fake_Clue card to violet, and `clue-blink` on the whole clue list, a brightness change of every Clue_Card alike that keeps the text readable (Requirement 6.16).
+- `screen-sounds.ts` holds `HEART_SOUND`, `WRONG_SOUND`, `SCARE_SOUNDS` and the `AMBIENCE` loop.
+
+Details: spirit-board-look design.md, sections "screen.ts", "Drawing modules (draw-*.ts)", "Lobby_Screen: lobby-view.ts and seat-rows.ts", "Round_Screen DOM: round-view.ts", "look.ts" and "Screen sound".
 
 ### phone-view.ts (pure) and phone.ts
-
-Changed by spirit-board-look — see its design.md.
 
 ```ts
 export type PhoneView =
@@ -574,9 +636,11 @@ export type PhoneView =
   | { v: "watch" }
   | { v: "end"; res: "won" | "lost"; name: string };
 export type SeerSet = { n: number; m: number; clues: readonly WireClue[] };   // Letter_Number and Clue_Set
-export type PhoneStep = { view: PhoneView; rebuild: boolean; signal: boolean; pulse: boolean; blink: boolean };
+export type PhoneStep = { view: PhoneView; rebuild: boolean; signal: boolean; pulse: boolean; blink: boolean;
+                          sting: boolean; whisper: boolean; intensity: number | null };
 export function nextPhoneView(view: PhoneView, ev: { e: "joined" } | { e: "private" | "broadcast"; p: Json }): PhoneStep;
 export function clueSetsDiffer(shown: SeerSet | null, received: SeerSet): boolean;
+export function newFakeClue(shown: SeerSet | null, received: SeerSet): boolean;   // a Fake_Clue text not shown before
 ```
 
 `clueSetsDiffer` is the one decision of Requirements 6.15 and 6.17. It is `true` when nothing is shown (`shown === null`), when `n` or `m` differs, when the lists differ in length, or when any position differs in `t` or in the Fake mark (`f === 1` against no `f`); otherwise `false`. The Clue_Sets are compared by value, never by object identity. `blink` is `true` exactly when a Clue_Set arrives for a view that holds the Seer Role and `clueSetsDiffer(shown, received)` is true, where `shown` is the Clue_Set of the current view if it is a Role_View holding Seer, and `null` for every other view (Waiting_View, Watcher_View, End_View, or a Role_View without Seer). `blink` replaces the earlier `cluesChanged` flag: a Clue_Set that does not differ needs no new drawing, so "the Clue_Set changed" and "start a Clue_Blink" are the same event.
@@ -592,7 +656,12 @@ export function clueSetsDiffer(shown: SeerSet | null, received: SeerSet): boolea
 | private `beat` while `roles` holds Keeper | unchanged, `pulse` (10.4) |
 | `phase` lobby (private or broadcast) | `waiting`, `rebuild` (10.7) |
 | `phase` won / lost (private or broadcast) | `end`, `rebuild` (10.6) |
+| broadcast `wrong` while the view is a Role_View or the Watcher_View | unchanged, `sting` (spirit-board-look 20.6) |
+| readable private `intensity`, or a private `roles` with `i` | `intensity = i / 20`; an `intensity` message keeps the view, a `roles` message acts as in the rows above |
+| any Clue_Set for a Seer view (in `roles` or `clues`) | as in the rows above, plus `whisper = newFakeClue(shown, received)` |
 | anything else, including these messages in the wrong view or as a broadcast | unchanged, all flags false (10.11) |
+
+`phone.ts` keeps the latest reported `intensity` and resets it to 0 on each `joined`.
 
 ```ts
 export type PhoneParts = {
@@ -601,37 +670,63 @@ export type PhoneParts = {
   view: HTMLElement;                       // the shell's joined section
   grants: { tilt: Grant; shake: Grant };   // from the page's one Start_Tap
   feedback: TapFeedback;
-  signal: () => void;                      // shell: Signal_Output + Sound_Status update
+  audio: AudioOut; soundStatus: SoundStatus;
+  onFlash: (fn: (lit: boolean) => void) => Cancel;   // follows the kit Flash
+  signal: (sound?: SoundSpec) => void;     // shell: Signal_Output + Sound_Status update
   now: () => Ms; setTimer: Timer;
 };
+export function installPhoneLook(doc: Document): void;              // CSS variables, CSS, font load
+export function createGrantDots(doc: Document): GrantDotsView;      // for the Phone_Shell option
+export function buildJoinHeader(doc: Document): HTMLElement;        // candle + "Spirit Board"
 export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void };
 ```
 
 - Subscribes to `link.on`. On `joined` it sends one `{ k: "sync" }` (Requirement 11.1). On a `status` event `"connected"` that follows `"screen-away"` it sends one more (Requirement 11.9). Every other event goes through `nextPhoneView`.
-- `rebuild` stops every running input first (`tilt.input.stop()`, `shake.input.stop()`, and the views' elements removed, which drops the heart button's listener), then renders the new view into `parts.view`. So at most one of each input runs (Requirements 10.9, 11.8). A step without `rebuild` leaves the inputs and the page alone, except for the Seer's Clue_Set when `blink` is set (below).
-- The Role_View holds one block per held Role in `ROLES` order: the name, one sentence ("Tilt your phone to move the pointer.", "Say the clues out loud.", "Shake your phone when it flashes.", "Tap the heart with the heartbeat."), and the part: `mountTiltInput`; for the Seer the Letter_Line and the clue list; `mountShakeInput`; `mountTapInput` relabelled "♥". Clue texts are set with `textContent`; a Fake_Clue gets the flicker class (the Fake_Tell).
-- **Letter_Line and Clue_Blink (Seer).** The Letter_Line is its own element above the clue list, with `textContent` set to `"Letter " + n + " of " + m` from the shown `SeerSet` (Requirements 6.4, 10.2). When `blink` is set without `rebuild`, `phone.ts` replaces the Letter_Line text and the clue items in place (removing every item of the earlier Clue_Set, Requirement 10.10). Whenever `blink` is set, it starts one Clue_Blink: it cancels the running blink timer if there is one, removes the `clue-blink` class from the clue list element, forces a reflow, adds the class again so the CSS animation restarts, and sets a timer for `CLUE_BLINK_MS` that removes the class (Requirement 6.16). The class is on the list element only, never on the Letter_Line and never on a single item, so every Clue blinks alike, and it adds or removes no Fake_Tell class. The blink timer and the "blink running" flag live in the phone's state, not in the DOM: a `rebuild` that keeps the Seer Role without `blink` puts the class back on the new list for the rest of the running blink, so a Clue_Set that does not differ leaves a running blink unchanged (Requirement 6.17).
-- `signal` → `parts.signal()` in the handler (sound plus Flash, no vibration). `pulse` → adds the pulse class to the heart button for 250 ms (no sound, Flash or haptic).
+- `rebuild` stops every running input first (`tilt.input.stop()`, `shake.input.stop()`, and the views' elements removed, which drops the Heart_Button's listener), then renders the new view into `parts.view`. So at most one of each input runs (Requirements 10.9, 11.8). A step without `rebuild` leaves the inputs and the page alone, except for the Seer's Clue_Set when `blink` is set (below).
+- The page style is installed once by the Page_Entry (`installPhoneLook`), before the Phone_Shell builds its first view; `render` adds no `<style>`.
+- The Role_View holds one `section.role` per held Role in `ROLES` order. Each starts with the Role_Header ("Your role", the Role name in gold small capitals, a divider, and the instruction "Tilt your phone to move the pointer.", "Say the clues out loud.", "Shake your phone when it flashes." or "Tap the heart with the heartbeat."), followed by the part: the kit Tilt_Input with the Guide_Dial canvas, whose small Planchette shows the latest tilt and is redrawn at most once per frame (the Tilt_Values sent stay unchanged); for the Seer the Letter_Line and the Clue_Cards; the kit Shake_Input with the Spirit_Glass; the kit Tap_Input styled as the Heart_Button with the Thump as its Tap_Sound. Clue texts are set with `textContent`. A Fake_Clue card has `data-fake` and flicks to violet twice every 2.6 s (the Fake_Tell), at least 1000 ms apart through the phone flick gate; a Real_Clue card never does.
+- **Letter_Line and Clue_Blink (Seer).** The Letter_Line is its own element above the clue list, with `textContent` set to `"Letter " + n + " of " + m` from the shown `SeerSet` (Requirements 6.4, 10.2). When `blink` is set without `rebuild`, `phone.ts` replaces the Letter_Line text and the Clue_Cards in place (removing every card of the earlier Clue_Set, Requirement 10.10). Whenever `blink` is set, it starts one Clue_Blink in that handler: the class `clue-blink` on the list element brightens every card alike, and a timer of `CLUE_BLINK_MS` removes it. A blink that starts while one shows only re-arms the timer, so the list stays bright with no new dip (Requirement 6.16). The class is on the list element only, never on the Letter_Line and never on a single card, and it adds or removes no Fake_Tell. The blink timer lives in the phone's state, not in the DOM: a `rebuild` that keeps the Seer Role without `blink` puts the class back on the new list for the rest of the running blink, so a Clue_Set that does not differ leaves a running blink unchanged (Requirement 6.17).
+- `signal` → `parts.signal(CHIME)` in the handler (the Chime plus the Flash, no vibration); the Spirit_Glass lights exactly while the Flash shows, through `parts.onFlash`. `pulse` → adds the `pulse` and `pulse-glow` classes to the Heart_Button (scale up to 1.2 and glow up to 50 % above resting, back within 300 ms); a timer removes them. No sound, Flash or haptic for the pulse.
+- Sounds, each only while the Sound_Status is "granted" and the audio context runs, in a `try`: `sting` → the Sting, `whisper` → the Whisper, and the Rumble loop while a Guide Role_View shows, its level ramped to the kept Intensity and stopped when the view changes. No path calls `navigator.vibrate` except the kit Tap_Input's own tap.
 - The phone's Role, clue and phase texts live here, so `clients/` holds no Role name (Requirement 14.3).
+
+Details: spirit-board-look design.md, section "Phone: phone.ts, phone-view.ts, phone-parts.ts, phone-fx.ts, guide-dial.ts, grant-dots.ts".
 
 ### game.yaml
 
-Changed by spirit-board-look — see its design.md.
+Plain YAML with the nine top-level keys of Requirement 14.4 at column 1, each once: `id: spirit-board`, `title: Spirit Board`, `players` (min 1, max 8, roles 4), `roles` (guide, seer, medium, keeper with one line each), `inputs` (guide: tilt, medium: shake, keeper: tap), `outputs`, `screens` (game-screen, waiting, role, watcher, end), `win` (spelled letters equal the ghost name) and `lose` (candle time reaches 0 or less). `outputs` is:
 
-Plain YAML with the nine top-level keys of Requirement 14.4 at column 1, each once: `id: spirit-board`, `title: Spirit Board`, `players` (min 1, max 8, roles 4), `roles` (guide, seer, medium, keeper with one line each), `inputs` (guide: tilt, medium: shake, keeper: tap), `outputs` (medium: signal, keeper: heart pulse, seer: clue text), `screens` (game-screen, waiting, role, watcher, end), `win` (spelled letters equal the ghost name) and `lose` (candle time reaches 0 or less). No checker; the game-spec spec will add one.
+```yaml
+outputs:
+  medium: signal, chime
+  keeper: heart pulse, thump
+  seer: clue text, whisper
+  guide: rumble
+  everyone: wrong notice, sting
+  game-screen: ambience
+```
+
+No checker; the game-spec spec will add one.
+
+Details: spirit-board-look design.md, section "game.yaml".
 
 ### Screen_Shell: clients/screen/shell.ts
 
-Changed by spirit-board-look — see its design.md.
-
-The parts of today's `clients/screen/main.ts` that both pages need move here unchanged: the session store, `wsUrl`, the Screen_Link with its socket, timer and wake ports, the status texts and the room-lost banner, the "Try again" button, the room view, the Player list view, `pagehide` / `pageshow`, the `?new=1` handling and the first `start()`.
+The parts of the old `clients/screen/main.ts` that both pages need live here: the session store, `wsUrl`, the Screen_Link with its socket, timer and wake ports, the status texts and the room-lost banner, the "Try again" button, the room view, the Player list view, `pagehide` / `pageshow`, the `?new=1` handling and the first `start()`. Besides the elements, the shell gives its state as data: `info()` (status text, whether "Try again" applies, Room_Code, join URL, warnings, "server full"), `onInfo()` listeners, `drawQr(canvas, text)` (dark modules on white, quiet zone 4) and `retry()`.
 
 ```ts
+export type ShellInfo = {
+  status: string; retry: boolean;
+  room: { code: string; url: string; warnings: readonly string[] } | null;
+  serverFull: boolean;
+};
 export type ScreenShell = {
   link: ScreenLink; wsUrl: string;
   status: HTMLElement;     // status line + "Try again"
   room: HTMLElement;       // Room_Code, QR code, warnings, "server full"
   players: HTMLElement;    // Player list
+  info(): ShellInfo; onInfo(fn: () => void): Cancel;
+  drawQr(canvas: HTMLCanvasElement, text: string): void; retry(): void;
 };
 export function startScreenShell(opts: {
   doc: Document; win: Window;
@@ -644,37 +739,43 @@ export function startScreenShell(opts: {
 
 `clients/screen/main.ts` keeps only the demo parts: it calls `startScreenShell({ phonePath: "/phone/", playerExtra })`, appends the shell elements in today's order, and adds the "New room" button, the Delay_Stats_Panel and the Debug_Controls as now.
 
-`clients/screen/spirit-board.ts` (Page_Entry): creates the kit `AudioOut` for the page, calls `startScreenShell({ phonePath: "/spirit-board/phone/" })`, and passes the shell parts to `mountSpiritBoardScreen`. No "New room", no Delay_Stats_Panel, no D-key toggle (Requirement 1.10).
+`clients/screen/spirit-board.ts` (Page_Entry): calls `installScreenLook(document)` first, creates the kit `AudioOut` for the page, calls `startScreenShell({ phonePath: "/spirit-board/phone/" })`, and passes `info`, `onInfo`, `drawQr` and `retry` to `mountSpiritBoardScreen`. It does not append the shell elements: the Game_Screen builds its own Lobby_Screen and Round_Screen DOM from `info()`. No "New room", no Delay_Stats_Panel, no D-key toggle (Requirement 1.10).
+
+Details: spirit-board-look design.md, section "Screen_Shell: clients/screen/shell.ts".
 
 ### Phone_Shell: clients/phone/shell.ts
 
-Changed by spirit-board-look — see its design.md.
-
-The parts of today's `clients/phone/main.ts` that both pages need move here unchanged: the token store, the Phone_Link, the AudioOut, Flash, haptics, the start / join / joining / reconnecting / ended views, the Away overlay, the Upright_Note, the grants lines, the Start_Tap handler with `keepWakeLock`, the `room` query parameter rejoin (Requirement 1.9), and `pagehide` / `pageshow`.
+The parts of the old `clients/phone/main.ts` that both pages need live here: the token store, the Phone_Link, the AudioOut, Flash, haptics, the start / join / joining / reconnecting / ended views, the Away overlay, the Upright_Note, the grants display, the Start_Tap handler with `keepWakeLock`, the `room` query parameter rejoin (Requirement 1.9), and `pagehide` / `pageshow`.
 
 ```ts
 export type PhoneShellParts = {
   doc: Document; win: Window; link: PhoneLink; view: HTMLElement;
   grants: StartGrants; feedback: TapFeedback; soundStatus: SoundStatus;
-  signal: () => void; now: () => Ms; setTimer: Timer;
+  audio: AudioOut; onFlash: (fn: (lit: boolean) => void) => Cancel;
+  signal: (sound?: SoundSpec) => void; now: () => Ms; setTimer: Timer;
 };
 export function startPhoneShell(opts: {
   doc: Document; win: Window;
   createGame: (parts: PhoneShellParts) => { dispose(): void };   // called once, after the Start_Tap
+  grantDots?: (doc: Document) => GrantDotsView;   // in place of the four grant text lines
+  joinHeader?: (doc: Document) => HTMLElement;    // put before the join form
 }): void;
 ```
 
-The game is created after the Start_Tap and before the first join or rejoin, so it sees every `joined`. `signal()` runs the Signal_Output and applies `signal-not-running` to the Sound_Status, as `main.ts` does today.
+The game is created after the Start_Tap and before the first join or rejoin, so it sees every `joined`. `signal(sound?)` runs the Signal_Output with the given Signal_Sound and applies `signal-not-running` to the Sound_Status. `onFlash` tells listeners when the Flash layer shows and hides. With `grantDots`, the shell shows the four Grant_Dots at the bottom of every view after the Start_Tap and updates them on wake-lock and sound changes; without it (the demo), the four grant text lines stay. The Away overlay covers the whole page, the Grant_Dots included, and the Upright_Note is one line in the page flow.
 
-`clients/phone/main.ts` keeps the demo: its `createGame` wraps today's Demo_Controller logic (create on `joined`, dispose on `joining`, `reconnecting` and `ended`, `delay` → `showDelay`, `private` / `broadcast` → `command`). `clients/phone/spirit-board.ts` passes `mountSpiritBoardPhone` as `createGame`. `PhoneShellParts` is a structural superset of the game's `PhoneParts`, so `games/` needs no type from `clients/`.
+`clients/phone/main.ts` keeps the demo: its `createGame` wraps the Demo_Controller logic (create on `joined`, dispose on `joining`, `reconnecting` and `ended`, `delay` → `showDelay`, `private` / `broadcast` → `command`), with no `grantDots` and no `joinHeader`. `clients/phone/spirit-board.ts` calls `installPhoneLook(document)` first, then `startPhoneShell` with `createGame: mountSpiritBoardPhone`, `grantDots: createGrantDots` and `joinHeader: buildJoinHeader`. `PhoneShellParts` is a structural superset of the game's `PhoneParts`, so `games/` needs no type from `clients/`.
+
+Details: spirit-board-look design.md, section "Phone_Shell: clients/phone/shell.ts".
 
 ### Pages, Vite and the Server
 
-Changed by spirit-board-look — see its design.md.
-
-- `clients/spirit-board/index.html`: `<title>Spirit Board</title>`, `<body style="background:#07060a">`, `<div id="app">`, `<script type="module" src="/screen/spirit-board.ts">`. The phone page is the same with the title "Spirit Board – phone" and `/phone/spirit-board.ts`. Neither loads a stylesheet; the demo pages load none either (Requirement 1.7).
+- `clients/spirit-board/index.html`: `<title>Spirit Board</title>`, `<body style="background:#07060a">` (equal to the Theme's `room` colour and the only colour in the file), an empty `<div id="app">`, `<script type="module" src="/screen/spirit-board.ts">`. The phone page is the same with the title "Spirit Board – phone" and `/phone/spirit-board.ts`. The HTML links no stylesheet. The page script adds the game's own CSS as one `<style>` element (`look.ts`) and sets the Theme CSS variables. Neither page loads a stylesheet of the demo pages (Requirement 1.7).
+- Fonts: `clients/public/fonts/` holds `IMFeENrm28P.ttf`, `IMFeENsc28P.ttf` and `OFL.txt`. Vite serves that folder at `/fonts/` in dev and copies it to `dist/fonts/`, which the existing static file rule serves. `fonts.ts` fetches the files from the page's own origin and adds them with `FontFace` and `document.fonts.add` once loaded; until then, and if loading fails, text uses Palatino, Georgia, serif. The demo pages never load them.
 - `vite.config.ts`: two more `rolldownOptions.input` entries. Vite serves nested `index.html` files at their folder path in dev and keeps the folder structure in `dist/` ([Vite: Multi-Page App](https://vite.dev/guide/build.html#multi-page-app)), so `/spirit-board/` and `/spirit-board/phone/` need no middleware (Requirement 1.2).
 - `server/static-files.ts`: the `/phone` redirect becomes a set of three exact paths, `/phone`, `/spirit-board` and `/spirit-board/phone`, each redirected with 301 to the path plus `/` and the query string unchanged (Requirement 1.6). The built pages are already served by the existing "path ending in `/` → `index.html`" rule, and their scripts by `/assets/` (Requirement 1.1).
+
+Details: spirit-board-look design.md, sections "Pages, fonts, Vite and the Server", "fonts.ts" and "Font files and the font download task".
 
 ### Phantom move: kit/phantoms/phantom.ts
 
@@ -728,11 +829,11 @@ export type CallResult = { state: RoundState; report: Report };
 
 ### Payloads
 
-Changed by spirit-board-look — see its design.md.
-
 | Direction | Payload | When |
 |---|---|---|
-| Screen → one phone | `{ k: "roles", r: ["guide","seer"] }`; a Seer's message adds `c: [{ t: "top row, far left" }, { t: "beside the G", f: 1 }], n: 2, m: 5` (Letter_Number: the 2nd letter of a 5-letter name) | deal; State_Request while Playing |
+| Screen → one phone | `{ k: "roles", r: ["guide","seer"] }`; a Seer's message adds `c: [{ t: "top row, far left" }, { t: "beside the G", f: 1 }], n: 2, m: 5` (Letter_Number: the 2nd letter of a 5-letter name); a Guide's State_Request reply adds `i: 7` (Intensity in twentieths) | deal; State_Request while Playing |
+| Screen → Guide | `{ k: "intensity", i: 12 }` (Intensity_Notice, Intensity 0.6) | right after the Guide's Roles message at the deal; then when the rounded Intensity changed, at least 500 ms after the last notice |
+| Screen → all phones | `{ k: "wrong" }` (Wrong_Notice) | a wrong Lock that did not end the Round |
 | Screen → one phone | `{ k: "watch" }` | deal; State_Request from a Player with no Role |
 | Screen → Seer | `{ k: "clues", c: [...], n: 3, m: 5 }` | Clue_Set replaced or Fake_Clue added |
 | Screen → Keeper | `{ k: "beat" }` | Beat_Cue |
@@ -743,7 +844,9 @@ Changed by spirit-board-look — see its design.md.
 | Phone → Screen (event) | `{ k: "tap" }`, `{ k: "shake" }` (kit) | Keeper, Medium |
 | Phone → Screen (input) | `v: [x, y]` (kit Tilt_Value) | Guide, 30 Hz |
 
-The largest payload, a Seer's `roles` with two clues and the Letter_Number, is under 150 bytes (limit 4096). The Letter_Number appears only in the two Seer rows; no broadcast and no message to another Player carries it (Requirement 6.14).
+The largest payload, a Guide-and-Seer `roles` with two clues, the Letter_Number and `i`, is under 160 bytes (limit 4096). The Letter_Number appears only in the two Seer rows; no broadcast and no message to another Player carries it (Requirement 6.14).
+
+Details: spirit-board-look design.md, section "Payloads".
 
 ### Round_Host state
 
@@ -756,10 +859,14 @@ The largest payload, a Seer's `roles` with two clues and the Letter_Number, is u
 | `lastStep` | `Ms` | — |
 | `ownIds` | `Set<PlayerId>` (whole page) | empty |
 | `seats` | the Round's Phantoms and their bot drivers | empty |
+| `notice` | `NoticeState` (last sent Intensity_Notice) | set in the deal |
+| `kicked` | `Set<PlayerId>` (whole page, `phantoms().gone`) | empty |
 
 ### Phone state
 
-The current `PhoneView` (a Seer's view holds the shown `SeerSet`: `n`, `m` and the clues), the running inputs (`{ tilt?, shake?, heart? }`), the last link status (to spot "screen back"), the pulse timer, and the Clue_Blink timer with its running flag.
+The current `PhoneView` (a Seer's view holds the shown `SeerSet`: `n`, `m` and the clues), the running inputs (`{ tilt?, shake?, heart? }`), the last link status (to spot "screen back"), the pulse timer, the Clue_Blink timer with its running flag, the kept Intensity (0 after each `joined`), the Rumble loop or `null`, the latest and last drawn tilt for the Guide_Dial, and the Fake_Tell flick gate with its times.
+
+Details: spirit-board-look design.md, sections "Round_Host state additions" and "Phone state additions".
 
 ## Correctness Properties
 
@@ -865,11 +972,11 @@ Several criteria are merged into one property where one check covers them all. "
 
 ### Property 17: Host payloads round-trip and the parser is exact
 
-Changed by spirit-board-look — see its design.md.
-
-*For any* valid `HostMsg` (Role lists of 1–4 distinct Roles in `ROLES` order, Clue lists with and without the Fake mark, `n` and `m` with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m` in every Seer `roles` and every `clues` message, every Phase), `parseHostMsg(JSON.parse(JSON.stringify(msg)))` deep-equals `msg`; and *for any* JSON value and any valid payload with one change (field added, removed or retyped, unknown `k`, unknown Role, `f` other than 1, `c`, `n` or `m` missing, present without Seer in `r`, fractional, or out of range), `parseHostMsg` does not throw and returns `null` exactly when a reference predicate rejects the value.
+*For any* valid `HostMsg` (Role lists of 1–4 distinct Roles in `ROLES` order, Clue lists with and without the Fake mark, `n` and `m` with `4 ≤ m ≤ 6` and `1 ≤ n ≤ m` in every Seer `roles` and every `clues` message, `roles` with and without `i` for a Guide, `wrong`, `intensity` with `i` from 0 to 20, every Phase), `parseHostMsg(JSON.parse(JSON.stringify(msg)))` deep-equals `msg`; and *for any* JSON value and any valid payload with one change (field added, removed or retyped, unknown `k`, unknown Role, `f` other than 1, `c`, `n` or `m` missing or present without Seer in `r`, `i` present without Guide in `r`, fractional, or out of range), `parseHostMsg` does not throw and returns `null` exactly when a reference predicate rejects the value.
 
 **Validates: Requirements 6.3, 6.12, 6.13, 10.11**
+
+Details: spirit-board-look design.md, section "Property 32: Host payloads round-trip and the parser is exact", which replaces this property.
 
 ### Property 18: Phone views show only what the Roles allow
 
@@ -883,17 +990,17 @@ Changed by spirit-board-look — see its design.md.
 
 **Validates: Requirements 12.4, 12.5, 12.6, 12.8**
 
-### Property 20: Phantom_Names are the lowest free numbers
+### Property 20: Phantom_Names come from the Phantom_Namer
 
-Changed by spirit-board-look — see its design.md.
-
-*For any* Player list of up to 8 names (including "Phantom N" names in any letter case) and a count of 1 or 2, `phantomNames` returns distinct names "Phantom N", each unused by the list when compared case-insensitively, each with the lowest N that is free once the earlier names in the result are counted as used.
+*For any* Player list of 0 to 8 accepted Player_Names (including Phantom_Name_List names and "Phantom N" names in any letter case), a count of 0 to 2 and any random values, `phantomNamer` returns exactly that many names, each accepted unchanged by the kit Player_Name check and distinct from each other and from every listed name (case-insensitive). Each is the free Phantom_Name_List name at index `floor(r × free.length)` for its random value `r`, and only once the free list names run out "Phantom N" with the lowest free N. Equal arguments give equal results.
 
 **Validates: Requirements 12.1**
 
+Details: spirit-board-look design.md, sections "Property 27: Phantom_Namer gives valid, distinct names" and "Property 28: Phantom_Namer matches its model", which replace this property.
+
 ### Property 21: Screen feedback does not show Medium_Signals
 
-*For any* Screen feedback state, list of reports and frame times, the output of `fxFrame` (sounds, flashes, flicker, scare, heart pulse, Cost_Text) is the same when every report's `signal` and `offFlash` values are changed and when the state's `shake` field is replaced.
+*For any* Screen feedback state, list of reports and frame times, the output of `fxFrame` (sounds, wrong flash, flicker trigger, scare, reached Beat, Cost_Text) is the same when every report's `signal` and `offFlash` values are changed and when the state's `shake` field is replaced.
 
 **Validates: Requirements 7.11, 7.12, 7.13**
 
@@ -933,7 +1040,7 @@ Changed by spirit-board-look — see its design.md.
 | Start pressed again while Phantoms join, or outside Lobby | Ignored. | 2.8, 12.7 |
 | Step length negative, NaN or Infinity | Counted as 0 ms. | 4.7 |
 | Very long gap between ticks (Screen tab was in the background) | The Round_Host burns the gap in steps of at most 100 ms, charges every Missed_Beat, sends one Beat_Cue for the latest Beat; the Round may end Lost. | 8.6, 8.9 |
-| No Web Audio, or unlock throws, on the Screen | The Round starts; Screen sounds are skipped while `audio.isRunning()` is false. | 2.11 |
+| No Web Audio, or unlock throws, on the Screen | The Round starts; no Ambience is made and Screen sounds are skipped while `audio.isRunning()` is false. The jump scare face still shows for 2000 ms. | 2.11 |
 | `audio.play` throws | Caught; the visual feedback still shows. | 5.13 |
 | Unreadable or wrong-view message on a phone | `nextPhoneView` returns the view unchanged; nothing runs. | 10.11 |
 | Medium_Signal arrives while the phone is not a Medium view | Ignored, no sound and no Flash. | 10.11 |
@@ -953,7 +1060,7 @@ Changed by spirit-board-look — see its design.md.
 - **Round_Host tests** run `createRoundHost` against a fake `HostLink` (records every call; the test fires `onInput`, `onEvent`, `onPlayers` and `onStatus` by hand), a manual scheduler, a manual clock and fake Phantom seats.
 - **Integration tests** in `tests/` start the real Server and run the Round_Host in Node against a real Screen_Link, with Phantoms as players (Requirements 13.4–13.6).
 - **Text checks** in `tests/spirit-board-files.test.ts` read files with `node:fs` (not allowed inside the Game_Folder) and reuse `maskSource` from `tests/imports.test.ts`.
-- **A manual checklist** covers what Node cannot check: drawing, sound, sensors and phones.
+- **A manual checklist** covers what Node cannot check: sensors, phones and the game flow. The drawing, sound and frame-rate checks are the spirit-board-look Look_Check.
 - `vitest --run` and `tsc --noEmit` from the repository root, exit code 0, nothing skipped or marked todo (Requirement 13.7).
 
 PBT fits this game well: the Rules, the clue parser, the payload parser, the phone view reducer, the Phantom_Bot and the Screen feedback timers are pure functions with large input spaces. DOM drawing, page serving and the shells get example and smoke tests instead.
@@ -970,7 +1077,7 @@ The game tests need many Screen seconds in a few real seconds, and real sockets 
 
 ### Test files
 
-Changed by spirit-board-look — see its design.md.
+The game-rule tests below stay. The spirit-board-look spec adds the look tests (`blend`, `intensity`, `motion`, `colour`, `flash-guard`, `scene-layout`, `motion-paths`, `screen-frame`, `seat-rows`, `lobby-view`, `round-view`, `guide-dial`, `grant-dots`, `fonts`, the kit sound tests, `clients/phone/shell.test.ts` and `tests/spirit-board-look-files.test.ts`), deletes `board-draw.test.ts` (its cases moved to `screen-frame.test.ts` and `motion-paths.test.ts`), and changes the rows marked below.
 
 | File | What it covers |
 |---|---|
@@ -978,21 +1085,23 @@ Changed by spirit-board-look — see its design.md.
 | `games/spirit-board/board.test.ts` | Fields never overlap or touch; centre in no field; `fieldAt` edges included. |
 | `games/spirit-board/clues.test.ts` | `matchSet` examples for every zone and the row ends; the longest text is at most 40 characters. |
 | `games/spirit-board/random.test.ts` | Same seed gives the same sequence; values in [0, 1); `shuffle` keeps the elements. |
-| `games/spirit-board/wire.test.ts` | Property 17; examples: a Seer's `roles` and a `clues` message carry `n` and `m`, a `roles` message for a non-Seer carries none, `n` 0, `n > m`, `m` 3 or 7, and fractional values are rejected (6.3, 6.12). |
-| `games/spirit-board/phantom-names.test.ts` | Property 20; "phantom 1" taken in lower case gives "Phantom 2". |
-| `games/spirit-board/phantom-bot.test.ts` | Property 19; the driver reads each private once and never sends a State_Request (12.9). |
-| `games/spirit-board/round-host.test.ts` | `humans()` (2.2); 1 human with "share" creates 2 Phantoms with distinct names and deals only after both are connected (2.3, 12.1); exactly one lock and `startedAt` = deal time (2.5); unlock and Lobby broadcast on "ready" (2.6, 11.7); second Start ignored (2.8, 12.7); roles first, one per holder and Watcher, no foreign ids (3.7); every broadcast is a phase message (3.10, 6.10, 7.8); late joiner gets `watch` (3.12); Beat_Cue, Medium_Signal and Clue_Set go to the right holder only (6.3, 7.1, 8.9); the Seer's first `roles` message, each `clues` message and the State_Request reply carry the Letter_Number of the current state, and no other message, broadcast or Player gets one (6.3, 6.13, 6.14, 11.2); "not sent" is not retried and the tick keeps stepping while not "ready" (8.13, 11.6); one end broadcast (9.6); Play again kicks connected and dropped own Phantoms and returns to Lobby (9.7); every State_Request reply (11.2–11.4); join timeout and rejected join (12.2); one 2200 ms gap in which the Pointer moves off a letter does not lock it (5.1, 8.6); no beat, signal or clues message from an ended report, only the end broadcast (9.9); two Rounds started with different `random()` values get different names or Dark_Letters (5.9). |
-| `games/spirit-board/screen-fx.test.ts` | Property 6 (`smoothToward`); Property 21; Property 24; Cost_Text examples: "−10 s" for a wrong Lock, "−2 s" for two Missed_Beats, one total for a report with a wrong Lock and a Missed_Beat, a second Cost_Text replaces the first and restarts the 1200 ms, it expires at `until`, an Off_Flash_Shake gives none, a Lost report gives none and clears one (8.17–8.19, 7.13); `endText` is "You found the spirit: NAME" when Won, `null` in Lost before `scareUntil`, "The candle died" from `scareUntil` on, and `null` in Lobby and Playing (9.4, 9.5); wrong-Lock feedback once (5.13); one flicker for several misses, no sound (8.15); heart pulse once per new Beat and none after the end (8.12, 9.9); scare starts in the frame of the Lost report and lasts 2000 ms, then Play again shows (9.5, 9.10); `showSeatChoice` for 0–8 humans (2.10). |
-| `games/spirit-board/phone-view.test.ts` | Properties 18 and 23; examples for each row of the view table (10.5–10.7, 10.10): the first Clue_Set after `joined` blinks, the same `roles` message sent again does not and does not rebuild, a `clues` message with the same texts but another `n` blinks, one with a swapped order or a changed Fake mark blinks (6.15, 6.17). |
-| `games/spirit-board/phone.test.ts` | With a fake `Document` and `Window`, as in `clients/phone/demo-controller.test.ts`: Roles in `ROLES` order with name, sentence and part (10.2); the same Roles twice leave one `deviceorientation` and one `devicemotion` listener (10.9, 11.8); one `sync` per `joined` and one after screen back (11.1, 11.9); a Medium_Signal calls `parts.signal` once and never `vibrate` (10.3); a Beat_Cue toggles the pulse class and plays nothing (10.4); the Seer's block shows "Letter N of M" (set with `textContent`) above the clue items, and a new Clue_Set replaces the line and every item (6.4, 10.10); a differing Clue_Set puts `clue-blink` on the clue list element only and removes it after `CLUE_BLINK_MS` with the fake timer, a second differing Clue_Set during the blink restarts it, an identical one changes neither the class nor the timer, and the Fake_Tell class stays on Fake_Clue items and on no Real_Clue item (6.15–6.17). |
+| `games/spirit-board/wire.test.ts` | Property 17 (spirit-board-look Property 32); examples: a Seer's `roles` and a `clues` message carry `n` and `m`, a `roles` message for a non-Seer carries none, `n` 0, `n > m`, `m` 3 or 7, and fractional values are rejected (6.3, 6.12); `wrong`, `intensity` and a Guide's `roles` with `i`. |
+| `games/spirit-board/phantom-names.test.ts` | Property 20 (spirit-board-look Properties 27, 28 and 29); the Phantom_Name_List rules (spirit-board-look 16.1); "Phantom N" only once the list names run out. |
+| `games/spirit-board/phantom-bot.test.ts` | Property 19; the driver reads each private once and never sends a State_Request (12.9); `wrong` and `intensity` messages change no act (spirit-board-look Property 36). |
+| `games/spirit-board/round-host.test.ts` | `humans()` (2.2); 1 human with "share" creates 2 Phantoms with distinct names from the Phantom_Namer and deals only after both are connected (2.3, 12.1); `phantoms()` live and gone; exactly one lock and `startedAt` = deal time (2.5); unlock and Lobby broadcast on "ready" (2.6, 11.7); second Start ignored (2.8, 12.7); roles first, one per holder and Watcher, no foreign ids (3.7); every broadcast is a phase message or a Wrong_Notice (3.10, 6.10, 7.8); late joiner gets `watch` (3.12); Beat_Cue, Medium_Signal and Clue_Set go to the right holder only (6.3, 7.1, 8.9); the Seer's first `roles` message, each `clues` message and the State_Request reply carry the Letter_Number of the current state, and no other message, broadcast or Player gets one (6.3, 6.13, 6.14, 11.2); "not sent" is not retried and the tick keeps stepping while not "ready" (8.13, 11.6); one end broadcast (9.6); Play again kicks connected and dropped own Phantoms and returns to Lobby (9.7); every State_Request reply (11.2–11.4); join timeout and rejected join (12.2); one 2200 ms gap in which the Pointer moves off a letter does not lock it (5.1, 8.6); no beat, signal, clues or Wrong_Notice message from an ended report, only the end broadcast (9.9); two Rounds started with different `random()` values get different names or Dark_Letters (5.9); one Wrong_Notice per wrong Lock, the Intensity_Notice after the Guide's Roles message and to the Guide only, `i` in the Guide's State_Request reply, and `noticeStep` (spirit-board-look Property 33). |
+| `games/spirit-board/screen-fx.test.ts` | Property 6 (`smoothToward`); Property 21; Property 24; Cost_Text examples: "−10 s" for a wrong Lock, "−2 s" for two Missed_Beats, one total for a report with a wrong Lock and a Missed_Beat, a second Cost_Text replaces the first and restarts the 1200 ms, it expires at `until`, an Off_Flash_Shake gives none, a Lost report gives none and clears one (8.17–8.19, 7.13); `endText` is "You found the spirit: NAME" when Won, `null` in Lost before `scareUntil`, "The candle died" from `scareUntil` on, and `null` in Lobby and Playing (9.4, 9.5); wrong-Lock feedback once (5.13); one flicker trigger for several misses, no sound (8.15); `beat` once per new Beat and none after the end (8.12, 9.9); scare starts in the frame of the Lost report and lasts 2000 ms, then Play again shows (9.5, 9.10); `showSeatChoice` for 0–8 humans (2.10). |
+| `games/spirit-board/phone-view.test.ts` | Properties 18 and 23, and spirit-board-look Properties 34 and 35 (`sting`, `intensity`, `whisper`); examples for each row of the view table (10.5–10.7, 10.10): the first Clue_Set after `joined` blinks, the same `roles` message sent again does not and does not rebuild, a `clues` message with the same texts but another `n` blinks, one with a swapped order or a changed Fake mark blinks (6.15, 6.17). |
+| `games/spirit-board/phone.test.ts` | With a fake `Document` and `Window`, as in `clients/phone/demo-controller.test.ts`: one Role_Header per held Role in `ROLES` order, followed by its part (10.2); the same Roles twice leave one `deviceorientation` and one `devicemotion` listener (10.9, 11.8); one `sync` per `joined` and one after screen back (11.1, 11.9); a Medium_Signal calls `parts.signal` once with the Chime and never `vibrate`, and the Spirit_Glass follows `onFlash` (10.3); a Beat_Cue sets the Heart_Button `pulse` and `pulse-glow` classes, a timer removes them, and it plays nothing (10.4); the Seer's block shows "Letter N of M" (set with `textContent`) above the Clue_Cards, and a new Clue_Set replaces the line and every card (6.4, 10.10); a differing Clue_Set puts `clue-blink` on the clue list element only and removes it after `CLUE_BLINK_MS` with the fake timer, a second differing Clue_Set during the blink only re-arms the timer, an identical one changes neither the class nor the timer, and the violet Fake_Tell flick shows only on Fake_Clue cards (6.15–6.17); the Thump, Sting, Whisper and Rumble calls, and none without sound; the Guide_Dial passes every Tilt_Value through unchanged (spirit-board-look Property 31). |
 | `kit/phantoms/phantom.test.ts` | Moved test, unchanged. |
 | `clients/screen/room-view.test.ts` | `joinUrl` with `"/spirit-board/phone/"` (1.3). |
 | `server/static-files.test.ts` | `/spirit-board/` and `/spirit-board/phone/` serve their `index.html`; `/spirit-board` and `/spirit-board/phone` redirect with 301, query kept, for GET and HEAD (1.1, 1.6). |
 | `tests/spirit-board-win.test.ts` | Requirement 13.4: 4 test Phantoms, Start, steering, Won, the right Clue_Sets to the Seer only, each with `n` equal to the number of Spelled_Letters + 1 at that time and `m` equal to the Ghost_Name length, every Phantom gets the won result. |
 | `tests/spirit-board-lose.test.ts` | Requirement 13.5: no taps, no tilt, Lost, each ended Beat_Window counted as one Missed_Beat. |
 | `tests/spirit-board-rejoin.test.ts` | Requirement 13.6: the Seer's Phantom goes offline until dropped, comes back, sends `{ k: "sync" }`, and within 2000 ms gets its Roles and the current Clue_Set and Letter_Number with the same Player_Id. |
-| `tests/spirit-board-files.test.ts` | Page titles (1.4); background luminance and no `<link rel="stylesheet">` (1.7); the banned words in `rules.ts`, `round-host.ts`, `phantom-bot.ts` and the other pure files (13.2); no Role names in `clients/` and `server/` (14.3); `game.yaml` keys as column-1 lines, `id` and `title`, and the contents of 14.8; no name from `.kiro/trademarks.txt` in the Game_Folder or page texts (14.5); no `phantoms/` folder (14.9). |
+| `tests/spirit-board-files.test.ts` | Page titles (1.4); each page's inline body background equals `THEME.colours.room`, whose luminance is at most 0.05, and no `<link rel="stylesheet">` (1.7); the banned words in `rules.ts`, `round-host.ts`, `phantom-bot.ts` and the other pure files (13.2); no Role names in `clients/` and `server/` (14.3); `game.yaml` keys as column-1 lines, `id` and `title`, and the contents of 14.8; no name from `.kiro/trademarks.txt` in the Game_Folder or page texts (14.5); no `phantoms/` folder (14.9). |
 | `tests/imports.test.ts` | The changed dependency rules (14.1, 14.2, 14.6, 14.9) and that the game Page_Entries import no demo or debug module (1.8, 1.10). |
+
+Details: spirit-board-look design.md, sections "Test files" and "Existing tests that change".
 
 ### Manual checklist
 
@@ -1001,14 +1110,14 @@ Run with a laptop as Screen and one iPhone and one Android phone over the cloudf
 1. `/spirit-board/` shows the dark page, title, task text, code and QR; the QR opens `/spirit-board/phone/?room=…`; `/` and `/phone/` still show the kit demo.
 2. With 1 phone: Start creates 2 Phantoms, the phone shows Guide and Seer, the Candle burns, the heart pulses with a sound. The Seer part shows "Letter 1 of M" above the clues.
 3. Tilt moves the Pointer smoothly; Drift is felt but can be fought; holding 2 s locks a letter; a wrong letter flashes red, flickers the Candle, shows "−10 s" near the Candle for about a second and plays the wrong sound. A missed Beat shows "−1 s" and a flicker, with no sound. After a correct Lock the phone's line reads "Letter 2 of M", the clue list brightens once and stays readable, and the Fake_Tell flicker is still only on a Fake_Clue.
-4. With 2 phones and "share roles": one phone holds Guide and Seer (tilt and clues), the other holds Medium and Keeper. The second phone flashes and beeps for the Medium_Signal and pulses its heart on each Beat with no sound or vibration for the pulse. With 3 phones the Medium and Keeper phone is the same one in every Round.
+4. With 2 phones and "share roles": one phone holds Guide and Seer (tilt and clues), the other holds Medium and Keeper. The second phone flashes, lights its Spirit_Glass and plays the Chime for the Medium_Signal and pulses its heart on each Beat with no sound or vibration for the pulse. With 3 phones the Medium and Keeper phone is the same one in every Round.
 5. A counted shake lights the dark letters for 5 s; a missed signal shows nothing anywhere.
 6. Lock the phone and unlock it mid-Round: it comes back to the same Role_View.
 7. Win shows the ghost, the name and "You found the spirit: NAME"; losing shows the jump scare for 2 s with no other text, then the name, "The candle died" and "Play again"; Play again removes the Phantoms and returns every phone to "Waiting".
 
-## Risks
+The look, motion and sound checks are the Look_Check in `.kiro/specs/spirit-board-look/look-check.md`. Details: spirit-board-look design.md, section "Look_Check".
 
-Changed by spirit-board-look — see its design.md.
+## Risks
 
 - **Difficulty is a first guess.** Drift speed, gap range, Dark_Letter count and the Phantom miss chances come from reasoning, not play. All are constants in `constants.ts`; tune after the first real games.
 - **A Dark Next_Letter can stall the team** for up to one gap plus one window (about 15 s). That is part of the design (the Medium matters), but if it feels slow, shorten `SIGNAL_GAP_MS` first.
@@ -1016,4 +1125,6 @@ Changed by spirit-board-look — see its design.md.
 - **Screen tab in the background.** Browsers slow `setInterval` to about once a second in hidden tabs, so the gaps between ticks get long and Beats are missed in bulk. The Round_Host splits each gap into steps of at most 100 ms, so every Missed_Beat is still charged, but a letter locks only if the Pointer really held it. The Screen is the shared display and stays visible during play; the Wake Lock is a phone-only concern.
 - **Bot timing depends on the 20 ms tick.** The Phantom_Bot sees a message at the next poll. The chosen delay ranges leave over 100 ms of margin to the bounds of Requirements 12.4 and 12.5; a much slower tick would need smaller delays.
 - **Game tests mix a fake clock with real sockets.** The lock-step driver keeps Screen time still while messages travel, but a slow CI machine makes the real waits longer. The 30 s budget has about a factor of two of slack; if it gets tight, advance 40 ms per tick in the lose test.
-- **The jump scare and sounds are placeholders.** Drawn and synthesised now; replaced in polish without touching the Rules or the Round_Host.
+- **Look and sound.** The jump scare face is drawn in code and every sound is made with Web Audio, as the final look, with no image or audio file. The look pass adds its own risks: the frame rate of the glows, gradients and jittering letters, and flash-model values that sit close to their limits. Both are guarded by the spirit-board-look tests and its Look_Check.
+
+Details: spirit-board-look design.md, section "Risks".
