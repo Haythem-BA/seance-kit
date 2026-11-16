@@ -136,7 +136,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `motion-paths.test.ts` examples: flame layer ranges at Drawn_Intensity 0 and 1, size 100 % and 80 %, lean 0° and 6–26° (10.3); one Smoke_Wisp every 5 s rising 80 units and fading (10.5); Lost wisps every 3 s rising 150 units over 6 s, at most two at once (10.8); `flickerLevel` dips to 0.3 or less and is back to 1 at `until` (10.6)
     - _Requirements: 7.6, 10.3, 10.4, 10.5, 10.6, 10.8_
 
-  - [ ] 5.4 Add property test for the Glow range
+  - [x] 5.4 Add property test for the Glow range
     - Test in `games/spirit-board/motion-paths.test.ts`
     - **Property 22: The Glow stays in its range**
     - **Validates: Requirements 10.4**

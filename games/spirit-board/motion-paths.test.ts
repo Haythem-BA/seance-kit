@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Cycles } from "./motion-paths.ts";
-import { advanceCycle } from "./blend.ts";
+import { advanceCycle, blend } from "./blend.ts";
 import {
   DUST_RADIUS_MAX,
   dustMotes,
@@ -255,5 +255,40 @@ describe("flickerLevel (Requirement 10.6)", () => {
     expect(g.start).toBe(0);
     expect(g.until).toBe(100 + CANDLE_FLICKER_MS);
     expect(g.holdFrom).toBeNull();
+  });
+});
+// Feature: spirit-board-look, Property 22: The Glow stays in its range
+describe("Property 22: the Glow stays in its range (Requirement 10.4)", () => {
+  const calmLevels = GLOW_CALM_LEVELS.map((share) => (72 + 28 * share) / 100);
+  it("lies between blend(72, 30, i) and 100 % for any cycle position and Drawn_Intensity (10.4)", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 0.999999, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        (p, i) => {
+          const v = glowLevel(unit(p), i);
+          expect(v).toBeGreaterThanOrEqual(blend(72, 30, i) / 100 - 1e-9);
+          expect(v).toBeLessThanOrEqual(1 + 1e-9);
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+  it("takes only the step levels at Drawn_Intensity 0 (10.4)", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 0.999999, noNaN: true }), (p) => {
+        const v = glowLevel(unit(p), 0);
+        expect(calmLevels.some((level) => Math.abs(level - v) < 1e-12)).toBe(true);
+      }),
+      { numRuns: 200 },
+    );
+  });
+  it("is the smooth curve at Drawn_Intensity 1 (10.4)", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 0.999999, noNaN: true }), (p) => {
+        expect(glowLevel(unit(p), 1)).toBeCloseTo(0.65 - 0.35 * Math.cos(2 * Math.PI * p), 9);
+      }),
+      { numRuns: 200 },
+    );
   });
 });

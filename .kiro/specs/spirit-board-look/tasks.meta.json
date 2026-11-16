@@ -31,6 +31,10 @@
     "3.6 Add property test for the area limits": {
       "status": "passed",
       "lastRunTimestamp": 1794848313899
+    },
+    "5.4 Add property test for the Glow range": {
+      "status": "passed",
+      "lastRunTimestamp": 1794849472296
     }
   },
   "executionHistory": {
@@ -327,6 +331,18 @@
         "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794849385681
+      }
+    ],
+    "5.4 Add property test for the Glow range": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849396837
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849478221
       }
     ]
   }
