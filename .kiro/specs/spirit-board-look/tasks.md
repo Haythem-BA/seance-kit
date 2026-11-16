@@ -25,7 +25,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - The file has no import at all and holds only strings, arrays and nested plain objects; no other file uses it yet
     - _Requirements: 1.1, 1.3, 1.12_
 
-  - [ ] 1.2 Add the Motion_File and the new constants
+  - [x] 1.2 Add the Motion_File and the new constants
     - `games/spirit-board/constants.ts`: add `INTENSITY_STEPS = 20`, `NOTICE_GAP_MS = 500`, `FLASH_SPAN_MS = 1000`, `FLASH_MAX_CYCLES = 3`, `FLASH_MIN_CHANGE = 0.1`, `FLASH_DARK_BELOW = 0.8`, `FLASH_FIELD_SHARE = 0.25`, `RED_SATURATED_SHARE = 0.8`, `RED_MEASURE_FACTOR = 320`, `RED_MIN_CHANGE = 20`
     - Create `games/spirit-board/motion.ts` with every constant of the design section "motion.ts (the Motion_File)", with its starting value; no import; add it to `PURE_FILES`
     - `games/spirit-board/motion.test.ts`: each constant equals its starting value (2.1); the Flame_Layer loops go outer > middle > core at both ends (2.9); `INTENSITY_EASE_MS ≤ JUMP_SCARE_MS` (3.14); `QR_CARD_TURN_DEG` and `CLUE_CARD_TURN_DEG` lie in their ranges; each Frenzy sound level is above its Calm level (12.8); `GLOW_CALM_LEVELS` has `GLOW_CALM_STEPS` entries in [0, 1]

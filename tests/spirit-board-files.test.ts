@@ -178,6 +178,7 @@ const PURE_FILES = [
   "phantom-bot.ts",
   "screen-fx.ts",
   "phone-view.ts",
+  "motion.ts",
 ].map((f) => `${GAME_FOLDER}/${f}`);
 
 const BANNED_WORDS: ReadonlyArray<readonly [string, RegExp]> = [

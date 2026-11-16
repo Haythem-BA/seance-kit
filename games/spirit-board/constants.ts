@@ -36,3 +36,19 @@ export const PHANTOM_JOIN_LIMIT_MS = 5000;
 export const BOT_MEDIUM = { delay: { min: 300, max: 1500 }, miss: 0.15 };
 export const BOT_KEEPER = { delay: { min: 30, max: 150 }, miss: 0.05 };
 export const POINTER_SMOOTHING = 0.3;
+
+// Look values (spirit-board-look)
+export const INTENSITY_STEPS = 20; // the Intensity is sent to the Guide's phone in twentieths
+export const NOTICE_GAP_MS = 500; // shortest gap between two Intensity_Notices
+
+// Flash limit numbers
+export const FLASH_SPAN_MS = 1000;
+export const FLASH_MAX_CYCLES = 3; // Flash_Cycles (and Red_Flash_Cycles) per span
+export const FLASH_MIN_CHANGE = 0.1; // change in Relative_Luminance that counts
+export const FLASH_DARK_BELOW = 0.8; // the darker state must lie below this Relative_Luminance
+export const FLASH_FIELD_SHARE = 0.25; // share of a Flash_Field the changed pixels must cover
+
+// Red flash numbers
+export const RED_SATURATED_SHARE = 0.8; // R / (R + G + B) in Linear_RGB at or above this is Saturated_Red
+export const RED_MEASURE_FACTOR = 320; // Red_Measure = (R - G - B) * this, in Linear_RGB
+export const RED_MIN_CHANGE = 20; // a change in Red_Measure counts when it is above this
