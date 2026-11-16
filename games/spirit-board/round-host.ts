@@ -6,7 +6,8 @@ import { parseEvent } from "../../kit/inputs/events.ts";
 import type { Phantom } from "../../kit/phantoms/phantom.ts";
 import type { Cancel, Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenLink, ScreenStatus } from "../../kit/sync/screen-link.ts";
-import { HOST_TICK_MS, MAX_STEP_MS, PHANTOM_JOIN_LIMIT_MS } from "./constants.ts";
+import { CANDLE_START_MS, HOST_TICK_MS, MAX_STEP_MS, NOTICE_GAP_MS, PHANTOM_JOIN_LIMIT_MS } from "./constants.ts";
+import { intensityOf, toTwentieths } from "./intensity.ts";
 import { createBotDriver } from "./phantom-bot.ts";
 import { phantomNamer } from "./phantom-names.ts";
 import {
@@ -23,7 +24,7 @@ import {
 } from "./rules.ts";
 import type { Phase, Report, RoundState, Seat, SeatMode } from "./rules.ts";
 import type { PhantomView } from "./seat-rows.ts";
-import { cluesMsg, isStateRequest, rolesMsg, wrongMsg } from "./wire.ts";
+import { cluesMsg, intensityMsg, isStateRequest, rolesMsg, wrongMsg } from "./wire.ts";
 import type { HostMsg } from "./wire.ts";
 
 export type HostLink = Pick<
@@ -69,6 +70,27 @@ export type RoundHost = {
   dispose(): void;
 };
 
+/** The last Intensity_Notice sent (in twentieths) and when. */
+export type NoticeState = { sent: number | null; at: Ms };
+
+/** Send when the value differs from the last one sent and NOTICE_GAP_MS has passed since it. */
+export function noticeStep(n: NoticeState, value: number, now: Ms): { n: NoticeState; send: number | null } {
+  if (value !== n.sent && now - n.at >= NOTICE_GAP_MS) return { n: { sent: value, at: now }, send: value };
+  return { n, send: null };
+}
+
+function intensityTwentieths(s: RoundState): number {
+  return toTwentieths(
+    intensityOf({
+      phase: s.phase,
+      spelled: s.spelled.length,
+      nameLength: s.name.length,
+      candle: s.candle,
+      candleStart: CANDLE_START_MS,
+    }),
+  );
+}
+
 function blankReport(): Report {
   return {
     wrongLock: null,
@@ -113,6 +135,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   let state: RoundState | null = null; // null: the Phase is Lobby
   let lastStep: Ms = 0;
   let disposed = false;
+  let notice: NoticeState = { sent: null, at: 0 };
   let joinFailed = false;
   // Player_Ids of every Phantom this page created. Ids are never reused, so this tells
   // own Phantoms from humans for the life of the page.
@@ -186,6 +209,11 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     }
     for (const id of holders) {
       sendTo(id, rolesMsg(rolesOf(s, id), s.holders.seer === id ? seerPart(s) : undefined));
+      if (s.holders.guide === id) {
+        const sent = intensityTwentieths(s);
+        sendTo(id, intensityMsg(sent));
+        notice = { sent, at: now };
+      }
     }
     for (const p of link.players) {
       if (p.st === "connected" && !holders.includes(p.id)) sendTo(p.id, { k: "watch" });
@@ -261,6 +289,11 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     state = s;
     lastStep = at;
     emit(merged, s, at);
+    if (s.phase === "playing") {
+      const r = noticeStep(notice, intensityTwentieths(s), at);
+      notice = r.n;
+      if (r.send !== null) sendTo(s.holders.guide, intensityMsg(r.send));
+    }
     for (const d of drivers) d.poll(at);
   }
 
@@ -279,7 +312,10 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     } else if (state.phase === "playing") {
       const roles = rolesOf(state, to);
       if (roles.length === 0) sendTo(to, { k: "watch" });
-      else sendTo(to, rolesMsg(roles, state.holders.seer === to ? seerPart(state) : undefined));
+      else {
+        const i = state.holders.guide === to ? intensityTwentieths(state) : undefined;
+        sendTo(to, rolesMsg(roles, state.holders.seer === to ? seerPart(state) : undefined, i));
+      }
     } else {
       sendTo(to, { k: "phase", ph: state.phase, name: state.name });
     }

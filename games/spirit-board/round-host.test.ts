@@ -2,8 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
 import { FIELDS } from "./board.ts";
-import { CANDLE_START_MS, HOST_TICK_MS, MAX_STEP_MS, MISS_COST_MS, PHANTOM_JOIN_LIMIT_MS } from "./constants.ts";
-import { createRoundHost } from "./round-host.ts";
+import {
+  CANDLE_START_MS,
+  HOST_TICK_MS,
+  MAX_STEP_MS,
+  MISS_COST_MS,
+  NOTICE_GAP_MS,
+  PHANTOM_JOIN_LIMIT_MS,
+} from "./constants.ts";
+import { intensityOf, toTwentieths } from "./intensity.ts";
+import { createRoundHost, noticeStep } from "./round-host.ts";
 import type { HostLink, PhantomSeat, RoundHost } from "./round-host.ts";
 import { ROLES, clueSet, letterNumber, rolesOf, startRound, step } from "./rules.ts";
 import type { Report, RoundState } from "./rules.ts";
@@ -306,7 +314,8 @@ describe("Round_Host core", () => {
     e.run(3000);
     const s = e.state();
     expect(e.calls[0]?.op).toBe("lock");
-    const first = e.privates().slice(0, 6);
+    // The Guide's Intensity_Notice follows the Guide's Roles message (20.7); leave it out here.
+    const first = e.privates().filter((c) => kinds([c])[0] !== "intensity").slice(0, 6);
     expect(first.map((c) => c.to).sort()).toEqual([1, 2, 3, 4, 5, 6]);
     for (const c of first) {
       const holds = rolesOf(s, c.to);
@@ -323,7 +332,7 @@ describe("Round_Host core", () => {
     // Every later message to a Player comes after that Player's first message.
     for (const id of [1, 2, 3, 4, 5, 6]) {
       const mine = e.privates(id);
-      expect(e.calls.indexOf(mine[0] as Call)).toBeLessThan(7);
+      expect(e.calls.indexOf(mine[0] as Call)).toBeLessThan(8);
     }
   });
 
@@ -331,7 +340,7 @@ describe("Round_Host core", () => {
     const e = makeEnv({ players: [player(1), player(2)] });
     e.host.start("share");
     const s = e.state();
-    const msgs = e.privates().slice(0, 2);
+    const msgs = e.privates().filter((c) => kinds([c])[0] !== "intensity").slice(0, 2);
     expect(msgs).toHaveLength(2);
     for (const m of msgs) {
       expect((m.p as { r: string[] }).r).toEqual(rolesOf(s, m.to));
@@ -393,8 +402,9 @@ describe("Round_Host core", () => {
     expect(clues.every((c) => c.to === seer)).toBe(true);
     expect(clues[clues.length - 1]?.p).toEqual(cluesMsg(clueSet(s), letterNumber(s)));
 
-    // The Guide got only the roles message.
-    expect(kinds(e.privates(guide as PlayerId))).toEqual(["roles"]);
+    // The Guide got the roles message and Intensity_Notices only.
+    expect(kinds(e.privates(guide as PlayerId))[0]).toBe("roles");
+    expect(new Set(kinds(e.privates(guide as PlayerId)))).toEqual(new Set(["roles", "intensity"]));
   });
 
   it("6.13: the Seer's first roles message carries n = 1 and m = the name length", () => {
@@ -722,6 +732,154 @@ describe("Round_Host Wrong_Notice", () => {
   });
 });
 
+describe("Round_Host Intensity_Notice", () => {
+  const intensities = (e: ReturnType<typeof makeEnv>, to: PlayerId) =>
+    e.privates(to).filter((c) => kinds([c])[0] === "intensity");
+
+  it("20.7, 20.8: the deal sends Roles, then { k: intensity, i: 0 }, to the Guide only", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const s = e.state();
+    const guide = s.holders.guide as PlayerId;
+    const mine = e.privates(guide);
+    expect(mine.map((c) => c.p)).toEqual([rolesMsg(rolesOf(s, guide)), { k: "intensity", i: 0 }]);
+    expect(e.privates().filter((c) => kinds([c])[0] === "intensity").every((c) => c.to === guide)).toBe(true);
+    expect(e.broadcasts()).toEqual([]);
+    // The notice follows the Guide's Roles message directly.
+    const at = e.calls.indexOf(mine[0] as Call);
+    expect(e.calls[at + 1]).toBe(mine[1]);
+  });
+
+  it("20.7: a change inside 500 ms is sent by the first tick after the gap with that tick's value", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    const guide = e.state().holders.guide as PlayerId;
+    const keeper = e.state().holders.keeper as PlayerId;
+    const value = () => {
+      const s = e.state();
+      return toTwentieths(
+        intensityOf({
+          phase: s.phase,
+          spelled: s.spelled.length,
+          nameLength: s.name.length,
+          candle: s.candle,
+          candleStart: CANDLE_START_MS,
+        }),
+      );
+    };
+    // Burn the Candle into its low zone until the Guide gets a notice above 0.
+    for (let i = 0; i < 20_000 && intensities(e, guide).length < 2; i++) e.run(HOST_TICK_MS);
+    expect(intensities(e, guide)).toHaveLength(2);
+    const first = intensities(e, guide)[1] as Extract<Call, { op: "private" }>;
+    expect(first.at).toBe(e.clock.t);
+    expect((first.p as { i: number }).i).toBe(value());
+    // Off-beat taps change the value inside the 500 ms gap.
+    for (let k = 0; k < 6; k++) {
+      e.event(keeper, { k: "tap" });
+      e.run(HOST_TICK_MS);
+    }
+    expect(e.state().phase).toBe("playing");
+    const changed = value();
+    expect(changed).toBeGreaterThan((first.p as { i: number }).i);
+    while (e.clock.t - first.at < NOTICE_GAP_MS - HOST_TICK_MS) e.run(HOST_TICK_MS);
+    expect(intensities(e, guide)).toHaveLength(2);
+    e.run(HOST_TICK_MS);
+    expect(e.clock.t - first.at).toBe(NOTICE_GAP_MS);
+    const next = intensities(e, guide);
+    expect(next).toHaveLength(3);
+    expect(next[2]?.at).toBe(e.clock.t);
+    expect(next[2]?.p).toEqual({ k: "intensity", i: value() });
+    expect((next[2]?.p as { i: number }).i).toBeGreaterThan(changed - 1);
+  });
+
+  it("20.7: noticeStep waits for the gap, then sends the value of the tick", () => {
+    const n0 = { sent: 0, at: 1000 };
+    expect(noticeStep(n0, 0, 5000)).toEqual({ n: n0, send: null });
+    expect(noticeStep(n0, 3, 1499)).toEqual({ n: n0, send: null });
+    expect(noticeStep(n0, 5, 1500)).toEqual({ n: { sent: 5, at: 1500 }, send: 5 });
+  });
+
+  it("20.14: the Guide's State_Request reply has i and other replies have none", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share");
+    e.run(3000);
+    const s = e.state();
+    for (const id of [1, 2, 3, 4]) {
+      const before = e.calls.length;
+      e.event(id, { k: "sync" });
+      const sent = e.calls[before] as Extract<Call, { op: "private" }>;
+      expect("i" in (sent.p as object)).toBe(s.holders.guide === id);
+    }
+    const guide = s.holders.guide as PlayerId;
+    const before = e.calls.length;
+    e.event(guide, { k: "sync" });
+    expect((e.calls[before] as Extract<Call, { op: "private" }>).p).toMatchObject({ k: "roles", i: 0 });
+  });
+
+  it("20.15: no notice in Lobby, Won or Lost", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.run(5000);
+    expect(e.privates()).toEqual([]);
+    e.host.start("share");
+    const guide = e.state().holders.guide as PlayerId;
+    e.run(200_000);
+    expect(e.host.view.phase).toBe("lost");
+    const after = e.calls.length;
+    e.run(5000);
+    expect(e.calls).toHaveLength(after);
+    // No intensity message after the Phase left Playing, and the reply to a State_Request has none.
+    e.event(guide, { k: "sync" });
+    expect((e.calls[after] as Extract<Call, { op: "private" }>).p).toMatchObject({ k: "phase", ph: "lost" });
+    e.host.playAgain();
+    const lobby = e.calls.length;
+    e.run(5000);
+    expect(e.calls).toHaveLength(lobby);
+  });
+
+  it("20.15: no Wrong_Notice or Intensity_Notice once the Round is Won", () => {
+    // A Round whose name has no Dark_Letter, so no Medium shake is needed.
+    let e = makeEnv({ random: randomFor(0) });
+    for (let seed = 0; seed < 500; seed++) {
+      e = makeEnv({ random: randomFor(seed) });
+      e.host.start("share");
+      const t = e.state();
+      if (![...t.name].some((l) => t.dark.includes(l))) break;
+    }
+    const guide = e.state().holders.guide as PlayerId;
+    const keeper = e.state().holders.keeper as PlayerId;
+    const medium = e.state().holders.medium as PlayerId;
+    const startedAt = e.state().startedAt;
+    // Spell the name letter by letter: steer the Pointer onto each letter and hold it.
+    for (const letter of e.state().name) {
+      const r = (FIELDS.find((f) => f.id === letter) as (typeof FIELDS)[number]).rect;
+      const target = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
+      const had = e.state().spelled.length;
+      for (let i = 0; i < 2000 && e.state().phase === "playing" && e.state().spelled.length === had; i++) {
+        const cur = e.state().pointer;
+        const dx = target.x - cur.x;
+        const dy = target.y - cur.y;
+        const dist = Math.hypot(dx, dy);
+        const speed = Math.min(0.4, dist / HOST_TICK_MS);
+        const size = speed > 0.001 ? 5 + (speed / 0.4) * 25 : 0;
+        e.input(guide, size === 0 ? [0, 0] : [Math.round((dx / dist) * size), Math.round((dy / dist) * size)]);
+        e.run(HOST_TICK_MS);
+        // The Keeper taps each Beat, so the Candle lasts.
+        if ((e.clock.t - startedAt) % 1000 === 0) e.event(keeper, { k: "tap" });
+        // The Medium shakes whenever a Shake_Window is open, which lights the Dark_Letters.
+        if (e.state().shake.open !== null) e.event(medium, { k: "shake" });
+      }
+    }
+    e.input(guide, [0, 0]);
+    expect(e.host.view.phase).toBe("won");
+    const after = e.calls.length;
+    e.run(5000);
+    e.jump(30_000);
+    expect(e.calls).toHaveLength(after);
+    expect(e.broadcasts().filter((c) => kinds([c])[0] === "wrong")).toEqual([]);
+    expect(e.broadcasts().pop()?.p).toEqual({ k: "phase", ph: "won", name: e.state().name });
+  });
+});
+
 describe("Round_Host link events", () => {
   const phaseLobby = { k: "phase", ph: "lobby" };
 
@@ -797,7 +955,9 @@ describe("Round_Host link events", () => {
       expect(e.calls).toHaveLength(before + 1);
       const sent = e.calls[before] as Extract<Call, { op: "private" }>;
       expect(sent.to).toBe(id);
-      expect(sent.p).toEqual(rolesMsg(rolesOf(s, id), s.holders.seer === id ? { clues: clueSet(s), ln: letterNumber(s) } : undefined));
+      const i = s.holders.guide === id ? (sent.p as { i?: number }).i : undefined;
+      expect(s.holders.guide === id ? typeof i : "undefined").toBe(s.holders.guide === id ? "number" : "undefined");
+      expect(sent.p).toEqual(rolesMsg(rolesOf(s, id), s.holders.seer === id ? { clues: clueSet(s), ln: letterNumber(s) } : undefined, i));
       expect(Object.keys(sent.p as object).includes("c")).toBe(s.holders.seer === id);
     }
   });

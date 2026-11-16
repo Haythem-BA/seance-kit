@@ -910,6 +910,25 @@
         "chatSessionId": "sess_eb97cb32-8161-42df-bb02-7c96fe126ecf",
         "timestamp": 1794862175775
       }
+    ],
+    "14.8 Send the Intensity_Notice": [
+      {
+        "executionId": "b6e31502-34d5-41c0-8bad-8ab6efbbe159",
+        "chatSessionId": "sess_eb97cb32-8161-42df-bb02-7c96fe126ecf",
+        "timestamp": 1794862217003
+      },
+      {
+        "executionId": "b6e31502-34d5-41c0-8bad-8ab6efbbe159",
+        "chatSessionId": "sess_eb97cb32-8161-42df-bb02-7c96fe126ecf",
+        "timestamp": 1794862398677
+      }
+    ],
+    "14.10 Handle the notices in the phone reducer": [
+      {
+        "executionId": "b6e31502-34d5-41c0-8bad-8ab6efbbe159",
+        "chatSessionId": "sess_eb97cb32-8161-42df-bb02-7c96fe126ecf",
+        "timestamp": 1794862431728
+      }
     ]
   }
 }

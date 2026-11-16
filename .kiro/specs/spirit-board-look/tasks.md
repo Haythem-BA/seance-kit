@@ -470,7 +470,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `round-host.test.ts` examples: one Wrong_Notice per wrong Lock (20.5); none for a report with no wrong Lock or one that ends the Round, including a tick whose sub-steps make a wrong Lock and then Lost (20.5, 20.15); none in Lobby, Won or Lost (20.15); the message holds only `k` (20.8)
     - _Requirements: 20.5, 20.8, 20.15_
 
-  - [ ] 14.8 Send the Intensity_Notice
+  - [x] 14.8 Send the Intensity_Notice
     - `round-host.ts`: `NoticeState` and `noticeStep`; in the deal, `intensityMsg(toTwentieths(intensityOf(state)))` right after the Guide holder's Roles message; at the end of every Playing tick, `noticeStep` sends to `holders.guide` only; the Guide's State_Request reply carries `i`, as in the design
     - `round-host.test.ts` examples: the deal sends Roles, then `{ k: "intensity", i: 0 }`, to the Guide only (20.7, 20.8); a change inside 500 ms is sent by the first tick after the gap with that tick's value (20.7); the Guide's State_Request reply has `i` and other replies have none (20.14); no notice in Lobby, Won or Lost (20.15)
     - _Requirements: 20.7, 20.8, 20.14, 20.15_
@@ -480,7 +480,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 33: Intensity_Notices are spaced and carry the latest value**
     - **Validates: Requirements 20.7**
 
-  - [ ] 14.10 Handle the notices in the phone reducer
+  - [-] 14.10 Handle the notices in the phone reducer
     - `games/spirit-board/phone-view.ts`: `PhoneStep` gets `sting`, `whisper` and `intensity`; `newFakeClue(shown, received)`; the table rows of the design section "Phone: …" for `wrong`, `intensity`, `roles` with `i` and Clue_Sets; `phone.ts` and `phone-view.test.ts` follow the new `PhoneStep` shape (`phone.ts` ignores the new flags until group 22)
     - `phone-view.test.ts` examples: a broadcast `wrong` sets `sting` in a Role_View and the Watcher_View only (20.6, 20.11); a private `intensity` reports `i / 20` in any view and changes no view (20.4, 20.11); the first Clue_Set with a Fake_Clue sets `whisper`, the same set again does not (20.3)
     - _Requirements: 20.3, 20.4, 20.6, 20.11_
