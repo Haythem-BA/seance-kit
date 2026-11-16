@@ -77,6 +77,17 @@ export function clueCards(doc: Document, clues: readonly WireClue[]): HTMLElemen
   });
 }
 
+export const HEART_BUTTON_LABEL = "Heartbeat";
+
+/**
+ * Styles the kit's Tap_Input element as the Heart_Button (18.13): class `heart-button` (PHONE_CSS)
+ * and `aria-label="Heartbeat"`. The `pulse` classes are added and removed by the Game_Phone.
+ */
+export function styleHeartButton(el: HTMLElement): void {
+  el.className = "tap-button heart-button";
+  el.setAttribute("aria-label", HEART_BUTTON_LABEL);
+}
+
 export const SPIRIT_GLASS_CLASS = "spirit-glass";
 export const SPIRIT_GLASS_LIT_CLASS = "lit";
 

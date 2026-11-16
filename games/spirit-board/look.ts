@@ -303,10 +303,9 @@ canvas.scare[hidden] {
 export const FAKE_TELL_CLASS = "fake-tell";
 /** Class on the whole Clue list while a Clue_Blink runs. Not the Fake_Tell: other class, other element, other effect. */
 export const CLUE_BLINK_CLASS = "clue-blink";
-/** Class added to the heart button for HEART_PULSE_MS after a Beat_Cue. */
-export const HEART_PULSE_CLASS = "heart-pulse";
-/** How long the phone keeps HEART_PULSE_CLASS. Shorter than the Beat interval. */
-export const HEART_PULSE_MS = 250;
+/** Classes the phone adds to the Heart_Button for HEART_BUTTON_SHOWN_MS after a Beat_Cue: the size and the glow. */
+export const HEART_BUTTON_PULSE_CLASS = "pulse";
+export const HEART_BUTTON_GLOW_CLASS = "pulse-glow";
 
 /** Class the phone adds to a Fake_Clue card for FAKE_TELL_FLICK_MS while a flick shows. */
 export const FLICK_CLASS = "flick";
@@ -697,12 +696,23 @@ section > button:disabled, .join-form button:disabled {
   color: var(--c-cream-bright);
   box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent);
 }
-.heart-button.${HEART_PULSE_CLASS} {
-  animation: heart-pulse var(--m-pulse-ms) ease-out 1;
+.heart-button.${HEART_BUTTON_PULSE_CLASS} {
+  animation: heart-pulse-size var(--m-pulse-ms) ease-out 1;
 }
-@keyframes heart-pulse {
-  0% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent); }
-  50% { transform: scale(var(--m-heart-peak)); box-shadow: 0 0 28px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-peak-glow) * 100%), transparent); }
-  100% { transform: scale(1); box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent); }
+.heart-button.${HEART_BUTTON_GLOW_CLASS} {
+  animation: heart-pulse-glow var(--m-pulse-ms) ease-out 1;
+}
+.heart-button.${HEART_BUTTON_PULSE_CLASS}.${HEART_BUTTON_GLOW_CLASS} {
+  animation: heart-pulse-size var(--m-pulse-ms) ease-out 1, heart-pulse-glow var(--m-pulse-ms) ease-out 1;
+}
+@keyframes heart-pulse-size {
+  0% { transform: scale(1); }
+  50% { transform: scale(var(--m-heart-peak)); }
+  100% { transform: scale(1); }
+}
+@keyframes heart-pulse-glow {
+  0% { box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent); }
+  50% { box-shadow: 0 0 28px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-peak-glow) * 100%), transparent); }
+  100% { box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent); }
 }
 `;

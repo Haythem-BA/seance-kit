@@ -16,10 +16,10 @@ import { CLUE_BLINK_MS } from "./constants.ts";
 import { flickGate } from "./flash-guard.ts";
 import type { FlickGate } from "./flash-guard.ts";
 import { loadThemeFonts } from "./fonts.ts";
-import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
+import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
-import { FAKE_TELL_FLICK_MS } from "./motion.ts";
-import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, clueCards, guideDial, roleHeader, spiritGlass } from "./phone-parts.ts";
+import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
+import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, clueCards, guideDial, roleHeader, spiritGlass, styleHeartButton } from "./phone-parts.ts";
 import type { GuideDial } from "./phone-parts.ts";
 import { flickDue } from "./phone-fx.ts";
 import { nextPhoneView } from "./phone-view.ts";
@@ -260,7 +260,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     } else {
       const m = mountTapInput(doc, { sendEvent: (p) => link.sendEvent(p), feedback });
       m.element.textContent = HEART_TEXT;
-      m.element.className = "tap-button heart-button";
+      styleHeartButton(m.element);
       heart = m.element;
       block.append(m.element);
     }
@@ -294,9 +294,11 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   function pulse(): void {
     const h = heart;
     if (h === null) return;
+    // A Beat_Cue while the classes are on only re-arms the timer: no new dip (4.9).
+    const on = cancelPulse !== null;
     cancelPulse?.();
-    h.className = `tap-button heart-button ${HEART_PULSE_CLASS}`;
-    cancelPulse = setTimer(HEART_PULSE_MS, () => {
+    if (!on) h.className = `tap-button heart-button ${HEART_BUTTON_PULSE_CLASS} ${HEART_BUTTON_GLOW_CLASS}`;
+    cancelPulse = setTimer(HEART_BUTTON_SHOWN_MS, () => {
       cancelPulse = null;
       h.className = "tap-button heart-button";
     });

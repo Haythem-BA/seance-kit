@@ -642,7 +642,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: the glass is unlit with no Flash (18.10); it lights with the Flash and goes dark when the Flash ends (18.11); a shake or a Shake_Button press leaves it unchanged (18.16); the Shake_Button shows with the glass (18.12)
     - _Requirements: 18.10, 18.11, 18.12, 18.16_
 
-  - [ ] 20.14 Show the Heart_Button pulse
+  - [x] 20.14 Show the Heart_Button pulse
     - `phone-parts.ts`: `styleHeartButton` (class `heart-button`, `aria-label="Heartbeat"`); `phone.ts`: a Beat_Cue adds `pulse` and `pulse-glow` in the handler; a timer of `HEART_BUTTON_SHOWN_MS` removes both; a Beat_Cue while they are on only re-arms the timer; `HEART_PULSE_MS` and `HEART_PULSE_CLASS` go away
     - `phone.test.ts`: the heart-pulse timer cases now check the `pulse` and `pulse-glow` classes and their 500 ms timer, titled with 18.14; Beat_Cues at 0, 520 and 900 ms give pulse starts at 0 and 520 only (4.12, 4.9); a Beat_Cue starts no sound, vibration, Tap_Haptic or Flash (18.14); the Keeper's tap still sends the Tap_Event (18.13, 21.1)
     - _Requirements: 4.9, 4.12, 18.13, 18.14, 21.1_

@@ -1224,6 +1224,18 @@
         "chatSessionId": "sess_46b90ffd-03b6-4dec-83da-87f1e2aad6f5",
         "timestamp": 1794868319081
       }
+    ],
+    "20.14 Show the Heart_Button pulse": [
+      {
+        "executionId": "5d6a949e-4f40-40d4-b400-5f9abdfd1331",
+        "chatSessionId": "sess_46b90ffd-03b6-4dec-83da-87f1e2aad6f5",
+        "timestamp": 1794868351941
+      },
+      {
+        "executionId": "5d6a949e-4f40-40d4-b400-5f9abdfd1331",
+        "chatSessionId": "sess_46b90ffd-03b6-4dec-83da-87f1e2aad6f5",
+        "timestamp": 1794868441082
+      }
     ]
   }
 }

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
-import { FAKE_TELL_FLICK_MS } from "./motion.ts";
+import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS } from "./phone-parts.ts";
-import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS } from "./look.ts";
+import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
 import type { Role } from "./rules.ts";
@@ -379,21 +379,69 @@ describe("cues", () => {
     expect(t.taps()).toBe(0);
   });
 
-  it("a Beat_Cue adds the pulse class for 250 ms and plays nothing (10.4)", () => {
+  it("18.14: a Beat_Cue adds the pulse and pulse-glow classes for 500 ms and plays nothing", () => {
     const t = setup();
     t.joined();
     t.priv(roles(["keeper"]));
     const heart = t.byClass("heart-button")[0]!;
-    expect(heart.hasClass(HEART_PULSE_CLASS)).toBe(false);
+    expect(heart.attrs.get("aria-label")).toBe("Heartbeat");
+    expect(heart.hasClass(HEART_BUTTON_PULSE_CLASS)).toBe(false);
+    expect(heart.hasClass(HEART_BUTTON_GLOW_CLASS)).toBe(false);
     t.priv({ k: "beat" });
-    expect(heart.hasClass(HEART_PULSE_CLASS)).toBe(true);
-    expect(t.timers.filter((x) => x.live).map((x) => x.ms)).toContain(HEART_PULSE_MS);
+    expect(heart.hasClass(HEART_BUTTON_PULSE_CLASS)).toBe(true);
+    expect(heart.hasClass(HEART_BUTTON_GLOW_CLASS)).toBe(true);
+    expect(HEART_BUTTON_SHOWN_MS).toBe(500);
+    expect(t.timers.filter((x) => x.live).map((x) => x.ms)).toContain(500);
     t.firePending();
-    expect(heart.hasClass(HEART_PULSE_CLASS)).toBe(false);
+    expect(heart.hasClass(HEART_BUTTON_PULSE_CLASS)).toBe(false);
+    expect(heart.hasClass(HEART_BUTTON_GLOW_CLASS)).toBe(false);
     expect(heart.hasClass("heart-button")).toBe(true);
     expect(t.signals()).toBe(0);
     expect(t.taps()).toBe(0);
     expect(t.w.vibrations).toEqual([]);
+  });
+
+  it("4.12, 4.9: Beat_Cues at 0, 520 and 900 ms start pulses at 0 and 520 only", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["keeper"]));
+    const heart = t.byClass("heart-button")[0]!;
+    const starts: number[] = [];
+    const beatAt = (ms: number) => {
+      t.setNow(ms);
+      const was = heart.hasClass(HEART_BUTTON_PULSE_CLASS);
+      t.priv({ k: "beat" });
+      if (!was && heart.hasClass(HEART_BUTTON_PULSE_CLASS)) starts.push(ms);
+    };
+    beatAt(0);
+    t.firePending(); // the 500 ms timer ends the first pulse
+    beatAt(520);
+    beatAt(900); // the pulse shows: only the timer is re-armed
+    expect(heart.hasClass(HEART_BUTTON_PULSE_CLASS)).toBe(true);
+    expect(heart.hasClass(HEART_BUTTON_GLOW_CLASS)).toBe(true);
+    expect(starts).toEqual([0, 520]);
+    expect(t.timers.filter((x) => x.live)).toHaveLength(1);
+  });
+
+  it("18.14: a Beat_Cue starts no sound, vibration, Tap_Haptic or Flash", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["medium", "keeper"]));
+    const glass = t.byClass("spirit-glass")[0]!;
+    t.priv({ k: "beat" });
+    expect(t.signals()).toBe(0);
+    expect(t.taps()).toBe(0);
+    expect(t.w.vibrations).toEqual([]);
+    expect(glass.hasClass("lit")).toBe(false);
+  });
+
+  it("18.13, 21.1: the Keeper's tap still sends the Tap_Event", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.byClass("heart-button")[0]!.fire("click");
+    expect(t.sent).toContainEqual({ k: "tap" });
+    expect(t.taps()).toBe(1);
   });
 
   it("a signal or beat for a phone without that Role does nothing (10.11)", () => {

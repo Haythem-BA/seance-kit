@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BACKGROUND,
   FAKE_TELL_CLASS,
-  HEART_PULSE_CLASS,
+  HEART_BUTTON_GLOW_CLASS,
+  HEART_BUTTON_PULSE_CLASS,
   PHONE_CSS,
   SCREEN_CSS,
   fontStack,
@@ -30,8 +31,10 @@ describe("look (1.3)", () => {
   it("18.14, 18.7: the Fake_Tell flicker and the heart pulse use the Motion and Theme variables", () => {
     expect(PHONE_CSS).toMatch(new RegExp(`\\.${FAKE_TELL_CLASS}\\.flick\\s*\\{[^}]*background:\\s*var\\(--c-violet\\)`));
     expect(PHONE_CSS).not.toContain("fake-tell-flick");
-    expect(PHONE_CSS).toMatch(new RegExp(`\\.${HEART_PULSE_CLASS}\\s*\\{[^}]*animation:[^;]*var\\(--m-pulse-ms\\)`));
-    expect(PHONE_CSS).toMatch(/@keyframes heart-pulse\s*\{[^@]*scale\(var\(--m-heart-peak\)\)/);
+    expect(PHONE_CSS).toMatch(new RegExp(`\\.${HEART_BUTTON_PULSE_CLASS}\\s*\\{[^}]*animation:[^;]*var\\(--m-pulse-ms\\)`));
+    expect(PHONE_CSS).toMatch(new RegExp(`\\.${HEART_BUTTON_GLOW_CLASS}\\s*\\{[^}]*animation:[^;]*var\\(--m-pulse-ms\\)`));
+    expect(PHONE_CSS).toMatch(/@keyframes heart-pulse-size\s*\{[^@]*scale\(var\(--m-heart-peak\)\)/);
+    expect(PHONE_CSS).toMatch(/@keyframes heart-pulse-glow\s*\{[^@]*var\(--m-heart-peak-glow\)/);
   });
 
   it("15.3: starts with the [hidden] rule", () => {
