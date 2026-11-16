@@ -326,37 +326,30 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
   - [ ] 11.3 Add the Candle drawing
     - Create `games/spirit-board/draw-candle.ts` with the extended `Ctx2D` type of the design section "Drawing modules (draw-*.ts)" (exported for the other draw files; `board-draw.ts` keeps its own until 11.11) and the drawing of wax, drips, dish, the three Flame_Layers on the blue base (gradient soft edge, no `ctx.filter`), Glow, Smoke_Wisps, Stub, Wick_Ember and Cost_Text from the `SceneFrame`, in Theme colours and the Theme font stacks
-    - `games/spirit-board/draw-candle.test.ts` with a fake context: no flame, Glow or Board_Light at Candle_Time 0 (10.7); the Cost_Text font is set from the Theme stack and measured each frame (1.6); no number for the Candle_Time is drawn (10.1)
     - _Requirements: 1.6, 10.1, 10.3, 10.5, 10.7, 10.8, 10.9_
 
   - [ ] 11.4 Add the room drawing
     - Create `games/spirit-board/draw-room.ts`: room colour (normal or Lost), Fog, Dust_Motes, Board_Light (radial light from the flame, 0 beyond `BOARD_LIGHT_REACH`; round the Lobby_Candle in the Lobby) and the Lobby_Candle with the flame drawing of `draw-candle.ts`
-    - `games/spirit-board/draw-room.test.ts` with a fake context: the room fills the window first; the Lost room colour is used only when the frame says so (14.3)
     - _Requirements: 7.1, 7.6, 7.7, 14.3_
 
   - [ ] 11.5 Add the Board drawing
     - Create `games/spirit-board/draw-board.ts`: inside the Board_Shake transform, the wood panel with a grain image cached per layout, the double brass border, Cracks, Wood_Face, hold mark, wrong flash, letters (each with its jitter offset, glow images cached per layout and font load), YES and NO, the moon ornament, the divider with its diamond, blanks, Spelled_Letters, and the Won and Lost Ghost_Name letters; no frame round any Letter_Field
-    - `games/spirit-board/draw-board.test.ts` with a fake context: letters are drawn at the `SceneFrame` places in the Theme body stack, measured each frame (1.6, 5.7); no rectangle outline per Letter_Field (8.3); the grain image is made once per layout (22.6)
     - _Requirements: 1.6, 5.7, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.11, 8.12, 12.4, 22.6_
 
   - [ ] 11.6 Add the Planchette drawing
     - Create `games/spirit-board/draw-planchette.ts`: shadow, wooden teardrop body, brass ring, Glass_Window and engraved arrow, sized in Board units (110 × 140, window radius 40, centre 45 below the top), upright, at the `SceneFrame` place with the shake and tremble offsets
-    - `games/spirit-board/draw-planchette.test.ts` with a fake context: the shadow is drawn before the body; the window centre is the given place (9.2)
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
   - [ ] 11.7 Add the Heart drawing
     - Create `games/spirit-board/draw-heart.ts`: the Heart (110 × 100 units at scale 1) over its glow, at the frame's scale and glow level, in `heart` or `heartDull`, with no glow when dull
-    - `games/spirit-board/draw-heart.test.ts` with a fake context: the glow is drawn under the Heart; the dull Heart draws no glow (11.6)
     - _Requirements: 11.1, 11.3, 11.6_
 
   - [ ] 11.8 Add the Red_Edge_Pulse and Blackout drawing
     - Create `games/spirit-board/draw-effects.ts`: the Red_Edge_Pulse in four bands of width `redEdgeW` along the window edges, outside the Board_Shake, and the Blackout over the whole window at the frame's depth
-    - `games/spirit-board/draw-effects.test.ts` with a fake context: nothing is drawn at level 0 (12.2); the bands lie inside `redEdgeW` of the edges
     - _Requirements: 12.1, 12.7_
 
   - [ ] 11.9 Add the end drawing
     - Create `games/spirit-board/draw-ends.ts`: the Ghost_Figure (tall, see-through, hollow eyes, torn lower edge fading to 0), the Won text in pale white-violet italics, "The candle died" in large cream small capitals, and the jump scare face moved from `board-draw.ts` in Theme colours (`board-draw.ts` and `screen.ts` import it from here until 11.11)
-    - `games/spirit-board/draw-ends.test.ts` with a fake context: the Ghost_Figure opacity stays below 1 (13.2); the Lost text uses the caps stack (14.6); the scare face fills the given size (14.1)
     - _Requirements: 13.2, 13.3, 14.1, 14.6_
 
   - [ ] 11.10 Let the Round_Host report its Phantoms
@@ -369,6 +362,16 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Delete `games/spirit-board/board-draw.ts` and `games/spirit-board/board-draw.test.ts` (their checks now live in `screen-frame.test.ts`, `motion-paths.test.ts` and the `draw-*.test.ts` files); remove `heartPulse` and `Fx.flickerUntil` from `screen-fx.ts` and its tests
     - `screen.test.ts`: link events draw nothing until a frame (22.1, 22.2); the player list cases for Won and Lost now check that the Round_Screen hides the player list (5.1); the frame draws the scene from `stepFrame` and plays its sounds only while `audio.isRunning()` (19.5)
     - _Requirements: 3.7, 3.12, 5.1, 5.6, 9.4, 9.5, 14.1, 15.1, 19.5, 22.1, 22.2, 22.3, 22.4, 22.5_
+
+  - [ ]* 11.12 Add the drawing tests with a fake context
+    - Optional. Tests for the `draw-*.ts` files of tasks 11.3 to 11.9; each uses a fake context, and the requirement numbers are the checks of the task it came from
+    - `games/spirit-board/draw-candle.test.ts` with a fake context: no flame, Glow or Board_Light at Candle_Time 0 (10.7); the Cost_Text font is set from the Theme stack and measured each frame (1.6); no number for the Candle_Time is drawn (10.1)
+    - `games/spirit-board/draw-room.test.ts` with a fake context: the room fills the window first; the Lost room colour is used only when the frame says so (14.3)
+    - `games/spirit-board/draw-board.test.ts` with a fake context: letters are drawn at the `SceneFrame` places in the Theme body stack, measured each frame (1.6, 5.7); no rectangle outline per Letter_Field (8.3); the grain image is made once per layout (22.6)
+    - `games/spirit-board/draw-planchette.test.ts` with a fake context: the shadow is drawn before the body; the window centre is the given place (9.2)
+    - `games/spirit-board/draw-heart.test.ts` with a fake context: the glow is drawn under the Heart; the dull Heart draws no glow (11.6)
+    - `games/spirit-board/draw-effects.test.ts` with a fake context: nothing is drawn at level 0 (12.2); the bands lie inside `redEdgeW` of the edges
+    - `games/spirit-board/draw-ends.test.ts` with a fake context: the Ghost_Figure opacity stays below 1 (13.2); the Lost text uses the caps stack (14.6); the scare face fills the given size (14.1)
 
 - [ ] 12. Checkpoint - Game_Screen drawing
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
