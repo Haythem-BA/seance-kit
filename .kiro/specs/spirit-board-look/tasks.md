@@ -312,7 +312,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 11. Game_Screen drawing
-  - [ ] 11.1 Fix the old end text showing on the Lobby
+  - [x] 11.1 Fix the old end text showing on the Lobby
     - `games/spirit-board/look.ts`: start `PAGE_CSS` with `[hidden] { display: none !important; }`, so `canvas.board { display: block }` no longer beats the `hidden` attribute and the old end text no longer shows after "Play again"
     - `look.test.ts`: the CSS starts with the `[hidden]` rule (15.3); `screen.test.ts`: after Play again the Board canvas has `hidden` in the Lobby (15.3)
     - _Requirements: 15.3_

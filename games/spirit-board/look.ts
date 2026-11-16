@@ -19,6 +19,7 @@ export const HEART_PULSE_CLASS = "heart-pulse";
 export const HEART_PULSE_MS = 250;
 
 export const PAGE_CSS = `
+[hidden] { display: none !important; }
 html, body {
   margin: 0;
   min-height: 100%;

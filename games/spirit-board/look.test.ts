@@ -22,6 +22,10 @@ describe("look (1.7)", () => {
     expect(HEART_PULSE_MS).toBe(250);
   });
 
+  it("15.3: starts with the [hidden] rule", () => {
+    expect(PAGE_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
+  });
+
   it("loads no other stylesheet", () => {
     expect(PAGE_CSS).not.toMatch(/@import|url\(/);
   });

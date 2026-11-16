@@ -632,6 +632,18 @@
         "chatSessionId": "sess_95209921-d09f-4fde-ba9a-440f684e7bc7",
         "timestamp": 1794853679208
       }
+    ],
+    "11.1 Fix the old end text showing on the Lobby": [
+      {
+        "executionId": "e6f7c42e-c3b7-4c1b-8532-25dca2bb8055",
+        "chatSessionId": "sess_95209921-d09f-4fde-ba9a-440f684e7bc7",
+        "timestamp": 1794853717042
+      },
+      {
+        "executionId": "e6f7c42e-c3b7-4c1b-8532-25dca2bb8055",
+        "chatSessionId": "sess_95209921-d09f-4fde-ba9a-440f684e7bc7",
+        "timestamp": 1794853750430
+      }
     ]
   }
 }

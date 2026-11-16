@@ -447,6 +447,7 @@ describe("Game_Screen Rounds", () => {
 
     t.playAgain().fire("click");
     expect(t.playAgain().hidden).toBe(true);
+    expect(t.canvas().hidden).toBe(true); // 15.3
     expect(t.start().hidden).toBe(false);
     expect(t.seatChoice().hidden).toBe(false);
     expect(t.radio("share").checked).toBe(true);
