@@ -356,6 +356,18 @@
         "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
         "timestamp": 1794849608488
       }
+    ],
+    "5.6 Add the shake, jitter, tremble, Crack, Wood_Face and Blackout paths": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849620021
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849749031
+      }
     ]
   }
 }

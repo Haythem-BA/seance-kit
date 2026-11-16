@@ -4,9 +4,30 @@
 // Requirements: 7.2 (Fog), 7.3 (Dust_Motes), 7.6, 10.3 to 10.6 and 10.8 (flame, Glow, Smoke_Wisps, Candle_Flicker).
 import type { Ms } from "../../kit/sync/messages.ts";
 
+import { BOARD_H, BOARD_W } from "./board.ts";
 import { blend, clamp01, wrap01 } from "./blend.ts";
 import { CANDLE_FLICKER_MS } from "./constants.ts";
+import { nextRandom, randomInt, randomRange, seedRng, shuffle } from "./random.ts";
+import type { Vec } from "./rules.ts";
 import {
+  BLACKOUT_DEPTH_MAX_PCT,
+  BLACKOUT_DEPTH_MIN_PCT,
+  BLACKOUT_DIP_MAX_MS,
+  BLACKOUT_DIP_MIN_MS,
+  BLACKOUT_EVERY_MS,
+  BLACKOUT_JITTER_MS,
+  BOARD_SHAKE_FRENZY,
+  BOARD_SHAKE_FRENZY_DEG,
+  BOARD_SHAKE_LOOP_MS,
+  CRACK_COUNT,
+  LETTER_JITTER_COUNT,
+  LETTER_JITTER_FRENZY,
+  LETTER_JITTER_FRENZY_DEG,
+  LETTER_JITTER_LOOP_MAX_MS,
+  LETTER_JITTER_LOOP_MIN_MS,
+  POINTER_TREMBLE_FRENZY,
+  POINTER_TREMBLE_LOOP_MS,
+  WOOD_FACE_KEYS_PCT,
   DUST_COUNT,
   DUST_LIFE_MS,
   DUST_OPACITY,
@@ -226,4 +247,135 @@ export function triggerFlicker(f: FlickerState | null, now: Ms): FlickerState {
   if (f === null || !(now >= f.start) || now >= f.until) return { start: now, until, holdFrom: null };
   if (now < f.until - FLICKER_RISE_MS) return { ...f, until };
   return { start: f.start, until, holdFrom: flickerLevel(f, now) };
+}
+
+// ---- Board_Shake, Letter_Jitter, Pointer_Tremble (Requirements 12.1, 12.2, 12.11) ----
+
+/** A fixed sum of two sines whose absolute value never exceeds 1. `u` counts loops. */
+function wave(u: number): number {
+  return (Math.sin(2 * Math.PI * u) + 0.5 * Math.sin(2 * Math.PI * 2.7 * u + 1)) / 1.5;
+}
+
+/** The wave of `t` over `loopMs`, as a (x, y, turn) triple with x² + y² ≤ 1 and |turn| ≤ 1. */
+function shakeWave(t: Ms, loopMs: number, phase: number): { x: number; y: number; turn: number } {
+  const u = (Number.isFinite(t) ? t : 0) / loopMs + phase;
+  const w = wave(u);
+  const angle = 2 * Math.PI * (0.37 * u + 0.25);
+  return { x: w * Math.cos(angle), y: w * Math.sin(angle), turn: wave(u * 1.3 + 0.4) };
+}
+
+/** The Board_Shake at time `t`: a shift (Scene_Units) and a turn (degrees); 0 at Drawn_Intensity 0. */
+export function boardShake(t: Ms, i: number): { dx: number; dy: number; rot: number } {
+  const w = shakeWave(t, BOARD_SHAKE_LOOP_MS, 0);
+  const amp = blend(0, BOARD_SHAKE_FRENZY, i);
+  return { dx: amp * w.x + 0, dy: amp * w.y + 0, rot: blend(0, BOARD_SHAKE_FRENZY_DEG, i) * w.turn + 0 };
+}
+
+/** A letter that jitters: its own loop length (170 to 290 ms) and phase (in loops). */
+export type JitterLetter = { letter: string; loopMs: number; phase: number };
+
+/** The Letter_Jitter of one jittering letter at time `t`. */
+export function letterJitter(t: Ms, i: number, jit: JitterLetter): { dx: number; dy: number; rot: number } {
+  const w = shakeWave(t, jit.loopMs, jit.phase);
+  const amp = blend(0, LETTER_JITTER_FRENZY, i);
+  return { dx: amp * w.x + 0, dy: amp * w.y + 0, rot: blend(0, LETTER_JITTER_FRENZY_DEG, i) * w.turn + 0 };
+}
+
+/** The Pointer_Tremble at time `t`: a shift in Scene_Units; 0 at Drawn_Intensity 0. */
+export function pointerTremble(t: Ms, i: number): { dx: number; dy: number } {
+  const w = shakeWave(t, POINTER_TREMBLE_LOOP_MS, 0.5);
+  const amp = blend(0, POINTER_TREMBLE_FRENZY, i);
+  return { dx: amp * w.x + 0, dy: amp * w.y + 0 };
+}
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+/** The 17 distinct letters that jitter in a Round, each with its loop and phase, from the seed. */
+export function pickJitter(seed: number): readonly JitterLetter[] {
+  const shuffled = shuffle(seedRng(seed), LETTERS);
+  let rng = shuffled.rng;
+  const out: JitterLetter[] = [];
+  for (const letter of shuffled.value.slice(0, LETTER_JITTER_COUNT)) {
+    const loop = randomRange(rng, LETTER_JITTER_LOOP_MIN_MS, LETTER_JITTER_LOOP_MAX_MS);
+    const phase = nextRandom(loop.rng);
+    rng = phase.rng;
+    out.push({ letter, loopMs: Math.min(LETTER_JITTER_LOOP_MAX_MS, loop.value), phase: phase.value });
+  }
+  return out;
+}
+
+// ---- Cracks (Requirements 12.3, 12.5) ----
+
+const CRACK_STEPS = 6;
+const CRACK_STEP_MIN = 50;
+const CRACK_STEP_MAX = 110;
+
+/** The CRACK_COUNT Crack polylines. Each starts exactly on an edge of the Board and runs inward. */
+export function crackPaths(seed: number): readonly (readonly Vec[])[] {
+  // A different stream from pickJitter and blackoutPlan, so the three picks do not echo each other.
+  let rng = seedRng(seed) ^ 0x5bd1e995;
+  const paths: Vec[][] = [];
+  for (let c = 0; c < CRACK_COUNT; c++) {
+    const edge = randomInt(rng, 4);
+    const along = nextRandom(edge.rng);
+    const bend = nextRandom(along.rng);
+    rng = bend.rng;
+    // Edge 0 top, 1 right, 2 bottom, 3 left. `heading` points inward (radians, y down).
+    const inward = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][edge.value]!;
+    const start: Vec =
+      edge.value === 0 ? { x: along.value * BOARD_W, y: 0 }
+      : edge.value === 1 ? { x: BOARD_W, y: along.value * BOARD_H }
+      : edge.value === 2 ? { x: along.value * BOARD_W, y: BOARD_H }
+      : { x: 0, y: along.value * BOARD_H };
+    let heading = inward + (bend.value - 0.5) * 0.8;
+    const points: Vec[] = [start];
+    let p = start;
+    for (let s = 0; s < CRACK_STEPS; s++) {
+      const len = randomRange(rng, CRACK_STEP_MIN, CRACK_STEP_MAX);
+      const turn = randomRange(len.rng, -0.5, 0.5);
+      rng = turn.rng;
+      heading += turn.value;
+      p = {
+        x: Math.min(BOARD_W, Math.max(0, p.x + len.value * Math.cos(heading))),
+        y: Math.min(BOARD_H, Math.max(0, p.y + len.value * Math.sin(heading))),
+      };
+      points.push(p);
+    }
+    paths.push(points);
+  }
+  return paths;
+}
+
+// ---- Wood_Face and Blackouts (Requirements 12.6, 12.7) ----
+
+/** The Wood_Face loop value (0 to 0.95) at loop position `p`: linear between the keys, 0, 85, 25, 95, 0 %. */
+export function woodFaceLevel(p: number): number {
+  if (!Number.isFinite(p)) return 0;
+  const keys = WOOD_FACE_KEYS_PCT;
+  const x = wrap01(p) * (keys.length - 1);
+  const k = Math.min(keys.length - 2, Math.floor(x));
+  return (keys[k]! + (keys[k + 1]! - keys[k]!) * (x - k)) / 100;
+}
+
+/**
+ * Blackout `k` (from 0): its start time, dip length and depth (0 to 1, before `× drawnI`). Blackout
+ * `k` comes `BLACKOUT_EVERY_MS ± BLACKOUT_JITTER_MS` after Blackout `k − 1`; the first comes that
+ * long after `startedAt`. Equal arguments give equal plans.
+ */
+export function blackoutPlan(seed: number, startedAt: Ms, k: number): { at: Ms; len: number; depth: number } {
+  let rng = seedRng(seed) ^ 0x2545f491;
+  let at = startedAt;
+  let len = BLACKOUT_DIP_MIN_MS;
+  let depth = BLACKOUT_DEPTH_MIN_PCT / 100;
+  const last = Number.isFinite(k) ? Math.max(0, Math.floor(k)) : 0;
+  for (let n = 0; n <= last; n++) {
+    const gap = randomRange(rng, BLACKOUT_EVERY_MS - BLACKOUT_JITTER_MS, BLACKOUT_EVERY_MS + BLACKOUT_JITTER_MS);
+    const l = randomRange(gap.rng, BLACKOUT_DIP_MIN_MS, BLACKOUT_DIP_MAX_MS);
+    const d = randomRange(l.rng, BLACKOUT_DEPTH_MIN_PCT, BLACKOUT_DEPTH_MAX_PCT);
+    rng = d.rng;
+    at += gap.value;
+    len = Math.min(BLACKOUT_DIP_MAX_MS, l.value);
+    depth = Math.min(BLACKOUT_DEPTH_MAX_PCT, d.value) / 100;
+  }
+  return { at, len, depth };
 }

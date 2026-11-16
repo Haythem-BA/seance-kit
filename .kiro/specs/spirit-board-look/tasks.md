@@ -146,7 +146,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 10: A Candle_Flicker dips once and comes back**
     - **Validates: Requirements 10.6, 4.6**
 
-  - [ ] 5.6 Add the shake, jitter, tremble, Crack, Wood_Face and Blackout paths
+  - [x] 5.6 Add the shake, jitter, tremble, Crack, Wood_Face and Blackout paths
     - `motion-paths.ts`: `boardShake`, `letterJitter`, `pointerTremble` (amplitude × a two-sine wave bounded by 1, Frenzy loop lengths), `JitterLetter`, `pickJitter`, `crackPaths` (mulberry32 from `random.ts`, seeded from `startedAt`), `woodFaceLevel` and `blackoutPlan` (one dip per Blackout), as in the design
     - `motion-paths.test.ts` examples: all offsets are 0 at Drawn_Intensity 0 (12.2); `woodFaceLevel` follows the keys 0, 85, 25, 95, 0 % over 3.4 s (12.6); the first Blackout comes at least 3800 ms after the Round start (12.7)
     - _Requirements: 12.1, 12.2, 12.3, 12.5, 12.6, 12.7, 12.11_

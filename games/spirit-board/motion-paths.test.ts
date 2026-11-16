@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { Cycles } from "./motion-paths.ts";
 import { advanceCycle, blend } from "./blend.ts";
 import {
+  blackoutPlan,
+  boardShake,
+  crackPaths,
+  letterJitter,
+  pickJitter,
+  pointerTremble,
+  woodFaceLevel,
   DUST_RADIUS_MAX,
   dustMotes,
   flameShape,
@@ -16,6 +23,11 @@ import {
 } from "./motion-paths.ts";
 import { CANDLE_FLICKER_MS } from "./constants.ts";
 import {
+  BLACKOUT_EVERY_MS,
+  BLACKOUT_JITTER_MS,
+  CRACK_COUNT,
+  LETTER_JITTER_COUNT,
+  WOOD_FACE_LOOP_MS,
   DUST_COUNT,
   DUST_LIFE_MS,
   DUST_RISE,
@@ -343,5 +355,64 @@ describe("Property 22: the Glow stays in its range (Requirement 10.4)", () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+describe("shake, jitter and tremble (Requirements 12.1, 12.2, 12.3)", () => {
+  it("are all 0 at Drawn_Intensity 0 (12.2)", () => {
+    const jit = pickJitter(7)[0]!;
+    for (const t of [0, 37, 1234.5, 99999]) {
+      expect(boardShake(t, 0)).toEqual({ dx: 0, dy: 0, rot: 0 });
+      expect(letterJitter(t, 0, jit)).toEqual({ dx: 0, dy: 0, rot: 0 });
+      expect(pointerTremble(t, 0)).toEqual({ dx: 0, dy: 0 });
+    }
+  });
+
+  it("move at Drawn_Intensity 1 (12.1)", () => {
+    const moved = Array.from({ length: 50 }, (_, n) => boardShake(n * 13, 1)).some((s) => s.dx !== 0 || s.dy !== 0);
+    expect(moved).toBe(true);
+  });
+
+  it("pick 17 distinct letters and 3 Cracks that start on a Board edge (12.3)", () => {
+    const letters = pickJitter(42).map((j) => j.letter);
+    expect(letters).toHaveLength(LETTER_JITTER_COUNT);
+    expect(new Set(letters).size).toBe(LETTER_JITTER_COUNT);
+    const cracks = crackPaths(42);
+    expect(cracks).toHaveLength(CRACK_COUNT);
+    for (const c of cracks) {
+      const s = c[0]!;
+      expect(s.x === 0 || s.x === 1000 || s.y === 0 || s.y === 600).toBe(true);
+    }
+    expect(crackPaths(42)).toEqual(cracks);
+    expect(pickJitter(42)).toEqual(pickJitter(42));
+  });
+});
+
+describe("woodFaceLevel (Requirement 12.6)", () => {
+  it("follows the keys 0, 85, 25, 95, 0 % over 3.4 s (12.6)", () => {
+    const at = (ms: number) => woodFaceLevel(ms / WOOD_FACE_LOOP_MS);
+    expect(at(0)).toBeCloseTo(0);
+    expect(at(WOOD_FACE_LOOP_MS / 4)).toBeCloseTo(0.85);
+    expect(at(WOOD_FACE_LOOP_MS / 2)).toBeCloseTo(0.25);
+    expect(at((3 * WOOD_FACE_LOOP_MS) / 4)).toBeCloseTo(0.95);
+    expect(at(WOOD_FACE_LOOP_MS)).toBeCloseTo(0);
+    expect(at(WOOD_FACE_LOOP_MS / 8)).toBeCloseTo(0.425);
+  });
+});
+
+describe("blackoutPlan (Requirement 12.7)", () => {
+  it("puts the first Blackout at least 3800 ms after the Round start (12.7)", () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const first = blackoutPlan(seed, 10_000, 0);
+      expect(first.at - 10_000).toBeGreaterThanOrEqual(BLACKOUT_EVERY_MS - BLACKOUT_JITTER_MS);
+      const second = blackoutPlan(seed, 10_000, 1);
+      const gap = second.at - first.at;
+      expect(gap).toBeGreaterThanOrEqual(BLACKOUT_EVERY_MS - BLACKOUT_JITTER_MS);
+      expect(gap).toBeLessThanOrEqual(BLACKOUT_EVERY_MS + BLACKOUT_JITTER_MS);
+      expect(first.len).toBeGreaterThanOrEqual(80);
+      expect(first.len).toBeLessThanOrEqual(100);
+      expect(first.depth).toBeGreaterThanOrEqual(0.55);
+      expect(first.depth).toBeLessThanOrEqual(0.78);
+    }
   });
 });
