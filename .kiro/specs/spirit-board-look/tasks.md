@@ -121,7 +121,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 5. Motion paths and Seat_Rows
-  - [ ] 5.1 Add the room motions
+  - [x] 5.1 Add the room motions
     - Create `games/spirit-board/motion-paths.ts` with `Cycles`, `loopLengths`, `fogOffset`, `fogOpacity` and `dustMotes`, as in the design section "motion-paths.ts (pure)" (Fog legs with the hashed Frenzy length, cosine offset; 5 Dust_Motes, each at most 3 units in radius); add it to `PURE_FILES`
     - `games/spirit-board/motion-paths.test.ts` examples: the Calm Fog drifts 200 units over 28 s and back (7.2); the Frenzy leg lies in 7–9 s; the Fog opacity is the Blend of its two values (7.2); `dustMotes` gives 5 motes that each rise 90 units over 9 s at every Drawn_Intensity (7.3)
     - _Requirements: 7.2, 7.3_

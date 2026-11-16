@@ -292,6 +292,18 @@
         "chatSessionId": "sess_8400dea9-0ca9-4faf-8d39-ca3be4dab752",
         "timestamp": 1794848759017
       }
+    ],
+    "5.1 Add the room motions": [
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849044604
+      },
+      {
+        "executionId": "a2abac6e-3629-4488-bf1e-a4b40279c1fb",
+        "chatSessionId": "sess_87c9889e-df47-49d5-9238-2798a9f4d9f8",
+        "timestamp": 1794849148597
+      }
     ]
   }
 }
