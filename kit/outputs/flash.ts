@@ -35,7 +35,7 @@ export function mountFlash(doc: Document): { element: HTMLElement; view: FlashVi
   element.className = "signal-flash";
   element.setAttribute("aria-hidden", "true");
   element.style.cssText =
-    `position:fixed;inset:0;z-index:1001;pointer-events:none;background:${FLASH_COLOUR};display:none`;
+    `position:fixed;inset:0;z-index:1001;pointer-events:none;background:var(--signal-flash-bg, ${FLASH_COLOUR});display:none`;
   return {
     element,
     view: {

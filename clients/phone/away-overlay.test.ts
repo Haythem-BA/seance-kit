@@ -48,6 +48,12 @@ describe("away overlay", () => {
     expect(o.element.style.display).toBe("none");
   });
 
+  it("1.11, 23.6: colours come from settable variables with today's colours as fallback", () => {
+    const o = createAwayOverlay(fakeDoc());
+    const css = o.element.style.cssText;
+    expect(css).toContain("background:var(--away-bg, rgba(0,0,0,0.85))");
+    expect(css).toContain("color:var(--away-fg, #fff)");
+  });
   it("swallows pointerdown and click", () => {
     const o = createAwayOverlay(fakeDoc());
     for (const type of ["pointerdown", "click"]) {

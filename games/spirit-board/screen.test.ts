@@ -175,6 +175,7 @@ function setup(
       if (o.playThrows) throw new Error("play");
       played.push(spec);
     },
+    loop: () => ({ setLevel: () => {}, stop: () => {} }),
   };
 
   const intervals: { id: number; ms: number; fn: () => void; cleared: boolean }[] = [];

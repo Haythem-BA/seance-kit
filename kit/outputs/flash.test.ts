@@ -84,6 +84,7 @@ describe("flash", () => {
     expect(css).toContain("pointer-events:none");
     expect(css).toContain("z-index:1001");
     expect(css).toContain(FLASH_COLOUR);
+    expect(css).toContain(`background:var(--signal-flash-bg, ${FLASH_COLOUR})`);
     view.show();
     expect(element.style.display).toBe("block");
     view.hide();

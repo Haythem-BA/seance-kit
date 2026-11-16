@@ -989,6 +989,25 @@
         "chatSessionId": "sess_d40b21be-60ab-4522-b240-7189613d1419",
         "timestamp": 1794864180934
       }
+    ],
+    "16.4 Make the kit Flash and Away overlay colours settable": [
+      {
+        "executionId": "ad05ed96-1584-40fc-8ff1-99135c9a118d",
+        "chatSessionId": "sess_d40b21be-60ab-4522-b240-7189613d1419",
+        "timestamp": 1794864222231
+      },
+      {
+        "executionId": "ad05ed96-1584-40fc-8ff1-99135c9a118d",
+        "chatSessionId": "sess_d40b21be-60ab-4522-b240-7189613d1419",
+        "timestamp": 1794864250680
+      }
+    ],
+    "16. Kit outputs": [
+      {
+        "executionId": "ad05ed96-1584-40fc-8ff1-99135c9a118d",
+        "chatSessionId": "sess_d40b21be-60ab-4522-b240-7189613d1419",
+        "timestamp": 1794864250720
+      }
     ]
   }
 }

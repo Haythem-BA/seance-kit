@@ -513,7 +513,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 16. Kit outputs
+- [x] 16. Kit outputs
   - [x] 16.1 Add wave types, glide, filter and a loudness level to play
     - `kit/outputs/sounds.ts`: `Wave` with `"sawtooth"`, `"square"` and `"noise"`, optional `endHz` and `filterHz`, `LoopLayer` and `LoopSpec`; `kit/outputs/audio.ts`: `play(spec, level = 1)` multiplies `peak` by the clamped level; one 1-second noise buffer per context from a small fixed generator; `createBiquadFilter` in `AudioContextLike`, as in the design section "kit/outputs additions"
     - `kit/outputs/audio.test.ts` with the fake context: level 0.5 halves the peak; level 2 and −1 clamp; a noise spec uses the buffer and a filter; an `endHz` glides the pitch; old cases pass unchanged
@@ -529,7 +529,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Tests in `tap-feedback.test.ts`, `kit/inputs/tap-input.test.ts` and `signal-output.test.ts`: a chosen sound is played (20.1, 20.2); with none, `TAP_SOUND` and `SIGNAL_SOUND` play as before
     - _Requirements: 20.1, 20.2_
 
-  - [ ] 16.4 Make the kit Flash and Away overlay colours settable
+  - [x] 16.4 Make the kit Flash and Away overlay colours settable
     - `kit/outputs/flash.ts`: background `var(--signal-flash-bg, #c8ffd8)`; `clients/phone/away-overlay.ts`: background `var(--away-bg, rgba(0,0,0,0.85))` and text `var(--away-fg, #fff)`
     - Tests in `kit/outputs/flash.test.ts` and `clients/phone/away-overlay.test.ts`: the inline style uses the variable with today's colour as fallback, so the kit demo looks the same (1.11)
     - _Requirements: 1.1, 1.11, 23.6_

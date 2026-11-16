@@ -15,7 +15,7 @@ export function createAwayOverlay(doc: Document): AwayOverlay {
   overlay.className = "screen-away-overlay";
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;" +
-    "background:rgba(0,0,0,0.85);color:#fff;text-align:center;padding:1rem;touch-action:none;display:none";
+    "background:var(--away-bg, rgba(0,0,0,0.85));color:var(--away-fg, #fff);text-align:center;padding:1rem;touch-action:none;display:none";
   const text = doc.createElement("p");
   text.textContent = SCREEN_AWAY_TEXT;
   overlay.append(text);

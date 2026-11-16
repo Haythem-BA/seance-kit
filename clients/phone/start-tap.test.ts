@@ -25,6 +25,7 @@ function fakeAudio(opts: {
     resume: () => Promise.resolve(),
     isRunning: () => a.running,
     play: () => {},
+    loop: () => ({ setLevel: () => {}, stop: () => {} }),
   };
   return a;
 }
