@@ -50,6 +50,72 @@ describe("blend property (Requirements 2.4, 2.5, 2.6, 2.7)", () => {
   });
 });
 
+describe("advanceCycle property (Requirements 2.8, 7.8)", () => {
+  /** A start cycle position in [0, 1), the ends drawn often. */
+  const startArb: fc.Arbitrary<number> = fc.oneof(
+    fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }),
+    fc.constantFrom(0, -0, Number.MIN_VALUE, 0.5, 1 - Number.EPSILON / 2),
+  );
+
+  /** A frame time: mostly 0 to 10000 ms, sometimes 0, below 0 or not finite. */
+  const dtArb: fc.Arbitrary<number> = fc.oneof(
+    { weight: 4, arbitrary: fc.double({ min: 0, max: 10000, noNaN: true }) },
+    {
+      weight: 1,
+      arbitrary: fc.constantFrom(
+        0,
+        -0,
+        -16,
+        -Number.MIN_VALUE,
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+      ),
+    },
+    { weight: 1, arbitrary: fc.double({ max: -Number.MIN_VALUE, noNaN: true }) },
+  );
+
+  /** A loop length from 1 to 60000 ms, the ends drawn often. */
+  const loopArb: fc.Arbitrary<number> = fc.oneof(
+    fc.double({ min: 1, max: 60000, noNaN: true }),
+    fc.constantFrom(1, 60000),
+  );
+
+  const framesArb = fc.array(fc.record({ dt: dtArb, loop: loopArb }), { minLength: 1, maxLength: 60 });
+
+  // Feature: spirit-board-look, Property 2: Cycle positions stay continuous
+  it("adds frame time ÷ the frame's loop length, stays in [0, 1), never resets on a loop change, and ignores bad frame times (2.8, 7.8)", () => {
+    fc.assert(
+      fc.property(startArb, framesArb, (start, frames) => {
+        let p = start;
+        let prevLoop: number | null = null;
+        for (const { dt, loop } of frames) {
+          const next = advanceCycle(p, dt, loop);
+          const label = `p ${p}, dt ${dt}, loop ${loop}`;
+          if (!Number.isFinite(dt) || dt <= 0) {
+            // A frame time of 0 or less, or not finite, leaves the position unchanged.
+            expect(Object.is(next, p), label).toBe(true);
+          } else {
+            // 2.8: previous position plus frame time ÷ this frame's loop length, wrapped.
+            const sum = p + dt / loop;
+            expect(next, label).toBe(wrap01(sum));
+            // 2.8: no reset to 0 when the loop length changed, unless the sum is a whole number.
+            if (prevLoop !== null && prevLoop !== loop && sum !== Math.floor(sum)) {
+              expect(next, label).not.toBe(0);
+            }
+          }
+          // 2.8: the position stays in [0, 1).
+          expect(next, label).toBeGreaterThanOrEqual(0);
+          expect(next, label).toBeLessThan(1);
+          p = next;
+          prevLoop = loop;
+        }
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
 describe("blend (Requirements 2.4 to 2.7)", () => {
   it("blend(10, 20, 0.5) is 15 (2.4)", () => {
     expect(blend(10, 20, 0.5)).toBe(15);

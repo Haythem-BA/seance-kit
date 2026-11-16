@@ -41,7 +41,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 1: Blend hits both ends and stays between them**
     - **Validates: Requirements 2.4, 2.5, 2.6, 2.7**
 
-  - [ ] 1.5 Add property test for continuous cycle positions
+  - [x] 1.5 Add property test for continuous cycle positions
     - Test in `games/spirit-board/blend.test.ts`, with frame times (including 0, negative and non-finite) and loop lengths generated inline
     - **Property 2: Cycle positions stay continuous**
     - **Validates: Requirements 2.8, 7.8**
