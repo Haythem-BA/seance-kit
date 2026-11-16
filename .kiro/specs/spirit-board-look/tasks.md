@@ -332,7 +332,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Create `games/spirit-board/draw-room.ts`: room colour (normal or Lost), Fog, Dust_Motes, Board_Light (radial light from the flame, 0 beyond `BOARD_LIGHT_REACH`; round the Lobby_Candle in the Lobby) and the Lobby_Candle with the flame drawing of `draw-candle.ts`
     - _Requirements: 7.1, 7.6, 7.7, 14.3_
 
-  - [ ] 11.5 Add the Board drawing
+  - [x] 11.5 Add the Board drawing
     - Create `games/spirit-board/draw-board.ts`: inside the Board_Shake transform, the wood panel with a grain image cached per layout, the double brass border, Cracks, Wood_Face, hold mark, wrong flash, letters (each with its jitter offset, glow images cached per layout and font load), YES and NO, the moon ornament, the divider with its diamond, blanks, Spelled_Letters, and the Won and Lost Ghost_Name letters; no frame round any Letter_Field
     - _Requirements: 1.6, 5.7, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.11, 8.12, 12.4, 22.6_
 
