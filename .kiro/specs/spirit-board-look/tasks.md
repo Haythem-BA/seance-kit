@@ -86,7 +86,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 11: Scene_Layout fits every part**
     - **Validates: Requirements 5.3, 5.4, 5.5, 5.11, 9.9**
 
-  - [ ] 3.3 Add the flash model
+  - [x] 3.3 Add the flash model
     - Create `games/spirit-board/flash-guard.ts` with `ScreenFlashKind`, `PhoneFlashKind`, `screenFootprint`, `phoneFootprint`, `countsAsFlash` and `startsInSpan`, as in the design section "flash-guard.ts (pure): flash model and Flash_Guard": footprints come from `colour.ts`, the Theme colours, the level ranges of `motion.ts` and the Scene_Layout boxes; a dark effect whose largest change reaches 0.1 gets its whole box; add it to `PURE_FILES`
     - `games/spirit-board/flash-guard.test.ts` examples: a wrong Lock frame (wrong flash plus Candle_Flicker) counts as no Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.7); the scare and a Blackout count (4.7); a dark effect whose colour is changed to white in a test copy of the Theme gets its whole box (4.7); `startsInSpan` counts by `t < floor(c) + 1000`; the Glow and the Board_Light have no kind (4.10)
     - _Requirements: 4.5, 4.7, 4.10_

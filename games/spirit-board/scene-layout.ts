@@ -39,6 +39,8 @@ export const HEART_REST_W = 110;
 export const HEART_REST_H = 100;
 export const COST_TEXT_H = 50;
 export const BOARD_LIGHT_REACH = 700;
+/** The largest Dust_Mote radius. The flash model counts the Dust_Mote area in full. */
+export const DUST_MOTE_R = 3;
 
 // The Candle inside its box, from the bottom up: dish, wax, wick, then the flame box standing on
 // the wick. At full wax these fill the box: 30 + 250 + 10 + 130 = 420.
