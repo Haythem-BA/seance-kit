@@ -12,6 +12,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { THEME } from "../games/spirit-board/theme.ts";
 import { maskSource } from "./imports.test.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -135,12 +136,8 @@ describe("page background and stylesheets (Requirement 1.7)", () => {
     }
   });
 
-  it("the BACKGROUND colour that both pages inject (look.ts) has relative luminance of at most 0.05", () => {
-    const m = /export const BACKGROUND\s*=\s*"([^"]+)"/.exec(read(`${GAME_FOLDER}/look.ts`));
-    expect(m).not.toBeNull();
-    const lum = relativeLuminance(m?.[1] ?? "");
-    expect(lum, m?.[1]).not.toBeNull();
-    expect(lum ?? 1).toBeLessThanOrEqual(0.05);
+  it("each game page's body background equals THEME.colours.room (1.13, 23.15)", () => {
+    for (const page of GAME_PAGES) expect(bodyBackground(read(page)), page).toBe(THEME.colours.room);
   });
 
   it("no game page has a <link rel=\"stylesheet\">", () => {

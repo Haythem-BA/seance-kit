@@ -311,7 +311,8 @@ describe("Game_Screen lobby", () => {
     const all = t.app.all();
     expect(all).toContain(t.playersEl);
     expect(all.some((e) => e.textContent === "ABCD")).toBe(true);
-    expect(t.doc.head.children.some((e) => e.tag === "style" && e.textContent.includes("#07060a"))).toBe(true);
+    // The page style comes from installScreenLook (task 11.2), not from the mount.
+    expect(t.doc.head.children.some((e) => e.tag === "style")).toBe(false);
   });
 
   it("2.2: Start is disabled with 0 connected Players and ignores presses", () => {

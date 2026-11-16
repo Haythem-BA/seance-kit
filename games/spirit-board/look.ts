@@ -1,10 +1,119 @@
 // The look of both Spirit Board pages: the background colour and the CSS text.
 // Each page module injects PAGE_CSS as one <style> element. The pages load no
 // other stylesheet (the kit demo pages' styles are not used).
-import { CLUE_BLINK_MS } from "./constants.ts";
+import { BEAT_INTERVAL_MS, CLUE_BLINK_MS } from "./constants.ts";
+import * as M from "./motion.ts";
+import { THEME } from "./theme.ts";
 
 /** Page background. Relative luminance about 0.002 (limit 0.05). */
-export const BACKGROUND = "#07060a";
+export const BACKGROUND = THEME.colours.room;
+
+/** `"Primary", fallback fonts, generic family`, built from THEME.fonts. */
+export function fontStack(primary: string): string {
+  return [`"${primary}"`, ...THEME.fonts.fallback, THEME.fonts.generic].join(", ");
+}
+
+const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+/**
+ * Every CSS custom property the page styles use: Theme colours (`--c-<name>`), the two font
+ * stacks, the Motion_Values that CSS needs (`--m-<name>`, with units) and the kit hooks.
+ */
+export function themeVars(): Readonly<Record<string, string>> {
+  const vars: Record<string, string> = {};
+  for (const [name, value] of Object.entries(THEME.colours)) vars[`--c-${kebab(name)}`] = value;
+  vars["--f-body"] = fontStack(THEME.fonts.body);
+  vars["--f-caps"] = fontStack(THEME.fonts.caps);
+  vars["--m-qr-turn"] = `${M.QR_CARD_TURN_DEG}deg`;
+  vars["--m-clue-turn"] = `${M.CLUE_CARD_TURN_DEG}deg`;
+  vars["--m-clue-blink-fade"] = `${M.CLUE_BLINK_FADE_MS}ms`;
+  vars["--m-clue-blink-brightness"] = `${M.CLUE_BLINK_BRIGHTNESS}`;
+  vars["--m-heart-peak"] = `${M.HEART_PEAK_SCALE_CALM}`;
+  vars["--m-heart-resting-glow"] = `${M.HEART_RESTING_GLOW}`;
+  vars["--m-heart-peak-glow"] = `${M.HEART_RESTING_GLOW * (1 + M.HEART_PEAK_GLOW_CALM_PCT / 100)}`;
+  vars["--m-pulse-ms"] = `${M.PULSE_SHARE_OF_BEAT * BEAT_INTERVAL_MS}ms`;
+  vars["--m-fake-tell-loop"] = `${M.FAKE_TELL_LOOP_MS}ms`;
+  vars["--m-fake-tell-flick"] = `${M.FAKE_TELL_FLICK_MS}ms`;
+  vars["--m-flame-outer-loop"] = `${M.FLAME_OUTER_LOOP_CALM_MS}ms`;
+  vars["--m-flame-middle-loop"] = `${M.FLAME_MIDDLE_LOOP_CALM_MS}ms`;
+  vars["--m-flame-core-loop"] = `${M.FLAME_CORE_LOOP_CALM_MS}ms`;
+  vars["--m-flame-sway"] = `${M.FLAME_SWAY_CALM_DEG}deg`;
+  vars["--m-flame-sway-loop"] = `${M.FLAME_SWAY_LOOP_CALM_MS}ms`;
+  vars["--m-glow-loop"] = `${M.GLOW_LOOP_CALM_MS}ms`;
+  vars["--m-disabled"] = `${M.DISABLED_OPACITY}`;
+  vars["--signal-flash-bg"] = THEME.colours.glassLit;
+  vars["--away-bg"] = THEME.colours.overlayBg;
+  vars["--away-fg"] = THEME.colours.overlayText;
+  return vars;
+}
+
+/** CSS of the Game_Screen page. Colours, fonts, times, angles, scales and opacities are `var(--…)` only. */
+export const SCREEN_CSS = `[hidden] { display: none !important; }
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--c-room);
+  color: var(--c-cream);
+  font-family: var(--f-body);
+}
+#app {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 16px;
+}
+h1 {
+  margin: 0 0 8px;
+  font-family: var(--f-caps);
+  font-weight: normal;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+p {
+  line-height: 1.4;
+}
+button, input, select {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 1px solid var(--c-control-border);
+  border-radius: 8px;
+  background: var(--c-control-fill);
+  color: var(--c-cream);
+  font: inherit;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  box-shadow: none;
+}
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--c-gold-bright);
+  outline-offset: 2px;
+}
+button:disabled, input:disabled, select:disabled {
+  opacity: var(--m-disabled);
+  box-shadow: none;
+}
+canvas.board {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  background: var(--c-room);
+}
+
+/* Jump scare: a canvas over the whole page, above everything else */
+canvas.scare {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 100;
+  background: var(--c-scare-bg);
+}
+canvas.scare[hidden] {
+  display: none;
+}
+`;
 
 /** The serif font stack of every text on both pages and on the canvas. */
 export const FONT_STACK = '"Palatino Linotype", Palatino, Georgia, "Times New Roman", serif';

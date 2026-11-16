@@ -317,7 +317,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `look.test.ts`: the CSS starts with the `[hidden]` rule (15.3); `screen.test.ts`: after Play again the Board canvas has `hidden` in the Lobby (15.3)
     - _Requirements: 15.3_
 
-  - [ ] 11.2 Add the Theme variables and the Game_Screen page style
+  - [x] 11.2 Add the Theme variables and the Game_Screen page style
     - `look.ts`: `themeVars()` (every Theme colour as `--c-<name>`, `--f-body` and `--f-caps`, the CSS Motion_Values as `--m-<name>` with units, and `--signal-flash-bg`, `--away-bg`, `--away-fg`), `fontStack(primary)` from `THEME.fonts`, and `SCREEN_CSS`: `[hidden]` rule first, only `var(--…)` for colours, fonts, times, angles, scales and opacities; controls with a dark fill, thin gold border, Theme text colour, focus outline and dimmed disabled look with no glow
     - `screen.ts`: export `installScreenLook(doc)` (sets every variable on `<html>`, adds one `<style>` with `SCREEN_CSS`, starts `loadThemeFonts` with a same-origin fetch); `mountSpiritBoardScreen` stops adding `PAGE_CSS`; `clients/screen/spirit-board.ts` calls `installScreenLook(document)` before `startScreenShell`
     - `clients/spirit-board/index.html` and `clients/spirit-board/phone/index.html`: empty `#app`; the `<body style="background:#07060a">` stays

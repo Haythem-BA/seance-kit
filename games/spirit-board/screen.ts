@@ -7,7 +7,8 @@ import type { Ms } from "../../kit/sync/messages.ts";
 import { drawBoard, drawScare, scareRunning } from "./board-draw.ts";
 import type { Ctx2D } from "./board-draw.ts";
 import { POINTER_START } from "./board.ts";
-import { PAGE_CSS, HEART_PULSE_MS } from "./look.ts";
+import { HEART_PULSE_MS, SCREEN_CSS, themeVars } from "./look.ts";
+import { loadThemeFonts } from "./fonts.ts";
 import { createRoundHost } from "./round-host.ts";
 import type { HostLink } from "./round-host.ts";
 import type { SeatMode, Vec } from "./rules.ts";
@@ -37,6 +38,23 @@ export type ScreenParts = {
   audio: AudioOut;
 };
 
+/**
+ * Sets every Theme variable on <html>, adds the one <style> with SCREEN_CSS and starts the
+ * Theme font load (same-origin fetch). The page entry calls it before the Screen_Shell starts.
+ */
+export function installScreenLook(doc: Document): void {
+  const root = doc.documentElement;
+  for (const [name, value] of Object.entries(themeVars())) root.style.setProperty(name, value);
+  const style = doc.createElement("style");
+  style.textContent = SCREEN_CSS;
+  (doc.head ?? root).append(style);
+  loadThemeFonts(doc, async (path) => {
+    const res = await fetch(path, { credentials: "same-origin" });
+    if (!res.ok) throw new Error(`font fetch failed: ${res.status}`);
+    return res.arrayBuffer();
+  });
+}
+
 export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } {
   const { doc, win, app, link, lobby, audio } = parts;
 
@@ -57,9 +75,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     if (className !== undefined) e.className = className;
     return e;
   };
-
-  const style = el("style");
-  style.textContent = PAGE_CSS;
 
   const title = el("h1", "title");
   title.textContent = TITLE_TEXT;
@@ -123,7 +138,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     playAgainBtn,
     scareCanvas,
   );
-  (doc.head ?? app).append(style);
 
   // ---- state of the frame loop ----
   let fx: Fx = initialFx();
@@ -282,7 +296,6 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
       playAgainBtn.removeEventListener("click", onPlayAgain);
       host.dispose();
       for (const e of own) e.remove();
-      style.remove();
     },
   };
 }

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BACKGROUND, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PAGE_CSS } from "./look.ts";
+import {
+  BACKGROUND,
+  FAKE_TELL_CLASS,
+  HEART_PULSE_CLASS,
+  HEART_PULSE_MS,
+  PAGE_CSS,
+  SCREEN_CSS,
+  fontStack,
+  themeVars,
+} from "./look.ts";
+import { THEME } from "./theme.ts";
 
 function luminance(hex: string): number {
   const c = [1, 3, 5].map((i) => {
@@ -9,14 +19,15 @@ function luminance(hex: string): number {
   return 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
 }
 
-describe("look (1.7)", () => {
+describe("look (1.3)", () => {
   it("uses the dark page background", () => {
-    expect(BACKGROUND).toBe("#07060a");
-    expect(luminance(BACKGROUND)).toBeLessThanOrEqual(0.05);
+    expect(BACKGROUND).toBe(THEME.colours.room);
+    expect(luminance(THEME.colours.room)).toBeLessThanOrEqual(0.05);
     expect(PAGE_CSS).toContain(`background: ${BACKGROUND}`);
+    expect(SCREEN_CSS).toContain("background: var(--c-room)");
   });
 
-  it("has the Fake_Tell flicker class and the heart pulse class", () => {
+  it("has the Fake_Tell flicker class and the heart pulse class (phone page, until task 20.1)", () => {
     expect(PAGE_CSS).toMatch(new RegExp(`\\.${FAKE_TELL_CLASS}\\s*\\{[^}]*animation:`));
     expect(PAGE_CSS).toMatch(new RegExp(`\\.${HEART_PULSE_CLASS}\\s*\\{[^}]*scale\\(1\\.25\\)[^}]*brightness`));
     expect(HEART_PULSE_MS).toBe(250);
@@ -24,9 +35,55 @@ describe("look (1.7)", () => {
 
   it("15.3: starts with the [hidden] rule", () => {
     expect(PAGE_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
+    expect(SCREEN_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
   });
 
-  it("loads no other stylesheet", () => {
+  it("loads no other stylesheet (1.9)", () => {
     expect(PAGE_CSS).not.toMatch(/@import|url\(/);
+    expect(SCREEN_CSS).not.toMatch(/@import|url\(/);
+  });
+});
+
+describe("Theme variables (1.1, 1.3, 1.4)", () => {
+  it("every var(--…) in SCREEN_CSS has an entry in themeVars()", () => {
+    const vars = themeVars();
+    const used = [...SCREEN_CSS.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] ?? "");
+    expect(used.length).toBeGreaterThan(0);
+    for (const name of used) expect(Object.keys(vars), name).toContain(name);
+  });
+
+  it("SCREEN_CSS holds no colour literal and no font name", () => {
+    expect(SCREEN_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+    expect(SCREEN_CSS).not.toContain(THEME.fonts.body);
+  });
+
+  it("sets every Theme colour as --c-<name>", () => {
+    const vars = themeVars();
+    for (const [name, value] of Object.entries(THEME.colours)) {
+      expect(vars[`--c-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`], name).toBe(value);
+    }
+  });
+
+  it("both stacks come from THEME.fonts", () => {
+    const vars = themeVars();
+    expect(fontStack(THEME.fonts.body)).toBe(`"${THEME.fonts.body}", ${THEME.fonts.fallback.join(", ")}, ${THEME.fonts.generic}`);
+    expect(vars["--f-body"]).toBe(fontStack(THEME.fonts.body));
+    expect(vars["--f-caps"]).toBe(fontStack(THEME.fonts.caps));
+  });
+
+  it("sets the kit hooks and the Motion_Values with units", () => {
+    const vars = themeVars();
+    expect(vars["--signal-flash-bg"]).toBe(THEME.colours.glassLit);
+    expect(vars["--away-bg"]).toBe(THEME.colours.overlayBg);
+    expect(vars["--away-fg"]).toBe(THEME.colours.overlayText);
+    expect(vars["--m-qr-turn"]).toBe("2deg");
+    expect(vars["--m-pulse-ms"]).toBe("300ms");
+  });
+
+  it("6.9, 6.10: controls have a dark fill, a gold border, a focus outline and a dimmed disabled look with no glow", () => {
+    expect(SCREEN_CSS).toMatch(/button[^{]*\{[^}]*background: var\(--c-control-fill\)[^}]*\}/);
+    expect(SCREEN_CSS).toMatch(/button[^{]*\{[^}]*border: 1px solid var\(--c-control-border\)/);
+    expect(SCREEN_CSS).toMatch(/:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--c-gold-bright\)/);
+    expect(SCREEN_CSS).toMatch(/:disabled[^{]*\{[^}]*opacity: var\(--m-disabled\)[^}]*box-shadow: none/);
   });
 });

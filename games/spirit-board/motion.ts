@@ -34,6 +34,7 @@ export const PLANCHETTE_LOST_OPACITY = 0.4; // design: the dimmed Planchette in 
 export const HEART_RESTING_GLOW = 0.25; // design: resting glow opacity (Screen Heart and Heart_Button)
 export const BOARD_LIGHT_OPACITY = 0.35; // design: Board_Light opacity at 100 % brightness
 export const CLUE_BLINK_BRIGHTNESS = 1.25; // design: CSS brightness() of the Clue list during a Clue_Blink
+export const DISABLED_OPACITY = 0.45; // design: opacity of a disabled control
 export const HEART_BUTTON_SHOWN_MS = 500; // design: how long one Heart_Button pulse counts as shown (shape in the first 300 ms)
 
 // Flame
