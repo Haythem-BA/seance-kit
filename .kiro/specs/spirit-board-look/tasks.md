@@ -324,7 +324,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `look.test.ts`: every `var(--…)` in `SCREEN_CSS` has an entry in `themeVars()`; both stacks come from `THEME.fonts` (1.1, 1.4); "uses the dark page background" now reads `THEME.colours.room` (1.3); "loads no other stylesheet" still passes (1.9); `tests/spirit-board-files.test.ts`: the background check compares each page's body background to `THEME.colours.room` (1.13, 23.15)
     - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.9, 1.13, 6.9, 6.10, 15.3, 23.15_
 
-  - [ ] 11.3 Add the Candle drawing
+  - [x] 11.3 Add the Candle drawing
     - Create `games/spirit-board/draw-candle.ts` with the extended `Ctx2D` type of the design section "Drawing modules (draw-*.ts)" (exported for the other draw files; `board-draw.ts` keeps its own until 11.11) and the drawing of wax, drips, dish, the three Flame_Layers on the blue base (gradient soft edge, no `ctx.filter`), Glow, Smoke_Wisps, Stub, Wick_Ember and Cost_Text from the `SceneFrame`, in Theme colours and the Theme font stacks
     - _Requirements: 1.6, 10.1, 10.3, 10.5, 10.7, 10.8, 10.9_
 
