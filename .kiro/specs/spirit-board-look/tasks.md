@@ -632,7 +632,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/phone-fx.test.ts` examples: flicks are due 1300 ms apart (two every 2.6 s) (18.7); several overdue flicks give one due time (4.9); nothing is due before the first 1300 ms
     - _Requirements: 4.9, 18.7_
 
-  - [ ] 20.12 Show the Fake_Tell flicks
+  - [x] 20.12 Show the Fake_Tell flicks
     - `phone.ts`: keep the shown-at time of the shown Fake_Clue text (reset when a new Fake_Clue text shows); the phone frame loop passes each `flickDue` result to `flickGate` and toggles `.flick` on the `data-fake` card for `FAKE_TELL_FLICK_MS` when it starts; `PHONE_CSS`: `.flick` turns the card `violet` and keeps the text colour, size and place
     - `phone.test.ts` with fake time: flicks start only on Fake_Clue cards and never on a Real_Clue card, also during a Clue_Blink (18.7, 18.8); flicks after a long gap are at least 1000 ms apart (4.9)
     - _Requirements: 4.9, 18.7, 18.8_

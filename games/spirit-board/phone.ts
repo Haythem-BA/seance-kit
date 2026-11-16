@@ -13,11 +13,15 @@ import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import type { PhoneLink } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
+import { flickGate } from "./flash-guard.ts";
+import type { FlickGate } from "./flash-guard.ts";
 import { loadThemeFonts } from "./fonts.ts";
-import { CLUE_BLINK_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
+import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
+import { FAKE_TELL_FLICK_MS } from "./motion.ts";
 import { DIAL_GEOMETRY, clueCards, guideDial, roleHeader } from "./phone-parts.ts";
 import type { GuideDial } from "./phone-parts.ts";
+import { flickDue } from "./phone-fx.ts";
 import { nextPhoneView } from "./phone-view.ts";
 import type { PhoneEvent, PhoneView, SeerSet } from "./phone-view.ts";
 import { ROLES } from "./rules.ts";
@@ -89,6 +93,13 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   let cancelFrame: Cancel | null = null;
   let cancelBlink: Cancel | null = null; // the Clue_Blink timer; null while no blink runs
   let cancelPulse: Cancel | null = null;
+  // The Fake_Tell: the text of the shown Fake_Clues, when it first showed, the last due flick, the
+  // phone flick gate and the timer that ends a running flick (4.9, 18.7).
+  let fakeKey: string | null = null;
+  let fakeShownAt: Ms = 0;
+  let lastDue: Ms | null = null;
+  let gate: FlickGate = { lastFlick: null, waiting: false };
+  let cancelFlick: Cancel | null = null;
   let awaySeen = false;
   let disposed = false;
 
@@ -112,12 +123,47 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     cancelPulse = null;
     cancelFrame?.();
     cancelFrame = null;
+    stopFlick();
     dial = null;
     latestTilt = null;
     drawnTilt = null;
     clueList = null;
     letterLine = null;
     heart = null;
+  }
+  const isFake = (card: Element): boolean => (card.className as string).split(" ").includes(FAKE_TELL_CLASS);
+  const fakeCards = (): Element[] => (clueList === null ? [] : Array.from(clueList.children).filter(isFake));
+  function setFlickClass(on: boolean): void {
+    for (const card of fakeCards()) card.className = on ? `clue-card ${FAKE_TELL_CLASS} ${FLICK_CLASS}` : `clue-card ${FAKE_TELL_CLASS}`;
+  }
+  function stopFlick(): void {
+    cancelFlick?.();
+    cancelFlick = null;
+  }
+  // Keeps the shown-at time while the same Fake_Clue text stays shown; a new text resets it.
+  function syncFake(): void {
+    const fakes = fakeCards();
+    const key = fakes.length === 0 ? null : fakes.map((c) => c.textContent ?? "").join("\n");
+    if (key === fakeKey) return;
+    fakeKey = key;
+    fakeShownAt = now();
+    lastDue = null;
+    stopFlick();
+  }
+  function flickFrame(): void {
+    if (fakeKey === null) return;
+    const t = now();
+    const due = flickDue(fakeShownAt, lastDue, t);
+    if (due !== null) lastDue = due;
+    const r = flickGate(gate, t, due !== null);
+    gate = r.g;
+    if (!r.flick) return;
+    stopFlick();
+    setFlickClass(true);
+    cancelFlick = setTimer(FAKE_TELL_FLICK_MS, () => {
+      cancelFlick = null;
+      setFlickClass(false);
+    });
   }
   const letterText = (set: SeerSet | null): string => (set === null ? "" : `Letter ${set.n} of ${set.m}`);
   function stopBlink(): void {
@@ -146,11 +192,13 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     const id = win.requestAnimationFrame(() => fn());
     return () => win.cancelAnimationFrame(id);
   };
-  // The phone frame loop: draws the dial at most once per frame, and only for a new Tilt_Value (22.8).
+  // The phone frame loop: draws the dial at most once per frame, and only for a new Tilt_Value
+  // (22.8), and starts the Fake_Tell flicks the flick gate allows.
   function dialFrame(): void {
     cancelFrame = null;
-    if (dial === null) return;
-    if (latestTilt !== drawnTilt) {
+    if (dial === null && clueList === null) return;
+    flickFrame();
+    if (dial !== null && latestTilt !== drawnTilt) {
       drawnTilt = latestTilt;
       const t = latestTilt;
       dial.draw(dialPlace(t === null ? null : [t[0] ?? 0, t[1] ?? 0], DIAL_GEOMETRY));
@@ -189,6 +237,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       // A rebuild that keeps a running blink puts the class back on the new list (6.17).
       setBlinkClass(cancelBlink !== null);
       block.append(line, list);
+      if (cancelFrame === null) cancelFrame = requestFrame(dialFrame);
     } else if (role === "medium") {
       const m = mountShakeInput(doc, win, {
         grant: grants.shake,
@@ -265,6 +314,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       }
       startBlink();
     }
+    syncFake();
     if (step.signal) parts.signal();
     if (step.pulse) pulse();
   }

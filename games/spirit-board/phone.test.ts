@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
+import { FAKE_TELL_FLICK_MS } from "./motion.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS } from "./phone-parts.ts";
 import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_PULSE_CLASS, HEART_PULSE_MS } from "./look.ts";
@@ -88,6 +89,7 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
   let signals = 0;
   let taps = 0;
   const frames: { fn: () => void; live: boolean }[] = [];
+  const clock = { t: 0 };
   const parts: PhoneParts = {
     doc,
     win: w.win,
@@ -118,7 +120,7 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
     },
     audio: {} as PhoneParts["audio"],
     onFlash: () => () => {},
-    now: () => 0,
+    now: () => clock.t,
     frame: (fn) => {
       const f = { fn, live: true };
       frames.push(f);
@@ -146,6 +148,9 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted") {
     signals: () => signals,
     taps: () => taps,
     // Runs the frame callbacks that are waiting now; the ones they schedule wait for the next call.
+    setNow: (ms: number) => {
+      clock.t = ms;
+    },
     runFrame: () => {
       for (const f of frames.splice(0)) if (f.live) f.fn();
     },
@@ -528,6 +533,61 @@ describe("Letter_Line and Clue_Blink", () => {
     expect(live(t)).toHaveLength(0);
   });
 });
+describe("Fake_Tell flicks", () => {
+  const cards = (t: ReturnType<typeof setup>) => t.byClass("clue-list")[0]!.children;
+  // Steps the fake clock by 100 ms and runs one frame; ends a flick when its timer is due.
+  function run(t: ReturnType<typeof setup>, to: number, seen: (at: number) => void): void {
+    for (let at = 0; at <= to; at += 100) {
+      t.setNow(at);
+      t.runFrame();
+      seen(at);
+      for (const x of t.timers.filter((y) => y.ms === FAKE_TELL_FLICK_MS && y.live)) {
+        x.live = false;
+        x.fn();
+      }
+    }
+  }
+
+  it("18.7, 18.8: flicks start on the Fake_Clue card only, never on a Real_Clue card, also in a Clue_Blink", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["seer"], [{ t: "real" }, { t: "fake", f: 1 }]));
+    expect(t.byClass("clue-blink")).toHaveLength(1); // the first Clue_Set blinks
+    const starts: number[] = [];
+    let realFlicked = false;
+    run(t, 4000, (at) => {
+      const [real, fake] = cards(t);
+      if (real!.hasClass("flick")) realFlicked = true;
+      if (fake!.hasClass("flick")) starts.push(at);
+      expect(real!.hasClass("flick")).toBe(false);
+    });
+    expect(realFlicked).toBe(false);
+    expect(starts).toEqual([1300, 2600, 3900]);
+    expect(t.byClass("clue-blink")).toHaveLength(1);
+  });
+
+  it("4.9: flicks after a long gap are at least 1000 ms apart", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["seer"], [{ t: "fake", f: 1 }]));
+    t.setNow(5000); // no frame for a long time: the flick due at 3900 starts now
+    t.runFrame();
+    const starts: number[] = [];
+    if (cards(t)[0]!.hasClass("flick")) starts.push(5000);
+    for (let at = 5100; at <= 9000; at += 100) {
+      for (const x of t.timers.filter((y) => y.ms === FAKE_TELL_FLICK_MS && y.live)) {
+        x.live = false;
+        x.fn();
+      }
+      t.setNow(at);
+      t.runFrame();
+      if (cards(t)[0]!.hasClass("flick")) starts.push(at);
+    }
+    expect(starts.slice(0, 2)).toEqual([5000, 6000]); // the flick due at 5200 waits for 6000
+    for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBeGreaterThanOrEqual(1000);
+  });
+});
+
 describe("other views", () => {
   it("the Waiting_View shows its text and holds no input (10.1, 10.7)", () => {
     const t = setup();

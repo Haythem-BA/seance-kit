@@ -308,9 +308,8 @@ export const HEART_PULSE_CLASS = "heart-pulse";
 /** How long the phone keeps HEART_PULSE_CLASS. Shorter than the Beat interval. */
 export const HEART_PULSE_MS = 250;
 
-/** Share of the Fake_Tell loop that one flick takes, in percent (keyframe positions cannot use var()). */
-const FLICK_PCT = (M.FAKE_TELL_FLICK_MS / M.FAKE_TELL_LOOP_MS) * 100;
-const FLICK_2_AT = 50; // the second flick starts half a loop after the first
+/** Class the phone adds to a Fake_Clue card for FAKE_TELL_FLICK_MS while a flick shows. */
+export const FLICK_CLASS = "flick";
 
 /**
  * CSS of the Game_Phone page. Colours, fonts, times, angles, scales and opacities are `var(--…)` only.
@@ -628,15 +627,9 @@ section > button:disabled, .join-form button:disabled {
   color: var(--c-cream-bright);
 }
 
-/* Fake_Tell: only Fake_Clues flick to violet, twice in every loop. The text colour never changes, so it stays readable. */
-.${FAKE_TELL_CLASS} {
-  animation: fake-tell-flick var(--m-fake-tell-loop) steps(1, end) infinite;
-}
-@keyframes fake-tell-flick {
-  0% { border-left-color: var(--c-violet); text-shadow: 0 0 8px var(--c-violet); }
-  ${FLICK_PCT}% { border-left-color: var(--c-brass); text-shadow: none; }
-  ${FLICK_2_AT}% { border-left-color: var(--c-violet); text-shadow: 0 0 8px var(--c-violet); }
-  ${FLICK_2_AT + FLICK_PCT}% { border-left-color: var(--c-brass); text-shadow: none; }
+/* Fake_Tell: the phone starts each flick through the flick gate and adds .flick for FAKE_TELL_FLICK_MS. The card turns violet; the text colour, size and place stay. */
+.${FAKE_TELL_CLASS}.${FLICK_CLASS} {
+  background: var(--c-violet);
 }
 
 /* Clue_Blink: one brightening of the whole Clue list; the text only gets brighter */
