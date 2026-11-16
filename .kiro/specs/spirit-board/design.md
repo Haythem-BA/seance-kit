@@ -598,9 +598,9 @@ A frame clears `costText` once `now ≥ until`, and on the first frame of a new 
 
 Details: spirit-board-look design.md, sections "screen-fx.ts (pure)", "screen-frame.ts (pure)" and "Drawing modules (draw-*.ts)".
 
-### screen.ts, board-draw.ts, look.ts, screen-sounds.ts
+### screen.ts, draw-*.ts, look.ts, screen-sounds.ts
 
-`board-draw.ts` no longer exists: its drawing moved to the `draw-*.ts` files, and `holdMark` and `candleFraction` moved to `screen-frame.ts`.
+The `draw-*.ts` files do the canvas drawing of the scene. `holdMark` and `candleFraction` live in `screen-frame.ts`.
 
 ```ts
 export type ScreenParts = {

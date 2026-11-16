@@ -13,6 +13,7 @@ Main decisions:
 - **One scene canvas behind the DOM.** The Game_Screen has one full-window canvas in every Phase. It draws the room, the Fog, the Dust_Motes and the Lobby_Candle in the Lobby, and the whole Round in the other Phases. The Lobby_Screen and the Round_Screen texts and controls are DOM elements above it. The jump scare keeps its own full-page canvas on top.
 - **Fonts load through the FontFace API.** The page fetches the two font files from `/fonts/` on its own origin and adds them with `document.fonts.add` only once they have loaded. Until then the family name matches no face, so the browser draws the Fallback_Fonts with no invisible text. A failed load is never added, and the page keeps the Fallback_Fonts.
 - **The Flash_Guard measures, then skips almost nothing.** Flash_Cycles are measured by Relative_Luminance over a Flash_Field, as the requirements define. A pure flash model gives each Counted_Effect a footprint: the area of pixels whose Relative_Luminance it can change by 0.1 or more. With the Theme colours, the dark effects (Red_Edge_Pulse, Crack glow, Wood_Face, Heart_Pulse glow, Heart_Button glow) change no pixel by 0.1 or more except the few Dust_Mote pixels under them, and the wrong Lock flash and the Candle_Flicker are too small to count. So the only Screen effects that make a counted Flash_Cycle are the Blackout and the jump scare, and on a phone the Flash, the Clue_Blink and the Fake_Tell flick. The Screen guard skips a Blackout only when it would break the limit, which never happens with the starting values. The phone guard keeps Fake_Tell flicks at least 1000 ms apart. Nothing else is skipped, delayed or held.
+- **The red flash rule uses the same model, with a second count.** A pure red model computes Linear_RGB, the Saturated_Red test and the Red_Measure from the Theme colours, and gives each red effect a red footprint. On the Screen, the red footprints of any frame without a Blackout or the jump scare cover under 25 % of every Flash_Field (at most about 73 % of that limit), so only the Blackout and the jump scare make counted Red_Flash_Cycles. The red rule therefore never makes the guard skip a Blackout with the starting values. On a phone, the Heart_Button pulses start at least 500 ms apart, so a Keeper phone shows at most 3 Red_Flash_Cycles in a span, the Flash included. The warm colours of the Glow, the Board_Light, the flame and the hold mark stay below the Saturated_Red share, so they never count as red.
 - **Kit additions stay small and keep the demo look.** `kit/outputs` gets a sound loop with a loudness ramp, a loudness argument for `play`, a noise wave, and an optional sound argument for the Tap_Sound and the Signal_Sound. Kit colours that the game must replace become CSS custom properties whose fallback is today's colour, so the demo pages look the same.
 
 ### Values chosen in design
@@ -30,7 +31,12 @@ Replaces these rows of the old "Values chosen in design" table: Page background,
 | Planchette reach | 100 Board units | The Planchette and its shadow lie within 100 units of the Glass_Window centre in every direction. Scene_Layout keeps this much room round the Board (Requirements 5.5, 9.9). |
 | Letter font size | 50 Board units | At least 48 (Requirement 8.2), and the widest letter still fits in a 60-unit field. |
 | Flame box | The flame, at every size, squash, sway and lean, lies inside a box 200 Board units wide and 130 high, centred on the wick and standing on it (26 000 units²) | The outer layer is 36 × 90 units at 100 %. Turned by 30° (26° lean plus 4° sway) at 122 % squash, it reaches about 93 units to one side and 117 up. The box bounds the Candle_Flicker footprint (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
-| Red_Edge band | Along each window edge, `min(30 Board units, 48 CSS pixels)` wide. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette in any window from 1280 × 720 to 3840 × 2160 (Property 39), so it only darkens room pixels (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
+| Red_Edge band | Along each window edge, `min(16 Board units, 24 CSS pixels)` wide. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette in any window from 1280 × 720 to 3840 × 2160 (Property 38), so it only darkens room pixels. It is a Saturated_Red at its Frenzy peak, so its area is what keeps it from counting as a Red_Flash_Cycle: at this width it covers at most about 31 % of the area that a Red_Flash_Cycle needs inside one Flash_Field (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
+| Heart size | 110 × 100 Board units at scale 1, centred in its 150-unit box | At the Frenzy peak scale 1.35 it is about 149 × 135, so it stays in its box. The ring of pixels a pulse covers is at most `(1.35² − 1) × 11 000 ≈ 9 048` units², which bounds its red footprint. |
+| Cost_Text size | At most 160 × 50 Board units (one line) | Bounds its red footprint at 8000 units². |
+| Board_Light reach | A radial light centred on the flame, 0 beyond 700 Board units | It never reaches the Heart, so the Heart glow lies only over the room, the Fog and the Dust_Motes. |
+| Crack glow peak | `CRACK_GLOW_FRENZY` = 0.2 opacity of `danger` over the wood | Below the Saturated_Red share over every under-colour, so the Crack glow makes no Red_Flash_Cycle (Property 41). At 0.3 it would cross 0.8 over plain wood (about 0.81). |
+| Heart_Button pulse time | `HEART_BUTTON_SHOWN_MS` = 500 ms; the shape runs in the first 300 ms | A Beat_Cue while a pulse shows re-arms it with no new dip, so pulses start at least 500 ms apart and a span holds at most 2. |
 | Board_Light peak opacity | 0.35 | Keeps the Red_Edge_Pulse change over the lit room under 0.1 (about 0.02). |
 | Heart glow levels | Resting glow opacity 0.25; peak = resting × (1 + peak glow %) | At the Frenzy peak (0.5) the glow changes Relative_Luminance by about 0.05 over the room, so it makes no Flash_Cycle. |
 | Phantom_Name_List | Beatrice, Cornelius, Dorothea, Ezra, Florence, Gideon, Harriet, Ignatius, Josephine, Lavinia, Mortimer, Ophelia, Percival, Rosalind, Thaddeus, Winifred | 16 old-fashioned given names. None is on the Name_List, a Role name, "Phantom" or a name in `.kiro/trademarks.txt` (Requirement 16.1). |
@@ -39,7 +45,7 @@ Replaces these rows of the old "Values chosen in design" table: Page background,
 
 ### Runtime view
 
-Replaces the old "Runtime view" only where it names `board-draw.ts`, `screen-fx.ts` and `look.ts`. The rest of that diagram still holds.
+Gives the details of the spirit-board "Runtime view", which already shows `screen-frame.ts` and the `draw-*.ts` files (in place of the deleted `board-draw.ts`) and points here. The rest of that diagram still holds.
 
 ```mermaid
 flowchart LR
@@ -122,8 +128,8 @@ New files in `games/spirit-board/`:
 | `motion.ts` (pure) | The Motion_File: every Motion_Value as a named constant. |
 | `blend.ts` (pure) | `blend`, `clamp01`, `easeIntensity`, `advanceCycle`. |
 | `intensity.ts` (pure) | `letterPart`, `candlePart`, `intensityOf`, `toTwentieths`. |
-| `colour.ts` (pure) | `parseHex`, `over` (alpha mix of two colours), `relLum` (WCAG 2 Relative_Luminance) and `contrast`. Used by the flash model and by the Theme checks in `tests/`. |
-| `flash-guard.ts` (pure) | The flash model (footprints, `countsAsFlash`), the Screen guard (Blackout check) and the phone flick gate. |
+| `colour.ts` (pure) | `parseHex`, `over` (alpha mix of two colours), `relLum` (WCAG 2 Relative_Luminance), `contrast`, `linearRgb`, `redShare`, `isSaturatedRed` and `redMeasure`. Used by the flash model, the red model and the Theme checks in `tests/`. |
+| `flash-guard.ts` (pure) | The flash model (footprints, `countsAsFlash`), the red model (red footprints, `fieldCover`, `countsAsRedFlash`), the Screen guard (Blackout check) and the phone flick gate. |
 | `scene-layout.ts` (pure) | `sceneLayout(w, h)` and `lobbyCandlePlace(w, h)`. |
 | `motion-paths.ts` (pure) | Position, offset and level functions: Fog, Dust_Motes, flame, Glow, Smoke_Wisps, Heart_Pulse, Board_Shake, Letter_Jitter, Pointer_Tremble, Cracks, Wood_Face, Blackouts, Candle_Flicker, Ghost_Figure, Wick_Ember. |
 | `screen-frame.ts` (pure) | `FrameState`, `stepFrame`, `buildScene`, `scenePartsFor`. |
@@ -157,7 +163,7 @@ Changed files in `games/spirit-board/`:
 | `phantom-names.ts` | `PHANTOM_NAME_LIST` and `phantomNamer` replace `phantomNames`. |
 | `round-host.ts` | Phantom_Namer, Wrong_Notice, Intensity_Notice, `i` in the Guide's reply, `phantoms()`. |
 | `wire.ts` | `wrongMsg`, `intensityMsg`, `i` in `roles`; the parser accepts them. |
-| `constants.ts` | Adds `INTENSITY_STEPS = 20`, `NOTICE_GAP_MS = 500` and the flash limit numbers: `FLASH_SPAN_MS = 1000`, `FLASH_MAX_CYCLES = 3`, `FLASH_MIN_CHANGE = 0.1`, `FLASH_DARK_BELOW = 0.8`, `FLASH_FIELD_SHARE = 0.25`. |
+| `constants.ts` | Adds `INTENSITY_STEPS = 20`, `NOTICE_GAP_MS = 500` and the flash limit numbers: `FLASH_SPAN_MS = 1000`, `FLASH_MAX_CYCLES = 3`, `FLASH_MIN_CHANGE = 0.1`, `FLASH_DARK_BELOW = 0.8`, `FLASH_FIELD_SHARE = 0.25`, and the red flash numbers: `RED_SATURATED_SHARE = 0.8`, `RED_MEASURE_FACTOR = 320`, `RED_MIN_CHANGE = 20`. |
 | `game.yaml` | `outputs` lists the new outputs (spirit-board Requirement 14.8, new wording). |
 | `test-arbitraries.ts` | New generators (see Testing Strategy). |
 | `board-draw.ts` | Deleted. Its parts move to the `draw-*.ts` files. `holdMark` and `candleFraction` move to `screen-frame.ts`. |
@@ -248,6 +254,7 @@ export const PLANCHETTE_LOST_OPACITY = 0.4;   // design: the dimmed Planchette i
 export const HEART_RESTING_GLOW = 0.25;       // design: resting glow opacity (Screen Heart and Heart_Button)
 export const BOARD_LIGHT_OPACITY = 0.35;      // design: Board_Light opacity at 100 % brightness
 export const CLUE_BLINK_BRIGHTNESS = 1.25;    // design: CSS brightness() of the Clue list during a Clue_Blink
+export const HEART_BUTTON_SHOWN_MS = 500;     // design: how long one Heart_Button pulse counts as shown (shape in the first 300 ms)
 
 // Flame
 export const FLAME_OUTER_LOOP_CALM_MS = 900;
@@ -322,7 +329,7 @@ export const POINTER_TREMBLE_FRENZY = 3;
 export const POINTER_TREMBLE_LOOP_MS = 110;
 export const CRACK_COUNT = 3;
 export const CRACK_OPACITY_FRENZY = 0.7;      // design
-export const CRACK_GLOW_FRENZY = 0.5;         // design: extra glow at each Heart_Pulse
+export const CRACK_GLOW_FRENZY = 0.2;         // design: peak glow opacity at each Heart_Pulse; kept below Saturated_Red (Property 41)
 export const WOOD_FACE_LOOP_MS = 3400;
 export const WOOD_FACE_KEYS_PCT = [0, 85, 25, 95, 0]; // at 0, 1/4, 1/2, 3/4 and the end of the loop
 export const BLACKOUT_EVERY_MS = 4300;
@@ -392,7 +399,7 @@ Screen footprints, with the starting Theme colours and Motion_Values:
 | Candle_Flicker | the flame box, 26 000 units² | The flame dims to 30 % or less, so all of it may count. The Glow and the Board_Light do not change (Requirement 4.4). |
 | Heart_Pulse glow | Dust_Mote area only (at most 150 units²) | Glow opacity from 0.25 to at most 0.5: a change of at most about 0.05 over the room, the Fog and the Board_Light. The Heart is drawn above its glow. |
 | Red_Edge_Pulse | Dust_Mote area only | `redEdge` at up to 60 % over the room layers: a change of at most about 0.03 (about 0.02 over the room lit by the Board_Light at 0.35). The band reaches no Board and no Planchette. The Heart, the Candle, the Cost_Text, the end texts and every DOM text are drawn above it. |
-| Crack lines and Crack glow | Dust_Mote area only | Dark lines on wood change it by under 0.013. The danger-red glow at up to 0.5 opacity changes it by about 0.05. The letters are drawn above. |
+| Crack lines and Crack glow | Dust_Mote area only | Dark lines on wood change it by under 0.013. The danger-red glow at up to 0.2 opacity changes it by about 0.02. The letters are drawn above. |
 | Wood_Face | Dust_Mote area only | `woodFace` at up to 95 % over wood: a change of about 0.01. The letters are drawn above. |
 
 The Dust_Motes (5 motes, each at most 3 units in radius) are the only bright pixels that can lie under a dark effect. Their area is counted in full.
@@ -424,9 +431,13 @@ export function startsInSpan(starts: readonly Ms[], t: Ms): number;   // count o
 **Screen guard.**
 
 ```ts
-export type ScreenFlash = { starts: readonly Ms[] };   // counted starts, pruned to the last FLASH_SPAN_MS
+export type ScreenFlash = {
+  starts: readonly Ms[];      // counted Flash_Cycle starts, pruned to the last FLASH_SPAN_MS
+  redStarts: readonly Ms[];   // counted Red_Flash_Cycle starts, pruned the same way
+};
 export type ScreenFlashInput = {
   kinds: readonly ScreenFlashKind[];   // Counted_Effects other than the Blackout that start in this frame
+  red: readonly ScreenRedKind[];       // red Red_Checked_Effects that change in this frame (see "Red flash rule")
   blackoutDue: boolean;                // a planned Blackout dip comes due in this frame
   playing: boolean;
 };
@@ -435,13 +446,13 @@ export function screenFlashFrame(g: ScreenFlash, now: Ms, f: ScreenFlashInput, l
 
 In each frame:
 
-1. The kinds of this frame always start. Nothing in this step is skipped or delayed (Requirement 4.6). If the sum of their footprints counts as a flash, the frame commits one start.
-2. If a Blackout dip comes due and the frame already committed a start, the dip joins it at no cost. Otherwise the dip starts when `startsInSpan(starts, now) + 1 + (playing ? 1 : 0) ≤ FLASH_MAX_CYCLES`. The extra 1 while Playing keeps room for a jump scare that may still come. If the check fails, that Blackout is skipped, and the next one keeps its own planned time (Requirement 4.8).
+1. The kinds of this frame always start. Nothing in this step is skipped or delayed (Requirement 4.6). If the sum of their footprints counts as a flash, the frame commits one start. If the red footprints of `red` count as a red flash (`countsAsRedFlash`), the frame commits one red start. The jump scare commits one of each.
+2. If a Blackout dip comes due and the frame already committed both a start and a red start, the dip joins them at no cost. Otherwise the dip starts when both `startsInSpan(starts, now) + 1 + (playing ? 1 : 0) ≤ FLASH_MAX_CYCLES` and the same check on `redStarts` hold. A Blackout dip counts on both lists, because it darkens the red parts too (see "Red flash rule"). The extra 1 while Playing keeps room for a jump scare that may still come. If either check fails, that Blackout is skipped, and the next one keeps its own planned time (Requirement 4.8).
 3. No Blackout dip comes due outside Playing (Requirement 12.10).
 
-With the starting values, the only counted starts on the Screen are Blackout dips and the jump scare. Blackouts are at least 3800 ms apart, so a span holds at most one. The jump scare comes once per Round, and no Blackout starts after it. Any 1000 ms span therefore holds at most 2 counted starts, and step 2 never skips a Blackout. The check stays so that a tuned Motion_File (for example a shorter Blackout gap) still keeps the limit, with the Blackout skipped first.
+With the starting values, the only counted starts on the Screen are Blackout dips and the jump scare, on both lists. Blackouts are at least 3800 ms apart, so a span holds at most one. The jump scare comes once per Round, and no Blackout starts after it. Any 1000 ms span therefore holds at most 2 counted starts on each list, and step 2 never skips a Blackout, for the general rule or for the red rule. The checks stay so that a tuned Motion_File (for example a shorter Blackout gap) still keeps both limits, with the Blackout skipped first. A tuning that makes Beat frames count as red (for example a much wider Red_Edge band) is caught by Property 38 instead, because the guard may not hold back a Heart_Pulse's scale change.
 
-The guard skips, delays and holds nothing else. The Red_Edge_Pulse, the Crack glow, the Wood_Face and the Heart_Pulse glow never go through a skip decision, because their footprints are too small to count. If a Theme or Motion_File change makes one of them count, Property 39 fails and names it.
+The guard skips, delays and holds nothing else. The Red_Edge_Pulse, the Crack glow, the Wood_Face and the Heart_Pulse glow never go through a skip decision, because their footprints are too small to count. The same holds for the red rule: the red footprints of the Red_Edge_Pulse, the Heart, the wrong Lock flash, the Cost_Text and the Wick_Ember are too small to count, even together. If a Theme or Motion_File change makes one of them count, Property 38 or 39 fails and names it.
 
 **Phone flick gate.**
 
@@ -460,6 +471,69 @@ This keeps every phone at 3 or fewer counted starts in any span. The deal gives 
 
 The Flash, the Spirit_Glass light and the Clue_Blink never wait (Requirement 4.9).
 
+**Red flash rule.** Requirements 4.11 to 4.14 add the WCAG 2 red flash threshold as a second limit on each display. The red model runs next to the flash model, on the same pure inputs (Requirement 4.5), and the guard keeps a second start list for it.
+
+*Red measure.* `colour.ts` computes everything from Theme colours and opacities, with no canvas:
+
+```ts
+export function linearRgb(c: Rgba): [number, number, number];   // WCAG 2: v ≤ 0.04045 → v / 12.92, else ((v + 0.055) / 1.055) ^ 2.4
+export function redShare(c: Rgba): number;                       // R / (R + G + B) of linearRgb; 0 for black
+export function isSaturatedRed(c: Rgba): boolean;                // redShare ≥ RED_SATURATED_SHARE (0.8)
+export function redMeasure(c: Rgba): number;                     // max(0, (R − G − B) × RED_MEASURE_FACTOR (320))
+```
+
+A drawn pixel's colour is `over(colour, opacity, under)`: the sRGB alpha mix that canvas and CSS use, then `linearRgb`. Two states of one pixel make a red transition pair when the Red_Measure changes by more than `RED_MIN_CHANGE` (20) in each direction and at least one state is a Saturated_Red.
+
+*Red footprints.* Each red Red_Checked_Effect gets a red footprint: a box in the Scene_Layout and an upper bound on the area inside that box whose pixels can make a red transition pair. As for the flash footprints, a footprint function first checks the colours. If no level pair in the effect's range, over any of its under-colours, gives a Saturated_Red at one end and a change above 20, the red footprint is 0. Otherwise it is the bound below.
+
+Screen red footprints, with the starting Theme colours and Motion_Values:
+
+| Effect | Red footprint | Why |
+|---|---|---|
+| Jump scare | whole display | Counted as one Red_Flash_Cycle, as for the general rule: the Heart's red pixels become the pale face. |
+| Blackout dip | whole display | A 55–78 % dip moves the Heart's Red_Measure from about 125 to about 21 or less, and the Heart is a Saturated_Red. |
+| Red_Edge_Pulse | the four edge bands, `redEdgeW` wide | `redEdge` (Saturated_Red, about 0.95) at 60 % over the room changes the Red_Measure by about 33, and by about 48 over the room lit by the Board_Light. So at Frenzy the band can count by colour. Its shape keeps it under the area limit. |
+| Heart | the Heart's box, at most 9 048 units² | A pulse to scale 1.35 turns a ring of room pixels into `heart` red (Saturated_Red, Red_Measure about 125) and back. |
+| Heart_Pulse glow | 0 | `heartGlow` at up to 0.5 opacity over the room under-colours stays below the Saturated_Red share (about 0.78 at most), and the Board_Light never reaches it. |
+| Crack glow | 0 | `danger` at up to `CRACK_GLOW_FRENZY` (0.2) over the wood, over the Crack lines and over the wood lit by the Board_Light stays below the Saturated_Red share (about 0.79 at most, over a Crack line). |
+| Wrong Lock flash | one Letter_Field grown by the Board_Shake reach: 80 × 100 = 8000 units² | `danger` on wood is a Saturated_Red (Red_Measure about 180). The shake moves its edges by up to about 10 units. |
+| Cost_Text | its text box, at most 160 × 50 = 8000 units², anywhere in the Cost_Text column | `danger` text appears and fades. |
+| Wick_Ember | 30 × 30 = 900 units² on the wick | `wickEmber` is a Saturated_Red. |
+
+The hold mark (`ember`), the flame, the Glow and the Board_Light are not red effects. Their colours stay below the Saturated_Red share over every under-colour (Property 41, Decisions), so they make no red transition. Where the hold mark lies over a Crack, the pixels it changes are Crack glow pixels, which are not a Saturated_Red either.
+
+Phone red footprints:
+
+| Effect | Red footprint | Why |
+|---|---|---|
+| Heart_Button pulse (size and glow) | the Heart_Button's box | `heart` red grows over the page, and `heartGlow` at 0.375 over `phoneGlow` reaches a Saturated_Red (about 0.80) with a change of about 21. The Heart_Button is a large part of the page, so the model counts every pulse without measuring it. |
+| Flash | whole page | On a phone with the Medium and the Keeper, the pale Flash covers the red Heart_Button and then uncovers it. |
+| Clue_Blink, Fake_Tell flick, Spirit_Glass light | 0 | Paper, violet and pale blue are never a Saturated_Red. |
+
+*Area test.* A Red_Flash_Cycle needs its pixels to cover 25 % of one Flash_Field. The total-area test of the flash model (1/36 of the display) is too coarse for the Red_Edge band, whose total area is larger than 1/36 of the window but which is thin and spread along the edges. So the red model uses the exact test:
+
+```ts
+export type RedPart = { box: Box; area: number };   // CSS px; area ≤ box.w × box.h
+export type ScreenRedKind = "scare" | "blackout" | "red-edge" | "heart" | "heart-glow" | "crack-glow" | "wrong-flash" | "cost-text" | "wick-ember";
+export type PhoneRedKind = "heart-button" | "flash" | "clue-blink" | "fake-flick" | "spirit-glass";
+export function screenRedParts(k: ScreenRedKind, layout: SceneLayout): readonly RedPart[] | "whole";
+export function phoneRedParts(k: PhoneRedKind, page: { w: number; h: number }, heartButton: Box | null): readonly RedPart[] | "whole";
+export function fieldCover(parts: readonly RedPart[], display: { w: number; h: number }): number;
+// an upper bound on the largest Σ min(part.area, area of part.box inside F) over every Flash_Field F
+export function countsAsRedFlash(parts: readonly RedPart[] | "whole", display: { w: number; h: number }): boolean;
+// "whole", or fieldCover ≥ FLASH_FIELD_SHARE × (w / 3) × (h / 3)
+```
+
+`fieldCover` checks a grid of field places instead of every place. The candidate x values are the window edges and every x where the field's left or right edge lies on a box edge; the candidate y values are found the same way. Inside one cell of that grid, each part's overlap with the field is the product of two factors that each change linearly and in one direction, so it is largest at a corner of the cell. For each cell, the function adds, for every part, the smaller of its area and its largest overlap at the four corners, and returns the largest cell sum. That sum is never below the true value, so the model never counts too few. The Red_Edge band is four boxes. The band, Heart, Cost_Text column and Candle boxes come from the Scene_Layout. A part whose place can vary uses the box of every place it can take, with its own area as the cap: the Cost_Text uses its whole column, and the wrong Lock flash uses the box of the two letter rows, since any Letter_Field can flash.
+
+*Results with the starting values.* `fieldCover` of all Screen red parts together, which no real frame reaches, is at most about 73 % of the limit for every window from 1280 × 720 to 3840 × 2160. The worst place is the right-hand corner, with the band, the Cost_Text column and the letter rows. At 1280 × 720 it is about 65 %, and at 1920 × 1080 about 70 %. The Red_Edge band alone covers about 30 % of the limit at 1280 × 720 and 32 % at 1920 × 1080, and about 47 % and 50 % together with a wrong Lock flash. These figures come from a sampled run of the model during design; Property 38 checks them on the real functions. So on the Screen only Blackout and jump scare frames make counted Red_Flash_Cycles, the same frames that make counted Flash_Cycles. The red rule never makes the guard skip a Blackout.
+
+*Red_Edge_Pulse alone (Requirement 4.14).* `redEdgeColour(t, beats, i)` returns the band's colour and opacity at Screen time `t`, timed from the Beat start times on the Screen clock, with no guard. Each pulse's transitions lie in `[b, b + 300 ms]`, so with Beats 1000 ms apart a span holds at most 1 pulse start, and wrong Locks (at least `LOCK_HOLD_MS` = 2000 ms apart) add at most 1 more. That is 2 at most even if every start counted. With the area test, none counts.
+
+*Phone.* The only red start sources are the Heart_Button pulse and, on a Medium-and-Keeper phone, the Flash. A Beat_Cue while a pulse shows (for `HEART_BUTTON_SHOWN_MS` = 500 ms from the last start or re-arm) re-arms it with no new dip (Requirement 4.9). So pulses start at least 500 ms apart and a span holds at most 2. The Flash comes at most once per `SHAKE_WINDOW_MS`. So a phone has at most 3 counted Red_Flash_Cycles in any span, and the gate never needs to leave out the Heart_Button glow. Bunched Beat_Cues (for example after a network stall) are the only case where the re-arm matters. With cues 1000 ms apart, every cue starts its own pulse.
+
+*Guard.* On both displays the red count only adds the checks above: the Screen's Blackout check of step 2 tests `redStarts` too, and the phone keeps the Heart_Button re-arm. No other effect is skipped, delayed or held for the red rule (Requirements 4.6, 4.8, 4.9).
+
 **Brightness curves.** Every Brightness_Effect has a pure level function of time, Drawn_Intensity, trigger start times and random values (Requirement 4.5). They live in `motion-paths.ts`: `flameLevel`, `glowLevel`, `heartGlowLevel`, `redEdgeLevel`, `crackGlowLevel`, `woodFaceLevel`, `blackoutLevel`, `wrongFlashLevel`, and on the phone `fakeTellLevel`, `clueBlinkLevel`, `heartButtonGlowLevel`. The Glow and the Board_Light are not Counted_Effects. The flash model has no kind for them, so the guard never counts, skips, delays or holds them (Requirement 4.10). A Candle_Flicker changes only `flameLevel` and leaves `glowLevel` unchanged (Requirements 4.3, 4.4).
 
 ### scene-layout.ts (pure)
@@ -477,7 +551,7 @@ export function sceneLayout(w: number, h: number): SceneLayout;
 export function lobbyCandlePlace(w: number, h: number): { base: { x: number; y: number }; scale: number; column: number };
 ```
 
-Constants in Board units (layout sizes, not Motion_Values): `HEART_W = 150`, `REACH = 100` (the Planchette reach), `COST_W = 160`, `CANDLE_W = 150`, `CANDLE_H = 420`, `FLAME_BOX_W = 200`, `FLAME_BOX_H = 130`, `RED_EDGE_UNITS = 30`. In CSS pixels: `MARGIN = 16`, `CORNER_TEXT_H = 22`, `PLAY_AGAIN_H = 52`, `PLAY_AGAIN_W = 220`, `RED_EDGE_MAX_PX = 48`.
+Constants in Board units (layout sizes, not Motion_Values): `HEART_W = 150`, `REACH = 100` (the Planchette reach), `COST_W = 160`, `CANDLE_W = 150`, `CANDLE_H = 420`, `FLAME_BOX_W = 200`, `FLAME_BOX_H = 130`, `RED_EDGE_UNITS = 16`, `HEART_REST_W = 110`, `HEART_REST_H = 100`, `COST_TEXT_H = 50`, `BOARD_LIGHT_REACH = 700`. In CSS pixels: `MARGIN = 16`, `CORNER_TEXT_H = 22`, `PLAY_AGAIN_H = 52`, `PLAY_AGAIN_W = 220`, `RED_EDGE_MAX_PX = 24`.
 
 Algorithm:
 
@@ -491,7 +565,7 @@ At 1280 × 720 the scale is about 0.75 (a Board of about 750 × 450 CSS pixels).
 
 The reach of 100 units is larger than the Board_Shake's worst case (4 units shift plus a 0.6° turn, which moves a corner by under 6 units). So the shaken Board also stays inside the window and clear of the other boxes (Requirement 5.5).
 
-`redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The Planchette reaches at most 45 units above the Board's top (plus about 7 units of shake and tremble), and the Board's top sits 100 units below the top row. Its bottom hangs at most about 12 units past the reach (95 below the Pointer plus the Board_Shake and the Pointer_Tremble), and the bottom row keeps 84 CSS pixels free. So the band never meets the Planchette or the Board. Property 39 checks this for every window from 1280 × 720 to 3840 × 2160.
+`redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The Planchette reaches at most 45 units above the Board's top (plus about 7 units of shake and tremble), and the Board's top sits 100 units below the top row. Its bottom hangs at most about 12 units past the reach (95 below the Pointer plus the Board_Shake and the Pointer_Tremble), and the bottom row keeps 84 CSS pixels free. So the band never meets the Planchette or the Board. Property 38 checks this for every window from 1280 × 720 to 3840 × 2160. The band's width also sets its red footprint (see "Red flash rule"): at `min(16 units, 24 px)` it covers at most about a third of the red area limit inside any Flash_Field. Where the band is wider than `MARGIN`, the Heart and the Candle are drawn over its inner few pixels.
 
 `lobbyCandlePlace` gives the Lobby_Candle's base point and the width of the right-hand Lobby column. Its scale is `sceneLayout(w, h).scale`, so Scene_Units match on both screens.
 
@@ -578,13 +652,13 @@ The DOM parts follow the same Phase: the Lobby_Screen DOM shows only in Lobby. T
 
 ### Drawing modules (draw-*.ts)
 
-Replaces the old `board-draw.ts` part of "screen.ts, board-draw.ts, look.ts, screen-sounds.ts".
+Replaces the old canvas drawing (formerly `board-draw.ts`) described in the spirit-board section "screen.ts, draw-*.ts, look.ts, screen-sounds.ts".
 
 Each module takes a `Ctx2D` (the canvas context subset, extended with `globalAlpha`, `createLinearGradient`, `createRadialGradient`, `shadowBlur`, `shadowColor`, `translate`, `rotate`, `scale`, `quadraticCurveTo`, `lineTo`, `measureText` and `drawImage`) and the part of the `SceneFrame` it needs. It reads colours from `THEME`. It reads no clock, no state of its own and no random source.
 
 Draw order (back to front):
 
-1. `draw-room.ts`: room colour, Fog, Dust_Motes, Board_Light (Round: near the Candle; Lobby: round the Lobby_Candle), the Lobby_Candle.
+1. `draw-room.ts`: room colour, Fog, Dust_Motes, Board_Light (Round: a radial light centred on the flame that falls to 0 at `BOARD_LIGHT_REACH`; Lobby: round the Lobby_Candle), the Lobby_Candle.
 2. `draw-board.ts`, inside the Board_Shake transform: wood panel (a cached grain image, re-made only when the layout changes), Cracks, Wood_Face, hold mark, wrong flash, letters (each with its own Letter_Jitter), YES and NO, moon, divider, blanks, Spelled_Letters. In Won it also draws the Ghost_Name letters in the blanks. In Lost (scare over) it draws the Lost Ghost_Name letters.
 3. `draw-planchette.ts`, inside the Board_Shake transform plus the Pointer_Tremble: shadow, wood body, brass ring, glass, engraved arrow.
 4. `draw-effects.ts`: the Red_Edge_Pulse, in the band of width `redEdgeW` along the window edges, outside the Board_Shake.
@@ -606,7 +680,7 @@ Replaces the old "screen-fx.ts (pure)" section.
 
 ### Lobby_Screen: lobby-view.ts and seat-rows.ts
 
-Replaces the lobby part of the old "screen.ts …" section.
+Replaces the lobby part of the spirit-board section "screen.ts, draw-*.ts, look.ts, screen-sounds.ts".
 
 ```ts
 export type SeatRow = {
@@ -635,7 +709,7 @@ export function seatRows(players: readonly PlayerEntry[], phantoms: PhantomView)
 
 ### screen.ts
 
-Replaces the rest of the old "screen.ts, board-draw.ts, look.ts, screen-sounds.ts" section.
+Replaces the rest of the spirit-board section "screen.ts, draw-*.ts, look.ts, screen-sounds.ts" (everything not covered by "Drawing modules (draw-*.ts)", "Lobby_Screen: lobby-view.ts and seat-rows.ts" and "look.ts").
 
 ```ts
 export type ScreenParts = {
@@ -779,7 +853,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void };
 - Seer: the Letter_Line (`p.letter-line`, caps), then `ul.clue-list` of `li.clue-card` cards turned by `±var(--m-clue-turn)`, the first anticlockwise and then alternating (Requirement 18.6). A Fake_Clue card has `data-fake`. The phone frame loop toggles `.flick` on it at the times the phone flick gate allows (Requirements 4.9, 18.7). A Real_Clue card never gets `.flick` (Requirement 18.8).
 - Clue_Blink: the class `clue-blink` on the list sets `filter: brightness(var(--m-clue-blink-brightness))` with a CSS transition of `--m-clue-blink-fade`. It starts in the message handler and never waits (Requirement 4.9). A timer of `CLUE_BLINK_MS` removes it. A second blink while one shows only re-arms the timer, so the list stays bright with no new dip (Requirement 4.9).
 - Medium: `div.spirit-glass`, unlit. `parts.onFlash(lit => glass.classList.toggle("lit", lit))` follows the kit Flash exactly. The Shake_Input keeps its kit element, styled (Requirements 18.10 to 18.12, 18.16).
-- Keeper: the kit Tap_Input with `sound: THUMP`. The element gets the class `heart-button` and `aria-label="Heartbeat"`. A Beat_Cue adds the classes `pulse` and `pulse-glow` in the handler (CSS scale transition to `--m-heart-peak` and glow up to 50 % above `--m-heart-resting-glow`, within `--m-pulse-ms`). The glow is never left out, because its footprint in the flash model is 0. A timer removes both classes. A pulse restarted while shown only re-arms the timer (Requirements 18.13, 18.14, 21.1).
+- Keeper: the kit Tap_Input with `sound: THUMP`. The element gets the class `heart-button` and `aria-label="Heartbeat"`. A Beat_Cue adds the classes `pulse` and `pulse-glow` in the handler (CSS scale transition to `--m-heart-peak` and glow up to 50 % above `--m-heart-resting-glow`, within `--m-pulse-ms`). The glow is never left out: its footprint in the flash model is 0, and the red rule is kept by the pulse spacing below. A timer of `HEART_BUTTON_SHOWN_MS` (500 ms) removes both classes; the CSS shape runs in the first `--m-pulse-ms` (300 ms) of it. A Beat_Cue while the classes are on only re-arms the timer, with no new dip, so pulses start at least 500 ms apart and a 1000 ms span holds at most 2 of them (Requirements 4.9, 4.12, 18.13, 18.14, 21.1).
 - Sounds, all only while `soundStatus.get() === "granted"` and `audio.isRunning()`, each in a `try` (Requirement 20.9):
   - `sting` → `audio.play(STING)`.
   - `whisper` → `audio.play(WHISPER)`.
@@ -819,7 +893,7 @@ Flick `k` (k = 1, 2, …) is due at `shownAt + k × FAKE_TELL_LOOP_MS / FAKE_TEL
 
 ### look.ts
 
-Replaces the `look.ts` part of the old "screen.ts …" section.
+Replaces the `look.ts` part of the spirit-board section "screen.ts, draw-*.ts, look.ts, screen-sounds.ts".
 
 ```ts
 export function themeVars(): Readonly<Record<string, string>>;   // "--c-gold" → THEME.colours.gold, "--f-body" → stack, "--m-qr-turn" → "2deg", …
@@ -947,20 +1021,20 @@ Starting values. Luminance means WCAG 2 relative luminance. The checks named in 
 | `creamBright` | `#fff4d6` | Spelled_Letters, Won Ghost_Name | |
 | `muted` | `#9a8f7c` | Join URL, Phantom_Mark | contrast with `room` ≥ 4.5:1 |
 | `greyItalic` | `#8c857a` | "Empty seat" | contrast with `room` ≥ 4.5:1 |
-| `danger` | `#d0352b` | Cost_Text, wrong Lock flash, join errors, Crack glow | |
-| `heart` | `#b01a34` | Heart | |
+| `danger` | `#d0352b` | Cost_Text, wrong Lock flash, join errors, Crack glow | Saturated_Red (red share about 0.91); as Crack glow at up to `CRACK_GLOW_FRENZY` over the wood, red share < 0.8 (Property 41) |
+| `heart` | `#b01a34` | Heart | Saturated_Red (about 0.91); red footprint limited by area (Property 38) |
 | `heartDull` | `#4a1a20` | Lost Heart | |
-| `heartGlow` | `#ff4a6a` | Heart glow, Heart_Button glow | glow change < 0.1 over its under-colours (Property 39) |
-| `ember` | `#e8892c` | Hold mark (orange, not one of the reds) | |
+| `heartGlow` | `#ff4a6a` | Heart glow, Heart_Button glow | glow change < 0.1 over its under-colours (Property 39); on the Screen, red share < 0.8 at up to its Frenzy peak over the room under-colours (Property 41) |
+| `ember` | `#e8892c` | Hold mark (orange, not one of the reds) | red share about 0.75, < 0.8 alone and over every under-colour (Property 41) |
 | `wickEmber` | `#ff3a1a` | Wick_Ember | |
-| `flameOuter`, `flameMiddle`, `flameCore`, `flameBase` | `#ff8a2a`, `#ffd25a`, `#fffbe8`, `#4a7aff` | Flame layers and blue base | |
-| `glow` | `#ffb04a` | Glow and Board_Light | |
+| `flameOuter`, `flameMiddle`, `flameCore`, `flameBase` | `#ff9030`, `#ffd25a`, `#fffbe8`, `#4a7aff` | Flame layers and blue base | red share about 0.76, 0.57, 0.36 and 0.05, each < 0.8 alone and over every under-colour (Property 41) |
+| `glow` | `#ffb04a` | Glow and Board_Light | red share about 0.67, < 0.8 alone and over every under-colour (Property 41) |
 | `smoke` | `#b8b0a8` | Smoke_Wisps | |
 | `fog` | `#8a8ca0` | Fog | text over Fog at `FOG_OPACITY_FRENZY` keeps 4.5:1 |
 | `dust` | `#f0e0b0` | Dust_Motes | |
 | `crack` | `#0c0604` | Crack lines | change < 0.1 over `wood` (Property 39); the Crack glow uses `danger` with the same check |
 | `woodFace` | `#0a0503` | Wood_Face | change < 0.1 over `wood` (Property 39) |
-| `redEdge` | `#9a0f1e` | Red_Edge_Pulse | change < 0.1 over the room layers (Property 39) |
+| `redEdge` | `#9a0f1e` | Red_Edge_Pulse | change < 0.1 over the room layers (Property 39); Saturated_Red (about 0.95), red footprint limited by the band's area (Properties 38, 40) |
 | `blackout` | `#000000` | Blackout | |
 | `ghost` | `#e8ecff` | Ghost_Figure (drawn at ≤ 60 % opacity) | |
 | `wonText` | `#d8d0f0` | "You found the spirit: NAME" (pale white-violet) | |
@@ -985,7 +1059,7 @@ export type FrameState = {
   pointer: Vec;                        // drawn Pointer
   fx: Fx;                              // screen-fx.ts
   flicker: FlickerState | null;        // the Candle_Flicker that shows
-  flash: ScreenFlash;                  // counted Flash_Cycle starts (flash-guard.ts)
+  flash: ScreenFlash;                  // counted Flash_Cycle and Red_Flash_Cycle starts (flash-guard.ts)
   heart: { beatAt: Ms; peakScale: number; peakGlowPct: number } | null;
   round: RoundLook | null;             // per-Round picks
   ends: { wonAt: Ms | null; scareFrom: Ms | null };
@@ -1024,7 +1098,7 @@ The largest payload, a Guide-and-Seer `roles` message with two clues, is under 1
 
 ### Phone state additions
 
-The kept Intensity (0 after each `joined`), the Rumble loop or `null`, `latestTilt` and the last drawn tilt, the `FlickGate`, the Fake_Tell shown-at time and last due time, and the heart pulse and Clue_Blink timers.
+The kept Intensity (0 after each `joined`), the Rumble loop or `null`, `latestTilt` and the last drawn tilt, the `FlickGate`, the Fake_Tell shown-at time and last due time, and the heart pulse (`HEART_BUTTON_SHOWN_MS`, re-armed by a Beat_Cue while it shows) and Clue_Blink timers.
 
 ## Correctness Properties
 
@@ -1075,30 +1149,30 @@ Several criteria are merged into one property where one check covers them all. "
 
 **Validates: Requirements 9.7, 12.9, 22.5**
 
-### Property 7: The Game_Screen never shows more than 3 Flash_Cycles in 1000 ms
+### Property 7: The Game_Screen never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms
 
-*For any* realizable Screen run, the frames whose Counted_Effects count as a Flash_Cycle never number more than 3 in any span `[s, s + 1000)` with a whole-millisecond `s ≥ 0`. A frame counts when it starts the jump scare or a Blackout dip, or when the footprints (`screenFootprint`, measured by Relative_Luminance with `colour.ts`) of the Counted_Effects that start in it add up to at least `FLASH_FIELD_SHARE` of a Flash_Field (`countsAsFlash`). Starts in one frame count once.
+*For any* realizable Screen run, the frames whose Counted_Effects count as a Flash_Cycle never number more than 3 in any span `[s, s + 1000)` with a whole-millisecond `s ≥ 0`, and the frames whose red Red_Checked_Effects count as a Red_Flash_Cycle never number more than 3 in any such span either. A frame counts as a Flash_Cycle when it starts the jump scare or a Blackout dip, or when the footprints (`screenFootprint`, measured by Relative_Luminance with `colour.ts`) of the Counted_Effects that start in it add up to at least `FLASH_FIELD_SHARE` of a Flash_Field (`countsAsFlash`). A frame counts as a Red_Flash_Cycle when it starts the jump scare or a Blackout dip, or when the red parts (`screenRedParts`, measured by Linear_RGB and the Red_Measure with `colour.ts`) of the red effects that change in it make `countsAsRedFlash` true. Starts in one frame count once on each list.
 
 A realizable run is made only of what the game can produce: 1 to 3 Rounds, each started by Start and ended by Won or Lost then "Play again"; frame gaps from 0 to 1500 ms; Drawn_Intensity paths from the Rules' states; random seeds; a window of 1280 × 720 or 1920 × 1080; wrong Locks at least `LOCK_HOLD_MS` apart; at most one change to Lost per Round, with no trigger after it in that Round; Beats exactly `BEAT_INTERVAL_MS` apart on the Screen clock, reached by frames at any times; at most one Missed_Beat per Beat; and Off_Beat_Taps at any times. In the same runs:
 
 - every wrong Lock flash, Candle_Flicker and jump scare starts in the first frame after the report that brings it, and every Heart_Pulse (scale and glow) starts in its Beat frame;
 - a Candle_Flicker trigger while one shows restarts it with no new start;
 - no Blackout dip starts outside Playing;
-- a Blackout is skipped only in a frame where starting it would make the counted starts in a span, plus 1 kept for the jump scare while Playing, exceed 3; and no other Counted_Effect is ever skipped, delayed or held;
-- with the starting Motion_Values, no Blackout is skipped.
+- a Blackout is skipped only in a frame where starting it would make the counted starts in a span on either list, plus 1 kept for the jump scare while Playing, exceed 3; and no other Counted_Effect or Red_Checked_Effect is ever skipped, delayed or held;
+- with the starting Theme colours and Motion_Values, no Blackout is skipped, and every counted red start is a Blackout or jump scare frame.
 
-**Validates: Requirements 4.1, 4.6, 4.7, 4.8, 10.6, 12.10**
+**Validates: Requirements 4.1, 4.6, 4.7, 4.8, 4.11, 4.13, 10.6, 12.10**
 
-### Property 8: A Game_Phone never shows more than 3 Flash_Cycles in 1000 ms
+### Property 8: A Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms
 
-*For any* realizable phone run, the handler calls whose Counted_Effects count as a Flash_Cycle (`phoneFootprint` and `countsAsFlash`, on a page of 360 × 640 or 430 × 932) never number more than 3 in any whole-millisecond span of 1000 ms. A realizable run has one Role combination that the deal can give one Player (Guide, Seer, Medium, Keeper, Guide and Seer, or Medium and Keeper) and only messages the Round_Host can send it: Medium_Signals at least `SHAKE_WINDOW_MS` apart; Clue_Sets with at most two different ones in any 2000 ms; at most one Beat_Cue per Beat, each arriving at any time; and any Wrong_Notices, Intensity_Notices and repeats of the shown Clue_Set. In the same runs:
+*For any* realizable phone run, the handler calls whose Counted_Effects count as a Flash_Cycle (`phoneFootprint` and `countsAsFlash`, on a page of 360 × 640 or 430 × 932) never number more than 3 in any whole-millisecond span of 1000 ms, and the handler calls whose red Red_Checked_Effects count as a Red_Flash_Cycle (`phoneRedParts` and `countsAsRedFlash`; every Heart_Button pulse and, on a Medium-and-Keeper phone, every Flash) never number more than 3 in any such span either. A realizable run has one Role combination that the deal can give one Player (Guide, Seer, Medium, Keeper, Guide and Seer, or Medium and Keeper) and only messages the Round_Host can send it: Medium_Signals at least `SHAKE_WINDOW_MS` apart; Clue_Sets with at most two different ones in any 2000 ms; at most one Beat_Cue per Beat, each arriving at any time; and any Wrong_Notices, Intensity_Notices and repeats of the shown Clue_Set. In the same runs:
 
 - every Flash, Spirit_Glass light and Clue_Blink starts in the handler call that brings it;
-- every Heart_Button pulse, size and glow, starts in its Beat_Cue call;
+- every Heart_Button pulse, size and glow, starts in its Beat_Cue call when no pulse shows, and pulse starts are at least `HEART_BUTTON_SHOWN_MS` apart;
 - Fake_Tell flicks start only on Fake_Clue cards, never on a Real_Clue card, and at least `FLASH_SPAN_MS` apart;
 - a trigger that comes while the same effect is shown makes no new start.
 
-**Validates: Requirements 4.2, 4.9, 18.7, 18.8**
+**Validates: Requirements 4.2, 4.9, 4.12, 4.13, 18.7, 18.8**
 
 ### Property 9: A Candle_Flicker changes only the flame
 
@@ -1311,11 +1385,16 @@ Extends Property 19 of the spirit-board design.
 
 **Validates: Requirements 9.2**
 
-### Property 38: Small bright effects stay under the counted area
+### Property 38: Small bright and red effects stay under the counted area
 
-*For any* window width from 1280 to 3840 and height from 720 to 2160 CSS pixels, the sum of the Screen footprints of the wrong Lock flash, the Candle_Flicker and the four dark effects (`screenFootprint` for `wrong-flash`, `candle-flicker`, `heart-glow`, `red-edge`, `crack-glow` and `wood-face`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsFlash` is false for any frame that starts only these effects. In the same windows, the Red_Edge band of width `redEdgeW` along each window edge overlaps neither the Board's box nor the Planchette's box (with its shadow) at any Pointer position on the Board, shifted by any Board_Shake and Pointer_Tremble offset up to their Frenzy_Values.
+*For any* window width from 1280 to 3840 and height from 720 to 2160 CSS pixels:
 
-**Validates: Requirements 4.1, 4.7**
+- the sum of the Screen footprints of the wrong Lock flash, the Candle_Flicker and the four dark effects (`screenFootprint` for `wrong-flash`, `candle-flicker`, `heart-glow`, `red-edge`, `crack-glow` and `wood-face`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsFlash` is false for any frame that starts only these effects;
+- `fieldCover` of the red parts of all Screen red effects other than the Blackout and the jump scare together (`screenRedParts` for `red-edge`, `heart`, `heart-glow`, `crack-glow`, `wrong-flash`, `cost-text` and `wick-ember`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsRedFlash` is false for any frame without a Blackout or the jump scare;
+- `fieldCover` is never below the true largest cover, checked against a brute-force scan of field places on a 1-pixel grid for generated small sets of boxes;
+- the Red_Edge band of width `redEdgeW` along each window edge overlaps neither the Board's box nor the Planchette's box (with its shadow) at any Pointer position on the Board, shifted by any Board_Shake and Pointer_Tremble offset up to their Frenzy_Values.
+
+**Validates: Requirements 4.1, 4.7, 4.11, 4.13**
 
 ### Property 39: Dark effects stay under the counted change
 
@@ -1330,6 +1409,26 @@ Extends Property 19 of the spirit-board design.
 In the same runs, `screenFootprint` and `phoneFootprint` give these effects no more than the Dust_Mote area (0 on the phone).
 
 **Validates: Requirements 4.7, 4.1, 4.2**
+
+### Property 40: The Red_Edge_Pulse alone keeps the red flash limit
+
+*For any* Drawn_Intensity path from 0 to 1 (held steady or changing inside the span), any Beat start times on the Screen clock 1000 ms apart, any sequence of wrong Locks at least `LOCK_HOLD_MS` apart, a window of 1280 × 720 or 1920 × 1080, and any whole-millisecond span `[s, s + 1000)` with `s ≥ 0`, drawing one Red_Edge_Pulse per Beat with `redEdgeColour` and no skip, delay or hold, the frames that count as a Red_Flash_Cycle (`countsAsRedFlash` of the `red-edge` parts, with the `wrong-flash` parts added in a frame that starts a wrong Lock flash) number at most 3 within the span. This holds for the Red_Edge_Pulse alone and together with the wrong Lock flashes. With the starting values the count is 0, and the band's colour at the Frenzy peak is a Saturated_Red with a Red_Measure change above 20, so the test shows that the area rule, not the colour, keeps it from counting.
+
+**Validates: Requirements 4.14, 4.13**
+
+### Property 41: Warm light and the uncounted red glows never reach Saturated_Red
+
+*For any* opacity `a` from 0 to 1 and *for any* under-colour `u` in the effect's list, `redShare(over(c, a, u)) < RED_SATURATED_SHARE` (0.8), and `redShare(c) < 0.8` for the colour alone. The colours and under-colours, read from the Theme, are:
+
+- the Glow and the Board_Light: `glow`, over `room`, `room` with `fog` at up to `FOG_OPACITY_FRENZY`, `wood`, `phoneBg` and `phoneGlow`;
+- the flame of the Candle, the Lobby_Candle, the Seat_Candles and the join form candle: `flameOuter`, `flameMiddle`, `flameCore` and `flameBase`, over the same list and over `glow` at up to `BOARD_LIGHT_OPACITY` on each of them;
+- the hold mark: `ember`, over `wood` and over the Crack glow (`danger` at up to `CRACK_GLOW_FRENZY` over `wood`);
+- the Crack glow: `danger` at opacity up to `CRACK_GLOW_FRENZY` only, over `wood`, `crack` over `wood` at up to `CRACK_OPACITY_FRENZY`, and `wood` lit by `glow` at up to `BOARD_LIGHT_OPACITY`;
+- the Screen Heart glow: `heartGlow` at opacity up to `HEART_RESTING_GLOW × (1 + HEART_PEAK_GLOW_FRENZY_PCT / 100)` only, over `room` and `room` with `fog` at up to `FOG_OPACITY_FRENZY`.
+
+On failure the test names the Theme entry, the under-colour, the opacity and the red share. Because these mixes are never a Saturated_Red, no change of these effects can make a Red_Flash_Cycle, so the red model gives the Heart glow and the Crack glow a red footprint of 0 and gives the Glow, the Board_Light, the flame and the hold mark none at all.
+
+**Validates: Requirements 4.10, 4.13**
 
 ### Checks that are not properties
 
@@ -1372,7 +1471,7 @@ These run once per `vitest --run` as plain tests, because their input does not v
 
 ### Approach
 
-- **Property tests** cover Properties 1–37 with fast-check, which the project already pins (`"fast-check": "4.10.2"` in `devDependencies`). No package is added (Requirement 23.5). Each property is one `it(...)` running `fc.assert(fc.property(...), { numRuns: 100 })` or more. Each has the comment tag `Feature: spirit-board-look, Property N: <title>`, and its title holds the criterion numbers it validates (Requirement 23.1).
+- **Property tests** cover Properties 1–41 with fast-check, which the project already pins (`"fast-check": "4.10.2"` in `devDependencies`). No package is added (Requirement 23.5). Each property is one `it(...)` running `fc.assert(fc.property(...), { numRuns: 100 })` or more. Each has the comment tag `Feature: spirit-board-look, Property N: <title>`, and its title holds the criterion numbers it validates (Requirement 23.1).
 - **Unit tests** cover the examples and edge cases of the prework: the Motion_File values, the Phase table of `scenePartsFor`, the first frames after Won → Lobby → Playing, the font loader with fakes, the Lobby and Round DOM with the fake `Document` of `games/spirit-board/screen.test.ts`, the phone parts with the fake `Document` of `phone.test.ts`, the Round_Host notices, and the kit loop with a fake `AudioContextLike`.
 - **Source-text checks** in `tests/` read files with `node:fs` and reuse `maskSource` and `withoutComments` from the existing test files.
 - **The Look_Check** covers drawing, sound and frame rate (Requirements 23.9, 23.10).
@@ -1382,7 +1481,7 @@ PBT fits the pure core well: Blend, Ease, Intensity, the guards, the layout, the
 
 ### Generators (games/spirit-board/test-arbitraries.ts)
 
-New generators: `calmFrenzyArb`, `intensityArgArb` (with NaN and ±Infinity), `frameSeqArb` (frame gaps, window sizes, Phase path), `drawnIPathArb`, `screenRunArb`, `phoneRunArb`, `levelPairArb` and `underColourArb` (per dark effect, from the lists of Property 39), `windowArb` and `smallWindowArb`, `playerListArb` with `live` and `gone` sets, `acceptedNameArb`, `tiltArb`, `hostMsgArb` with one-change mutations, `noticeSeqArb`.
+New generators: `calmFrenzyArb`, `intensityArgArb` (with NaN and ±Infinity), `frameSeqArb` (frame gaps, window sizes, Phase path), `drawnIPathArb`, `screenRunArb`, `phoneRunArb`, `levelPairArb` and `underColourArb` (per dark effect, from the lists of Property 39, and per warm colour and uncounted red glow, from the lists of Property 41), `beatTimesArb` (Beat start times 1000 ms apart from any first time) and `wrongLockTimesArb` (at least `LOCK_HOLD_MS` apart) for Property 40, `boxSetArb` (1 to 6 small boxes in a small display) for the `fieldCover` check of Property 38, `windowArb` and `smallWindowArb`, `playerListArb` with `live` and `gone` sets, `acceptedNameArb`, `tiltArb`, `hostMsgArb` with one-change mutations, `noticeSeqArb`.
 
 The two run generators produce only what the game can produce (Requirements 4.1 and 4.2), and nothing else:
 
@@ -1398,8 +1497,8 @@ Replaces the old "Test files" table for the files named here. Every other row st
 | `games/spirit-board/blend.test.ts` | Properties 1, 2, 4 |
 | `games/spirit-board/intensity.test.ts` | Property 3; examples for 3.3, 3.4 and 3.9 |
 | `games/spirit-board/motion.test.ts` | Motion_File values (2.1), loop orders (2.9), `INTENSITY_EASE_MS ≤ JUMP_SCARE_MS` (3.14), turn values inside their ranges, Frenzy sound levels above Calm (12.8) |
-| `games/spirit-board/colour.test.ts` | `relLum` and `contrast` on known WCAG values (black, white, mid grey); `over` at alpha 0 and 1 |
-| `games/spirit-board/flash-guard.test.ts` | Properties 7, 8, 38, 39; examples: a wrong Lock frame (wrong flash plus Candle_Flicker) counts as no Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.7); a Blackout due in a span that already holds 2 counted starts is skipped and the next one keeps its time (4.8); a dark effect whose colour is changed to white gets its whole box as footprint (4.7); a flick due 500 ms after the last one waits until 1000 ms (4.9) |
+| `games/spirit-board/colour.test.ts` | Property 41 (reads the Theme); `relLum` and `contrast` on known WCAG values (black, white, mid grey); `over` at alpha 0 and 1; `linearRgb` at the 0.04045 break; `redShare` and `redMeasure` of pure red (1 and 320), white (1/3 and 0) and black (0 and 0); `isSaturatedRed` true for `redEdge`, `danger` and `heart`, false for `glow`, `ember` and every flame colour (4.13) |
+| `games/spirit-board/flash-guard.test.ts` | Properties 7, 8, 38, 39, 40; red examples: a frame with a Beat and a wrong Lock flash counts as no Red_Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.11); with a Red_Edge band made 4 times wider, Beat frames count as red, and with two of them in a span a due Blackout is skipped while every Beat pulse still starts (4.8, 4.11); Beat_Cues at 0, 520 and 900 ms give Heart_Button pulse starts at 0 and 520 only (4.12); the Red_Edge colour at the Frenzy peak is a Saturated_Red (4.14); other examples: a wrong Lock frame (wrong flash plus Candle_Flicker) counts as no Flash_Cycle at 1280 × 720 and 1920 × 1080 (4.7); a Blackout due in a span that already holds 2 counted starts is skipped and the next one keeps its time (4.8); a dark effect whose colour is changed to white gets its whole box as footprint (4.7); a flick due 500 ms after the last one waits until 1000 ms (4.9) |
 | `games/spirit-board/scene-layout.test.ts` | Property 11; examples at 1280 × 720 and 1920 × 1080; 5.10 (no Phase input) |
 | `games/spirit-board/motion-paths.test.ts` | Properties 10, 17, 18, 19, 20, 22, 24; Smoke_Wisp timing examples (10.5, 10.8) |
 | `games/spirit-board/screen-frame.test.ts` | Properties 5, 6, 9, 12, 13, 14, 15, 16, 21, 23, 25, 37; examples: `scenePartsFor` for each Phase (5.1, 13.3, 14.3–14.7, 15.1); first Round frame (3.13, 15.4, 15.5); Won → Lobby clean frame (15.2, 15.6); resize (5.6, 13.9); wrong flash timing (8.12); Lost after the scare with "Play again" in the same frame (14.8) |
@@ -1472,8 +1571,12 @@ Things the requirements left to design, with the reason for each choice.
 - **The Screen knows its Phantoms from the Round_Host.** The Round_Host already keeps the ids of the Phantoms it creates. `phantoms()` exposes `live` and `gone`, and the Phantoms send nothing new (Requirement 16.10).
 - **The flash model uses footprints, an upper bound.** Measuring every drawn pixel would need a canvas in Node. Instead each Counted_Effect gets the largest area it can change by 0.1 or more in Relative_Luminance, computed from the Theme colours, its level range and the layout. The model can count too much but never too little, so a pass in Node is a pass on the real display.
 - **Dark effects are kept dark by design values, not by the guard.** The Heart glow's resting opacity (0.25), the Board_Light opacity (0.35), the Red_Edge band and the draw order were chosen so that every dark effect stays under a change of 0.1 (Property 39). The guard then has nothing to skip but a Blackout, and the Keeper's rhythm on the Heart is never cut.
-- **The Screen guard checks only Blackouts.** Requirement 4.8 says the Blackout goes first. With the other optional effects at a footprint of 0, it is also the only one that needs a check. It keeps 1 of the 3 span places free for the jump scare while Playing. With the starting values, no Blackout is ever skipped.
+- **The Screen guard checks only Blackouts.** Requirement 4.8 says the Blackout goes first. With the other optional effects at a footprint of 0, it is also the only one that needs a check. It checks the general list and the red list, and keeps 1 of the 3 span places on each free for the jump scare while Playing. With the starting values, no Blackout is ever skipped, for either rule.
 - **The phone gate spaces Fake_Tell flicks by 1000 ms.** With at most 2 Clue_Blinks in a span, 1 flick fills the third place. The Flash comes at most every 3000 ms, and no phone holds both the Medium and the Seer, so no reserve logic is needed.
+- **Warm light colours stay below the Saturated_Red share.** Every Theme colour that the Glow, the Board_Light, the flame layers and blue base, and the hold mark use (`glow`, `flameOuter`, `flameMiddle`, `flameCore`, `flameBase`, `ember`) has a red share R ÷ (R + G + B) in Linear_RGB below 0.8, alone and mixed at any opacity over every colour that can lie under it. The Glow and the Board_Light move on a smooth loop all Round, and the flame and the hold mark change every frame. They are the room's light, not danger signals, so they must never count as red flashes, and Requirement 4.10 keeps the Glow and the Board_Light out of the count. With the starting values the largest share is about 0.77 (the outer flame). To keep that margin, `flameOuter` is `#ff9030` instead of `#ff8a2a`, whose share of about 0.78 was close to the limit. The look stays warm orange. Property 41 reads the Theme and checks it.
+- **The red rule is met by area, not by dulling the reds.** The Red_Edge_Pulse, the Heart, the wrong Lock flash, the Cost_Text and the Wick_Ember stay Saturated_Reds, because red means danger in this look. Their boxes are kept small enough that together they never cover 25 % of a Flash_Field. That needs a narrower Red_Edge band, `min(16 units, 24 px)` instead of `min(30 units, 48 px)`, a set Heart size and a one-line Cost_Text box. The Crack glow and the Screen Heart glow are kept below the Saturated_Red share instead (`CRACK_GLOW_FRENZY` 0.2), since they cover larger or less predictable areas.
+- **The red area test uses `fieldCover`, not the 1/36 total-area test.** The Red_Edge band's total area is larger than 1/36 of the window, but it is thin and spread along four edges, so it never fills a quarter of one Flash_Field. Only a test that places the Flash_Field can show this. The grid-corner bound in `fieldCover` is never below the true value, so the model never counts too few.
+- **Heart_Button pulses count as red, and are spaced instead of dimmed.** The Heart_Button is large and red, so each pulse may be a Red_Flash_Cycle. A pulse counts as shown for 500 ms, and a Beat_Cue while it shows re-arms it with no new dip (Requirement 4.9). That gives at most 2 pulse starts per span, plus at most 1 Flash on a Medium-and-Keeper phone. With Beat_Cues 1000 ms apart nothing changes; only bunched cues merge.
 - **A Flash_Cycle counts in a span when it starts in that span.** This matches "start in the same drawn frame", and it gives the guard a simple, exact test (`t < floor(c) + 1000`).
 - **The Red_Edge_Pulse is drawn above the Planchette and below the Heart and the Candle.** Requirement 9.4 wants the Planchette below it. Drawing the Heart and the Candle on top keeps the band off every bright pixel, so its change stays at about 0.03.
 - **The Planchette's size for Requirement 5.5 is measured from the Glass_Window centre.** The window sits near the top, so the body reaches 95 units below the Pointer and only 45 above. The reach of 100 units round the Board is half of the Planchette's box when that box is centred on the Pointer, so Requirement 9.9 holds at every edge.
@@ -1489,4 +1592,5 @@ Replaces the old "Risks" bullet about placeholder art and sound. The other old b
 
 - **Frame rate.** Glows, gradients and 26 jittering letters at 60 fps are the heaviest part. Cached grain and letter images and gradient flames keep the frame cheap. The Look_Check of Requirement 22.6 is the gate. If it fails, cut the Letter_Jitter glow first.
 - **Flash model values sit close to their limits.** The small Screen footprints add up to about 31 400 of the 36 889 units² allowed, and the Heart glow is at about half of the 0.1 change. A tuning of the flame size, the Heart glow or the Board_Light can push one over. Properties 38 and 39 then fail and name the effect. The fix is to tune it back, or, for the effects that Requirement 4.8 lets the guard skip, to add a skip check like the Blackout's.
+- **Red values sit close to the Saturated_Red share.** The outer flame (about 0.77 at most), the Crack glow (about 0.79 at most over a Crack line) and the Screen Heart glow (about 0.78 at its Frenzy peak) are below 0.8 by small margins. Making the flame redder, raising `CRACK_GLOW_FRENZY` to 0.3 or raising the Heart glow peak makes Property 41 fail. All Screen red parts together use about 73 % of the red area limit, so widening the Red_Edge band past about 24 CSS pixels, or enlarging the Heart or the Cost_Text, can make Property 38 fail. The fix is to tune it back. A wider band would make Beat frames count as red, and since the guard may not hold back a Heart_Pulse's scale change, skipping Blackouts alone may then not keep the limit (Property 7 would fail).
 - **Font licence lines.** The test of Requirement 23.12 wants a line that starts with "Copyright". The download task checks this before it commits the files. If the release's licence text does not have such a line, the test or the file needs a decision then.
