@@ -602,7 +602,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: the role-block markup cases become Role_Header cases, titled with 18.1; a Guide and Seer phone shows two headers in order and nothing of the other Roles (18.1)
     - _Requirements: 18.1_
 
-  - [ ] 20.6 Add the Guide_Dial place function
+  - [x] 20.6 Add the Guide_Dial place function
     - Create `games/spirit-board/guide-dial.ts` with `dialPlace(tilt, dial)` as in the design; add it to `PURE_FILES`
     - `games/spirit-board/guide-dial.test.ts` examples: `null` and `[0, 0]` give the centre; a tilt of 4° lies on the inner circle and 30° or more on the rim; `x > 0` goes right and `y > 0` goes down (18.2)
     - _Requirements: 18.2, 18.3_
