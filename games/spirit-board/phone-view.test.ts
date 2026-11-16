@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
-import { clueSetsDiffer, nextPhoneView } from "./phone-view.ts";
+import { clueSetsDiffer, newFakeClue, nextPhoneView } from "./phone-view.ts";
 import type { PhoneView, SeerSet } from "./phone-view.ts";
 
 const waiting: PhoneView = { v: "waiting" };
@@ -11,7 +11,7 @@ const keeper: PhoneView = { v: "roles", roles: ["keeper"], seer: null };
 const guide: PhoneView = { v: "roles", roles: ["guide"], seer: null };
 const watch: PhoneView = { v: "watch" };
 const end: PhoneView = { v: "end", res: "won", name: "OTTO" };
-const none = { rebuild: false, signal: false, pulse: false, blink: false };
+const none = { rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, intensity: null };
 
 describe("nextPhoneView", () => {
   it("joined: waiting and rebuild, from any view (10.1)", () => {
@@ -31,6 +31,7 @@ describe("nextPhoneView", () => {
       view: { v: "roles", roles: ["seer"], seer: { n: 1, m: 5, clues: [{ t: "a" }, { t: "b", f: 1 }] } },
       rebuild: true,
       blink: true,
+      whisper: true,
     });
   });
 
@@ -62,6 +63,7 @@ describe("nextPhoneView", () => {
       ...none,
       view: { v: "roles", roles: ["seer", "medium"], seer: { n: 2, m: 5, clues: [{ t: "x" }, { t: "y", f: 1 }] } },
       blink: true,
+      whisper: true,
     });
   });
 
@@ -103,7 +105,7 @@ describe("nextPhoneView", () => {
 
     it("a roles reply with the same Roles and another Clue_Set blinks without a rebuild (10.9, 6.15)", () => {
       const s = nextPhoneView(shown(1, [a]), { e: "private", p: rolesMsg([b], 2) });
-      expect(s).toEqual({ ...none, view: shown(2, [b]), blink: true });
+      expect(s).toEqual({ ...none, view: shown(2, [b]), blink: true, whisper: true });
     });
 
     it("after joined the next Clue_Set blinks again (6.15)", () => {
@@ -200,5 +202,46 @@ describe("nextPhoneView", () => {
         expect(nextPhoneView(v, { e: "private", p })).toEqual({ ...none, view: v });
       }
     }
+  });
+
+  it("broadcast wrong sets sting in a Role_View and the Watcher_View only (20.6, 20.11)", () => {
+    for (const v of [seer, medium, keeper, guide, watch]) {
+      expect(nextPhoneView(v, { e: "broadcast", p: { k: "wrong" } })).toEqual({ ...none, view: v, sting: true });
+    }
+    for (const v of [waiting, end]) {
+      expect(nextPhoneView(v, { e: "broadcast", p: { k: "wrong" } })).toEqual({ ...none, view: v });
+    }
+    expect(nextPhoneView(guide, { e: "private", p: { k: "wrong" } })).toEqual({ ...none, view: guide });
+  });
+
+  it("private intensity reports i / 20 in any view and changes no view (20.4, 20.11)", () => {
+    for (const v of [waiting, seer, medium, guide, watch, end]) {
+      expect(nextPhoneView(v, { e: "private", p: { k: "intensity", i: 5 } })).toEqual({ ...none, view: v, intensity: 0.25 });
+    }
+    expect(nextPhoneView(guide, { e: "broadcast", p: { k: "intensity", i: 5 } })).toEqual({ ...none, view: guide });
+  });
+
+  it("private roles with i reports i / 20 (20.4)", () => {
+    const s = nextPhoneView(waiting, { e: "private", p: { k: "roles", r: ["guide"], i: 20 } });
+    expect(s).toEqual({ ...none, view: guide, rebuild: true, intensity: 1 });
+  });
+
+  it("the first Clue_Set with a Fake_Clue sets whisper, the same set again does not (20.3)", () => {
+    const fake: Json = [{ t: "a" }, { t: "b", f: 1 }];
+    const first = nextPhoneView(waiting, { e: "private", p: { k: "roles", r: ["seer"], c: fake, n: 1, m: 5 } });
+    expect(first.whisper).toBe(true);
+    const again = nextPhoneView(first.view, { e: "private", p: { k: "clues", c: fake, n: 1, m: 5 } });
+    expect(again.whisper).toBe(false);
+    const sameFake = nextPhoneView(first.view, { e: "private", p: { k: "clues", c: [{ t: "c" }, { t: "b", f: 1 }], n: 2, m: 5 } });
+    expect(sameFake.whisper).toBe(false);
+    expect(sameFake.blink).toBe(true);
+    const newFake = nextPhoneView(first.view, { e: "private", p: { k: "clues", c: [{ t: "z", f: 1 }], n: 2, m: 5 } });
+    expect(newFake.whisper).toBe(true);
+    expect(nextPhoneView(waiting, { e: "private", p: { k: "roles", r: ["seer"], c: [{ t: "a" }], n: 1, m: 5 } }).whisper).toBe(false);
+  });
+
+  it("newFakeClue compares Fake_Clue texts", () => {
+    expect(newFakeClue(null, { n: 1, m: 5, clues: [{ t: "a", f: 1 }] })).toBe(true);
+    expect(newFakeClue({ n: 1, m: 5, clues: [{ t: "a", f: 1 }] }, { n: 2, m: 5, clues: [{ t: "a", f: 1 }] })).toBe(false);
   });
 });

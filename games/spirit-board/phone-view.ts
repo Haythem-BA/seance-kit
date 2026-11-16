@@ -17,11 +17,14 @@ export type PhoneStep = {
   signal: boolean;
   pulse: boolean;
   blink: boolean;
+  sting: boolean;
+  whisper: boolean;
+  intensity: number | null; // 0 to 1, from a Guide's `i` twentieths
 };
 export type PhoneEvent = { e: "joined" } | { e: "private" | "broadcast"; p: Json };
 
 function step(view: PhoneView, flags: Partial<Omit<PhoneStep, "view">> = {}): PhoneStep {
-  return { view, rebuild: false, signal: false, pulse: false, blink: false, ...flags };
+  return { view, rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, intensity: null, ...flags };
 }
 
 /** True when the received Clue_Set is not the shown one: nothing shown, another `n` or `m`, or another list (by value). */
@@ -33,6 +36,12 @@ export function clueSetsDiffer(shown: SeerSet | null, received: SeerSet): boolea
     const r = received.clues[i] as WireClue;
     return c.t !== r.t || (c.f === 1) !== (r.f === 1);
   });
+}
+
+/** True when `received` holds a Fake_Clue whose text is not a Fake_Clue text of `shown` (Requirement 20.3). */
+export function newFakeClue(shown: SeerSet | null, received: SeerSet): boolean {
+  const old = new Set((shown?.clues ?? []).filter((c) => c.f === 1).map((c) => c.t));
+  return received.clues.some((c) => c.f === 1 && !old.has(c.t));
 }
 
 function shownSet(view: PhoneView): SeerSet | null {
@@ -62,10 +71,12 @@ export function nextPhoneView(view: PhoneView, ev: PhoneEvent): PhoneStep {
           ? { n: msg.n, m: msg.m, clues: msg.c }
           : null;
       const blink = received !== null && clueSetsDiffer(shownSet(view), received);
+      const whisper = received !== null && newFakeClue(shownSet(view), received);
+      const intensity = msg.i === undefined ? null : msg.i / 20;
       const next: PhoneView = { v: "roles", roles: msg.r, seer: received };
       // The same Roles again (State_Request reply): keep the inputs and the page, no rebuild.
-      if (view.v === "roles" && sameRoles(view.roles, msg.r)) return step(next, { blink });
-      return step(next, { rebuild: true, blink });
+      if (view.v === "roles" && sameRoles(view.roles, msg.r)) return step(next, { blink, whisper, intensity });
+      return step(next, { rebuild: true, blink, whisper, intensity });
     }
     case "watch":
       return isPrivate ? step({ v: "watch" }, { rebuild: true }) : step(view);
@@ -73,9 +84,13 @@ export function nextPhoneView(view: PhoneView, ev: PhoneEvent): PhoneStep {
       if (!isPrivate || view.v !== "roles" || !view.roles.includes("seer")) return step(view);
       const received: SeerSet = { n: msg.n, m: msg.m, clues: msg.c };
       return clueSetsDiffer(view.seer, received)
-        ? step({ v: "roles", roles: view.roles, seer: received }, { blink: true })
+        ? step({ v: "roles", roles: view.roles, seer: received }, { blink: true, whisper: newFakeClue(view.seer, received) })
         : step(view);
     }
+    case "wrong":
+      return !isPrivate && (view.v === "roles" || view.v === "watch") ? step(view, { sting: true }) : step(view);
+    case "intensity":
+      return isPrivate ? step(view, { intensity: msg.i / 20 }) : step(view);
     case "signal":
       return isPrivate && view.v === "roles" && view.roles.includes("medium")
         ? step(view, { signal: true })

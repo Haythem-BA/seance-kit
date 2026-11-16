@@ -480,7 +480,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 33: Intensity_Notices are spaced and carry the latest value**
     - **Validates: Requirements 20.7**
 
-  - [-] 14.10 Handle the notices in the phone reducer
+  - [x] 14.10 Handle the notices in the phone reducer
     - `games/spirit-board/phone-view.ts`: `PhoneStep` gets `sting`, `whisper` and `intensity`; `newFakeClue(shown, received)`; the table rows of the design section "Phone: …" for `wrong`, `intensity`, `roles` with `i` and Clue_Sets; `phone.ts` and `phone-view.test.ts` follow the new `PhoneStep` shape (`phone.ts` ignores the new flags until group 22)
     - `phone-view.test.ts` examples: a broadcast `wrong` sets `sting` in a Role_View and the Watcher_View only (20.6, 20.11); a private `intensity` reports `i / 20` in any view and changes no view (20.4, 20.11); the first Clue_Set with a Fake_Clue sets `whisper`, the same set again does not (20.3)
     - _Requirements: 20.3, 20.4, 20.6, 20.11_
