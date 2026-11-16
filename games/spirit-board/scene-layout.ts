@@ -4,7 +4,7 @@
 //
 // Requirements: 5.3, 5.4, 5.5, 5.10, 5.11, 10.9.
 
-import { BOARD_H, BOARD_W } from "./board.ts";
+import { BOARD_H, BOARD_W, POINTER_RANGE } from "./board.ts";
 
 /** A rectangle in CSS pixels, measured from the window's top-left corner. */
 export type Box = { x: number; y: number; w: number; h: number };
@@ -39,12 +39,24 @@ export const PLANCHETTE_H = 168;
 export const PLANCHETTE_WINDOW_TOP = 54;
 export const PLANCHETTE_SHADOW = 15;
 /**
- * How far the Planchette box reaches past the Board's edge at the Pointer's extreme places, with the
- * Board_Shake and the Pointer_Tremble (13 units), plus one unit of room: up, down and sideways.
+ * How far the Planchette box reaches past the Board's edge when the Glass_Window centre sits on the
+ * Pointer_Range edge (Requirement 9.10), with the Board_Shake and the Pointer_Tremble (13 units)
+ * plus one unit of room: the reach from the centre, less the distance from the range edge to the
+ * Board edge, never below 0. Today: above 83 - 70 = 13, below 143 - 40 = 103, sideways 95 - 40 = 55.
  */
-export const PLANCHETTE_ABOVE = PLANCHETTE_WINDOW_TOP + PLANCHETTE_SHADOW + 13 + 1; // 74
-export const PLANCHETTE_BELOW = PLANCHETTE_H - PLANCHETTE_WINDOW_TOP + PLANCHETTE_SHADOW + 13 + 1; // 124
-export const PLANCHETTE_SIDE = PLANCHETTE_W / 2 + PLANCHETTE_SHADOW + 13 + 1; // 84
+const PLANCHETTE_SPARE = 13 + 1;
+export const PLANCHETTE_ABOVE = Math.max(
+  0,
+  PLANCHETTE_WINDOW_TOP + PLANCHETTE_SHADOW + PLANCHETTE_SPARE - POINTER_RANGE.y0,
+); // 13
+export const PLANCHETTE_BELOW = Math.max(
+  0,
+  PLANCHETTE_H - PLANCHETTE_WINDOW_TOP + PLANCHETTE_SHADOW + PLANCHETTE_SPARE - (BOARD_H - POINTER_RANGE.y1),
+); // 103
+export const PLANCHETTE_SIDE = Math.max(
+  0,
+  PLANCHETTE_W / 2 + PLANCHETTE_SHADOW + PLANCHETTE_SPARE - Math.min(POINTER_RANGE.x0, BOARD_W - POINTER_RANGE.x1),
+); // 55
 export const COST_W = 160;
 export const CANDLE_W = 150;
 export const CANDLE_H = 420;

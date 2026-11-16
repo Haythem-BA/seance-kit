@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { allClues, makeFakeClue, makeRealClue, matchSet } from "./clues.ts";
 import { CLUE_MAX_LENGTH, CLUE_MAX_MATCHES } from "./constants.ts";
-import { FIELDS, POINTER_START } from "./board.ts";
+import { FIELDS, POINTER_RANGE, POINTER_START } from "./board.ts";
 import type { Clue } from "./clues.ts";
 import {
   BEAT_EARLY_MS,
@@ -525,20 +525,20 @@ describe("Requirements 4.2, 4.3, 4.7: moving the Pointer", () => {
     expect(at.rng).not.toBe(s.rng);
   });
 
-  it("4.4: the Pointer stops at the Board edges, edges included", () => {
+  it("4.4: the Pointer stops at the Pointer_Range edges, edges included (spirit-board-look 9.10)", () => {
     const right = step(applyTilt(steady(0), 1, [90, 0]), 6000, 100_000).state;
-    expect(right.pointer.x).toBe(1000);
+    expect(right.pointer.x).toBe(POINTER_RANGE.x1);
     const left = step(applyTilt(steady(Math.PI), 1, [-90, 0]), 6000, 100_000).state;
-    expect(left.pointer.x).toBe(0);
+    expect(left.pointer.x).toBe(POINTER_RANGE.x0);
     const down = step(applyTilt(steady(0), 1, [0, 90]), 6000, 100_000).state;
-    expect(down.pointer.y).toBe(600);
+    expect(down.pointer.y).toBe(POINTER_RANGE.y1);
     const up = step(applyTilt(steady(0), 1, [0, -90]), 6000, 100_000).state;
-    expect(up.pointer.y).toBe(0);
+    expect(up.pointer.y).toBe(POINTER_RANGE.y0);
   });
 });
 
-describe("Requirements 4.4, 4.7: the Pointer never leaves the Board", () => {
-  it("4.4, 4.7: for any Round_State, tilt, Drift and step length the Pointer stays in [0, 1000] x [0, 600], and a step counting as 0 leaves it unchanged", () => {
+describe("Requirements 4.4, 4.7: the Pointer never leaves the Pointer_Range (spirit-board-look 9.10)", () => {
+  it("4.4, 4.7: for any Round_State, tilt, Drift and step length the Pointer stays in the Pointer_Range [40, 960] x [70, 560], and a step counting as 0 leaves it unchanged", () => {
     // Feature: spirit-board, Property 4: The Pointer never leaves the Board
     fc.assert(
       fc.property(roundStateArb, tiltValueArb, stepLengthArb, ({ state, now }, tilt, stepMs) => {
@@ -546,12 +546,18 @@ describe("Requirements 4.4, 4.7: the Pointer never leaves the Board", () => {
         expect(tilted.tilt).toEqual(tilt);
         const { pointer } = step(tilted, now, stepMs).state;
         expect(Number.isNaN(pointer.x) || Number.isNaN(pointer.y)).toBe(false);
-        expect(pointer.x).toBeGreaterThanOrEqual(0);
-        expect(pointer.x).toBeLessThanOrEqual(1000);
-        expect(pointer.y).toBeGreaterThanOrEqual(0);
-        expect(pointer.y).toBeLessThanOrEqual(600);
+        expect(pointer.x).toBeGreaterThanOrEqual(POINTER_RANGE.x0);
+        expect(pointer.x).toBeLessThanOrEqual(POINTER_RANGE.x1);
+        expect(pointer.y).toBeGreaterThanOrEqual(POINTER_RANGE.y0);
+        expect(pointer.y).toBeLessThanOrEqual(POINTER_RANGE.y1);
         if (!(Number.isFinite(stepMs) && stepMs > 0)) {
-          expect(pointer).toEqual(tilted.pointer);
+          // A generated Pointer outside the Pointer_Range (the arbitrary draws over the whole Board)
+          // moves to its nearest edge; one inside it stays where it is.
+          const { x, y } = tilted.pointer;
+          expect(pointer).toEqual({
+            x: Math.min(Math.max(x, POINTER_RANGE.x0), POINTER_RANGE.x1),
+            y: Math.min(Math.max(y, POINTER_RANGE.y0), POINTER_RANGE.y1),
+          });
         }
       }),
       { numRuns: 500 },

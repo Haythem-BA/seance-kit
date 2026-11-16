@@ -38,6 +38,16 @@ export const FIELDS: readonly Field[] = [
   { id: "NO", rect: { x0: 820, y0: 480, x1: 960, y1: 560 }, row: null, col: null },
 ];
 
+/**
+ * The Pointer_Range: the smallest rectangle that holds every field (x 40 to 960, y 70 to 560).
+ * The Rules keep the Pointer inside it, edges included.
+ */
+export const POINTER_RANGE: Rect = {
+  x0: Math.min(...FIELDS.map((f) => f.rect.x0)),
+  y0: Math.min(...FIELDS.map((f) => f.rect.y0)),
+  x1: Math.max(...FIELDS.map((f) => f.rect.x1)),
+  y1: Math.max(...FIELDS.map((f) => f.rect.y1)),
+};
 /** The field that holds the point, edges included, or null. */
 export function fieldAt(p: { x: number; y: number }): FieldId | null {
   for (const f of FIELDS) {

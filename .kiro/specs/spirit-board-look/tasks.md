@@ -432,7 +432,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 7.3; design subsection "Look check fixes (task 13)", item 7_
 
-- [ ] 14. Messages, Round_Host and Phantom names
+- [x] 14. Messages, Round_Host and Phantom names
   - [x] 14.1 Add the Wrong_Notice and the Intensity_Notice to the payloads
     - `games/spirit-board/wire.ts`: `{ k: "wrong" }`, `{ k: "intensity"; i }` and optional `i` in `roles`; `wrongMsg`, `intensityMsg` and the `intensity` argument of `rolesMsg`; `parseHostMsg` accepts exactly the key sets of the design section "wire.ts (pure)" (`i` a whole number 0 to 20, only with `"guide"` in `r`)
     - `wire.test.ts` examples: each new message parses (20.8); `i` of 0.5, −1 or 21, `i` without the Guide, and an extra field give null (20.11, 20.14); old cases still pass
@@ -500,7 +500,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 36: Phantom_Bots ignore the new notices**
     - **Validates: Requirements 20.12**
 
-  - [ ] 14.14 Keep the Pointer inside the Pointer_Range
+  - [x] 14.14 Keep the Pointer inside the Pointer_Range
     - `games/spirit-board/board.ts`: export `POINTER_RANGE` = the smallest rectangle that holds every field, computed from `FIELDS` (x 40 to 960, y 70 to 560)
     - `games/spirit-board/rules.ts`: clamp the Pointer to `POINTER_RANGE` in place of 0 to `BOARD_W` and 0 to `BOARD_H`
     - `games/spirit-board/scene-layout.ts`: work out `PLANCHETTE_ABOVE`, `PLANCHETTE_BELOW` and `PLANCHETTE_SIDE` as the reach past the Board edge from `POINTER_RANGE` (never below 0), and fix their comments; the Board may grow when the reach shrinks

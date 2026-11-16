@@ -20,7 +20,7 @@ import {
   flickGate,
   startsInSpan,
 } from "./flash-guard.ts";
-import { BOARD_H, BOARD_W } from "./board.ts";
+import { POINTER_RANGE } from "./board.ts";
 import { BOARD_SHAKE_FRENZY, BOARD_SHAKE_FRENZY_DEG, DUST_COUNT, POINTER_TREMBLE_FRENZY, RED_EDGE_PEAK_FRENZY } from "./motion.ts";
 import type { Box, SceneLayout } from "./scene-layout.ts";
 import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, planchetteBox, sceneLayout } from "./scene-layout.ts";
@@ -302,9 +302,9 @@ const dirArb = fc.oneof(
   fc.constantFrom(0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2),
   fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
 );
-const sideArb = (max: number) => fc.oneof(fc.constantFrom(0, max), fc.double({ min: 0, max, noNaN: true }));
+const sideArb = (min: number, max: number) => fc.oneof(fc.constantFrom(min, max), fc.double({ min, max, noNaN: true }));
 const bandCaseArb: fc.Arbitrary<BandCase> = fc.record({
-  pointer: fc.record({ x: sideArb(BOARD_W), y: sideArb(BOARD_H) }),
+  pointer: fc.record({ x: sideArb(POINTER_RANGE.x0, POINTER_RANGE.x1), y: sideArb(POINTER_RANGE.y0, POINTER_RANGE.y1) }),
   shake: fc.record({ dir: dirArb, amount: unitArb, turn: fc.oneof(fc.constantFrom(-1, 1), fc.double({ min: -1, max: 1, noNaN: true })) }),
   tremble: fc.record({ dir: dirArb, amount: unitArb }),
 });
@@ -400,7 +400,7 @@ describe("Property 38: small bright and red effects stay under the counted area 
         examples: [
           [
             { w: 3840, h: 1930 },
-            { pointer: { x: BOARD_W, y: BOARD_H }, shake: { dir: Math.PI / 2, amount: 1, turn: 1 }, tremble: { dir: Math.PI / 2, amount: 1 } },
+            { pointer: { x: POINTER_RANGE.x1, y: POINTER_RANGE.y1 }, shake: { dir: Math.PI / 2, amount: 1, turn: 1 }, tremble: { dir: Math.PI / 2, amount: 1 } },
           ],
         ],
       },

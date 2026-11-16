@@ -2,7 +2,7 @@
 // the random values come in as arguments, and every function returns a new value.
 import type { InputEvent } from "../../kit/inputs/events.ts";
 import type { Ms, PlayerId } from "../../kit/sync/messages.ts";
-import { BOARD_H, BOARD_W, POINTER_START, letterAt } from "./board.ts";
+import { POINTER_RANGE, POINTER_START, letterAt } from "./board.ts";
 import { makeFakeClue, makeRealClue } from "./clues.ts";
 import type { Clue } from "./clues.ts";
 import {
@@ -318,8 +318,8 @@ export function step(s: RoundState, now: Ms, stepMs: number): CallResult {
 
   // 3. Move by the Guide's tilt plus the Drift, and stay on the Board.
   const v = guideVelocity(s.tilt);
-  const x = clamp(s.pointer.x + (v.x + DRIFT_SPEED * Math.cos(drift.angle)) * dt, 0, BOARD_W);
-  const y = clamp(s.pointer.y + (v.y + DRIFT_SPEED * Math.sin(drift.angle)) * dt, 0, BOARD_H);
+  const x = clamp(s.pointer.x + (v.x + DRIFT_SPEED * Math.cos(drift.angle)) * dt, POINTER_RANGE.x0, POINTER_RANGE.x1);
+  const y = clamp(s.pointer.y + (v.y + DRIFT_SPEED * Math.sin(drift.angle)) * dt, POINTER_RANGE.y0, POINTER_RANGE.y1);
   const pointer = x === s.pointer.x && y === s.pointer.y ? s.pointer : { x, y };
 
   // 4. Hold and Lock, judged at the end of the step. `blocked` stays only while

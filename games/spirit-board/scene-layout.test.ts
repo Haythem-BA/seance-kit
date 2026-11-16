@@ -8,6 +8,9 @@ import {
   FLAME_BOX_H,
   FLAME_BOX_W,
   MARGIN,
+  PLANCHETTE_ABOVE,
+  PLANCHETTE_BELOW,
+  PLANCHETTE_SIDE,
   PLAY_AGAIN_H,
   REACH,
   RED_EDGE_MAX_PX,
@@ -33,6 +36,25 @@ const boxesOf = (l: SceneLayout): Box[] => [
   l.playAgain,
 ];
 
+describe("Planchette reach from the Pointer_Range (5.5, 9.9, 9.10)", () => {
+  it("is 13 above, 103 below and 55 sideways", () => {
+    expect([PLANCHETTE_ABOVE, PLANCHETTE_BELOW, PLANCHETTE_SIDE]).toEqual([13, 103, 55]);
+  });
+  for (const [w, h] of [
+    [1280, 720],
+    [1920, 1080],
+  ] as const) {
+    it(`the Board grown by the three Planchette reaches per side lies inside the window less the Red_Edge band at ${w} × ${h} (5.5, 9.9)`, () => {
+      const l = sceneLayout(w, h);
+      const s = l.scale;
+      const band = l.redEdgeW;
+      expect(l.board.x - PLANCHETTE_SIDE * s).toBeGreaterThanOrEqual(band);
+      expect(right(l.board) + PLANCHETTE_SIDE * s).toBeLessThanOrEqual(w - band);
+      expect(l.board.y - PLANCHETTE_ABOVE * s).toBeGreaterThanOrEqual(band);
+      expect(bottom(l.board) + PLANCHETTE_BELOW * s).toBeLessThanOrEqual(h - band);
+    });
+  }
+});
 describe("sceneLayout scale", () => {
   it("is about 0.73 at 1280 × 720 and about 1.11 at 1920 × 1080 (5.4)", () => {
     expect(sceneLayout(1280, 720).scale).toBeCloseTo(0.73, 2);
