@@ -856,7 +856,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - The user starts the Server (`npm run dev:server`) and the Vite dev server (`npm run dev`) in their own terminals, shares the Vite port through the cloudflared tunnel, and goes through `.kiro/specs/spirit-board-look/look-check.md`, filling in pass or fail for each line.
   - Stop here and wait for the user's results. Any fail becomes a fix task agreed with the user.
 
-- [ ] 28. Final checkpoint
+- [x] 28. Final checkpoint
   - Run `npx tsc --noEmit` and `npx vitest --run` from the repository root: both exit with code 0 and no test is skipped or marked `todo` (Requirement 23.3).
   - Confirm that `.kiro/hooks/check.sh` reports no trademarked names from `.kiro/trademarks.txt`.
   - Ensure all tests pass, ask the user if questions arise.
