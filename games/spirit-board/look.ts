@@ -161,10 +161,8 @@ button:disabled, input:disabled, select:disabled {
 }
 .warning, .server-full, .join-failed {
   margin: 0;
-  color: var(--c-danger);
-}
-.lobby-left .warning {
-  font-size: 0.9rem;
+  color: var(--c-muted);
+  font-size: 0.85rem;
 }
 .qr-card {
   box-sizing: border-box;

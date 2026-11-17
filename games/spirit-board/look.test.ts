@@ -116,4 +116,11 @@ describe("Lobby style (6.1, 6.5, 6.12)", () => {
     for (const c of classes) expect(SCREEN_CSS, c).toContain(`.${c}`);
     expect(SCREEN_CSS).toMatch(/--option-row-h:\s*\d+px/);
   });
+
+  it("the Lobby warnings are muted, not red (6.18)", () => {
+    const m = /\.warning, \.server-full, \.join-failed \{([^}]*)\}/.exec(SCREEN_CSS);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain("var(--c-muted)");
+    expect(m![1]).not.toContain("--c-danger");
+  });
 });

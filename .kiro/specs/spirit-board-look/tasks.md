@@ -538,7 +538,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 18. Game_Screen Lobby, Round DOM and Ambience
+- [x] 18. Game_Screen Lobby, Round DOM and Ambience
   - [x] 18.1 Add the Ambience and the heart sound level
     - `games/spirit-board/screen-sounds.ts`: `AMBIENCE` as a `LoopSpec` (two detuned sine drones at 55 and 82.4 Hz with a slow wobble, a quiet low-passed noise layer); `screen.ts`: the Start handler runs `audio.unlock()` first, then, while no Ambience exists and the unlock did not throw, `audio.loop(AMBIENCE)` in a `try` at level 0; each frame calls `setLevel(levels.ambience, SOUND_RAMP_MS)` when it changed by 0.005 or more; the heart sound plays with `audio.play(HEART_SOUND, levels.heart)`
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
@@ -597,7 +597,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - No new test; Property 38 (the red area limit), the other `flash-guard.test.ts` cases, Property 11 and the Cost_Text place cases in `screen-frame.test.ts` must still pass; if Property 38 fails, stop and ask
     - _Requirements: 4.11, 5.3, 5.4, 10.9_
 
-  - [ ] 18.12 Mute the Lobby warnings
+  - [x] 18.12 Mute the Lobby warnings
     - `look.ts`: in `SCREEN_CSS`, `.warning`, `.server-full` and `.join-failed` use `--c-muted` and `font-size: 0.85rem`, never `--c-danger`; every part still fits inside 1280 × 720 (6.11)
     - `look.test.ts`: one example: the rule for `.warning, .server-full, .join-failed` uses `--c-muted` and no `--c-danger` (6.18)
     - _Requirements: 6.11, 6.18_

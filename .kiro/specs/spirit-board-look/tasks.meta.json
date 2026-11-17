@@ -1084,6 +1084,11 @@
         "executionId": "3169029e-50e3-43d6-a25f-5dab9133a2de",
         "chatSessionId": "sess_aed35db7-ba75-4d08-b09b-bbf9ffc0f1a3",
         "timestamp": 1794869893459
+      },
+      {
+        "executionId": "8fe22324-43a7-4667-8f45-ff61c61873f2",
+        "chatSessionId": "sess_d0ccba3b-4dff-43a0-bc64-378e897c956f",
+        "timestamp": 1794918173291
       }
     ],
     "18.6 Style the Lobby_Screen": [
@@ -1331,6 +1336,18 @@
         "executionId": "1ba658d3-66c1-4f19-96a6-9978b5f05f24",
         "chatSessionId": "sess_60f0b6a3-193c-4aea-bd8d-bf23530b0c73",
         "timestamp": 1794918035963
+      }
+    ],
+    "18.12 Mute the Lobby warnings": [
+      {
+        "executionId": "8fe22324-43a7-4667-8f45-ff61c61873f2",
+        "chatSessionId": "sess_d0ccba3b-4dff-43a0-bc64-378e897c956f",
+        "timestamp": 1794918139135
+      },
+      {
+        "executionId": "8fe22324-43a7-4667-8f45-ff61c61873f2",
+        "chatSessionId": "sess_d0ccba3b-4dff-43a0-bc64-378e897c956f",
+        "timestamp": 1794918173287
       }
     ]
   }
