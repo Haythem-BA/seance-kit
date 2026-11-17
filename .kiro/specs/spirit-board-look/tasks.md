@@ -773,7 +773,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 22. Phone sounds and haptics
-  - [ ] 22.1 Add the phone sound data
+  - [x] 22.1 Add the phone sound data
     - Create `games/spirit-board/phone-sounds.ts` with `THUMP`, `CHIME`, `WHISPER` and `STING` as `SoundSpec` and `RUMBLE` as `LoopSpec`, Web Audio only, no audio file
     - `games/spirit-board/phone-sounds.test.ts`: every spec has a known wave, a peak in (0, 1] and positive times; the Whisper uses noise; the Rumble is low (20.10)
     - _Requirements: 20.10_

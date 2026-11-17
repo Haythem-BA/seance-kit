@@ -1496,6 +1496,18 @@
         "chatSessionId": "sess_75dc8072-be6d-4ed6-8458-40583e20654d",
         "timestamp": 1794923825991
       }
+    ],
+    "22.1 Add the phone sound data": [
+      {
+        "executionId": "2727b2a7-f958-4981-90a3-9d9e74fd636d",
+        "chatSessionId": "sess_fe60119c-cbbd-4b38-881b-0423a5cdd6a3",
+        "timestamp": 1794924412966
+      },
+      {
+        "executionId": "2727b2a7-f958-4981-90a3-9d9e74fd636d",
+        "chatSessionId": "sess_fe60119c-cbbd-4b38-881b-0423a5cdd6a3",
+        "timestamp": 1794924481368
+      }
     ]
   }
 }
