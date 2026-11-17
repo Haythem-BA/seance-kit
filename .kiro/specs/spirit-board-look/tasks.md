@@ -805,7 +805,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: one `vibrate([200, 100, 400])` for a Lost broadcast in a Role_View and one in the Watcher_View, also without sound (21.7); none for Won and none for Lost from the Waiting_View or the End_View (21.7); with no `vibrate` or a `vibrate` that throws, the End_View shows and nothing throws (21.8)
     - _Requirements: 21.3, 21.7, 21.8_
 
-- [ ] 23. Checkpoint - phone sounds and haptics
+- [x] 23. Checkpoint - phone sounds and haptics
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
