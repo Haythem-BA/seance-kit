@@ -6,21 +6,22 @@ import type { ShakeInput } from "../../kit/inputs/shake-input.ts";
 import { mountTapInput } from "../../kit/inputs/tap-input.ts";
 import { mountTiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { TiltInput } from "../../kit/inputs/tilt-input.ts";
-import type { AudioOut } from "../../kit/outputs/audio.ts";
+import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
 import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import type { PhoneLink } from "../../kit/sync/phone-link.ts";
+import { blend } from "./blend.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { flickGate } from "./flash-guard.ts";
 import type { FlickGate } from "./flash-guard.ts";
 import { loadThemeFonts } from "./fonts.ts";
-import { CHIME, STING, THUMP, WHISPER } from "./phone-sounds.ts";
+import { CHIME, RUMBLE, STING, THUMP, WHISPER } from "./phone-sounds.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
-import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
+import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./motion.ts";
 import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, buildSeatView, clueCards, guideDial, roleHeader, spiritGlass, styleHeartButton } from "./phone-parts.ts";
 import type { GuideDial } from "./phone-parts.ts";
 import { flickDue } from "./phone-fx.ts";
@@ -163,6 +164,39 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       parts.audio.play(spec);
     } catch {
       // A failed sound is not an error for the player.
+    }
+  }
+  // The Rumble (20.4, 20.9, 20.11, 20.13). `intensity` is the kept Intensity: 0 after each joined,
+  // then the latest reported one, also when no Guide view shows.
+  let intensity = 0;
+  let rumble: SoundLoop | null = null;
+  const isGuideView = (v: PhoneView): boolean => v.v === "roles" && v.roles.includes("guide");
+  const rumbleLevel = (): number => blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, intensity);
+  // The Rumble starts only while sound is available at the time the Guide view is built (20.9).
+  function startRumble(): void {
+    try {
+      if (parts.soundStatus?.get() !== "granted" || !parts.audio.isRunning()) return;
+      const loop = parts.audio.loop(RUMBLE);
+      loop.setLevel(rumbleLevel(), SOUND_RAMP_MS);
+      rumble = loop;
+    } catch {
+      // No loop: the Guide view works without the Rumble.
+    }
+  }
+  function rampRumble(): void {
+    try {
+      rumble?.setLevel(rumbleLevel(), SOUND_RAMP_MS);
+    } catch {
+      // A failed ramp leaves the level as it is.
+    }
+  }
+  function stopRumble(): void {
+    const loop = rumble;
+    rumble = null;
+    try {
+      loop?.stop(SOUND_RAMP_MS);
+    } catch {
+      // The reference is already cleared; nothing else to stop.
     }
   }
   const isFake = (card: Element): boolean => (card.className as string).split(" ").includes(FAKE_TELL_CLASS);
@@ -356,7 +390,15 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   function handle(ev: PhoneEvent): void {
     const step = nextPhoneView(current, ev);
     current = step.view;
-    if (step.rebuild) rebuild(step.view);
+    if (ev.e === "joined") intensity = 0;
+    if (step.intensity !== null) intensity = step.intensity;
+    if (step.rebuild) {
+      rebuild(step.view);
+      stopRumble(); // a rebuild to any other view stops the Rumble here (20.13)
+      if (isGuideView(step.view)) startRumble();
+    } else if (step.intensity !== null) {
+      rampRumble();
+    }
     if (clueList === null) stopBlink(); // no Clue list on the page: nothing to blink
     if (step.blink && step.view.v === "roles" && step.view.seer !== null) {
       if (!step.rebuild && clueList !== null) {
@@ -413,6 +455,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       cancelLink();
       stopInputs();
       stopBlink();
+      stopRumble();
       root.replaceChildren();
     },
   };

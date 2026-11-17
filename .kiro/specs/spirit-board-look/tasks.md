@@ -788,7 +788,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: one Whisper for a new Fake_Clue and none for a repeat (20.3); one Sting per Wrong_Notice in a Role_View or the Watcher_View, none in the Waiting_View or End_View (20.6, 20.11); a playing Rumble goes on during a Sting (20.6); no sound without sound granted (20.9)
     - _Requirements: 20.3, 20.6, 20.9, 20.11, 21.4_
 
-  - [ ] 22.4 Play the Rumble
+  - [x] 22.4 Play the Rumble
     - `phone.ts`: the kept Intensity (0 after each `joined`, updated by every reported `intensity`); a rebuild to a Guide Role_View with sound available starts `audio.loop(RUMBLE)` and sets its level by `blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, intensity)` over `SOUND_RAMP_MS`; each new Intensity ramps it; a rebuild to any other view stops it in that handler
     - `phone.test.ts`: the Rumble starts at the Calm level before any notice and ramps on a notice (20.4); a notice kept from outside a Guide view is used when the Guide view shows (20.11); leaving the Guide view stops it (20.13); no Rumble without sound at the time the view is built (20.9)
     - _Requirements: 20.4, 20.9, 20.11, 20.13_

@@ -5,14 +5,15 @@ import type { AudioOut } from "../../kit/outputs/audio.ts";
 import { createSignalOutput } from "../../kit/outputs/signal-output.ts";
 import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
-import type { SoundSpec } from "../../kit/outputs/sounds.ts";
+import type { LoopSpec, SoundSpec } from "../../kit/outputs/sounds.ts";
 import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
+import { blend } from "./blend.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
-import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
+import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./motion.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS, LOOK_HINT_TEXT } from "./phone-parts.ts";
-import { CHIME, STING, THUMP, WHISPER } from "./phone-sounds.ts";
+import { CHIME, RUMBLE, STING, THUMP, WHISPER } from "./phone-sounds.ts";
 import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
@@ -1090,5 +1091,109 @@ describe("Whisper and Sting (20.3, 20.6, 20.9, 20.11)", () => {
     expect(rig.plays).toEqual([]);
     wrong(t);
     expect(rig.plays).toEqual([STING]);
+  });
+});
+
+describe("Rumble (20.4, 20.6, 20.9, 20.11, 20.13)", () => {
+  // A fake AudioOut with a Sound_Status. Each loop records its levels and stops; each play is recorded.
+  function rumbleRig(granted: boolean, running = true) {
+    const state = { running };
+    const plays: SoundSpec[] = [];
+    const loops: { spec: LoopSpec; levels: [number, number][]; stops: number[] }[] = [];
+    const audio = {
+      supported: true,
+      resume: () => Promise.resolve(),
+      isRunning: () => state.running,
+      play: (spec: SoundSpec) => {
+        plays.push(spec);
+      },
+      loop: (spec: LoopSpec) => {
+        const rec = { spec, levels: [] as [number, number][], stops: [] as number[] };
+        loops.push(rec);
+        return {
+          setLevel: (level: number, rampMs: number) => void rec.levels.push([level, rampMs]),
+          stop: (rampMs: number) => void rec.stops.push(rampMs),
+        };
+      },
+    };
+    return { state, plays, loops, audio: audio as unknown as AudioOut, soundStatus: createSoundStatus(granted ? "granted" : "denied") };
+  }
+  const calm = blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, 0);
+
+  it("20.4: the Rumble starts at the Calm level before any notice and ramps on a notice", () => {
+    const rig = rumbleRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(roles(["guide"]));
+    expect(rig.loops).toHaveLength(1);
+    expect(rig.loops[0]!.spec).toBe(RUMBLE);
+    expect(rig.loops[0]!.levels).toEqual([[calm, SOUND_RAMP_MS]]);
+    t.priv({ k: "intensity", i: 10 });
+    expect(rig.loops[0]!.levels[1]).toEqual([blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, 0.5), SOUND_RAMP_MS]);
+    t.priv({ k: "intensity", i: 20 });
+    expect(rig.loops[0]!.levels[2]).toEqual([RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS]);
+    expect(rig.loops).toHaveLength(1);
+    expect(rig.loops[0]!.stops).toEqual([]);
+  });
+
+  it("20.11: a notice kept outside a Guide view is used when the Guide view shows", () => {
+    const rig = rumbleRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(roles(["medium"]));
+    t.priv({ k: "intensity", i: 10 });
+    expect(rig.loops).toEqual([]);
+    t.priv(roles(["guide"]));
+    expect(rig.loops).toHaveLength(1);
+    expect(rig.loops[0]!.levels).toEqual([[blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, 0.5), SOUND_RAMP_MS]]);
+  });
+
+  it("20.13: leaving the Guide view stops the Rumble in that handler, and a Guide view again starts a new loop", () => {
+    const rig = rumbleRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(roles(["guide"]));
+    expect(rig.loops[0]!.stops).toEqual([]);
+    t.priv(roles(["medium"]));
+    expect(rig.loops[0]!.stops).toEqual([SOUND_RAMP_MS]);
+    t.priv({ k: "watch" });
+    expect(rig.loops).toHaveLength(1);
+    t.priv(roles(["guide"]));
+    expect(rig.loops).toHaveLength(2);
+    expect(rig.loops[0]!.stops).toEqual([SOUND_RAMP_MS]);
+    t.emit({ e: "broadcast", p: { k: "phase", ph: "won", name: "OTTO" } });
+    expect(rig.loops[1]!.stops).toEqual([SOUND_RAMP_MS]);
+  });
+
+  it("20.9: no Rumble when the Guide view is built without sound, and none starts later for that view", () => {
+    const denied = rumbleRig(false);
+    const td = setup("granted", "granted", { audio: denied.audio, soundStatus: denied.soundStatus });
+    td.joined();
+    td.priv(roles(["guide"]));
+    expect(denied.loops).toEqual([]);
+
+    const off = rumbleRig(true, false);
+    const t = setup("granted", "granted", { audio: off.audio, soundStatus: off.soundStatus });
+    t.joined();
+    t.priv(roles(["guide"]));
+    expect(off.loops).toEqual([]);
+    off.state.running = true;
+    t.priv({ k: "intensity", i: 5 });
+    expect(off.loops).toEqual([]);
+    t.priv(roles(["medium"]));
+    t.priv(roles(["guide"]));
+    expect(off.loops).toHaveLength(1);
+    expect(off.loops[0]!.levels).toEqual([[blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, 0.25), SOUND_RAMP_MS]]);
+  });
+
+  it("20.6: a playing Rumble goes on during a Sting", () => {
+    const rig = rumbleRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(roles(["guide"]));
+    t.emit({ e: "broadcast", p: { k: "wrong" } });
+    expect(rig.plays).toEqual([STING]);
+    expect(rig.loops).toHaveLength(1);
+    expect(rig.loops[0]!.stops).toEqual([]);
   });
 });
