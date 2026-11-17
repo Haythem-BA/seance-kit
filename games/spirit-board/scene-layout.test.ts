@@ -56,9 +56,9 @@ describe("Planchette reach from the Pointer_Range (5.5, 9.9, 9.10)", () => {
   }
 });
 describe("sceneLayout scale", () => {
-  it("is about 0.73 at 1280 × 720 and about 1.11 at 1920 × 1080 (5.4)", () => {
-    expect(sceneLayout(1280, 720).scale).toBeCloseTo(0.73, 2);
-    expect(sceneLayout(1920, 1080).scale).toBeCloseTo(1.11, 2);
+  it("is about 0.82 at 1280 × 720 and about 1.25 at 1920 × 1080 (5.4)", () => {
+    expect(sceneLayout(1280, 720).scale).toBeCloseTo(0.82, 2);
+    expect(sceneLayout(1920, 1080).scale).toBeCloseTo(1.25, 2);
   });
 
   it("sizes the corner text from the scale and leaves the scale unchanged (5.2, 5.8, 13.6)", () => {
@@ -66,14 +66,15 @@ describe("sceneLayout scale", () => {
     const large = sceneLayout(1920, 1080);
     expect(small.text.corner).toBeGreaterThanOrEqual(22);
     expect(large.text.corner).toBeGreaterThan(small.text.corner);
-    expect(small.scale).toBeCloseTo(0.73, 2);
-    expect(large.scale).toBeCloseTo(1.11, 2);
+    expect(small.scale).toBeCloseTo(0.82, 2);
+    expect(large.scale).toBeCloseTo(1.25, 2);
   });
 
   it("keeps room right of the Candle for the flame box (5.3)", () => {
     const l = sceneLayout(1920, 1080);
     const flameRight = l.candle.x + l.candle.w / 2 + (FLAME_BOX_W / 2) * l.scale;
     expect(flameRight).toBeCloseTo(1920 - MARGIN, 9);
+    expect(l.heart.x).toBeCloseTo(MARGIN, 9);
   });
 
   it("keeps the Board at 1000 : 600 (5.4)", () => {

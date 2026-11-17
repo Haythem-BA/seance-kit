@@ -110,11 +110,15 @@ export const STATUS_FONT_MIN_PX = 12;
 export const FLAME_ROOM = (FLAME_BOX_W - CANDLE_W) / 2; // 25
 
 /**
- * The Board's centre is the window's centre, so the width is set by the wider side: from the Board's
- * centre to the right end of the flame box (half the Board, reach, Cost_Text column, Candle, flame
- * room). The Heart on the left needs less than this.
+ * The group is centred across the window, not the Board's centre. Its left half runs from the
+ * Board's centre to the Heart's left edge (half the Board, reach, Heart).
  */
-export const HALF_GROUP_W = BOARD_W / 2 + REACH + COST_W + CANDLE_W + FLAME_ROOM; // 850
+export const LEFT_HALF_W = BOARD_W / 2 + REACH + HEART_W; // 665
+/**
+ * Its right half runs from the Board's centre to the right end of the flame box (half the Board,
+ * reach, Cost_Text column, Candle, flame room). The group is LEFT_HALF_W + RIGHT_HALF_W = 1515 wide.
+ */
+export const RIGHT_HALF_W = BOARD_W / 2 + REACH + COST_W + CANDLE_W + FLAME_ROOM; // 850
 /** The Board with its reach above and below. */
 export const GROUP_H = BOARD_H + 2 * REACH; // 630
 
@@ -136,14 +140,18 @@ function scaleFor(W: number, H: number, top: number, bottom: number): { scale: n
   const availW = Math.max(0, W - 2 * MARGIN);
   const availH = Math.max(0, H - top - bottom);
   const cy = top + availH / 2;
+  // The Board's centre lies this many units left of the window's centre.
+  const shift = (RIGHT_HALF_W - LEFT_HALF_W) / 2; // 92.5
+  const sideReach = BOARD_W / 2 + PLANCHETTE_SIDE + RED_EDGE_UNITS;
   const scale = Math.max(
     0,
     Math.min(
-      availW / 2 / HALF_GROUP_W,
+      availW / (LEFT_HALF_W + RIGHT_HALF_W),
       availH / GROUP_H,
       cy / (BOARD_H / 2 + PLANCHETTE_ABOVE + RED_EDGE_UNITS),
       (H - cy) / (BOARD_H / 2 + PLANCHETTE_BELOW + RED_EDGE_UNITS),
-      W / 2 / (BOARD_W / 2 + PLANCHETTE_SIDE + RED_EDGE_UNITS),
+      W / 2 / (sideReach + shift),
+      W / 2 / (sideReach - shift),
     ),
   );
   return { scale, availH, cy };
@@ -152,8 +160,9 @@ function scaleFor(W: number, H: number, top: number, bottom: number): { scale: n
 /**
  * The Scene_Layout for a window of `w` × `h` CSS pixels: the largest scale at which the group fits
  * between the margins and between the top row (Corner_Title, Corner_Room) and the bottom row
- * ("Play again", Round_Status_Line). The Board's centre is the window's centre across and the
- * centre of the space between those rows down.
+ * ("Play again", Round_Status_Line). The whole group (Heart, Board, Candle) is centred across the
+ * window, so the Board's centre lies (RIGHT_HALF_W - LEFT_HALF_W) / 2 = 92.5 units left of the
+ * window's centre. The group is centred down in the space between those rows.
  */
 export function sceneLayout(w: number, h: number): SceneLayout {
   const W = size(w);
@@ -183,10 +192,9 @@ export function sceneLayout(w: number, h: number): SceneLayout {
   const top = MARGIN + cornerH;
   const bottom = MARGIN + playH + MARGIN;
   const { scale, availH, cy } = scaleFor(W, H, top, bottom);
-  // The Board's centre is the centre of the window across, and the centre of the space between the
-  // top row and the bottom row down.
+  // The group is centred across the window and down in the space between the rows.
   const y0 = top + (availH - GROUP_H * scale) / 2;
-  const board = box(W / 2 - (BOARD_W / 2) * scale, y0 + REACH * scale, BOARD_W * scale, BOARD_H * scale);
+  const board = box(W / 2 - ((RIGHT_HALF_W - LEFT_HALF_W) / 2 + BOARD_W / 2) * scale, y0 + REACH * scale, BOARD_W * scale, BOARD_H * scale);
   const boardBottom = board.y + board.h;
   const heart = box(
     board.x - (REACH + HEART_W) * scale,
