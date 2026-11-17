@@ -1308,6 +1308,18 @@
         "chatSessionId": "sess_bc875248-5b44-491b-a349-399df2d35c43",
         "timestamp": 1794917572487
       }
+    ],
+    "18.10 Show the Round_Status_Line only while Playing, in full": [
+      {
+        "executionId": "b1bc9936-0986-4c3e-bf67-8be1d3ec9fbc",
+        "chatSessionId": "sess_ad122c3f-db86-4ddd-a03a-4af522a52950",
+        "timestamp": 1794917763085
+      },
+      {
+        "executionId": "b1bc9936-0986-4c3e-bf67-8be1d3ec9fbc",
+        "chatSessionId": "sess_ad122c3f-db86-4ddd-a03a-4af522a52950",
+        "timestamp": 1794917806784
+      }
     ]
   }
 }

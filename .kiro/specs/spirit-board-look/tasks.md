@@ -585,7 +585,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `round-view.test.ts`: one example: the corner and "Play again" font sizes equal `layout.text` (5.2, 13.6)
     - _Requirements: 5.2, 13.6_
 
-  - [ ] 18.10 Show the Round_Status_Line only while Playing, in full
+  - [x] 18.10 Show the Round_Status_Line only while Playing, in full
     - `screen-frame.ts`: `round.status` is `""` unless the Phase is Playing, so the line hides in Won and Lost
     - `round-view.ts`: the line wraps (no `nowrap`, no `text-overflow: ellipsis`), sits at the bottom of its box, uses `layout.text.status`, and steps its font size down by 1 px while `scrollHeight > clientHeight` (at most `STATUS_FIT_STEPS = 8`, not below `STATUS_FONT_MIN_PX`), as in the design section "Round_Screen DOM: round-view.ts"
     - `round-view.test.ts`: the case "5.8: … one ellipsis line …" becomes "5.8: the status line holds the full text, wraps with no ellipsis and hides when empty"; `screen-frame.test.ts`: one example: with a warning, `round.status` is not empty while Playing and is `""` in Won and in Lost (5.8)

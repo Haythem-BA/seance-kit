@@ -679,7 +679,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     round: inLobby
       ? null
       : {
-          status: roundStatus(input.shell),
+          status: phase === "playing" ? roundStatus(input.shell) : "", // hidden in Won and Lost (5.8)
           roomCode: input.shell.room === null ? null : input.shell.room.code,
           playAgain: state !== null && playAgainShown(state.phase, f.fx, now),
         },

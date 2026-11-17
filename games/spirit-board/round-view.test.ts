@@ -81,16 +81,18 @@ describe("Round_Screen DOM (round-view.ts)", () => {
     expect(title.style.left).toBe(`${bigger.cornerTitle.x}px`);
   });
 
-  it("5.8: the status line holds the full text on one ellipsis line and hides when empty", () => {
+  it("5.8: the status line holds the full text, wraps with no ellipsis and hides when empty", () => {
     const t = setup();
     const long = ["a warning", "another warning", "x".repeat(300)].join(" \u00b7 ");
     t.view.update(round({ status: long }), layout);
     const line = t.find("round-status");
     expect(line.textContent).toBe(long);
     expect(line.hidden).toBe(false);
-    expect(line.style.whiteSpace).toBe("nowrap");
+    expect(line.style.whiteSpace).toBe("normal");
     expect(line.style.overflow).toBe("hidden");
-    expect(line.style.textOverflow).toBe("ellipsis");
+    expect(line.style.textOverflow).toBeUndefined();
+    expect(line.style.justifyContent).toBe("flex-end");
+    expect(line.style.fontSize).toBe(`${layout.text.status}px`);
     t.view.update(round({ status: "" }), layout);
     expect(line.hidden).toBe(true);
   });

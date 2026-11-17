@@ -40,6 +40,16 @@ describe("scenePartsFor (5.1, 13.3, 14.3 to 14.7, 15.1)", () => {
 });
 
 describe("stepFrame", () => {
+  it("5.8: with a warning, round.status is not empty while Playing and is \"\" in Won and in Lost", () => {
+    const s = round(1000);
+    const warned = { ...shell, room: { code: "ABCD", url: "http://localhost", warnings: ["a warning"] } };
+    const status = (view: HostView) => stepFrame(initialFrameState(), { ...input(1000, view), shell: warned }).dom.round?.status;
+    expect(status(playing(s))).not.toBe("");
+    for (const phase of ["won", "lost"] as const) {
+      expect(status({ phase, waiting: false, joinFailed: false, state: { ...s, phase } })).toBe("");
+    }
+  });
+
   it("first frame of a new Round: target Drawn_Intensity, start Pointer, full wax, empty blanks (3.13, 9.5, 15.4, 15.5)", () => {
     const s = round(1000);
     const out = stepFrame(initialFrameState(), input(1000, playing(s)));
