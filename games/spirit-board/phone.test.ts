@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
+import type { AudioOut } from "../../kit/outputs/audio.ts";
+import { createSignalOutput } from "../../kit/outputs/signal-output.ts";
+import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
+import type { SoundSpec } from "../../kit/outputs/sounds.ts";
+import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
+import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS, LOOK_HINT_TEXT } from "./phone-parts.ts";
+import { CHIME, THUMP } from "./phone-sounds.ts";
 import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
@@ -88,7 +95,11 @@ function fakeWin() {
   };
 }
 
-function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted", shakeGrant: PhoneParts["grants"]["shake"] = "granted") {
+function setup(
+  tiltGrant: PhoneParts["grants"]["tilt"] = "granted",
+  shakeGrant: PhoneParts["grants"]["shake"] = "granted",
+  over: { audio?: AudioOut; feedback?: TapFeedback; signal?: (sound?: SoundSpec) => void } = {},
+) {
   const flashFns = new Set<(lit: boolean) => void>();
   const w = fakeWin();
   const doc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
@@ -125,15 +136,15 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted", shakeGrant: 
     },
     view: asEl(root),
     grants: { tilt: tiltGrant, shake: shakeGrant },
-    feedback: {
+    feedback: over.feedback ?? {
       controllerTap: () => {
         taps += 1;
       },
     },
-    signal: () => {
+    signal: over.signal ?? (() => {
       signals += 1;
-    },
-    audio: {} as PhoneParts["audio"],
+    }),
+    audio: over.audio ?? ({} as PhoneParts["audio"]),
     onFlash: (fn) => {
       flashFns.add(fn);
       return () => {
@@ -458,6 +469,94 @@ describe("cues", () => {
     t.priv({ k: "signal" });
     t.priv({ k: "beat" });
     expect(t.signals()).toBe(0);
+  });
+});
+
+describe("Keeper's Thump and Medium's Chime (20.1, 20.2, 20.9, 21.4)", () => {
+  // A fake AudioOut that records each play. `running.v` is the context state.
+  function fakeAudio(running: { v: boolean }) {
+    const plays: SoundSpec[] = [];
+    const audio = {
+      supported: true,
+      resume: () => Promise.resolve(),
+      isRunning: () => running.v,
+      play: (spec: SoundSpec) => {
+        plays.push(spec);
+      },
+    };
+    return { audio, plays };
+  }
+
+  it("20.1: each Heart_Button tap plays one Thump, on or off the Beat", () => {
+    const running = { v: true };
+    const { audio, plays } = fakeAudio(running);
+    const feedback = createTapFeedback({ haptic: { run: () => {} }, audio, soundStatus: createSoundStatus("granted") });
+    const t = setup("granted", "granted", { audio: audio as unknown as AudioOut, feedback });
+    t.joined();
+    t.priv(roles(["keeper"]));
+    const heart = t.byClass("heart-button")[0]!;
+    heart.fire("click"); // off the Beat
+    t.priv({ k: "beat" });
+    expect(heart.hasClass(HEART_BUTTON_PULSE_CLASS)).toBe(true);
+    heart.fire("click"); // on the Beat
+    expect(plays).toEqual([THUMP, THUMP]);
+    expect(t.sent.filter((p) => JSON.stringify(p) === JSON.stringify({ k: "tap" }))).toHaveLength(2);
+  });
+
+  it("20.2, 21.4: each Medium_Signal plays one Chime together with the Flash, and never vibrates", () => {
+    const running = { v: true };
+    const { audio, plays } = fakeAudio(running);
+    let shown = 0;
+    const out = createSignalOutput({ audio, flash: { show: () => void (shown += 1) } });
+    const t = setup("granted", "granted", {
+      audio: audio as unknown as AudioOut,
+      signal: (sound) => {
+        out.signal(sound);
+      },
+    });
+    t.joined();
+    t.priv(roles(["medium"]));
+    t.priv({ k: "signal" });
+    t.priv({ k: "signal" });
+    expect(plays).toEqual([CHIME, CHIME]);
+    expect(shown).toBe(2);
+    expect(t.w.vibrations).toEqual([]);
+  });
+
+  it("20.9: no Thump without a granted Sound_Status, and the tap still works", () => {
+    const running = { v: true };
+    const { audio, plays } = fakeAudio(running);
+    const feedback = createTapFeedback({ haptic: { run: () => {} }, audio, soundStatus: createSoundStatus("denied") });
+    const t = setup("granted", "granted", { audio: audio as unknown as AudioOut, feedback });
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.byClass("heart-button")[0]!.fire("click");
+    expect(plays).toEqual([]);
+    expect(t.sent).toContainEqual({ k: "tap" });
+  });
+
+  it("20.9: a Thump and a Chime are not played while the context is stopped, and none is played later", () => {
+    const running = { v: false };
+    const { audio, plays } = fakeAudio(running);
+    let shown = 0;
+    const out = createSignalOutput({ audio, flash: { show: () => void (shown += 1) } });
+    const feedback = createTapFeedback({ haptic: { run: () => {} }, audio, soundStatus: createSoundStatus("granted") });
+    const t = setup("granted", "granted", {
+      audio: audio as unknown as AudioOut,
+      feedback,
+      signal: (sound) => {
+        out.signal(sound);
+      },
+    });
+    t.joined();
+    t.priv(roles(["medium", "keeper"]));
+    t.byClass("heart-button")[0]!.fire("click");
+    t.priv({ k: "signal" });
+    expect(plays).toEqual([]);
+    expect(shown).toBe(1); // the Flash is not a sound and still shows
+    running.v = true;
+    expect(plays).toEqual([]);
+    expect(t.sent).toContainEqual({ k: "tap" });
   });
 });
 

@@ -16,6 +16,7 @@ import { CLUE_BLINK_MS } from "./constants.ts";
 import { flickGate } from "./flash-guard.ts";
 import type { FlickGate } from "./flash-guard.ts";
 import { loadThemeFonts } from "./fonts.ts";
+import { CHIME, THUMP } from "./phone-sounds.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
@@ -137,6 +138,19 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   function setGlassLit(g: HTMLElement, lit: boolean): void {
     g.className = lit ? `${SPIRIT_GLASS_CLASS} ${SPIRIT_GLASS_LIT_CLASS}` : SPIRIT_GLASS_CLASS;
   }
+  // The Keeper's tap plays the Thump only while the audio context runs. The kit already checks the
+  // Sound_Status; a tap that finds the context stopped gets no Thump and nothing is queued (20.9).
+  const heartFeedback: Pick<TapFeedback, "controllerTap"> = {
+    controllerTap(withSound, sound) {
+      let running = false;
+      try {
+        running = parts.audio.isRunning();
+      } catch {
+        // No audio object: the tap still gets its haptic and resume.
+      }
+      feedback.controllerTap(withSound && running, sound);
+    },
+  };
   const isFake = (card: Element): boolean => (card.className as string).split(" ").includes(FAKE_TELL_CLASS);
   const fakeCards = (): Element[] => (clueList === null ? [] : Array.from(clueList.children).filter(isFake));
   function setFlickClass(on: boolean): void {
@@ -258,7 +272,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       glass = g;
       block.append(g, m.element);
     } else {
-      const m = mountTapInput(doc, { sendEvent: (p) => link.sendEvent(p), feedback });
+      const m = mountTapInput(doc, { sendEvent: (p) => link.sendEvent(p), feedback: heartFeedback, sound: THUMP });
       m.element.textContent = HEART_TEXT;
       styleHeartButton(m.element);
       heart = m.element;
@@ -339,7 +353,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       startBlink();
     }
     syncFake();
-    if (step.signal) parts.signal();
+    if (step.signal) parts.signal(CHIME);
     if (step.pulse) pulse();
   }
 

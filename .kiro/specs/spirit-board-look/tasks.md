@@ -778,7 +778,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `games/spirit-board/phone-sounds.test.ts`: every spec has a known wave, a peak in (0, 1] and positive times; the Whisper uses noise; the Rumble is low (20.10)
     - _Requirements: 20.10_
 
-  - [ ] 22.2 Play the Thump and the Chime
+  - [x] 22.2 Play the Thump and the Chime
     - `phone.ts`: the Keeper's Tap_Input gets `sound: THUMP`; a Medium_Signal calls `parts.signal(CHIME)`
     - `phone.test.ts`: one Thump per Heart_Button tap, on or off the Beat (20.1); one Chime with the Flash per Medium_Signal (20.2, 21.4); no sound when the Sound_Status is not "granted" or the context is not running, and nothing later (20.9)
     - _Requirements: 20.1, 20.2, 20.9, 21.4_
