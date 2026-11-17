@@ -150,7 +150,7 @@ Some criteria were changed by the spirit-board-look spec so the two specs agree;
 7. THE Game_Screen and the Game_Phone SHALL each use a page background colour with a relative luminance (WCAG 2 definition) of at most 0.05, and SHALL load no stylesheet that the kit demo Screen_Client or Phone_Client loads.
 8. THE Game_Phone SHALL show no part of the Demo_Controller, and THE Game_Screen SHALL show no kit demo debug controls.
 9. WHEN the Game_Phone is opened with a `room` query parameter, THE Game_Phone SHALL fill in the room code field and send a rejoin request with a stored Rejoin_Token in the same way the Phone_Client does in lobby-sync Requirements 3.1 and 10.5.
-10. THE Game_Screen SHALL show the Screen_Shell's localhost warning (lobby-sync 1.7), HTTPS-needed warning (lobby-sync 1.8) and "server full" message (lobby-sync 1.11) under the same conditions as the kit demo Screen_Client, and SHALL show no "New room" button, no Delay_Stats_Panel and no D-key toggle.
+10. THE Game_Screen SHALL show the Screen_Shell's localhost warning (lobby-sync 1.7), HTTPS-needed warning (lobby-sync 1.8) and "server full" message (lobby-sync 1.11) under the same conditions as the kit demo Screen_Client while the Phase is Lobby or Playing, SHALL hide them while the Phase is Won or Lost (spirit-board-look Requirement 5.8), and SHALL show no "New room" button, no Delay_Stats_Panel and no D-key toggle.
 
 ### Requirement 2: Lobby and start
 

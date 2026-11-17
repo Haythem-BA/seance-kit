@@ -34,7 +34,7 @@ Replaces these rows of the old "Values chosen in design" table: Page background,
 | Flame box | The flame, at every size, squash, sway and lean, lies inside a box 200 Board units wide and 130 high, centred on the wick and standing on it (26 000 units²) | The outer layer is 36 × 90 units at 100 %. Turned by 30° (26° lean plus 4° sway) at 122 % squash, it reaches about 93 units to one side and 117 up. The box bounds the Candle_Flicker footprint (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
 | Red_Edge band | Along each window edge, `min(16 Board units, 24 CSS pixels)` wide. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette box in any window from 1280 × 720 to 3840 × 2160 (Property 38), so it only darkens room pixels. It is a Saturated_Red at its Frenzy peak, so its area is what keeps it from counting as a Red_Flash_Cycle: at this width it covers at most about 31 % of the area that a Red_Flash_Cycle needs inside one Flash_Field (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
 | Heart size | 110 × 100 Board units at scale 1, centred in its 150-unit box | At the Frenzy peak scale 1.35 it is about 149 × 135, so it stays in its box. The ring of pixels a pulse covers is at most `(1.35² − 1) × 11 000 ≈ 9 048` units², which bounds its red footprint. |
-| Cost_Text size | At most 160 × 50 Board units (one line) | Bounds its red footprint at 8000 units². |
+| Cost_Text size | At most 160 × 80 Board units (one line, a 60-unit font with a 10-unit glow; task 18.11, was 160 × 50) | Bounds its red footprint at 12 800 units² (Property 38 still passes, about 71 % of the limit at most). |
 | Board_Light reach | A radial light centred on the flame, 0 beyond 700 Board units | It never reaches the Heart, so the Heart glow lies only over the room, the Fog and the Dust_Motes. |
 | Crack glow peak | `CRACK_GLOW_FRENZY` = 0.2 opacity of `danger` over the wood | Below the Saturated_Red share over every under-colour, so the Crack glow makes no Red_Flash_Cycle (Property 41). At 0.3 it would cross 0.8 over plain wood (about 0.81). |
 | Heart_Button pulse time | `HEART_BUTTON_SHOWN_MS` = 500 ms; the shape runs in the first 300 ms | A Beat_Cue while a pulse shows re-arms it with no new dip, so pulses start at least 500 ms apart and a span holds at most 2. |
@@ -258,6 +258,8 @@ export const HEART_RESTING_GLOW = 0.25;       // design: resting glow opacity (S
 export const BOARD_LIGHT_OPACITY = 0.35;      // design: Board_Light opacity at 100 % brightness
 export const CLUE_BLINK_BRIGHTNESS = 1.25;    // design: CSS brightness() of the Clue list during a Clue_Blink
 export const HEART_BUTTON_SHOWN_MS = 500;     // design: how long one Heart_Button pulse counts as shown (shape in the first 300 ms)
+export const PHONE_SMOKE_RISE_PX = 40;        // design: rise of the phone End_View Smoke_Wisp, CSS px (task 20.19)
+export const PHONE_SMOKE_OPACITY = 0.3;       // design: start opacity of that faint wisp; it rises over LOST_SMOKE_LIFE_MS
 
 // Flame
 export const FLAME_OUTER_LOOP_CALM_MS = 900;
@@ -501,7 +503,7 @@ Screen red footprints, with the starting Theme colours and Motion_Values:
 | Heart_Pulse glow | 0 | `heartGlow` at up to 0.5 opacity over the room under-colours stays below the Saturated_Red share (about 0.78 at most), and the Board_Light never reaches it. |
 | Crack glow | 0 | `danger` at up to `CRACK_GLOW_FRENZY` (0.2) over the wood, over the Crack lines and over the wood lit by the Board_Light stays below the Saturated_Red share (about 0.79 at most, over a Crack line). |
 | Wrong Lock flash | one Letter_Field grown by the Board_Shake reach: 80 × 100 = 8000 units² | `danger` on wood is a Saturated_Red (Red_Measure about 180). The shake moves its edges by up to about 10 units. |
-| Cost_Text | its text box, at most 160 × 50 = 8000 units², anywhere in the Cost_Text column | `danger` text appears and fades. |
+| Cost_Text | its text box with its glow, at most `COST_W × COST_TEXT_H` = 160 × 80 = 12 800 units² (task 18.11; was 160 × 50), anywhere in the Cost_Text column | `danger` text and its steady glow appear and go together. |
 | Wick_Ember | 30 × 30 = 900 units² on the wick | `wickEmber` is a Saturated_Red. |
 
 The hold mark (`ember`), the flame, the Glow and the Board_Light are not red effects. Their colours stay below the Saturated_Red share over every under-colour (Property 41, Decisions), so they make no red transition. Where the hold mark lies over a Crack, the pixels it changes are Crack glow pixels, which are not a Saturated_Red either.
@@ -530,7 +532,7 @@ export function countsAsRedFlash(parts: readonly RedPart[] | "whole", display: {
 
 `fieldCover` checks a grid of field places instead of every place. The candidate x values are the window edges and every x where the field's left or right edge lies on a box edge; the candidate y values are found the same way. Inside one cell of that grid, each part's overlap with the field is the product of two factors that each change linearly and in one direction, so it is largest at a corner of the cell. For each cell, the function adds, for every part, the smaller of its area and its largest overlap at the four corners, and returns the largest cell sum. That sum is never below the true value, so the model never counts too few. The Red_Edge band is four boxes. The band, Heart, Cost_Text column and Candle boxes come from the Scene_Layout. A part whose place can vary uses the box of every place it can take, with its own area as the cap: the Cost_Text uses its whole column, and the wrong Lock flash uses the box of the two letter rows, since any Letter_Field can flash.
 
-*Results with the starting values.* `fieldCover` of all Screen red parts together, which no real frame reaches, is at most about 73 % of the limit for every window from 1280 × 720 to 3840 × 2160. The worst place is the right-hand corner, with the band, the Cost_Text column and the letter rows. At 1280 × 720 it is about 65 %, and at 1920 × 1080 about 70 %. The Red_Edge band alone covers about 30 % of the limit at 1280 × 720 and 32 % at 1920 × 1080, and about 47 % and 50 % together with a wrong Lock flash. These figures come from a sampled run of the model during design; Property 38 checks them on the real functions. So on the Screen only Blackout and jump scare frames make counted Red_Flash_Cycles, the same frames that make counted Flash_Cycles. The red rule never makes the guard skip a Blackout.
+*Results with the starting values.* `fieldCover` of all Screen red parts together, which no real frame reaches, is at most about 73 % of the limit for every window from 1280 × 720 to 3840 × 2160. The worst place is the right-hand corner, with the band, the Cost_Text column and the letter rows. At 1280 × 720 it is about 65 %, and at 1920 × 1080 about 70 %. The Red_Edge band alone covers about 30 % of the limit at 1280 × 720 and 32 % at 1920 × 1080, and about 47 % and 50 % together with a wrong Lock flash. These figures come from a sampled run of the model during design; Property 38 checks them on the real functions. With the layout of task 13.2 and the taller Cost_Text box of task 18.11 (`COST_TEXT_H` 80), a sampled run gives at most about 71 % of the limit (worst at 1600 × 720; about 59 % with the old box of 50). So on the Screen only Blackout and jump scare frames make counted Red_Flash_Cycles, the same frames that make counted Flash_Cycles. The red rule never makes the guard skip a Blackout.
 
 *Red_Edge_Pulse alone (Requirement 4.14).* `redEdgeColour(t, beats, i)` returns the band's colour and opacity at Screen time `t`, timed from the Beat start times on the Screen clock, with no guard. Each pulse's transitions lie in `[b, b + 300 ms]`, so with Beats 1000 ms apart a span holds at most 1 pulse start, and wrong Locks (at least `LOCK_HOLD_MS` = 2000 ms apart) add at most 1 more. That is 2 at most even if every start counted. With the area test, none counts.
 
@@ -550,6 +552,7 @@ export type SceneLayout = {
   board: Box; heart: Box; candle: Box; costText: Box;
   cornerTitle: Box; cornerRoom: Box; status: Box; playAgain: Box;
   redEdgeW: number;              // width of the Red_Edge_Pulse band along each window edge, CSS pixels
+  text: { corner: number; status: number; playAgain: number };   // font sizes in CSS pixels (task 18.8)
 };
 export function sceneLayout(w: number, h: number): SceneLayout;
 export function lobbyCandlePlace(w: number, h: number): { base: { x: number; y: number }; scale: number; column: number };
@@ -574,6 +577,19 @@ The reach of 100 units is larger than the Board_Shake's worst case (4 units shif
 `redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The band is checked against the Planchette box (see the constants table). The Board_Shake and the Pointer_Tremble move the box by at most about 13 units (3 of Pointer_Tremble, 4 of Board_Shake shift and about 6 from the Board_Shake turn). Above the Board and to its sides, the box reaches at most 60 and 70 units past the Board's edge, plus those 13, so it stays inside the 100-unit reach. Below the Board it reaches up to about 128 units past the Board's bottom (95 of body below the Pointer, 15 of shadow margin, then 3 + 4 + 6), about 28 units past the reach. The bottom row keeps 84 CSS pixels free below the reach, and the band takes at most 24 of them. The tightest window is the widest height-limited one, 3840 × 1930 (scale about 2.26): there the remaining 60 pixels are about 26.5 units, so the box ends about 8 CSS pixels above the band. So the band never meets the Planchette box or the Board. Property 38 checks this for every window from 1280 × 720 to 3840 × 2160. The band's width also sets its red footprint (see "Red flash rule"): at `min(16 units, 24 px)` it covers at most about a third of the red area limit inside any Flash_Field. Where the band is wider than `MARGIN`, the Heart and the Candle are drawn over its inner few pixels.
 
 `lobbyCandlePlace` gives the Lobby_Candle's base point and the width of the right-hand Lobby column. Its scale is `sceneLayout(w, h).scale`, so Scene_Units match on both screens.
+
+**Round_Screen text sizes (task 18.8).** Today the top row is `CORNER_TEXT_H` (22 px) and the bottom row `PLAY_AGAIN_H` (52 px), fixed, and the corner text draws at about 14 px. The rows now grow with the scale (Requirements 5.2, 5.8, 13.6). The scale depends on the rows, so `sceneLayout` works in two passes, with no loop:
+
+1. First pass: the scale formula of today with the rows at their minimum sizes (`CORNER_TEXT_H`, `PLAY_AGAIN_H`). Call the result `k0`.
+2. Sizes from `k0`, each in its own constant line in `scene-layout.ts`, in Board units with a floor in CSS pixels:
+   - corner font `max(CORNER_FONT_MIN_PX, CORNER_FONT_UNITS × k0)`, with `CORNER_FONT_UNITS = 32` and `CORNER_FONT_MIN_PX = 22`; the top row height is the corner font × `TEXT_LINE_H` (1.3);
+   - "Play again" height `max(PLAY_AGAIN_H, PLAY_AGAIN_H_UNITS × k0)` and width `max(PLAY_AGAIN_W, PLAY_AGAIN_W_UNITS × k0)`, with `PLAY_AGAIN_H_UNITS = 80` and `PLAY_AGAIN_W_UNITS = 360`; its font `max(PLAY_AGAIN_FONT_MIN_PX, PLAY_AGAIN_FONT_UNITS × k0)`, with `PLAY_AGAIN_FONT_UNITS = 30` and `PLAY_AGAIN_FONT_MIN_PX = 18`;
+   - the status font `min(corner font, max(STATUS_FONT_MIN_PX, STATUS_FONT_UNITS × k0))`, with `STATUS_FONT_UNITS = 18` and `STATUS_FONT_MIN_PX = 12`.
+3. Second pass: the same scale formula with these rows. The rows are at least the minimum rows, so the final scale is at most `k0` and every rule of Requirement 5.5 still holds. `text` holds the three font sizes.
+
+The `status` box keeps its place (bottom-left, as wide as the space left of "Play again" minus the margins), and its height is now the "Play again" height, so the text can wrap (Requirement 5.8, task 18.10).
+
+Values: at 1280 × 720, `k0` = 0.734 (width-limited), so the corner font is 23.5 px (row 30.5 px), "Play again" is 264 × 58.7 px with a 22 px font, and the status font is 13.2 px in a box of 476 × 58.7 px: three lines of 17.2 px fit, which holds both warnings and a status text. At 1920 × 1080, `k0` = 1.11: corner 35.5 px, "Play again" 400 × 89 px with a 33 px font. Both windows stay width-limited, so the scale is the same as before and only the Board's top edge moves by about 1 px. The corner font (32 units) stays below the letters' 48 units, so Requirement 5.2 holds at every scale.
 
 ### motion-paths.ts (pure)
 
@@ -652,7 +668,7 @@ export type ScenePart =
 | Lost, scare on | scare only |
 | Lost, scare over | room (Lost colour), fog, dust, board (Lost wood, Intensity-0 state), letters (faded), planchette (dimmed), heart (dull), candle (Stub), wick-ember, lost-smoke, ghost-name, lost-text |
 
-The DOM parts follow the same Phase: the Lobby_Screen DOM shows only in Lobby. The Corner_Title, Corner_Room and Round_Status_Line show in Playing, Won and Lost. "Play again" shows in Won, and in Lost once the scare is over (spirit-board Requirement 9.10, new wording).
+The DOM parts follow the same Phase: the Lobby_Screen DOM shows only in Lobby. The Corner_Title and the Corner_Room show in Playing, Won and Lost. The Round_Status_Line shows only in Playing: `stepFrame` sets `round.status` to `""` in Won and Lost (task 18.10, Requirement 5.8). "Play again" shows in Won, and in Lost once the scare is over (spirit-board Requirement 9.10, new wording).
 
 `stepFrame` also holds the per-Round picks (`RoundLook`: `startedAt`, jitter letters, crack paths, Blackout plan). They are made on the first frame of a new `startedAt` and dropped on the first Lobby frame. So no Ghost_Figure, end text, Wick_Ember, Lost Smoke_Wisp or faded letter survives into the Lobby or a later Round (Requirements 15.2, 15.4 to 15.6).
 
@@ -673,6 +689,12 @@ Draw order (back to front):
 7. `draw-effects.ts`: the Blackout over everything.
 
 This order keeps the Planchette below the Red_Edge_Pulse, the Ghost_Figure and the Blackout (Requirement 9.4). Drawing the Heart and the Candle above the Red_Edge_Pulse means the band only covers room pixels, which keeps its footprint in the flash model at the Dust_Mote area. The Dust_Motes now span the whole window height, but each mote is small and its brightness does not change over time, so the flash model still sees no Counted_Effect there.
+
+**Bigger Cost_Text (task 18.11).** Today `drawCostText` draws at `COST_FONT_UNITS = 32` (about 23 px at 1280 × 720) with no glow. It becomes:
+
+- `draw-candle.ts`: `COST_FONT_UNITS = 60` (44 px at 1280 × 720, 67 px at 1920 × 1080) and `COST_GLOW_UNITS = 10`. The glow is `shadowColor = THEME.colours.danger` with `shadowBlur = COST_GLOW_UNITS × k`, set once per call, with no function of time, so it shows and goes only with the text (no new flash, no new Red_Checked_Effect, Requirement 8.13 unchanged). The text is right-aligned at `box.x + box.w − COST_GLOW_UNITS × k`, and the fit test uses `box.w − 2 × COST_GLOW_UNITS × k`, so the text and its glow stay inside the box and clear of the Candle box. "−10 s" is about 2.2 em, 132 units at 60 units, which fits the 140 units left; a longer text shrinks as today, down to `COST_FONT_MIN_UNITS`.
+- `scene-layout.ts`: `COST_TEXT_H` 50 → 80, so the 60-unit font plus 10 units of glow above and below fits the column's text height. `COST_W` stays 160, so the group width and the Board size do not change. The column grows by 15 units at its top and its bottom, and stays inside the Candle box's height, left of the Candle and clear of the Board.
+- The red footprint of `cost-text` reads `COST_W × COST_TEXT_H`, so it grows with the box (see "Red flash rule"). Property 38 must still pass.
 
 Letters are drawn at the centre of their `board.ts` field, times the scale, from the Board's top-left corner (Requirement 5.7). The text font is set from the Theme stack each frame and measured with `measureText` each frame, so a font that finishes loading is used and measured in the next frame (Requirement 1.6).
 
@@ -731,7 +753,7 @@ export function seatRows(players: readonly PlayerEntry[], phantoms: PhantomView)
 **Lobby style in SCREEN_CSS.** `lobby-view.ts` only sets classes and a few inline values (the grid, the QR_Card turn, the right column width, the Option_Row and Reserved_Row heights). The rest of the look is in `SCREEN_CSS`, with `var(--…)` for every colour, font, time and angle, like the rest of it:
 
 - `.lobby` is the three-column grid (`1fr 1fr auto`, set inline) with a gap, the full window height and `box-sizing: border-box`. The right column gets its width from `lobbyCandlePlace(w, h).column` through the inline `right.style.width`, so the CSS gives `.lobby-right` no width of its own. The three columns are centred top to bottom (`align-items: center`, see "Lobby polish" below) and each column is a flex column with a gap, so every part of Requirement 6.1 fits inside 1280 × 720 with 8 Seat_Rows (Requirement 6.11).
-- `.title` has the gold caps font and a soft glow (`text-shadow` from `--c-gold`). `.task` is cream italics. `.join-url` is muted (`--c-muted`) and small. `.warning` and `.server-full`, `.join-failed` use `--c-danger`.
+- `.title` has the gold caps font and a soft glow (`text-shadow` from `--c-gold`). `.task` is cream italics. `.join-url` is muted (`--c-muted`) and small. `.warning` and `.server-full`, `.join-failed` are small (`0.85rem`) and muted (`--c-muted`), never red (task 18.12, Requirement 6.18).
 - `.qr-card` is a light card: `--c-paper` background, `--c-paper-ink` text, padding, a radius and a shadow, `width: fit-content`, turned with `transform: rotate(var(--m-qr-turn))` (the inline style stays). `.qr-scan` is in the caps font, `.qr-code` is large capitals in the body font, `.qr-label` is small. `.qr-canvas` is a block with the size that the Screen_Shell gives it.
 - `.seat-rows` has `list-style: none`, no margin and no padding. Each `.seat-row` is a flex row with `align-items: center`, a gap between Seat_Candle, Slot number, name and marks, and a thin bottom border in `--c-brass`. `.seat-slot` is gold. `.seat-name` is cream and may wrap (`min-width: 0`); `.seat-name.empty` is grey italics (`--c-grey-italic`). `.phantom-mark` is smaller and muted. `.seat-status` is small and muted.
 - `.seat-candle` is a small wax stick drawn with CSS only (a box with a rounded top and a `::before` flame): `lit` has a warm flame (`--c-flame-middle`, `--c-glow`) and a glow; `dim` has the same shape with `opacity: var(--m-disabled)` and no glow; `out` has no flame and a grey wick. The Seat_Candle never overlaps the Slot number or the name (Requirement 6.15).
@@ -742,7 +764,10 @@ export function seatRows(players: readonly PlayerEntry[], phantoms: PhantomView)
 
 ### Round_Screen DOM: round-view.ts
 
-`round-view.ts` holds the Corner_Title, the Corner_Room, the Round_Status_Line and "Play again". Each is an absolutely placed element whose box comes from `SceneLayout`, set in the frame only when the layout changes. The Round_Status_Line is one line with `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`. Its `textContent` holds the full text (the warnings and the status text joined with " · "), so assistive technology reads all of it (Requirement 5.8).
+`round-view.ts` holds the Corner_Title, the Corner_Room, the Round_Status_Line and "Play again". Each is an absolutely placed element whose box comes from `SceneLayout`, set in the frame only when the layout changes. Its `textContent` holds the full text (the warnings and the status text joined with " · "), so assistive technology reads all of it (Requirement 5.8).
+
+- **Bigger corners and "Play again" (task 18.9).** When the layout changes, `place` also sets `style.fontSize` from `layout.text`: `corner` px on the Corner_Title and the Corner_Room (with `line-height` equal to the box height and `white-space: nowrap`), `playAgain` px on "Play again". `SCREEN_CSS` gets a `.play-again` rule in the look of Requirement 13.6: `--c-control-fill` fill, a thin `--c-gold` border, `--c-gold` text in `--f-caps`, letter-spaced capitals, centred text; the size comes from the box and the inline font size only.
+- **Round_Status_Line in full (task 18.10).** The line wraps: `white-space: normal`, `overflow-wrap: anywhere`, `overflow: hidden`, no `text-overflow`, the text at the bottom of its box (a flex column with `justify-content: flex-end`). Its font size is `layout.text.status`. After the text or the layout changes, while `scrollHeight > clientHeight` and the font size is above `STATUS_FONT_MIN_PX`, the font size steps down by 1 px (at most `STATUS_FIT_STEPS = 8` steps, a constant on its own line), so a long text still shows in full. A fake `Document` has no `scrollHeight`, so tests see no step.
 
 "Play again" hides itself inside its click handler and sets `armed = false`. It ignores presses until the frame shows it again for a later Round's end (Requirement 15.7).
 
@@ -930,6 +955,16 @@ export function flickDue(shownAt: Ms, lastDue: Ms | null, now: Ms): Ms | null;  
 
 Flick `k` (k = 1, 2, …) is due at `shownAt + k × FAKE_TELL_LOOP_MS / FAKE_TELL_FLICKS`, so 1300 ms apart, 2 in every 2.6 s. `shownAt` is the time a Fake_Clue card with this text first showed. It is kept while that text stays shown, and reset when a new Fake_Clue text shows. Several overdue flicks give one due time. `phone.ts` passes each due time to `flickGate` (see "flash-guard.ts (pure): flash model and Flash_Guard"), which starts it or lets it wait.
 
+#### Phone shell polish (tasks 20.16 to 20.20)
+
+From the UI review: phones are filmed in close-up, and today the start, waiting and end views are one line of text on a black page.
+
+1. **Join form, error colour and safe area (task 20.16, Requirements 17.4, 17.13, 17.18).** In `PHONE_CSS`: `#app` padding is `max(16px, env(safe-area-inset-top))` on top and the same with `-right`, `-bottom` and `-left` (the page already has `viewport-fit=cover`). `html, body` lose `background-attachment: fixed` (iOS Safari ignores it). `.join-header` gets the warm light as its own background: `radial-gradient(circle at 50% 30%, var(--c-phone-glow), transparent 70%)`, behind the candle and the title only, so the labels stay on `phoneBg` (muted on `phoneGlow` is 4.8:1, on `phoneBg` 6.2:1). `.join-header h1` is centred, `font-size: 2rem`, with `text-shadow` from `--c-gold`. `label` is `0.85rem` muted small capitals (`--c-muted`); labels are not body text, so the 16 px body rule of 17.13 still holds for body text. The focus mark is one 2 px line: `outline: 2px solid var(--c-gold-bright); outline-offset: -1px`, so the outline lies over the 1 px border instead of beside it. `.join-message p` uses `--c-danger-text` (new Theme `dangerText`, see "Theme colours"). `danger` itself does not change.
+2. **"Touch to start" (task 20.17, Requirement 17.17).** `clients/phone/shell.ts`: when `joinHeader` is given, the shell also puts one more `joinHeader(doc)` before the start button, gives the start section the class `start-view`, and adds a `click` listener on that section that, for a click outside the button, calls the same start function as the button. The start function runs `startTap(audio)` before any `await`, as today, so a tap anywhere gives one Start_Tap inside the tap's handler; the `started` flag keeps it to one. Without `joinHeader` (the kit demo) the start view is unchanged. `clients/phone/spirit-board.ts` needs no change, because it already passes `joinHeader`. In `PHONE_CSS`: `.start-view` is a flex column, centred both ways, `min-height: calc(100svh - 32px)` (less the `#app` padding), with a gap; its button is big (`min-height: 64px`, `min-width: 70%`, `font-size: 1.4rem`). The style is in place before the first painted frame (Requirement 17.2), and the Upright_Note stays in the page flow above it (Requirement 17.15).
+3. **Grant_Dots (task 20.18, Requirements 17.5, 17.7).** `grant-dots.ts`: `paint` also sets `row.hidden = g === "granted"` and toggles the class `all-granted` on the element when all four rows are hidden. The class is used, not `hidden`, because the shell sets `element.hidden = false` after the four `set` calls. `PHONE_CSS`: `.grant-dots.all-granted { display: none; }`. Looks and accessible names stay as they are (17.6, 17.11).
+4. **Seat view part (task 20.19, Requirement 17.16).** `phone-parts.ts`: the candle of `buildJoinHeader` moves into `buildCandle(doc, look)` with `look` `"lit" | "out" | "cold"` (class `join-candle` plus `out` or `cold`); `buildJoinHeader` calls it with `"lit"`, so the join form does not change. `"out"` adds a `div.join-smoke` part. `buildSeatView(doc, { look, name, slot, message, messageClass })` returns `div.seat-view`: the candle, `p.seat-view-name` (name and "Seat N", left out when the name is `null`), `p.seat-view-hint` "Look at the screen" (`LOOK_HINT_TEXT`), and `p` with the class `messageClass` and the message. All text is set with `textContent`. `PHONE_CSS`: `.seat-view` is a flex column centred both ways with `min-height: calc(100svh - 32px)`; the name is gold caps, the hint muted italics, the message `1.6rem` caps and centred, wrapping (`overflow-wrap: anywhere`, Requirement 17.8). `.join-candle.out` hides the glow and the flame layers; `.join-smoke` is a thin wisp (2 px wide, `--c-smoke` fading to transparent) above the wick that rises by `--m-phone-smoke-rise` and fades from `--m-phone-smoke-opacity` to 0 over `--m-lost-smoke-life`, with `from`/`to` keyframes only. `.join-candle.cold .join-glow` uses `--c-ghost` with no animation (a steady glow, so no new Brightness_Effect). `themeVars()` gets `--m-phone-smoke-rise` (`PHONE_SMOKE_RISE_PX` px), `--m-phone-smoke-opacity` and `--m-lost-smoke-life` (`LOST_SMOKE_LIFE_MS` ms).
+5. **Waiting_View and End_View (task 20.20, Requirement 17.16).** `phone.ts` `render`: `waiting` gives `buildSeatView` with `"lit"`, the message `WAITING_TEXT` and the class `waiting-view`; `end` gives `"out"` for "lost" and `"cold"` for "won", the message `endText(v.res, v.name)` and the class `end-view`. The name and Slot come from `link.player` (`name`, `slot`), so no new message type is needed; `v.name` is the Ghost_Name and stays in the message. The message keeps the old classes, so the old view tests still find it.
+
 ### look.ts
 
 Replaces the `look.ts` part of the spirit-board section "screen.ts, draw-*.ts, look.ts, screen-sounds.ts".
@@ -944,7 +979,7 @@ export function fontStack(primary: string): string;               // from THEME.
 - `themeVars` maps every Theme colour to `--c-<name>`, the two stacks to `--f-body` and `--f-caps`, and every Motion_Value that CSS needs to `--m-<name>`, with its unit (`ms`, `deg`, a scale factor or an opacity). It also sets the kit hooks `--signal-flash-bg` (Theme `glassLit`), `--away-bg` and `--away-fg`.
 - The CSS text uses only `var(--…)` for colours, fonts, times, angles, scales and opacities. Layout sizes (padding, gaps, radii) stay as plain CSS numbers.
 - Both CSS texts start with `[hidden] { display: none !important; }`. This fixes the old bug where `canvas.board { display: block }` beat the `hidden` attribute and left the old end text on the Lobby. Together with the one scene canvas, whose Lobby frame draws no Board part, a hidden element is never shown, focusable or exposed (Requirement 15.3).
-- Every control on both pages gets a dark fill, a thin gold border, Theme text colour and the body stack. A focused control shows `outline: 2px solid var(--c-gold-bright)`. A disabled one shows `opacity: var(--m-disabled)` and no glow (Requirements 6.9, 6.10, 17.12).
+- Every control on both pages gets a dark fill, a thin gold border, Theme text colour and the body stack. A focused control shows `outline: 2px solid var(--c-gold-bright)` (on the Game_Phone with `outline-offset: -1px`, so it reads as one line, task 20.16). A disabled one shows `opacity: var(--m-disabled)` and no glow (Requirements 6.9, 6.10, 17.12).
 
 ### fonts.ts
 
@@ -986,6 +1021,7 @@ export function startPhoneShell(opts: {
 ```
 
 - With `grantDots`, the shell puts the view's element where the grant lines are (after every section, so it sits at the bottom of every view after the Start_Tap). It calls `set` for the four Grants once the Start_Tap is done. It calls `set("wakeLock", g)` from `keepWakeLock` and `set("sound", g)` from `soundStatus.onChange` (Requirement 17.7). Without the option, the four text lines stay as today (Requirement 17.9).
+- With `joinHeader`, the shell also puts a second header at the top of the "Touch to start" view, gives that section the class `start-view` and lets a tap anywhere on it start the Start_Tap (task 20.17, see "Phone shell polish"). Without the option, the start view is as today (Requirements 17.9, 17.17, 23.6).
 - `PhoneShellParts` gets `audio`, `onFlash` and `signal(sound?)`, the parts that Requirement 23.6 names. `onFlash` wraps the Flash view, so listeners hear `true` when the Flash layer shows and `false` when it hides.
 - The Away overlay keeps `position: fixed; inset: 0; z-index: 1000` over the whole page, which covers the Grant_Dots too (Requirement 17.14).
 - The Upright_Note stays one in-flow line inside the view, as the controller spec builds it. It is not fixed or absolutely placed, so it covers no part of the view and the Grant_Dots below it stay visible (Requirement 17.15).
@@ -1060,7 +1096,8 @@ Starting values. Luminance means WCAG 2 relative luminance. The checks named in 
 | `creamBright` | `#fff4d6` | Spelled_Letters, Won Ghost_Name | |
 | `muted` | `#9a8f7c` | Join URL, Phantom_Mark | contrast with `room` ≥ 4.5:1 |
 | `greyItalic` | `#8c857a` | "Empty seat" | contrast with `room` ≥ 4.5:1 |
-| `danger` | `#d0352b` | Cost_Text, wrong Lock flash, join errors, Crack glow | Saturated_Red (red share about 0.91); as Crack glow at up to `CRACK_GLOW_FRENZY` over the wood, red share < 0.8 (Property 41) |
+| `danger` | `#d0352b` | Cost_Text, wrong Lock flash, Crack glow | Saturated_Red (red share about 0.91); as Crack glow at up to `CRACK_GLOW_FRENZY` over the wood, red share < 0.8 (Property 41) |
+| `dangerText` | `#f06a5a` | Join form error lines on the Game_Phone (task 20.16); lighter than `danger`, which is 3.99:1 on `phoneBg` | contrast with `phoneBg` ≥ 4.5:1 (about 6.5; 5.0 on `phoneGlow`), checked by the example test of task 20.16 in `colour.test.ts` |
 | `heart` | `#b01a34` | Heart | Saturated_Red (about 0.91); red footprint limited by area (Property 38) |
 | `heartDull` | `#4a1a20` | Lost Heart | |
 | `heartGlow` | `#ff4a6a` | Heart glow, Heart_Button glow | glow change < 0.1 over its under-colours (Property 39); on the Screen, red share < 0.8 at up to its Frenzy peak over the room under-colours (Property 41) |
@@ -1513,7 +1550,7 @@ These run once per `vitest --run` as plain tests, because their input does not v
 | Screen_Shell has no Room_Code or the server is full | The QR_Card shows its texts with no QR code and no code. The "server full" message shows in the Lobby. | 6.13 |
 | A Phantom is kicked but the Player list still holds it | `seatRows` leaves it out from the next frame through `phantoms().gone`. | 15.8 |
 | "Play again" pressed twice | The first press hides the button and disarms it. The second press does nothing. | 15.7 |
-| Room lost during a Round | The Round_Status_Line shows the status text. "Try again" is offered in the Lobby only. | 5.8 |
+| Room lost during a Round | While Playing, the Round_Status_Line shows the status text; in Won and Lost it is hidden. "Try again" is offered in the Lobby only. | 5.8 |
 
 ## Testing Strategy
 
@@ -1560,7 +1597,7 @@ Replaces the old "Test files" table for the files named here. Every other row st
 | `games/spirit-board/phantom-bot.test.ts` | Property 36 |
 | `games/spirit-board/phone-view.test.ts` | Properties 34, 35 |
 | `games/spirit-board/guide-dial.test.ts` | Property 30 |
-| `games/spirit-board/grant-dots.test.ts` | 17.6, 17.11: three distinct looks; all 12 accessible names |
+| `games/spirit-board/grant-dots.test.ts` | 17.6, 17.11: three distinct looks; all 12 accessible names; 17.5, 17.7: a granted dot is hidden, the row is gone when all four are granted (task 20.18) |
 | `games/spirit-board/phone.test.ts` | Property 31; examples: Role_Headers per held Role in order (18.1); Clue_Cards and turns (18.6); Clue_Blink on the list, restart with no new dip (18.9, 4.9); Spirit_Glass follows `onFlash` and ignores shakes (18.10, 18.11, 18.16); Heart_Button pulse on Beat_Cue with no sound or haptic (18.14); Thump, Chime, Whisper, Sting and Rumble calls, and none without sound (20.1, 20.2, 20.9, 20.10, 20.13); no `vibrate` for any message (21.3); dial redrawn at most once per frame (22.8) |
 | `games/spirit-board/fonts.test.ts` | 1.5, 1.10: no `fonts.add` before `load()` resolves; a failed fetch or load adds nothing and throws nothing |
 | `games/spirit-board/look.test.ts` | Changed: the CSS starts with the `[hidden]` rule (15.3); every `var(--…)` that the CSS uses has an entry in `themeVars()`; both stacks come from `THEME.fonts` (1.1, 1.4) |
@@ -1630,7 +1667,7 @@ Things the requirements left to design, with the reason for each choice.
 - **The Planchette's size for Requirement 5.5 is measured from the Glass_Window centre.** The window sits near the top, so the body reaches 95 units below the Pointer and only 45 above. The reach of 100 units round the Board is half of the Planchette's box when that box is centred on the Pointer, so Requirement 9.9 holds at every edge.
 - **The Cost_Text box is a column.** Requirement 10.9 ties the text's height to the flame, which moves down as the wax burns. The column covers that whole range, and the text is drawn inside it at the current flame height.
 - **Number-literal rule for Requirement 23.14.** The test scans the files of Requirement 2.3 with comments and strings masked, except CSS template text, which it scans separately. It flags a TypeScript number literal when it is not 0, 1, 2 (as `2 * Math.PI` or a divisor of 2 for a half), 100, 1000, 180 or 360, and the same statement contains one of these words (case-insensitive): `ms`, `loop`, `period`, `fade`, `alpha`, `opacity`, `angle`, `deg`, `rot`, `turn`, `scale`, `sway`, `jitter`, `tremble`, `shake`, `drift`, `rise`, `float`, `pulse`, `flicker`, `blink`, `count`, `speed`, `duration`, `level`, `gain`. In CSS text it flags any number with the unit `ms`, `s`, `deg`, `turn` or `rad`, any number in an `opacity`, `scale(`, `rotate(`, `translate`, `brightness(`, `animation` or `transition` value, and any `@keyframes` step other than `0%` and `100%`. Layout and shape numbers in drawing code (Board positions, control sizes, bezier points) are not flagged. A false hit is fixed by moving the number to the Motion_File, which keeps the rule strict.
-- **"Try again" stays in the Lobby.** The Round_Status_Line is one line of text (Requirement 5.8). A lost room during a Round shows there as text, and the host can retry after "Play again".
+- **"Try again" stays in the Lobby.** The Round_Status_Line is text only (Requirement 5.8). A lost room during a Round shows there as text, and the host can retry after "Play again".
 - **The Rumble checks sound when the Guide Role_View is built.** If sound is not available then, no Rumble plays until the next Guide Role_View (Requirement 20.9, "not later").
 - **The Seat_Mode choice uses buttons with `aria-pressed`.** Radios are reached by Tab only once per group, and Requirement 6.8 asks that Tab reach each option.
 

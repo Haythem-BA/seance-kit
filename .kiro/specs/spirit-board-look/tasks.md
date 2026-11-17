@@ -538,7 +538,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [x] 18. Game_Screen Lobby, Round DOM and Ambience
+- [ ] 18. Game_Screen Lobby, Round DOM and Ambience
   - [x] 18.1 Add the Ambience and the heart sound level
     - `games/spirit-board/screen-sounds.ts`: `AMBIENCE` as a `LoopSpec` (two detuned sine drones at 55 and 82.4 Hz with a slow wobble, a quiet low-passed noise layer); `screen.ts`: the Start handler runs `audio.unlock()` first, then, while no Ambience exists and the unlock did not throw, `audio.loop(AMBIENCE)` in a `try` at level 0; each frame calls `setLevel(levels.ambience, SOUND_RAMP_MS)` when it changed by 0.005 or more; the heart sound plays with `audio.play(HEART_SOUND, levels.heart)`
     - `screen.test.ts`: one Ambience after the first Start, none more after later Starts or Play again (19.1, 19.2); no Web Audio or a throwing unlock gives no Ambience and Start still deals (19.6, 14.2); a throwing `loop` still lets the heart, "wrong" and scare sounds play (19.7); the level ramps to 0 during the scare and back after it (19.9)
@@ -574,12 +574,40 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - No new test; the existing `look.test.ts` cases must still pass
     - _Requirements: 6.1, 6.11, 6.15_
 
+  - [ ] 18.8 Size the Round_Screen rows from the layout scale
+    - `scene-layout.ts`: the two-pass layout of the design part "Round_Screen text sizes (task 18.8)": first pass with today's minimum rows gives `k0`; the corner font, the "Play again" box and font and the status font come from `k0` (new constants `CORNER_FONT_UNITS = 32`, `CORNER_FONT_MIN_PX = 22`, `TEXT_LINE_H = 1.3`, `PLAY_AGAIN_H_UNITS = 80`, `PLAY_AGAIN_W_UNITS = 360`, `PLAY_AGAIN_FONT_UNITS = 30`, `PLAY_AGAIN_FONT_MIN_PX = 18`, `STATUS_FONT_UNITS = 18`, `STATUS_FONT_MIN_PX = 12`, each on its own line); second pass with those rows gives `scale`; the `status` box is as high as "Play again"; `SceneLayout` gets `text: { corner, status, playAgain }`; fix any hand-made `SceneLayout` in tests for `tsc`
+    - `scene-layout.test.ts`: one example: at 1280 × 720 `text.corner` ≥ 22 and at 1920 × 1080 it is larger; the scale at both sizes is unchanged (5.2, 13.6); Property 11 and the other cases must still pass (update an exact Board `y` value if it moved by about 1 px)
+    - _Requirements: 5.2, 5.4, 5.5, 5.8, 13.6_
+
+  - [ ] 18.9 Show the corner texts and "Play again" bigger
+    - `round-view.ts`: when the layout changes, set `style.fontSize` from `layout.text.corner` on the Corner_Title and the Corner_Room (`line-height` = box height, `white-space: nowrap`) and from `layout.text.playAgain` on "Play again", as in the design section "Round_Screen DOM: round-view.ts"
+    - `look.ts`: a `.play-again` rule in `SCREEN_CSS` in the look of 13.6 (`--c-control-fill`, thin `--c-gold` border, `--c-gold` text in `--f-caps`, letter-spaced capitals, centred); only `var(--…)` for colours and fonts
+    - `round-view.test.ts`: one example: the corner and "Play again" font sizes equal `layout.text` (5.2, 13.6)
+    - _Requirements: 5.2, 13.6_
+
+  - [ ] 18.10 Show the Round_Status_Line only while Playing, in full
+    - `screen-frame.ts`: `round.status` is `""` unless the Phase is Playing, so the line hides in Won and Lost
+    - `round-view.ts`: the line wraps (no `nowrap`, no `text-overflow: ellipsis`), sits at the bottom of its box, uses `layout.text.status`, and steps its font size down by 1 px while `scrollHeight > clientHeight` (at most `STATUS_FIT_STEPS = 8`, not below `STATUS_FONT_MIN_PX`), as in the design section "Round_Screen DOM: round-view.ts"
+    - `round-view.test.ts`: the case "5.8: … one ellipsis line …" becomes "5.8: the status line holds the full text, wraps with no ellipsis and hides when empty"; `screen-frame.test.ts`: one example: with a warning, `round.status` is not empty while Playing and is `""` in Won and in Lost (5.8)
+    - _Requirements: 5.8_
+
+  - [ ] 18.11 Make the Cost_Text bigger with a steady glow
+    - `draw-candle.ts`: `COST_FONT_UNITS` 32 → 60, new `COST_GLOW_UNITS = 10`; `shadowColor` danger and `shadowBlur = COST_GLOW_UNITS × k` with no function of time; right-align at `box.x + box.w − COST_GLOW_UNITS × k` and fit to `box.w − 2 × COST_GLOW_UNITS × k`, as in the design part "Bigger Cost_Text (task 18.11)"
+    - `scene-layout.ts`: `COST_TEXT_H` 50 → 80; `COST_W` stays 160
+    - No new test; Property 38 (the red area limit), the other `flash-guard.test.ts` cases, Property 11 and the Cost_Text place cases in `screen-frame.test.ts` must still pass; if Property 38 fails, stop and ask
+    - _Requirements: 4.11, 5.3, 5.4, 10.9_
+
+  - [ ] 18.12 Mute the Lobby warnings
+    - `look.ts`: in `SCREEN_CSS`, `.warning`, `.server-full` and `.join-failed` use `--c-muted` and `font-size: 0.85rem`, never `--c-danger`; every part still fits inside 1280 × 720 (6.11)
+    - `look.test.ts`: one example: the rule for `.warning, .server-full, .join-failed` uses `--c-muted` and no `--c-danger` (6.18)
+    - _Requirements: 6.11, 6.18_
+
 - [ ] 19. Checkpoint - Game_Screen
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can open `/spirit-board/` locally to see the new Game_Screen before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [x] 20. Game_Phone views and Role parts
+- [ ] 20. Game_Phone views and Role parts
   - [x] 20.1 Add the Game_Phone page style
     - `look.ts`: `PHONE_CSS` (the `[hidden]` rule first, only `var(--…)` values) for every view of 17.1: page background with the faint warm glow, gold small-capital headings, cream body text of at least 16 px, controls in every state, the Away overlay and Upright_Note hooks; the existing classes (`role-block`, `clue-list`, `fake-tell`, `clue-blink`, `heart-button`, `heart-pulse`) move to variables; remove `PAGE_CSS`
     - `phone.ts`: export `installPhoneLook(doc)` (variables on `<html>`, one `<style>` with `PHONE_CSS`, `loadThemeFonts`); `render` no longer adds a `<style>`; `clients/phone/spirit-board.ts` calls `installPhoneLook(document)` before `startPhoneShell`
@@ -657,7 +685,35 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 8: A Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.2, 4.9, 4.12, 4.13, 18.7, 18.8**
 
-- [x] 21. Checkpoint - Game_Phone views and Role parts
+  - [ ] 20.16 Polish the join form, the error colour and the safe area
+    - `theme.ts`: new colour `dangerText: "#f06a5a"`; `danger` stays as it is
+    - `look.ts` (`PHONE_CSS`), as in item 1 of the design part "Phone shell polish (tasks 20.16 to 20.20)": `#app` padding with `env(safe-area-inset-*)`; no `background-attachment: fixed`; warm radial light on `.join-header` only; centred `2rem` title with a gold glow; labels `0.85rem` muted small capitals; one 2 px focus outline (`outline-offset: -1px`); `.join-message p` uses `--c-danger-text`; only `var(--…)` for colours
+    - `colour.test.ts`: one example: `dangerText` on `phoneBg` has a contrast of at least 4.5:1 (17.13); `look.test.ts`: `.join-message p` uses `--c-danger-text`, not `--c-danger` (17.4)
+    - _Requirements: 17.3, 17.4, 17.12, 17.13, 17.18_
+
+  - [ ] 20.17 Make "Touch to start" a full-screen view
+    - `clients/phone/shell.ts`: only when `joinHeader` is given, put one more `joinHeader(doc)` before the start button, give the start section the class `start-view`, and let a click anywhere on that section (outside the button) call the same start function as the button, which still runs `startTap` before any `await`; the `started` flag keeps it to one Start_Tap; without `joinHeader` nothing changes (kit demo)
+    - `look.ts` (`PHONE_CSS`): `.start-view` full height, centred both ways, big button, as in item 2 of the design part "Phone shell polish"
+    - `clients/phone/shell.test.ts`: with `joinHeader` the start section has the class `start-view` and the header before the button, and a click on the section starts one Start_Tap, a second click none (17.17); without the option the start view is as today (17.9, 23.6)
+    - _Requirements: 17.2, 17.17, 23.6_
+
+  - [ ] 20.18 Hide the granted Grant_Dots
+    - `grant-dots.ts`: `set` hides the row of a "granted" Grant and shows it otherwise; the element gets the class `all-granted` while all four rows are hidden; `look.ts`: `.grant-dots.all-granted { display: none; }` (item 3 of the design part "Phone shell polish")
+    - `grant-dots.test.ts`: a granted row is hidden and a denied or not supported row shows; all four granted gives `all-granted`; a later change back shows the row again; accessible names are unchanged (17.5, 17.7)
+    - _Requirements: 17.5, 17.7, 17.15_
+
+  - [ ] 20.19 Add the seat view part with lit, out and cold candles
+    - `phone-parts.ts`: `buildCandle(doc, look)` (`"lit" | "out" | "cold"`, the `out` look with a `div.join-smoke`), used by `buildJoinHeader` with `"lit"`; `buildSeatView(doc, { look, name, slot, message, messageClass })` with the candle, the name and "Seat N", the hint "Look at the screen" (`LOOK_HINT_TEXT`) and the message, all with `textContent` (item 4 of the design part "Phone shell polish")
+    - `motion.ts`: `PHONE_SMOKE_RISE_PX = 40`, `PHONE_SMOKE_OPACITY = 0.3`; `look.ts`: `themeVars()` gets `--m-phone-smoke-rise`, `--m-phone-smoke-opacity` and `--m-lost-smoke-life`; `PHONE_CSS` gets `.seat-view`, its texts, `.join-candle.out`, `.join-smoke` (from/to keyframes only) and the steady `.join-candle.cold` glow in `--c-ghost`
+    - `phone-parts.test.ts`: the seat view holds the candle, the name with the seat, the hint and the message; `out` has no flame part and one smoke part; `cold` has the class `cold` (17.16); the join header still holds the candle and the title (17.4)
+    - _Requirements: 17.4, 17.8, 17.16_
+
+  - [ ] 20.20 Show the seat view in the Waiting_View and the End_View
+    - `phone.ts` `render`: `waiting` shows `buildSeatView` with `"lit"`, `WAITING_TEXT` and the class `waiting-view`; `end` shows `"out"` for "lost" and `"cold"` for "won", `endText(v.res, v.name)` and the class `end-view`; the name and Slot come from `link.player` (item 5 of the design part "Phone shell polish"); no new message type
+    - `phone.test.ts`: one example: the Waiting_View shows the player's name and the hint; the lost End_View has the `out` candle and the won End_View the `cold` one (17.16); the existing view cases still find `.waiting-view` and `.end-view` with the same text (17.1)
+    - _Requirements: 17.1, 17.16_
+
+- [ ] 21. Checkpoint - Game_Phone views and Role parts
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can open `/spirit-board/phone/` on a phone to see the new views before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
@@ -848,32 +904,42 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 92, "tasks": ["18.5"] },
     { "id": 93, "tasks": ["18.6"] },
     { "id": 94, "tasks": ["18.7"] },
-    { "id": 95, "tasks": ["20.1"] },
-    { "id": 96, "tasks": ["20.2"] },
-    { "id": 97, "tasks": ["20.3"] },
-    { "id": 98, "tasks": ["20.4"] },
-    { "id": 99, "tasks": ["20.5"] },
-    { "id": 100, "tasks": ["20.6"] },
-    { "id": 101, "tasks": ["20.7"] },
-    { "id": 102, "tasks": ["20.8"] },
-    { "id": 103, "tasks": ["20.9"] },
-    { "id": 104, "tasks": ["20.10"] },
-    { "id": 105, "tasks": ["20.11"] },
-    { "id": 106, "tasks": ["20.12"] },
-    { "id": 107, "tasks": ["20.13"] },
-    { "id": 108, "tasks": ["20.14"] },
-    { "id": 109, "tasks": ["20.15"] },
-    { "id": 110, "tasks": ["22.1"] },
-    { "id": 111, "tasks": ["22.2"] },
-    { "id": 112, "tasks": ["22.3"] },
-    { "id": 113, "tasks": ["22.4"] },
-    { "id": 114, "tasks": ["22.5"] },
-    { "id": 115, "tasks": ["24.1"] },
-    { "id": 116, "tasks": ["24.2"] },
-    { "id": 117, "tasks": ["24.3"] },
-    { "id": 118, "tasks": ["24.4"] },
-    { "id": 119, "tasks": ["24.5"] },
-    { "id": 120, "tasks": ["26.1"] }
+    { "id": 95, "tasks": ["18.8"] },
+    { "id": 96, "tasks": ["18.9"] },
+    { "id": 97, "tasks": ["18.10"] },
+    { "id": 98, "tasks": ["18.11"] },
+    { "id": 99, "tasks": ["18.12"] },
+    { "id": 100, "tasks": ["20.1"] },
+    { "id": 101, "tasks": ["20.2"] },
+    { "id": 102, "tasks": ["20.3"] },
+    { "id": 103, "tasks": ["20.4"] },
+    { "id": 104, "tasks": ["20.5"] },
+    { "id": 105, "tasks": ["20.6"] },
+    { "id": 106, "tasks": ["20.7"] },
+    { "id": 107, "tasks": ["20.8"] },
+    { "id": 108, "tasks": ["20.9"] },
+    { "id": 109, "tasks": ["20.10"] },
+    { "id": 110, "tasks": ["20.11"] },
+    { "id": 111, "tasks": ["20.12"] },
+    { "id": 112, "tasks": ["20.13"] },
+    { "id": 113, "tasks": ["20.14"] },
+    { "id": 114, "tasks": ["20.15"] },
+    { "id": 115, "tasks": ["20.16"] },
+    { "id": 116, "tasks": ["20.17"] },
+    { "id": 117, "tasks": ["20.18"] },
+    { "id": 118, "tasks": ["20.19"] },
+    { "id": 119, "tasks": ["20.20"] },
+    { "id": 120, "tasks": ["22.1"] },
+    { "id": 121, "tasks": ["22.2"] },
+    { "id": 122, "tasks": ["22.3"] },
+    { "id": 123, "tasks": ["22.4"] },
+    { "id": 124, "tasks": ["22.5"] },
+    { "id": 125, "tasks": ["24.1"] },
+    { "id": 126, "tasks": ["24.2"] },
+    { "id": 127, "tasks": ["24.3"] },
+    { "id": 128, "tasks": ["24.4"] },
+    { "id": 129, "tasks": ["24.5"] },
+    { "id": 130, "tasks": ["26.1"] }
   ]
 }
 ```
