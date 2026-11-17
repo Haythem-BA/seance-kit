@@ -661,7 +661,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can open `/spirit-board/` locally to see the new Game_Screen before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 20. Game_Phone views and Role parts
+- [x] 20. Game_Phone views and Role parts
   - [x] 20.1 Add the Game_Phone page style
     - `look.ts`: `PHONE_CSS` (the `[hidden]` rule first, only `var(--…)` values) for every view of 17.1: page background with the faint warm glow, gold small-capital headings, cream body text of at least 16 px, controls in every state, the Away overlay and Upright_Note hooks; the existing classes (`role-block`, `clue-list`, `fake-tell`, `clue-blink`, `heart-button`, `heart-pulse`) move to variables; remove `PAGE_CSS`
     - `phone.ts`: export `installPhoneLook(doc)` (variables on `<html>`, one `<style>` with `PHONE_CSS`, `loadThemeFonts`); `render` no longer adds a `<style>`; `clients/phone/spirit-board.ts` calls `installPhoneLook(document)` before `startPhoneShell`
@@ -767,7 +767,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: one example: the Waiting_View shows the player's name and the hint; the lost End_View has the `out` candle and the won End_View the `cold` one (17.16); the existing view cases still find `.waiting-view` and `.end-view` with the same text (17.1)
     - _Requirements: 17.1, 17.16_
 
-  - [ ] 20.21 Fix the join glow edge and let the Spirit_Glass show through the Flash
+  - [x] 20.21 Fix the join glow edge and let the Spirit_Glass show through the Flash
     - `look.ts` (`PHONE_CSS`), as in item 6 of the design part "Phone shell polish": `.join-header` light as `ellipse closest-side`, fading to transparent inside the box; `.signal-flash { opacity: var(--m-phone-flash-opacity) }`
     - `motion.ts`: `PHONE_FLASH_OPACITY = 0.35`; `look.ts`: `themeVars()` gets `--m-phone-flash-opacity`
     - `look.test.ts`: one example: `PHONE_CSS` uses `closest-side` for `.join-header` and sets the `.signal-flash` opacity from the variable (17.4, 18.11); keep all flash tests passing

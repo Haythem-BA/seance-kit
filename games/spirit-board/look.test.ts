@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as M from "./motion.ts";
 import {
   BACKGROUND,
   FAKE_TELL_CLASS,
@@ -107,6 +108,12 @@ describe("Theme variables (1.1, 1.3, 1.4)", () => {
     expect(m).not.toBeNull();
     expect(m![1]).toContain("color: var(--c-danger-text)");
     expect(m![1]).not.toMatch(/--c-danger\)/);
+  });
+
+  it("17.4, 18.11: the join glow reaches 0 at the closest side, and the Flash opacity comes from its variable", () => {
+    expect(PHONE_CSS).toMatch(/\.join-header\s*\{[^}]*radial-gradient\(ellipse closest-side at 50% 30%/);
+    expect(PHONE_CSS).toMatch(/\.signal-flash\s*\{\s*opacity: var\(--m-phone-flash-opacity\);?\s*\}/);
+    expect(themeVars()["--m-phone-flash-opacity"]).toBe(`${M.PHONE_FLASH_OPACITY}`);
   });
 });
 

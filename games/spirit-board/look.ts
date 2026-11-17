@@ -42,6 +42,7 @@ export function themeVars(): Readonly<Record<string, string>> {
   vars["--m-glow-loop"] = `${M.GLOW_LOOP_CALM_MS}ms`;
   vars["--m-phone-smoke-rise"] = `${M.PHONE_SMOKE_RISE_PX}px`;
   vars["--m-phone-smoke-opacity"] = `${M.PHONE_SMOKE_OPACITY}`;
+  vars["--m-phone-flash-opacity"] = `${M.PHONE_FLASH_OPACITY}`;
   vars["--m-lost-smoke-life"] = `${M.LOST_SMOKE_LIFE_MS}ms`;
   vars["--m-disabled"] = `${M.DISABLED_OPACITY}`;
   vars["--signal-flash-bg"] = THEME.colours.glassLit;
@@ -380,7 +381,7 @@ html, body {
   overflow-wrap: anywhere;
 }
 .join-header {
-  background: radial-gradient(circle at 50% 30%, var(--c-phone-glow), transparent 70%);
+  background: radial-gradient(ellipse closest-side at 50% 30%, var(--c-phone-glow), transparent);
 }
 .join-header h1 {
   margin: 0 0 8px;
@@ -632,6 +633,10 @@ section > button:disabled, .join-form button:disabled {
 @keyframes join-smoke-rise {
   from { opacity: var(--m-phone-smoke-opacity); transform: translateY(0); }
   to { opacity: 0; transform: translateY(calc(var(--m-phone-smoke-rise) * -1)); }
+}
+/* Flash: the kit's full-page layer is dimmed, so the lit Spirit_Glass under it stays the bright spot. */
+.signal-flash {
+  opacity: var(--m-phone-flash-opacity);
 }
 .grants {
   margin-top: 16px;
