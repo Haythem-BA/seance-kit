@@ -29,7 +29,7 @@ describe("look (1.3)", () => {
   });
 
   it("18.14, 18.7: the Fake_Tell flicker and the heart pulse use the Motion and Theme variables", () => {
-    expect(PHONE_CSS).toMatch(new RegExp(`\\.${FAKE_TELL_CLASS}\\.flick\\s*\\{[^}]*background:\\s*var\\(--c-violet\\)`));
+    expect(PHONE_CSS).toMatch(new RegExp(`\\.${FAKE_TELL_CLASS}\\.flick\\s*\\{[^}]*background:\\s*var\\(--c-fake-tell\\)`));
     expect(PHONE_CSS).not.toContain("fake-tell-flick");
     expect(PHONE_CSS).toMatch(new RegExp(`\\.${HEART_BUTTON_PULSE_CLASS}\\s*\\{[^}]*animation:[^;]*var\\(--m-pulse-ms\\)`));
     expect(PHONE_CSS).toMatch(new RegExp(`\\.${HEART_BUTTON_GLOW_CLASS}\\s*\\{[^}]*animation:[^;]*var\\(--m-pulse-ms\\)`));

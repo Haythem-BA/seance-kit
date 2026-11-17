@@ -755,7 +755,7 @@ section > button:disabled, .join-form button:disabled {
 
 /* Fake_Tell: the phone starts each flick through the flick gate and adds .flick for FAKE_TELL_FLICK_MS. The card turns violet; the text colour, size and place stay. */
 .${FAKE_TELL_CLASS}.${FLICK_CLASS} {
-  background: var(--c-violet);
+  background: var(--c-fake-tell);
 }
 
 /* Clue_Blink: one brightening of the whole Clue list; the text only gets brighter */

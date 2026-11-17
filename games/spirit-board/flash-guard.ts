@@ -360,14 +360,14 @@ function redRuns(effect: RedEffect, colours: ThemeColours): RedRun[] {
         },
       ];
     case "phone-clue-blink":
-      return [hex("paper"), hex("paperInk"), hex("violet")].map((c) => ({
+      return [hex("paper"), hex("paperInk"), hex("fakeTell")].map((c) => ({
         top: brightened(c, CLUE_BLINK_BRIGHTNESS),
         lo: 0,
         hi: 1,
         unders: [c],
       }));
     case "phone-fake-flick":
-      return [{ top: hex("violet"), lo: 0, hi: 1, unders: [hex("paper"), hex("paperInk")] }];
+      return [{ top: hex("fakeTell"), lo: 0, hi: 1, unders: [hex("paper"), hex("paperInk")] }];
     case "phone-spirit-glass":
       return [{ top: hex("glassLit"), lo: 0, hi: 1, unders: [hex("glassDark")] }];
   }

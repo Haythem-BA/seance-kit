@@ -1604,6 +1604,18 @@
         "chatSessionId": "sess_52026fac-e494-4371-8b80-a4530b7ad059",
         "timestamp": 1794926117850
       }
+    ],
+    "24.2 Add the colour, font and Theme checks": [
+      {
+        "executionId": "2b9e95a4-e088-4c7d-8648-69ef65093342",
+        "chatSessionId": "sess_1179e2fa-f20b-433d-87b7-939839effef0",
+        "timestamp": 1794926237910
+      },
+      {
+        "executionId": "2b9e95a4-e088-4c7d-8648-69ef65093342",
+        "chatSessionId": "sess_1179e2fa-f20b-433d-87b7-939839effef0",
+        "timestamp": 1794926736677
+      }
     ]
   }
 }

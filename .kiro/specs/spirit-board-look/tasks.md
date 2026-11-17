@@ -815,7 +815,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/spirit-board-files.test.ts`: the outputs case checks the new list, titled with 14.8
     - _Requirements: 23.3_
 
-  - [ ] 24.2 Add the colour, font and Theme checks
+  - [x] 24.2 Add the colour, font and Theme checks
     - Create `tests/spirit-board-look-files.test.ts` (reuses `maskSource` and `withoutComments`): no colour literal or font family name, comments excluded, in any Game_Folder file other than `theme.ts` and the test files (1.2); Theme checks of the design table "Theme colours": page backgrounds ≤ 0.05 (1.3, 7.1), `darkLetter` on `wood` ≥ 3:1 (8.9), `lostLetter` on `woodLost`, and on `woodLost` under `lostShade`, above 1:1 and ≤ 1.5:1 (14.4), `lostName` on `woodLost` ≥ 3:1 (14.5), `roomLost` and `woodLost` darker than `room` and `wood` (14.3), `cream` on `phoneBg` ≥ 4.5:1 (17.13), texts over the Fog at its Frenzy opacity (7.5); `theme.ts` has no run-time import, no type-only import from outside `kit/` and no function (1.12, 23.13); each failure names the file or Theme entry and the value
     - If a check fails, move the colour or font name into `theme.ts` in this task
     - _Requirements: 1.2, 1.3, 1.12, 7.1, 7.5, 8.9, 14.3, 14.4, 14.5, 17.13, 23.2, 23.13_

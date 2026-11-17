@@ -66,7 +66,7 @@ export const THEME = {
     wonTextGlow: "#b8c8ff", // cold glow of the Won text
     paper: "#e9dcbc", // QR_Card and Clue_Card paper
     paperInk: "#2a1e14", // QR_Card and Clue_Card ink
-    violet: "#7a5cc8", // Fake_Tell flick card
+    fakeTell: "#7a5cc8", // Fake_Tell flick card
     glassDark: "#2a3240", // Spirit_Glass
     glassLit: "#e4f0ff", // the Flash (`--signal-flash-bg`)
     controlFill: "#1a120d", // buttons and inputs
