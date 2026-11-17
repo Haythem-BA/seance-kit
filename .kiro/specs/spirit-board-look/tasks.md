@@ -657,7 +657,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 8: A Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.2, 4.9, 4.12, 4.13, 18.7, 18.8**
 
-- [ ] 21. Checkpoint - Game_Phone views and Role parts
+- [x] 21. Checkpoint - Game_Phone views and Role parts
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can open `/spirit-board/phone/` on a phone to see the new views before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
