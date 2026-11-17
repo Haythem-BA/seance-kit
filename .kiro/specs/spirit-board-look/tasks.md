@@ -793,7 +793,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: the Rumble starts at the Calm level before any notice and ramps on a notice (20.4); a notice kept from outside a Guide view is used when the Guide view shows (20.11); leaving the Guide view stops it (20.13); no Rumble without sound at the time the view is built (20.9)
     - _Requirements: 20.4, 20.9, 20.11, 20.13_
 
-  - [ ] 22.5 Add the haptic checks
+  - [x] 22.5 Add the haptic checks
     - `phone.test.ts` with a fake `navigator.vibrate` and a fake switch haptic: one Short_Buzz per Heart_Button tap inside the tap handler, before any `await`, also without sound (21.1, 21.5); no vibration for a Medium_Signal, Wrong_Notice, Beat_Cue, Intensity_Notice, Clue_Set or the Start_Tap (21.3); a haptic that throws or does nothing leaves the tap, the Thump and the Tap_Event working (21.6); the Short_Buzz is the kit Tap_Haptic with its duration (21.2)
     - Change code only if a check fails
     - _Requirements: 21.1, 21.2, 21.3, 21.5, 21.6_

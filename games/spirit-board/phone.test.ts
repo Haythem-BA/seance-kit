@@ -6,6 +6,7 @@ import { createSignalOutput } from "../../kit/outputs/signal-output.ts";
 import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { LoopSpec, SoundSpec } from "../../kit/outputs/sounds.ts";
+import { TAP_HAPTIC_MS, createTapHaptic } from "../../kit/outputs/haptic.ts";
 import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import { blend } from "./blend.ts";
@@ -1195,5 +1196,154 @@ describe("Rumble (20.4, 20.6, 20.9, 20.11, 20.13)", () => {
     expect(rig.plays).toEqual([STING]);
     expect(rig.loops).toHaveLength(1);
     expect(rig.loops[0]!.stops).toEqual([]);
+  });
+});
+
+describe("haptics (21.1, 21.2, 21.3, 21.5, 21.6)", () => {
+  // A fake AudioOut that records each play. `running.v` is the context state.
+  function hapticAudio(running: { v: boolean }) {
+    const plays: SoundSpec[] = [];
+    const audio = {
+      supported: true,
+      resume: () => Promise.resolve(),
+      isRunning: () => running.v,
+      play: (spec: SoundSpec) => {
+        plays.push(spec);
+      },
+    };
+    return { audio, plays };
+  }
+
+  // A fake navigator.vibrate that records each duration.
+  const recordingVibrate = (buzzes: number[]) => (ms: number) => {
+    buzzes.push(ms);
+    return true;
+  };
+
+  it("21.1, 21.2: each Heart_Button tap runs one Short_Buzz of TAP_HAPTIC_MS, inside the click handler, and the Tap_Event is sent", () => {
+    const running = { v: true };
+    const { audio, plays } = hapticAudio(running);
+    const buzzes: number[] = [];
+    const feedback = createTapFeedback({
+      haptic: createTapHaptic({ vibrate: recordingVibrate(buzzes), clickSwitch: () => {} }),
+      audio,
+      soundStatus: createSoundStatus("granted"),
+    });
+    const t = setup("granted", "granted", { audio: audio as unknown as AudioOut, feedback });
+    t.joined();
+    t.priv(roles(["keeper"]));
+    const heart = t.byClass("heart-button")[0]!;
+    heart.fire("click");
+    // The test body is synchronous, so this check also shows the buzz came before any await.
+    expect(buzzes).toEqual([TAP_HAPTIC_MS]);
+    heart.fire("click");
+    expect(buzzes).toEqual([TAP_HAPTIC_MS, TAP_HAPTIC_MS]);
+    expect(t.sent.filter((p) => JSON.stringify(p) === JSON.stringify({ k: "tap" }))).toHaveLength(2);
+    expect(plays).toEqual([THUMP, THUMP]);
+    expect(t.w.vibrations).toEqual([]); // the phone never calls navigator.vibrate itself
+  });
+
+  it("21.1, 21.5: a Heart_Button tap buzzes with no sound: the context is stopped, or the Sound_Status is not granted", () => {
+    const stopped = hapticAudio({ v: false });
+    const buzzes: number[] = [];
+    const stoppedFeedback = createTapFeedback({
+      haptic: createTapHaptic({ vibrate: recordingVibrate(buzzes), clickSwitch: () => {} }),
+      audio: stopped.audio,
+      soundStatus: createSoundStatus("granted"),
+    });
+    const a = setup("granted", "granted", { audio: stopped.audio as unknown as AudioOut, feedback: stoppedFeedback });
+    a.joined();
+    a.priv(roles(["keeper"]));
+    a.byClass("heart-button")[0]!.fire("click");
+    expect(buzzes).toEqual([TAP_HAPTIC_MS]);
+    expect(stopped.plays).toEqual([]);
+    expect(a.sent).toContainEqual({ k: "tap" });
+
+    const denied = hapticAudio({ v: true });
+    const deniedFeedback = createTapFeedback({
+      haptic: createTapHaptic({ vibrate: recordingVibrate(buzzes), clickSwitch: () => {} }),
+      audio: denied.audio,
+      soundStatus: createSoundStatus("denied"),
+    });
+    const b = setup("granted", "granted", { audio: denied.audio as unknown as AudioOut, feedback: deniedFeedback });
+    b.joined();
+    b.priv(roles(["keeper"]));
+    b.byClass("heart-button")[0]!.fire("click");
+    expect(buzzes).toEqual([TAP_HAPTIC_MS, TAP_HAPTIC_MS]);
+    expect(denied.plays).toEqual([]);
+    expect(b.sent).toContainEqual({ k: "tap" });
+  });
+
+  it("21.2: with no navigator.vibrate the kit Tap_Haptic clicks the switch once per tap instead", () => {
+    const running = { v: true };
+    const { audio } = hapticAudio(running);
+    let clicks = 0;
+    const haptic = createTapHaptic({ vibrate: null, clickSwitch: () => void (clicks += 1) });
+    const feedback = createTapFeedback({ haptic, audio, soundStatus: createSoundStatus("granted") });
+    const t = setup("granted", "granted", { audio: audio as unknown as AudioOut, feedback });
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.byClass("heart-button")[0]!.fire("click");
+    expect(clicks).toBe(1);
+    expect(t.w.vibrations).toEqual([]);
+  });
+
+  it("21.3: no message from the screen starts a vibration: Medium_Signal, Wrong_Notice, Beat_Cue, Intensity_Notice, Clue_Set or the join", () => {
+    const running = { v: true };
+    const { audio } = hapticAudio(running);
+    const buzzes: number[] = [];
+    let clicks = 0;
+    const haptic = createTapHaptic({ vibrate: recordingVibrate(buzzes), clickSwitch: () => void (clicks += 1) });
+    const feedback = createTapFeedback({ haptic, audio, soundStatus: createSoundStatus("granted") });
+    // The Medium_Signal goes through the real signal output, which has no haptic port.
+    const out = createSignalOutput({ audio, flash: { show: () => {} } });
+    const t = setup("granted", "granted", {
+      audio: audio as unknown as AudioOut,
+      feedback,
+      signal: (sound) => {
+        out.signal(sound);
+      },
+    });
+    // The Start_Tap lives in clients/phone/start-tap.ts; the join is the nearest step inside this module.
+    t.joined();
+    expect(buzzes).toEqual([]);
+    t.priv(roles(["guide", "seer", "medium", "keeper"]));
+    expect(buzzes).toEqual([]);
+    t.priv({ k: "signal" }); // Medium_Signal
+    expect(buzzes).toEqual([]);
+    t.emit({ e: "broadcast", p: { k: "wrong" } }); // Wrong_Notice
+    expect(buzzes).toEqual([]);
+    t.priv({ k: "beat" }); // Beat_Cue
+    expect(buzzes).toEqual([]);
+    t.priv({ k: "intensity", i: 10 }); // Intensity_Notice
+    expect(buzzes).toEqual([]);
+    t.priv({ k: "clues", c: [{ t: "a clue" }], n: 2, m: 5 }); // Clue_Set
+    expect(buzzes).toEqual([]);
+    expect(clicks).toBe(0);
+    expect(t.w.vibrations).toEqual([]);
+    expect(t.sent).not.toContainEqual({ k: "tap" });
+  });
+
+  it("21.6: a Tap_Haptic that throws, or does nothing, leaves the tap, the Thump and the Tap_Event working", () => {
+    const throwing = createTapHaptic({
+      vibrate: () => {
+        throw new Error("vibrate failed");
+      },
+      clickSwitch: () => {
+        throw new Error("switch failed");
+      },
+    });
+    const idle = createTapHaptic({ vibrate: () => false, clickSwitch: () => {} });
+    for (const haptic of [throwing, idle]) {
+      const running = { v: true };
+      const { audio, plays } = hapticAudio(running);
+      const feedback = createTapFeedback({ haptic, audio, soundStatus: createSoundStatus("granted") });
+      const t = setup("granted", "granted", { audio: audio as unknown as AudioOut, feedback });
+      t.joined();
+      t.priv(roles(["keeper"]));
+      expect(() => t.byClass("heart-button")[0]!.fire("click")).not.toThrow();
+      expect(plays).toEqual([THUMP]);
+      expect(t.sent).toContainEqual({ k: "tap" });
+    }
   });
 });

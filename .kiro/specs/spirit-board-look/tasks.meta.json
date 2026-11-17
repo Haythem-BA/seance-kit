@@ -1549,6 +1549,18 @@
         "chatSessionId": "sess_3579949f-2e91-4635-8994-400776febae3",
         "timestamp": 1794925365534
       }
+    ],
+    "22.5 Add the haptic checks": [
+      {
+        "executionId": "ec836c41-f99a-4300-8e73-815d4449f06e",
+        "chatSessionId": "sess_034900f2-e2a3-4c18-a82e-bd21bf5f066e",
+        "timestamp": 1794925442599
+      },
+      {
+        "executionId": "ec836c41-f99a-4300-8e73-815d4449f06e",
+        "chatSessionId": "sess_034900f2-e2a3-4c18-a82e-bd21bf5f066e",
+        "timestamp": 1794925567104
+      }
     ]
   }
 }
