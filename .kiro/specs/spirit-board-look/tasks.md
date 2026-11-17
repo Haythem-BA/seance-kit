@@ -838,8 +838,8 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Confirm that every criterion number listed in Requirement 23.1 appears in at least one `describe` or `it` title, and that no test is skipped or marked `todo` (Requirements 23.1, 23.3).
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 26. Look_Check checklist
-  - [ ] 26.1 Write the Look_Check checklist file
+- [x] 26. Look_Check checklist
+  - [x] 26.1 Write the Look_Check checklist file
     - Create `.kiro/specs/spirit-board-look/look-check.md`: the setup of Requirement 23.10 (Game_Screen at 1280 × 720 and 1920 × 1080 in Lobby, Playing with 0 letters, Playing with one letter left, Won and Lost; Game_Phone on a real iPhone and a real Android phone in portrait in every view of 17.1 and every Role_View combination of 18.15; Game_Phone at 360 × 640), the frame rate check of 22.6 (1920 × 1080, latest Chrome, 4 Role_Holders, one letter left, frames per second over 10 s, median ≥ 55), and one line per criterion number of Requirements 5 to 14, 17 to 20 and 22.6 with an empty pass or fail field
     - No screenshot and no pixel-comparison test (23.9)
     - The line for 14.1 holds: the Scare_Image shows (not the fallback face) at 1280 × 720 and 1920 × 1080, no frame edge is visible, and it is not brighter than it looks in the file. The lines for 6.11, 9.3, 17.8, 18.15 and 22.6 hold the exact setups those criteria name (8 Players with 16-grapheme names, the letters A, M, N, W and Z under the Glass_Window, the 360 × 640 page with both font sets, every Role_View with the longest Clues)
