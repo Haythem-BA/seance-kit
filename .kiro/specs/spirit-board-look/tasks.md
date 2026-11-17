@@ -591,7 +591,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `round-view.test.ts`: the case "5.8: … one ellipsis line …" becomes "5.8: the status line holds the full text, wraps with no ellipsis and hides when empty"; `screen-frame.test.ts`: one example: with a warning, `round.status` is not empty while Playing and is `""` in Won and in Lost (5.8)
     - _Requirements: 5.8_
 
-  - [ ] 18.11 Make the Cost_Text bigger with a steady glow
+  - [x] 18.11 Make the Cost_Text bigger with a steady glow
     - `draw-candle.ts`: `COST_FONT_UNITS` 32 → 60, new `COST_GLOW_UNITS = 10`; `shadowColor` danger and `shadowBlur = COST_GLOW_UNITS × k` with no function of time; right-align at `box.x + box.w − COST_GLOW_UNITS × k` and fit to `box.w − 2 × COST_GLOW_UNITS × k`, as in the design part "Bigger Cost_Text (task 18.11)"
     - `scene-layout.ts`: `COST_TEXT_H` 50 → 80; `COST_W` stays 160
     - No new test; Property 38 (the red area limit), the other `flash-guard.test.ts` cases, Property 11 and the Cost_Text place cases in `screen-frame.test.ts` must still pass; if Property 38 fails, stop and ask

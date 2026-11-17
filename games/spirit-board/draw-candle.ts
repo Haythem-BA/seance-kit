@@ -69,7 +69,8 @@ const LAYERS = [
 ] as const;
 const SMOKE_W = 3;
 const EMBER_R = 5;
-const COST_FONT_UNITS = 32;
+const COST_FONT_UNITS = 60;
+const COST_GLOW_UNITS = 10;
 const COST_FONT_MIN_UNITS = 12;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
@@ -277,14 +278,19 @@ function drawCostText(ctx: Ctx2D, text: string, box: Box, y: number, k: number):
   const min = COST_FONT_MIN_UNITS * k;
   ctx.font = `bold ${size}px ${stack}`;
   const w = ctx.measureText(text).width; // measured each frame, so a font that just loaded is used
-  if (w > box.w && w > 0) {
-    size = Math.max(min, (size * box.w) / w);
+  const glow = COST_GLOW_UNITS * k;
+  const fit = box.w - 2 * glow;
+  if (w > fit && w > 0) {
+    size = Math.max(min, (size * fit) / w);
     ctx.font = `bold ${size}px ${stack}`;
   }
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   ctx.fillStyle = THEME.colours.danger;
-  ctx.fillText(text, box.x + box.w, y);
+  // a steady glow: no function of time, so it adds no flash
+  ctx.shadowColor = THEME.colours.danger;
+  ctx.shadowBlur = glow;
+  ctx.fillText(text, box.x + box.w - glow, y);
 }
 
 /** Draws the Candle and the Cost_Text of this frame. Draws nothing for a part the frame lacks. */
