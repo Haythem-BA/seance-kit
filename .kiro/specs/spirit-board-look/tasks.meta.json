@@ -1616,6 +1616,18 @@
         "chatSessionId": "sess_1179e2fa-f20b-433d-87b7-939839effef0",
         "timestamp": 1794926736677
       }
+    ],
+    "25. Checkpoint - game spec file and source-text checks": [
+      {
+        "executionId": "3babe57f-8d8c-4096-952c-cdf48f94536c",
+        "chatSessionId": "sess_0f45c7da-0c5f-4b27-9b83-e3b1dde3ffce",
+        "timestamp": 1794942645339
+      },
+      {
+        "executionId": "a3afd970-43e5-4fc7-af81-cfa9cb5a96cc",
+        "chatSessionId": "sess_0f45c7da-0c5f-4b27-9b83-e3b1dde3ffce",
+        "timestamp": 1794942761169
+      }
     ]
   }
 }

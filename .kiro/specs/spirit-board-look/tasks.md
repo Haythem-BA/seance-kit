@@ -833,7 +833,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `tests/spirit-board-look-files.test.ts`: `games/spirit-board/rules.ts` has the SHA-256 of its content at the commit of task 14.14 (read with `git show` once while writing the test and stored in it) and every `FIELDS` entry of `board.ts` equals a table copied into the test (23.4, 5.9); `package.json` dependencies and the lockfile's package set equal those before task 1.1 (23.5); no file ending in an image or audio extension of 23.8 other than exactly `clients/public/scare/scare-face.jpg` (that one file exists, and no other image or audio file) and no `data:image` or `data:audio` text in the repository's tracked files outside `spike/` (23.8); no name from `.kiro/trademarks.txt`, case-insensitive whole word, in the Game_Folder, `PHANTOM_NAME_LIST` and the two game pages (16.1, 23.7); each game HTML page's `<body>` background equals `THEME.colours.room` and the page holds no other colour (1.13, 23.15)
     - _Requirements: 1.13, 5.9, 16.1, 23.4, 23.5, 23.7, 23.8, 23.15_
 
-- [ ] 25. Checkpoint - game spec file and source-text checks
+- [x] 25. Checkpoint - game spec file and source-text checks
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Confirm that every criterion number listed in Requirement 23.1 appears in at least one `describe` or `it` title, and that no test is skipped or marked `todo` (Requirements 23.1, 23.3).
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
