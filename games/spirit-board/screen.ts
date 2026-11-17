@@ -8,31 +8,31 @@
 import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import { JUMP_SCARE_MS, SCARE_IMAGE_PATH } from "./constants.ts";
-import { drawBoard } from "./draw-board.ts";
-import type { BoardCtx } from "./draw-board.ts";
-import { drawCandle } from "./draw-candle.ts";
-import type { Ctx2D } from "./draw-candle.ts";
-import { drawBlackout, drawRedEdge } from "./draw-effects.ts";
-import { drawEnds, drawScare } from "./draw-ends.ts";
-import { drawHeart } from "./draw-heart.ts";
-import { drawPlanchette } from "./draw-planchette.ts";
-import { drawRoom } from "./draw-room.ts";
-import { SCREEN_CSS, themeVars } from "./look.ts";
-import { loadThemeFonts } from "./fonts.ts";
-import { createLobbyView } from "./lobby-view.ts";
-import { createRoundView, PLAY_AGAIN_LABEL } from "./round-view.ts";
-import { createRoundHost } from "./round-host.ts";
-import type { HostLink } from "./round-host.ts";
-import type { Report, SeatMode } from "./rules.ts";
-import { initialFrameState, stepFrame } from "./screen-frame.ts";
-import type { FrameState, SceneFrame, ShellInfo } from "./screen-frame.ts";
-import { SOUND_RAMP_MS } from "./motion.ts";
-import { AMBIENCE, SCREEN_SOUNDS } from "./screen-sounds.ts";
-import type { ScreenSoundName } from "./screen-sounds.ts";
+import { drawBoard } from "./screen/draw/draw-board.ts";
+import type { BoardCtx } from "./screen/draw/draw-board.ts";
+import { drawCandle } from "./screen/draw/draw-candle.ts";
+import type { Ctx2D } from "./screen/draw/draw-candle.ts";
+import { drawBlackout, drawRedEdge } from "./screen/draw/draw-effects.ts";
+import { drawEnds, drawScare } from "./screen/draw/draw-ends.ts";
+import { drawHeart } from "./screen/draw/draw-heart.ts";
+import { drawPlanchette } from "./screen/draw/draw-planchette.ts";
+import { drawRoom } from "./screen/draw/draw-room.ts";
+import { SCREEN_CSS, themeVars } from "./look/look.ts";
+import { loadThemeFonts } from "./look/fonts.ts";
+import { createLobbyView } from "./screen/lobby-view.ts";
+import { createRoundView, PLAY_AGAIN_LABEL } from "./screen/round-view.ts";
+import { createRoundHost } from "./host/round-host.ts";
+import type { HostLink } from "./host/round-host.ts";
+import type { Report, SeatMode } from "./rules/rules.ts";
+import { initialFrameState, stepFrame } from "./screen/screen-frame.ts";
+import type { FrameState, SceneFrame, ShellInfo } from "./screen/screen-frame.ts";
+import { SOUND_RAMP_MS } from "./look/motion.ts";
+import { AMBIENCE, SCREEN_SOUNDS } from "./screen/screen-sounds.ts";
+import type { ScreenSoundName } from "./screen/screen-sounds.ts";
 
-export { LOBBY_TASK_TEXT as TASK_TEXT, LOBBY_TITLE_TEXT as TITLE_TEXT, START_LABEL as START_TEXT } from "./lobby-view.ts";
+export { LOBBY_TASK_TEXT as TASK_TEXT, LOBBY_TITLE_TEXT as TITLE_TEXT, START_LABEL as START_TEXT } from "./screen/lobby-view.ts";
 export const PLAY_AGAIN_TEXT = PLAY_AGAIN_LABEL;
-export { JOIN_FAILED_MESSAGE as JOIN_FAILED_TEXT } from "./lobby-view.ts";
+export { JOIN_FAILED_MESSAGE as JOIN_FAILED_TEXT } from "./screen/lobby-view.ts";
 
 export const SEAT_OPTIONS: readonly { mode: SeatMode; label: string }[] = [
   { mode: "share", label: "share roles" },

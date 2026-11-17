@@ -2,13 +2,13 @@
 import fc from "fast-check";
 import type { Json, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
-import { NAME_LIST } from "./names.ts";
-import { BOARD_H, BOARD_W, FIELDS } from "./board.ts";
+import { NAME_LIST } from "./rules/names.ts";
+import { BOARD_H, BOARD_W, FIELDS } from "./rules/board.ts";
 import { BEAT_INTERVAL_MS, CANDLE_START_MS, HOST_TICK_MS, LOCK_HOLD_MS, SHAKE_WINDOW_MS, TILT_FULL_SPEED } from "./constants.ts";
-import type { Rgba } from "./colour.ts";
-import { over, parseHex } from "./colour.ts";
-import type { IntensityInput } from "./intensity.ts";
-import type { DarkEffect, RedPart } from "./flash-guard.ts";
+import type { Rgba } from "../../kit/look/colour.ts";
+import { over, parseHex } from "../../kit/look/colour.ts";
+import type { IntensityInput } from "./rules/intensity.ts";
+import type { DarkEffect, RedPart } from "./look/flash-guard.ts";
 import {
   BOARD_LIGHT_OPACITY,
   CRACK_GLOW_FRENZY,
@@ -19,11 +19,11 @@ import {
   HEART_RESTING_GLOW,
   RED_EDGE_PEAK_FRENZY,
   WOOD_FACE_KEYS_PCT,
-} from "./motion.ts";
+} from "./look/motion.ts";
 import { THEME } from "./theme.ts";
-import { applyEvent, applyTilt, nextLetter, startRound, step } from "./rules.ts";
-import type { Phase, Report, Role, RoundState, Seat, SeatMode } from "./rules.ts";
-import type { FrameInput } from "./screen-frame.ts";
+import { applyEvent, applyTilt, nextLetter, startRound, step } from "./rules/rules.ts";
+import type { Phase, Report, Role, RoundState, Seat, SeatMode } from "./rules/rules.ts";
+import type { FrameInput } from "./screen/screen-frame.ts";
 
 /** A seed for the seeded generator: any uint32. */
 export const seedArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: 0xffffffff });

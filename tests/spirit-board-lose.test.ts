@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { BEAT_INTERVAL_MS, BEAT_LATE_MS, HOST_TICK_MS } from "../games/spirit-board/constants.ts";
-import { parseHostMsg } from "../games/spirit-board/wire.ts";
+import { parseHostMsg } from "../games/spirit-board/rules/wire.ts";
 import { createGameDriver, phantomOf, waitUntil } from "./helpers/spirit-board-driver.ts";
 
 const HOST_SEED = 20261204;

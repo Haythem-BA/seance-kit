@@ -161,32 +161,31 @@ describe("page background and stylesheets (Requirement 1.7)", () => {
 // Requirement 13.2: banned words in the pure files
 // ---------------------------------------------------------------------------
 
-/** The pure files of the design's file layout, marked "(pure)". */
+/** The pure files of the design's file layout, marked "(pure)". colour.ts moved to kit/look/. */
 const PURE_FILES = [
   "constants.ts",
-  "random.ts",
-  "board.ts",
-  "names.ts",
-  "clues.ts",
-  "rules.ts",
-  "wire.ts",
-  "phantom-names.ts",
-  "round-host.ts",
-  "phantom-bot.ts",
-  "screen-fx.ts",
-  "phone-view.ts",
-  "motion.ts",
-  "blend.ts",
-  "intensity.ts",
-  "colour.ts",
-  "scene-layout.ts",
-  "flash-guard.ts",
-  "motion-paths.ts",
-  "seat-rows.ts",
-  "screen-frame.ts",
-  "guide-dial.ts",
-  "phone-fx.ts",
-].map((f) => `${GAME_FOLDER}/${f}`);
+  "rules/random.ts",
+  "rules/board.ts",
+  "rules/names.ts",
+  "rules/clues.ts",
+  "rules/rules.ts",
+  "rules/wire.ts",
+  "host/phantom-names.ts",
+  "host/round-host.ts",
+  "host/phantom-bot.ts",
+  "screen/screen-fx.ts",
+  "phone/phone-view.ts",
+  "look/motion.ts",
+  "look/blend.ts",
+  "rules/intensity.ts",
+  "screen/scene-layout.ts",
+  "look/flash-guard.ts",
+  "look/motion-paths.ts",
+  "host/seat-rows.ts",
+  "screen/screen-frame.ts",
+  "phone/guide-dial.ts",
+  "phone/phone-fx.ts",
+].map((f) => `${GAME_FOLDER}/${f}`).concat(["kit/look/colour.ts"]);
 
 const BANNED_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
   ["document", /\bdocument\b/g],
@@ -228,9 +227,9 @@ export function findBannedWords(source: string): string[] {
 describe("banned words in the pure files (Requirement 13.2)", () => {
   it("lists only files that exist", () => {
     for (const f of PURE_FILES) expect(existsSync(path.join(ROOT, f)), f).toBe(true);
-    expect(PURE_FILES).toContain(`${GAME_FOLDER}/rules.ts`);
-    expect(PURE_FILES).toContain(`${GAME_FOLDER}/round-host.ts`);
-    expect(PURE_FILES).toContain(`${GAME_FOLDER}/phantom-bot.ts`);
+    expect(PURE_FILES).toContain(`${GAME_FOLDER}/rules/rules.ts`);
+    expect(PURE_FILES).toContain(`${GAME_FOLDER}/host/round-host.ts`);
+    expect(PURE_FILES).toContain(`${GAME_FOLDER}/host/phantom-bot.ts`);
   });
 
   it("no pure file uses a banned word outside comments", () => {
@@ -397,7 +396,7 @@ describe("no trademarked names (Requirement 14.5)", () => {
 
   it("no name from .kiro/trademarks.txt appears, in any letter case, in the Game_Folder, game.yaml or the two game pages", () => {
     const files = [...new Set([...listFiles(GAME_FOLDER), GAME_YAML, ...GAME_PAGES])];
-    expect(files).toContain(`${GAME_FOLDER}/rules.ts`);
+    expect(files).toContain(`${GAME_FOLDER}/rules/rules.ts`);
     const found = files.flatMap((f) => {
       const text = read(f);
       const lower = text.toLowerCase();

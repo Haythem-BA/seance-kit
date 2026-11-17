@@ -50,7 +50,6 @@ export const FLASH_DARK_BELOW = 0.8; // the darker state must lie below this Rel
 export const FLASH_FIELD_SHARE = 0.25; // share of a Flash_Field the changed pixels must cover
 
 // Red flash numbers
-export const RED_SATURATED_SHARE = 0.8; // R / (R + G + B) in Linear_RGB at or above this is Saturated_Red
-export const RED_MEASURE_FACTOR = 320; // Red_Measure = (R - G - B) * this, in Linear_RGB
+// RED_SATURATED_SHARE and RED_MEASURE_FACTOR live in kit/look/colour.ts
 export const RED_MIN_CHANGE = 20; // a change in Red_Measure counts when it is above this
 export const MAX_FRAME_MS = 100; // longest frame time the Game_Screen's frame step uses (Requirement 3.15)

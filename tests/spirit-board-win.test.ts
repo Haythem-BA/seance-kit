@@ -4,13 +4,13 @@
 // to the Seer only.
 
 import { describe, expect, it } from "vitest";
-import { FIELDS } from "../games/spirit-board/board.ts";
-import { matchSet } from "../games/spirit-board/clues.ts";
+import { FIELDS } from "../games/spirit-board/rules/board.ts";
+import { matchSet } from "../games/spirit-board/rules/clues.ts";
 import { DRIFT_SPEED, POINTER_MAX_SPEED, TILT_DEAD_ZONE, TILT_FULL_SPEED } from "../games/spirit-board/constants.ts";
-import { guideVelocity, nextLetter } from "../games/spirit-board/rules.ts";
-import type { RoundState } from "../games/spirit-board/rules.ts";
-import { parseHostMsg } from "../games/spirit-board/wire.ts";
-import type { HostMsg, WireClue } from "../games/spirit-board/wire.ts";
+import { guideVelocity, nextLetter } from "../games/spirit-board/rules/rules.ts";
+import type { RoundState } from "../games/spirit-board/rules/rules.ts";
+import { parseHostMsg } from "../games/spirit-board/rules/wire.ts";
+import type { HostMsg, WireClue } from "../games/spirit-board/rules/wire.ts";
 import { createGameDriver, phantomOf, waitUntil } from "./helpers/spirit-board-driver.ts";
 
 const HOST_SEED = 20261204;

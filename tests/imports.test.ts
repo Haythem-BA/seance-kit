@@ -209,7 +209,7 @@ export const PURE_CONTROLLER_FILES = [
 ];
 
 /** The only kit/ folders games/spirit-board may import (Requirement 14.1). */
-const SPIRIT_BOARD_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms"];
+const SPIRIT_BOARD_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms", "kit/look"];
 
 /** Reason when a relative import from `from` to `to` (both repo-relative) breaks a rule, else null. */
 function checkRelative(from: string, to: string, typeOnly: boolean): string | null {
@@ -224,6 +224,7 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
     case "kit":
       if (toTop !== "kit") return `kit/ never imports ${toTop}/`;
       if (fromArea === "kit/sync" && toArea !== "kit/sync") return `kit/sync imports nothing outside kit/sync (got ${toArea})`;
+      if (fromArea === "kit/look" && toArea !== "kit/look") return `kit/look imports nothing outside kit/look (got ${toArea})`;
       if (fromArea === "kit/phantoms") {
         if (toArea === "kit/sync" || toArea === "kit/phantoms" || PURE_CONTROLLER_FILES.includes(to)) return null;
         if (toArea === "kit/inputs" || toArea === "kit/outputs") {
@@ -253,7 +254,7 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
       if (fromArea === "games/spirit-board") {
         return SPIRIT_BOARD_KIT_AREAS.includes(toArea)
           ? null
-          : `games/spirit-board imports only kit/lobby, kit/sync, kit/inputs, kit/outputs, kit/phantoms and its own folder (got ${toArea})`;
+          : `games/spirit-board imports only kit/lobby, kit/sync, kit/inputs, kit/outputs, kit/phantoms, kit/look and its own folder (got ${toArea})`;
       }
       return toTop === "kit" ? null : `games/ imports only kit/ and their own folder (got ${toArea})`;
     default:
@@ -565,7 +566,7 @@ describe("import rules: checkImports on fake imports", () => {
   });
 
   it("limits server/ to kit/lobby, kit/sync, ws and node:*", () => {
-    expect(violationsOf("server/a.ts", ['import { r } from "../games/spirit-board/rules.ts";'])).toHaveLength(1);
+    expect(violationsOf("server/a.ts", ['import { r } from "../games/spirit-board/rules/rules.ts";'])).toHaveLength(1);
     expect(violationsOf("server/a.ts", ['import { c } from "../clients/screen/main.ts";'])).toHaveLength(1);
     expect(violationsOf("server/a.ts", ['import { p } from "../kit/phantoms/phantom.ts";'])).toHaveLength(1);
     expect(violationsOf("server/a.ts", ['import { u } from "uqr";'])).toHaveLength(1);

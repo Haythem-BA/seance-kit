@@ -7,8 +7,8 @@
 
 import { describe, expect, it } from "vitest";
 import { GRACE_MS } from "../kit/lobby/lobby.ts";
-import { clueSet, letterNumber } from "../games/spirit-board/rules.ts";
-import { parseHostMsg, rolesMsg } from "../games/spirit-board/wire.ts";
+import { clueSet, letterNumber } from "../games/spirit-board/rules/rules.ts";
+import { parseHostMsg, rolesMsg } from "../games/spirit-board/rules/wire.ts";
 import { createGameDriver, phantomOf, sleep, waitUntil } from "./helpers/spirit-board-driver.ts";
 
 const HOST_SEED = 20261204;

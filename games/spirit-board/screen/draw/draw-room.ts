@@ -1,0 +1,141 @@
+// Canvas drawing of the room (Requirements 7.1, 7.6, 7.7, 14.3): the room colour, the Fog, the
+// Dust_Motes, the Board_Light and, in the Lobby, the Lobby_Candle. It draws only what the
+// `SceneFrame` holds, reads colours from `THEME`, and reads no clock, state or random source.
+import { blend } from "../../look/blend.ts";
+import { drawCandle, drawFlameLook } from "./draw-candle.ts";
+import type { Ctx2D } from "./draw-candle.ts";
+import {
+  BOARD_LIGHT_REACH,
+  CANDLE_DISH_H,
+  CANDLE_H,
+  CANDLE_W,
+  DUST_MOTE_R,
+  FLAME_CALM_H,
+  WAX_FULL_H,
+  WICK_H,
+} from "../scene-layout.ts";
+import { FOG_BANDS, FOG_PATCH_OPACITY_SHARE, FRENZY_TINT_MAX } from "../../look/motion.ts";
+import type { SceneFrame } from "../screen-frame.ts";
+import { THEME } from "../../theme.ts";
+
+const FOG_PATCH_X = [0.4, 0.62]; // each patch's centre, as a share of the window width
+const FOG_PATCH_Y = [0.7, 0.4]; // each patch's centre, as a share of the window height
+const FOG_PATCH_H = 0.22; // half a patch's height, as a share of the window height
+const FOG_PATCH_W = 0.5; // half a patch's width, as a share of the window width
+
+const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
+
+/** `#rrggbb` plus an opacity in [0, 1] as `#rrggbbaa`. */
+function withAlpha(hex: string, a: number): string {
+  const v = Math.round(clamp01(a) * 255);
+  return hex.slice(0, 7) + v.toString(16).padStart(2, "0");
+}
+
+/** A warm radial light centred on (cx, cy): `opacity` at the centre, 0 at `radius` and beyond. */
+function drawLight(ctx: Ctx2D, cx: number, cy: number, radius: number, opacity: number): void {
+  const a = clamp01(opacity);
+  if (a <= 0 || !(radius > 0)) return;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+  g.addColorStop(0, withAlpha(THEME.colours.glow, a));
+  g.addColorStop(1, withAlpha(THEME.colours.glow, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** The Fog: two soft elliptic patches at different heights that drift sideways in opposite ways. */
+function drawFog(ctx: Ctx2D, scene: SceneFrame, fog: NonNullable<SceneFrame["fog"]>): void {
+  const a = clamp01(fog.opacity * FOG_PATCH_OPACITY_SHARE);
+  const { w, h } = scene.layout.win;
+  if (a <= 0 || !(w > 0) || !(h > 0)) return;
+  for (let p = 0; p < FOG_BANDS; p++) {
+    const sign = p % 2 === 0 ? 1 : -1; // the second patch drifts by −offset
+    const cx = w * FOG_PATCH_X[p % FOG_PATCH_X.length]! + sign * fog.offset * scene.layout.scale;
+    const cy = h * FOG_PATCH_Y[p % FOG_PATCH_Y.length]!;
+    const rx = w * FOG_PATCH_W;
+    const ry = h * FOG_PATCH_H;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx); // a round gradient squashed into an ellipse
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, withAlpha(THEME.colours.fog, a));
+    g.addColorStop(1, withAlpha(THEME.colours.fog, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * The Dust_Motes: small dots at their CSS pixel places, each with its own opacity. The places
+ * cover the whole window height (a mote rises from the bottom edge to the top edge), so nothing
+ * here clips them to a strip.
+ */
+function drawDust(ctx: Ctx2D, scene: SceneFrame, dust: NonNullable<SceneFrame["dust"]>): void {
+  const r = DUST_MOTE_R * scene.layout.scale;
+  if (!(r > 0)) return;
+  ctx.save();
+  ctx.fillStyle = THEME.colours.dust;
+  for (const m of dust) {
+    const a = clamp01(m.alpha);
+    if (a <= 0) continue;
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The Lobby_Candle: full wax on its dish and a burning flame, standing on `base`. */
+function drawLobbyCandle(ctx: Ctx2D, scene: SceneFrame, c: NonNullable<SceneFrame["lobbyCandle"]>): void {
+  const k = c.scale;
+  if (!(k > 0)) return;
+  const box = { x: c.base.x - (CANDLE_W / 2) * k, y: c.base.y - CANDLE_H * k, w: CANDLE_W * k, h: CANDLE_H * k };
+  const wickY = c.base.y - (CANDLE_DISH_H + WAX_FULL_H + WICK_H) * k;
+  // The Candle drawing takes its scale from the layout; the Lobby_Candle has its own scale field.
+  drawCandle(ctx, {
+    parts: scene.parts,
+    layout: { ...scene.layout, scale: k },
+    drawnI: scene.drawnI,
+    candle: { ...c, smoke: [], box, waxHeight: WAX_FULL_H * k, wickY, lit: false },
+  });
+  // `drawCandle` with `lit: false` draws the dish, wax and wick (no smoke, no ember); the burning
+  // flame, Glow and Smoke_Wisps come from the shared flame drawing.
+  drawFlameLook(ctx, c, c.base.x, wickY, k);
+}
+
+/** Draws the room parts of this frame, back to front. Draws nothing for a part the frame lacks. */
+export function drawRoom(ctx: Ctx2D, scene: SceneFrame): void {
+  const { w, h } = scene.layout.win;
+  ctx.save();
+  if (scene.room !== undefined) {
+    ctx.fillStyle = scene.room.colour;
+    ctx.fillRect(0, 0, w, h);
+  }
+  // Frenzy_Tint: a function of the Drawn_Intensity only, so it never pulses.
+  if (scene.room !== undefined && scene.drawnI > 0) {
+    ctx.fillStyle = withAlpha(THEME.colours.frenzyTint, blend(0, FRENZY_TINT_MAX, scene.drawnI));
+    ctx.fillRect(0, 0, w, h);
+  }
+  if (scene.fog !== undefined) drawFog(ctx, scene, scene.fog);
+  if (scene.dust !== undefined) drawDust(ctx, scene, scene.dust);
+  // Board_Light: in a Round, round the lit Candle's flame; in the Lobby, round the Lobby_Candle.
+  const k = scene.layout.scale;
+  const reach = BOARD_LIGHT_REACH;
+  const c = scene.candle;
+  if (c !== undefined && c.lit) {
+    const cx = c.box.x + c.box.w / 2;
+    drawLight(ctx, cx, c.wickY - (FLAME_CALM_H / 2) * k, reach * k, c.boardLight);
+  }
+  const lc = scene.lobbyCandle;
+  if (lc !== undefined) {
+    const cy = lc.base.y - (CANDLE_DISH_H + WAX_FULL_H + WICK_H + FLAME_CALM_H / 2) * lc.scale;
+    drawLight(ctx, lc.base.x, cy, reach * lc.scale, lc.boardLight);
+    drawLobbyCandle(ctx, scene, lc);
+  }
+  ctx.restore();
+}

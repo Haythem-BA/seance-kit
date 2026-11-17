@@ -4,11 +4,11 @@ import type { LoopSpec, SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { Json, Ms, PlayerId } from "../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenStatus, SendResult } from "../../kit/sync/screen-link.ts";
 import { CANDLE_START_MS, JUMP_SCARE_MS } from "./constants.ts";
-import type { HostLink } from "./round-host.ts";
+import type { HostLink } from "./host/round-host.ts";
 import { JOIN_FAILED_TEXT, PLAY_AGAIN_TEXT, START_TEXT, TASK_TEXT, mountSpiritBoardScreen } from "./screen.ts";
-import { AMBIENCE, HEART_SOUND, SCARE_SOUNDS } from "./screen-sounds.ts";
-import { LOST_TEXT } from "./screen-fx.ts";
-import { HEART_SOUND_LEVEL_CALM, HEART_SOUND_LEVEL_FRENZY } from "./motion.ts";
+import { AMBIENCE, HEART_SOUND, SCARE_SOUNDS } from "./screen/screen-sounds.ts";
+import { LOST_TEXT } from "./screen/screen-fx.ts";
+import { HEART_SOUND_LEVEL_CALM, HEART_SOUND_LEVEL_FRENZY } from "./look/motion.ts";
 import { THEME } from "./theme.ts";
 
 // The Phantom is the network boundary: a fake seat takes the id the test hands out when it joins.

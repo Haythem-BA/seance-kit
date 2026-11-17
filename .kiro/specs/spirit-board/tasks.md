@@ -467,7 +467,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Confirm that `.kiro/hooks/check.sh` reports no trademarked names from `.kiro/trademarks.txt`.
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 24. Move Spirit Board files into subfolders
+- [x] 24. Move Spirit Board files into subfolders
   - `git mv` each file to the folder in the map at the top of this file, its `.test.ts` with it; fix every relative import and every repo path in `tests/`; no other code change
   - `kit/look/colour.ts`: the two red numbers move in from `constants.ts`, so it imports nothing; its maths tests go to `kit/look/colour.test.ts`, the Theme checks stay in `games/spirit-board/look/colour.test.ts`
   - `tests/imports.test.ts`: `kit/look` joins the kit folders the game may import, and `kit/look` imports nothing outside itself; `structure.md` shows the new tree

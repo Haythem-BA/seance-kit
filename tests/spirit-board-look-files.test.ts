@@ -14,8 +14,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { contrast, over, parseHex, relLum, type Rgba } from "../games/spirit-board/colour.ts";
-import { FOG_OPACITY_FRENZY } from "../games/spirit-board/motion.ts";
+import { contrast, over, parseHex, relLum, type Rgba } from "../kit/look/colour.ts";
+import { FOG_OPACITY_FRENZY } from "../games/spirit-board/look/motion.ts";
 import { THEME } from "../games/spirit-board/theme.ts";
 import { withoutComments } from "./spirit-board-files.test.ts";
 
@@ -79,7 +79,7 @@ const CSS_NAMED_COLOURS = new Set(
  * Only these exact strings in these files are exempt.
  */
 const NAME_LIST_EXEMPT: Record<string, readonly string[]> = {
-  [`${GAME_FOLDER}/names.ts`]: ["VIOLET"],
+  [`${GAME_FOLDER}/rules/names.ts`]: ["VIOLET"],
 };
 
 const HEX_COLOUR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})(?![0-9a-z_])/gi;
@@ -120,7 +120,7 @@ function expectContrastAtLeast(fg: ColourName, bgName: string, bg: Rgba, min: nu
 describe("Theme and Game_Folder text checks (Requirement 23.2)", () => {
   it("no Game_Folder file other than theme.ts and the tests holds a colour literal or a font family name outside comments (1.2)", () => {
     const files = checkedFiles();
-    expect(files).toContain(`${GAME_FOLDER}/flash-guard.ts`);
+    expect(files).toContain(`${GAME_FOLDER}/look/flash-guard.ts`);
     expect(files).toContain(`${GAME_FOLDER}/game.yaml`);
     const found = files.flatMap((f) => literalFindings(f, read(f)));
     expect(found).toEqual([]);

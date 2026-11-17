@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { contrast, isSaturatedRed, linearRgb, over, parseHex, redMeasure, redShare, relLum } from "./colour.ts";
+
+// The pure colour maths. The checks of the Spirit Board Theme colours are in
+// games/spirit-board/look/colour.test.ts.
+
+const BLACK = parseHex("#000000");
+const WHITE = parseHex("#ffffff");
+const RED = parseHex("#ff0000");
+const MID_GREY = parseHex("#808080");
+
+describe("parseHex", () => {
+  it("reads #rrggbb with alpha 1 and #rrggbbaa with alpha aa / 255, and rejects other text (1.3)", () => {
+    expect(parseHex("#9A0f1e")).toEqual({ r: 154, g: 15, b: 30, a: 1 });
+    expect(parseHex("#07060ad9")).toEqual({ r: 7, g: 6, b: 10, a: 0xd9 / 255 });
+    expect(parseHex("#00000000").a).toBe(0);
+    for (const bad of ["#fff", "000000", "#12345", "#1234567", "#gggggg", "red", ""]) expect(() => parseHex(bad), bad).toThrow();
+  });
+});
+
+describe("relLum and contrast (WCAG 2, 4.5)", () => {
+  it("relLum is 0 for black, 1 for white and about 0.2159 for mid grey #808080 (4.5)", () => {
+    expect(relLum(BLACK)).toBe(0);
+    expect(relLum(WHITE)).toBeCloseTo(1, 12);
+    expect(relLum(MID_GREY)).toBeCloseTo(0.2159, 4);
+  });
+
+  it("contrast of black on white is 21:1 in either order (4.5)", () => {
+    expect(contrast(BLACK, WHITE)).toBeCloseTo(21, 10);
+    expect(contrast(WHITE, BLACK)).toBeCloseTo(21, 10);
+    expect(contrast(MID_GREY, MID_GREY)).toBe(1);
+  });
+});
+
+describe("over (alpha mix, 4.5)", () => {
+  it("multiplies the colour's own alpha into the opacity, and mixes linearly in sRGB at opacity 0.5 (4.5)", () => {
+    const halfWhite = { ...WHITE, a: 0.5 };
+    expect(over(halfWhite, 1, BLACK)).toEqual(over(WHITE, 0.5, BLACK));
+    const mid = over(WHITE, 0.5, BLACK);
+    expect(mid.r).toBeCloseTo(127.5, 10);
+    expect(mid.g).toBeCloseTo(127.5, 10);
+    expect(mid.b).toBeCloseTo(127.5, 10);
+    expect(mid.a).toBe(1);
+    expect(over(WHITE, Number.NaN, BLACK)).toEqual(BLACK);
+  });
+});
+
+describe("linearRgb (WCAG 2, 4.13)", () => {
+  it("divides by 12.92 at or below 0.04045 and uses ((v + 0.055) / 1.055) ^ 2.4 above it (4.13)", () => {
+    // 10 / 255 ≈ 0.0392 lies below 0.04045; 11 / 255 ≈ 0.0431 lies above it.
+    const [below] = linearRgb({ r: 10, g: 0, b: 0, a: 1 });
+    const [above] = linearRgb({ r: 11, g: 0, b: 0, a: 1 });
+    expect(below).toBeCloseTo(10 / 255 / 12.92, 12);
+    expect(above).toBeCloseTo(((11 / 255 + 0.055) / 1.055) ** 2.4, 12);
+    expect(linearRgb(BLACK)).toEqual([0, 0, 0]);
+    const [r, g, b] = linearRgb(WHITE);
+    expect(r).toBeCloseTo(1, 12);
+    expect(g).toBeCloseTo(1, 12);
+    expect(b).toBeCloseTo(1, 12);
+  });
+});
+
+describe("redShare and redMeasure (4.13)", () => {
+  it("pure red has red share 1 and Red_Measure 320 (4.13)", () => {
+    expect(redShare(RED)).toBeCloseTo(1, 12);
+    expect(redMeasure(RED)).toBeCloseTo(320, 9);
+  });
+
+  it("white has red share 1/3 and Red_Measure 0 (4.13)", () => {
+    expect(redShare(WHITE)).toBeCloseTo(1 / 3, 12);
+    expect(redMeasure(WHITE)).toBe(0);
+  });
+
+  it("black has red share 0 and Red_Measure 0 (4.13)", () => {
+    expect(redShare(BLACK)).toBe(0);
+    expect(redMeasure(BLACK)).toBe(0);
+  });
+});
+
+describe("isSaturatedRed (4.13)", () => {
+  it("is true for pure red and false for white and black (4.13)", () => {
+    expect(isSaturatedRed(RED)).toBe(true);
+    expect(isSaturatedRed(WHITE)).toBe(false);
+    expect(isSaturatedRed(BLACK)).toBe(false);
+  });
+});

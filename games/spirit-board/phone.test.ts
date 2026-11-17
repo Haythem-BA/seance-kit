@@ -9,16 +9,16 @@ import type { LoopSpec, SoundSpec } from "../../kit/outputs/sounds.ts";
 import { TAP_HAPTIC_MS, createTapHaptic } from "../../kit/outputs/haptic.ts";
 import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
-import { blend } from "./blend.ts";
+import { blend } from "./look/blend.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
-import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./motion.ts";
-import { dialPlace } from "./guide-dial.ts";
-import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS, LOOK_HINT_TEXT } from "./phone-parts.ts";
-import { CHIME, RUMBLE, STING, THUMP, WHISPER } from "./phone-sounds.ts";
-import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
+import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./look/motion.ts";
+import { dialPlace } from "./phone/guide-dial.ts";
+import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS, LOOK_HINT_TEXT } from "./phone/phone-parts.ts";
+import { CHIME, RUMBLE, STING, THUMP, WHISPER } from "./phone/phone-sounds.ts";
+import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look/look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
-import type { Role } from "./rules.ts";
+import type { Role } from "./rules/rules.ts";
 
 // ---- a small fake DOM, in the style of clients/phone/demo-controller.test.ts ----
 

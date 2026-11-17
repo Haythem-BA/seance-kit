@@ -11,10 +11,10 @@ import { createScreenLink } from "../../kit/sync/screen-link.ts";
 import type { ScreenLink, ScreenStore } from "../../kit/sync/screen-link.ts";
 import type { SocketLike } from "../../kit/sync/phone-link.ts";
 import { HOST_TICK_MS } from "../../games/spirit-board/constants.ts";
-import { createBotDriver } from "../../games/spirit-board/phantom-bot.ts";
-import { nextRandom, seedRng } from "../../games/spirit-board/random.ts";
-import { createRoundHost } from "../../games/spirit-board/round-host.ts";
-import type { RoundHost } from "../../games/spirit-board/round-host.ts";
+import { createBotDriver } from "../../games/spirit-board/host/phantom-bot.ts";
+import { nextRandom, seedRng } from "../../games/spirit-board/rules/random.ts";
+import { createRoundHost } from "../../games/spirit-board/host/round-host.ts";
+import type { RoundHost } from "../../games/spirit-board/host/round-host.ts";
 import { createManualClock, startTestServer, track } from "./test-server.ts";
 import type { ManualClock, TestServer } from "./test-server.ts";
 
