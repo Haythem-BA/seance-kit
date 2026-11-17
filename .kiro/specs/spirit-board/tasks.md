@@ -1,5 +1,8 @@
 # Implementation Plan: spirit-board
 
+Folder layout (task 24, a move with no behaviour change; tasks 1 to 23 keep the old paths). Old → new under `games/spirit-board/`:
+`rules/` rules, board, clues, names, random, wire, intensity · `host/` round-host, phantom-bot, phantom-names, seat-rows · `screen/` screen-frame, screen-fx, screen-sounds, scene-layout, lobby-view, round-view · `screen/draw/` draw-board, draw-candle, draw-effects, draw-ends, draw-heart, draw-planchette, draw-room · `phone/` phone-view, phone-parts, phone-fx, phone-sounds, guide-dial, grant-dots · `look/` look, fonts, motion, motion-paths, blend, flash-guard, and the Theme colour test colour.test.ts · `kit/look/colour.ts` (with RED_SATURATED_SHARE and RED_MEASURE_FACTOR from constants.ts, and its maths tests in `kit/look/colour.test.ts`). At the root stay game.yaml, constants.ts, theme.ts, screen.ts, phone.ts and test-arbitraries.ts. Each `.test.ts` moves with its file.
+
 ## Overview
 
 The plan builds Spirit Board in TypeScript, one small commit per task. Task 1 checks that the two new page paths load in dev and production mode before any other work. Then come the kit and shell groundwork (the Phantom move with its import rules, the server redirects, the configurable phone path, the Screen_Shell and Phone_Shell split), the pure game modules with their tests, the Round_Host and the phone view logic, and the two game pages with plain drawing. That reaches a playable Round on a real Screen and phones with the "share roles" Seat_Mode (task 13, a manual check by the user). Group 14 holds the fixes from the play test of task 13: the new Role_Pairs, and the Seer's Letter_Number with its Clue_Blink. Solo mode with Phantoms and the `tests/` game tests follow right after, then the Game_Spec_File and the file checks, and polish (feedback effects, sounds, ghost reveal, jump scare, art) comes last.
@@ -464,6 +467,13 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Confirm that `.kiro/hooks/check.sh` reports no trademarked names from `.kiro/trademarks.txt`.
   - Ensure all tests pass, ask the user if questions arise.
 
+- [ ] 24. Move Spirit Board files into subfolders
+  - `git mv` each file to the folder in the map at the top of this file, its `.test.ts` with it; fix every relative import and every repo path in `tests/`; no other code change
+  - `kit/look/colour.ts`: the two red numbers move in from `constants.ts`, so it imports nothing; its maths tests go to `kit/look/colour.test.ts`, the Theme checks stay in `games/spirit-board/look/colour.test.ts`
+  - `tests/imports.test.ts`: `kit/look` joins the kit folders the game may import, and `kit/look` imports nothing outside itself; `structure.md` shows the new tree
+  - `npx tsc --noEmit`, `npx vitest --run` and `.kiro/hooks/check.sh` pass with the same test count as task 23 (1668), and both game pages still load and play
+  - _Requirements: 14.1, 14.2, 14.6_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. They are the property tests that Requirement 13.3 does not ask for (Properties 2, 3, 5, 6, 7, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 and 24). Their parent groups still include example tests for the same code. Every test that Requirements 13.3 to 13.7 ask for is required: Properties 1 (3.9), 4 (4.4), 8 (6.6), 9 (6.7), 12 (8.10) and 13 (8.11, 8.14), the example titles of Requirement 13.3, and the `tests/` game tests 16.6 to 16.8.
@@ -531,7 +541,8 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 50, "tasks": ["20.4"] },
     { "id": 51, "tasks": ["20.5"] },
     { "id": 52, "tasks": ["20.6"] },
-    { "id": 53, "tasks": ["20.7"] }
+    { "id": 53, "tasks": ["20.7"] },
+    { "id": 54, "tasks": ["24"] }
   ]
 }
 ```

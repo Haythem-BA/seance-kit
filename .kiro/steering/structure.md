@@ -13,6 +13,7 @@ kit/                 the reusable kit, shared by server, screen and phone
   sync/              message types, fixed-rate send loop, delay measurement
   inputs/            phone inputs: tilt, shake, tap, vote
   outputs/           phone outputs: sound, screen flash, tap haptics
+  look/              colour maths (contrast, luminance, red measure); imports nothing
   phantoms/          fake phones for solo mode and tests
   game-spec/         the game spec format and the checker for it
 clients/
@@ -25,9 +26,14 @@ clients/
 games/
   spirit-board/      one folder per game
     game.yaml        the game's spec file
-    rules.ts         pure functions: game state and win/lose logic
-    screen.ts        runs rules.ts and draws the big screen
+    screen.ts        runs the rules and draws the big screen
     phone.ts         what each role's phone shows and sends
+    constants.ts     tunable numbers; theme.ts colours and fonts
+    rules/           pure functions: game state and win/lose logic (rules.ts)
+    host/            Round_Host, Phantom_Bot, seats
+    screen/          screen frame, layout, views; draw/ holds the canvas drawing
+    phone/           phone views and parts
+    look/            look, fonts, motion, flash guard
   the-possessed/     same shape as spirit-board/
 tests/               tests that play whole games with Phantoms
 spike/               throwaway; will be deleted

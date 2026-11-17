@@ -42,6 +42,9 @@ Replaces these rows of the old "Values chosen in design" table: Page background,
 | Heart glow levels | Resting glow opacity 0.25; peak = resting × (1 + peak glow %) | At the Frenzy peak (0.5) the glow changes Relative_Luminance by about 0.05 over the room, so it makes no Flash_Cycle. |
 | Phantom_Name_List | Beatrice, Cornelius, Dorothea, Ezra, Florence, Gideon, Harriet, Ignatius, Josephine, Lavinia, Mortimer, Ophelia, Percival, Rosalind, Thaddeus, Winifred | 16 old-fashioned given names. None is on the Name_List, a Role name, "Phantom" or a name in `.kiro/trademarks.txt` (Requirement 16.1). |
 
+
+The file names below are from before the folder move (spirit-board task 24); the old → new map is at the top of `.kiro/specs/spirit-board/tasks.md`. The colour maths is now `kit/look/colour.ts`.
+
 ## Architecture
 
 ### Runtime view

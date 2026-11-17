@@ -1,5 +1,7 @@
 # Implementation Plan: spirit-board-look
 
+The file paths in the tasks below are from before the folder move; the old → new map is at the top of `.kiro/specs/spirit-board/tasks.md` (task 24). The colour maths is now `kit/look/colour.ts`.
+
 ## Overview
 
 The plan gives Spirit Board its finished look and sound in TypeScript, one small commit per task. It builds the pure core first: the Theme, the Motion_File, Blend, Ease, Intensity and the colour maths, then the Scene_Layout and the flash model with the Flash_Guard, then the motion paths, the Seat_Rows and the frame state (`screen-frame.ts`). Next come the Theme_Font files with their loader and the Game_Screen drawing: the hidden-element fix first, the page style, the `draw-*.ts` modules one by one, the Round_Host's Phantom list, and the switch to the new frame loop (which deletes `board-draw.ts`). A manual Look check against the reference pictures follows, so the user sees the new Game_Screen as early as the dependencies allow. Then come the two new Round_Host messages, the Phantom_Namer and the phone reducer, the `kit/outputs` additions, and the rest of the Game_Screen: the Ambience, the Lobby_Screen and the Round_Screen DOM. The Game_Phone follows: page style, Phone_Shell parts, Grant_Dots, join header, Role_Headers and each Role part, then the phone sounds and haptics. The plan ends with the source-text checks in `tests/`, the Look_Check checklist file and the Look_Check by the user.

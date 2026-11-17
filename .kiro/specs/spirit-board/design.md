@@ -149,7 +149,10 @@ stateDiagram-v2
 
 ### File layout
 
-New and changed files. `(pure)` marks a file the banned-API check of Requirement 13.2 scans.
+New and changed files. `(pure)` marks a file the banned-API check of Requirement 13.2 scans. The tree below is the layout before task 24.
+
+Folder layout (task 24, a move with no behaviour change; tasks 1 to 23 keep the old paths). Old → new under `games/spirit-board/`:
+`rules/` rules, board, clues, names, random, wire, intensity · `host/` round-host, phantom-bot, phantom-names, seat-rows · `screen/` screen-frame, screen-fx, screen-sounds, scene-layout, lobby-view, round-view · `screen/draw/` draw-board, draw-candle, draw-effects, draw-ends, draw-heart, draw-planchette, draw-room · `phone/` phone-view, phone-parts, phone-fx, phone-sounds, guide-dial, grant-dots · `look/` look, fonts, motion, motion-paths, blend, flash-guard, and the Theme colour test colour.test.ts · `kit/look/colour.ts` (with RED_SATURATED_SHARE and RED_MEASURE_FACTOR from constants.ts, and its maths tests in `kit/look/colour.test.ts`). At the root stay game.yaml, constants.ts, theme.ts, screen.ts, phone.ts and test-arbitraries.ts. Each `.test.ts` moves with its file.
 
 ```
 games/spirit-board/
@@ -244,10 +247,11 @@ Details: spirit-board-look design.md, section "Module list".
 | Folder | May import | Change |
 |---|---|---|
 | `kit/phantoms/` | `kit/sync/`, the Pure_Controller_Files, `kit/phantoms/` | Was the `phantoms/` rule. `kit/` still never imports outside `kit/`. |
-| `games/spirit-board/` (non-test) | `kit/lobby/`, `kit/sync/`, `kit/inputs/`, `kit/outputs/`, `kit/phantoms/`, its own folder; no package, no `node:` module | Requirement 14.1. Today's rule allows all of `kit/`; it is narrowed to these five folders. |
+| `games/spirit-board/` (non-test) | `kit/lobby/`, `kit/sync/`, `kit/inputs/`, `kit/outputs/`, `kit/phantoms/`, `kit/look/` (task 24), its own folder; no package, no `node:` module | Requirement 14.1. Today's rule allows all of `kit/`; it is narrowed to these five folders. |
 | `games/spirit-board/*.test.ts`, `test-arbitraries.ts` | the above plus `vitest` and `fast-check` | Requirement 14.6. Tests that need `node:fs` live in `tests/`. |
 | `clients/` | `kit/` except `kit/phantoms/`, its own area, `uqr`; from `games/` only `games/spirit-board/screen.ts` in `clients/screen/spirit-board.ts` and `games/spirit-board/phone.ts` in `clients/phone/spirit-board.ts` | Requirement 14.2. Today's rule allows any non-`rules.ts` game file from any client file. |
 | `kit/`, `server/` | no path inside `games/` | Unchanged; already enforced. |
+| `kit/look/` | `kit/look/` only | Task 24: the colour maths moved from the Game_Folder. |
 
 The "finds a reasonable set of files" check lists `kit/phantoms/` instead of `phantoms/`, and the fake-import cases that use `phantoms/a.ts` move to `kit/phantoms/a.ts`. The existing fake case `clients/phone/a.ts → games/spirit-board/phone.ts` becomes a violation, and a new case shows that `clients/phone/spirit-board.ts → games/spirit-board/phone.ts` is allowed.
 
