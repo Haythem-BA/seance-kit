@@ -21,6 +21,8 @@ export type SceneLayout = {
   cornerRoom: Box;
   status: Box;
   playAgain: Box;
+  /** Font sizes of the Round_Screen texts, CSS pixels (task 18.8). */
+  text: { corner: number; status: number; playAgain: number };
   /** Width of the Red_Edge_Pulse band along each window edge, CSS pixels. */
   redEdgeW: number;
 };
@@ -90,6 +92,17 @@ export const PLAY_AGAIN_H = 52;
 export const PLAY_AGAIN_W = 220;
 export const RED_EDGE_MAX_PX = 24;
 
+// Round_Screen text sizes (task 18.8): Board units from the first-pass scale, with a floor in CSS pixels.
+export const CORNER_FONT_UNITS = 32;
+export const CORNER_FONT_MIN_PX = 22;
+export const TEXT_LINE_H = 1.3;
+export const PLAY_AGAIN_H_UNITS = 80;
+export const PLAY_AGAIN_W_UNITS = 360;
+export const PLAY_AGAIN_FONT_UNITS = 30;
+export const PLAY_AGAIN_FONT_MIN_PX = 18;
+export const STATUS_FONT_UNITS = 18;
+export const STATUS_FONT_MIN_PX = 12;
+
 /**
  * Room kept right of the Candle box for the flame box, which is centred on the wick and wider than
  * the Candle box (Requirement 5.3). On the left the flame box may overlap the Cost_Text column.
@@ -115,32 +128,13 @@ function box(x: number, y: number, w: number, h: number): Box {
 }
 
 /**
- * The Scene_Layout for a window of `w` × `h` CSS pixels: the largest scale at which the group fits
- * between the margins and between the top row (Corner_Title, Corner_Room) and the bottom row
- * ("Play again", Round_Status_Line). The Board's centre is the window's centre across and the
- * centre of the space between those rows down.
+ * The largest scale at which the group fits between the side margins and between the top and bottom
+ * rows (`top` and `bottom` are the space the rows take, margins included), with the Planchette box
+ * at the Board's edge clear of the Red_Edge band. Also gives the space height and its centre.
  */
-export function sceneLayout(w: number, h: number): SceneLayout {
-  const W = size(w);
-  const H = size(h);
-
-  // Top row: the corner texts. Bottom row: "Play again" centred, the status line bottom-left.
-  const cornerW = (W - 3 * MARGIN) / 2;
-  const cornerTitle = box(MARGIN, MARGIN, cornerW, CORNER_TEXT_H);
-  const cornerRoom = box(W - MARGIN - Math.max(0, cornerW), MARGIN, cornerW, CORNER_TEXT_H);
-  const playAgain = box((W - PLAY_AGAIN_W) / 2, H - MARGIN - PLAY_AGAIN_H, PLAY_AGAIN_W, PLAY_AGAIN_H);
-  const status = box(MARGIN, H - MARGIN - CORNER_TEXT_H, playAgain.x - 2 * MARGIN, CORNER_TEXT_H);
-
-  // The space for the group: between the side margins, below the top row and above the bottom
-  // row with its margins (the bottom row keeps MARGIN + PLAY_AGAIN_H + MARGIN = 84 px).
-  const top = MARGIN + CORNER_TEXT_H;
-  const bottom = MARGIN + PLAY_AGAIN_H + MARGIN;
+function scaleFor(W: number, H: number, top: number, bottom: number): { scale: number; availH: number; cy: number } {
   const availW = Math.max(0, W - 2 * MARGIN);
   const availH = Math.max(0, H - top - bottom);
-  // The Board is centred in the space between the rows (cy) and in the window across, so the
-  // Planchette box (with the Board_Shake and Pointer_Tremble) at the Board's edge must stay clear
-  // of the Red_Edge band on every side. Its reach past the Board's edge, in Board units, is
-  // PLANCHETTE_ABOVE up, PLANCHETTE_BELOW down and PLANCHETTE_SIDE sideways, plus the band.
   const cy = top + availH / 2;
   const scale = Math.max(
     0,
@@ -152,6 +146,43 @@ export function sceneLayout(w: number, h: number): SceneLayout {
       W / 2 / (BOARD_W / 2 + PLANCHETTE_SIDE + RED_EDGE_UNITS),
     ),
   );
+  return { scale, availH, cy };
+}
+
+/**
+ * The Scene_Layout for a window of `w` × `h` CSS pixels: the largest scale at which the group fits
+ * between the margins and between the top row (Corner_Title, Corner_Room) and the bottom row
+ * ("Play again", Round_Status_Line). The Board's centre is the window's centre across and the
+ * centre of the space between those rows down.
+ */
+export function sceneLayout(w: number, h: number): SceneLayout {
+  const W = size(w);
+  const H = size(h);
+
+  // Two passes, no loop. First pass: the scale with the rows at their minimum sizes gives k0.
+  // The text sizes and the rows come from k0; the second pass gives the final scale (at most k0).
+  const k0 = scaleFor(W, H, MARGIN + CORNER_TEXT_H, MARGIN + PLAY_AGAIN_H + MARGIN).scale;
+  const corner = Math.max(CORNER_FONT_MIN_PX, CORNER_FONT_UNITS * k0);
+  const cornerH = corner * TEXT_LINE_H;
+  const playH = Math.max(PLAY_AGAIN_H, PLAY_AGAIN_H_UNITS * k0);
+  const playW = Math.max(PLAY_AGAIN_W, PLAY_AGAIN_W_UNITS * k0);
+  const text = {
+    corner,
+    status: Math.min(corner, Math.max(STATUS_FONT_MIN_PX, STATUS_FONT_UNITS * k0)),
+    playAgain: Math.max(PLAY_AGAIN_FONT_MIN_PX, PLAY_AGAIN_FONT_UNITS * k0),
+  };
+
+  // Top row: the corner texts. Bottom row: "Play again" centred, the status line bottom-left.
+  const cornerW = (W - 3 * MARGIN) / 2;
+  const cornerTitle = box(MARGIN, MARGIN, cornerW, cornerH);
+  const cornerRoom = box(W - MARGIN - Math.max(0, cornerW), MARGIN, cornerW, cornerH);
+  const playAgain = box((W - playW) / 2, H - MARGIN - playH, playW, playH);
+  const status = box(MARGIN, H - MARGIN - playH, playAgain.x - 2 * MARGIN, playH);
+
+  // The space for the group: between the side margins, below the top row and above the bottom row.
+  const top = MARGIN + cornerH;
+  const bottom = MARGIN + playH + MARGIN;
+  const { scale, availH, cy } = scaleFor(W, H, top, bottom);
   // The Board's centre is the centre of the window across, and the centre of the space between the
   // top row and the bottom row down.
   const y0 = top + (availH - GROUP_H * scale) / 2;
@@ -189,6 +220,7 @@ export function sceneLayout(w: number, h: number): SceneLayout {
     cornerRoom,
     status,
     playAgain,
+    text,
     redEdgeW: Math.min(RED_EDGE_UNITS * scale, RED_EDGE_MAX_PX),
   };
 }

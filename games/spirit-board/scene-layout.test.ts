@@ -61,6 +61,15 @@ describe("sceneLayout scale", () => {
     expect(sceneLayout(1920, 1080).scale).toBeCloseTo(1.11, 2);
   });
 
+  it("sizes the corner text from the scale and leaves the scale unchanged (5.2, 5.8, 13.6)", () => {
+    const small = sceneLayout(1280, 720);
+    const large = sceneLayout(1920, 1080);
+    expect(small.text.corner).toBeGreaterThanOrEqual(22);
+    expect(large.text.corner).toBeGreaterThan(small.text.corner);
+    expect(small.scale).toBeCloseTo(0.73, 2);
+    expect(large.scale).toBeCloseTo(1.11, 2);
+  });
+
   it("keeps room right of the Candle for the flame box (5.3)", () => {
     const l = sceneLayout(1920, 1080);
     const flameRight = l.candle.x + l.candle.w / 2 + (FLAME_BOX_W / 2) * l.scale;

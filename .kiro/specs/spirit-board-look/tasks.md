@@ -574,7 +574,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - No new test; the existing `look.test.ts` cases must still pass
     - _Requirements: 6.1, 6.11, 6.15_
 
-  - [ ] 18.8 Size the Round_Screen rows from the layout scale
+  - [x] 18.8 Size the Round_Screen rows from the layout scale
     - `scene-layout.ts`: the two-pass layout of the design part "Round_Screen text sizes (task 18.8)": first pass with today's minimum rows gives `k0`; the corner font, the "Play again" box and font and the status font come from `k0` (new constants `CORNER_FONT_UNITS = 32`, `CORNER_FONT_MIN_PX = 22`, `TEXT_LINE_H = 1.3`, `PLAY_AGAIN_H_UNITS = 80`, `PLAY_AGAIN_W_UNITS = 360`, `PLAY_AGAIN_FONT_UNITS = 30`, `PLAY_AGAIN_FONT_MIN_PX = 18`, `STATUS_FONT_UNITS = 18`, `STATUS_FONT_MIN_PX = 12`, each on its own line); second pass with those rows gives `scale`; the `status` box is as high as "Play again"; `SceneLayout` gets `text: { corner, status, playAgain }`; fix any hand-made `SceneLayout` in tests for `tsc`
     - `scene-layout.test.ts`: one example: at 1280 × 720 `text.corner` ≥ 22 and at 1920 × 1080 it is larger; the scale at both sizes is unchanged (5.2, 13.6); Property 11 and the other cases must still pass (update an exact Board `y` value if it moved by about 1 px)
     - _Requirements: 5.2, 5.4, 5.5, 5.8, 13.6_
