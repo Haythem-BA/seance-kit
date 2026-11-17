@@ -4,7 +4,7 @@ import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
 import { dialPlace } from "./guide-dial.ts";
-import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS } from "./phone-parts.ts";
+import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS, LOOK_HINT_TEXT } from "./phone-parts.ts";
 import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
@@ -94,6 +94,7 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted", shakeGrant: 
   const doc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
   const root = new FakeEl("section");
   let handler: ((ev: LinkEvent) => void) | null = null;
+  let player: { room: string; id: number; name: string; slot: number } | null = null;
   const sent: Json[] = [];
   const setInputs: unknown[] = [];
   const timers: { ms: number; fn: () => void; live: boolean }[] = [];
@@ -105,6 +106,9 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted", shakeGrant: 
     doc,
     win: w.win,
     link: {
+      get player() {
+        return player;
+      },
       on(fn) {
         handler = fn;
         return () => {
@@ -171,7 +175,10 @@ function setup(tiltGrant: PhoneParts["grants"]["tilt"] = "granted", shakeGrant: 
       for (const f of frames.splice(0)) if (f.live) f.fn();
     },
     orient: (gamma: number, beta: number) => w.fire("deviceorientation", { gamma, beta }),
-    joined: () => emit({ e: "joined", room: "ABCD", id: 1, name: "Ann", slot: 0 }),
+    joined: () => {
+      player = { room: "ABCD", id: 1, name: "Ann", slot: 1 };
+      emit({ e: "joined", room: "ABCD", id: 1, name: "Ann", slot: 1 });
+    },
     priv: (p: Json) => emit({ e: "private", p }),
     status: (status: "connected" | "screen-away" | "reconnecting") => emit({ e: "status", status }),
     firePending: () => {
@@ -717,11 +724,11 @@ describe("Fake_Tell flicks", () => {
 describe("other views", () => {
   it("the Waiting_View shows its text and holds no input (10.1, 10.7)", () => {
     const t = setup();
-    expect(t.text()).toEqual([WAITING_TEXT]);
+    expect(t.text()).toContain(WAITING_TEXT);
     t.joined();
     t.priv(roles(["guide", "medium", "keeper"]));
     t.priv({ k: "phase", ph: "lobby" });
-    expect(t.text()).toEqual([WAITING_TEXT]);
+    expect(t.byClass("waiting-view").map((e) => e.textContent)).toEqual([WAITING_TEXT]);
     expect(t.inputs()).toHaveLength(0);
     expect(t.w.count("deviceorientation")).toBe(0);
     expect(t.w.count("devicemotion")).toBe(0);
@@ -752,6 +759,23 @@ describe("other views", () => {
     t.priv({ k: "phase", ph: "lost", name: "EDITH" });
     expect(t.text().join(" ")).toMatch(/lost/i);
     expect(t.text().join(" ")).toContain("EDITH");
+  });
+});
+
+describe("Waiting_View and End_View seat view (17.1, 17.16)", () => {
+  it("the Waiting_View shows the name and the hint, the lost End_View the out candle and the won one the cold candle", () => {
+    const t = setup();
+    t.joined();
+    expect(t.byClass("seat-view-name").map((e) => e.textContent)).toEqual(["Ann \u00b7 Seat 1"]);
+    expect(t.byClass("seat-view-hint").map((e) => e.textContent)).toEqual([LOOK_HINT_TEXT]);
+    expect(t.byClass("waiting-view").map((e) => e.textContent)).toEqual([WAITING_TEXT]);
+    expect(t.byClass("join-candle")[0]!.hasClass("out")).toBe(false);
+    t.priv({ k: "phase", ph: "lost", name: "EDITH" });
+    expect(t.byClass("join-candle")[0]!.hasClass("out")).toBe(true);
+    expect(t.byClass("end-view").map((e) => e.textContent)).toEqual(["Lost: EDITH"]);
+    t.priv({ k: "phase", ph: "won", name: "EDITH" });
+    expect(t.byClass("join-candle")[0]!.hasClass("cold")).toBe(true);
+    expect(t.byClass("end-view").map((e) => e.textContent)).toEqual(["Won: EDITH"]);
   });
 });
 

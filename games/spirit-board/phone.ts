@@ -19,7 +19,7 @@ import { loadThemeFonts } from "./fonts.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
-import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, clueCards, guideDial, roleHeader, spiritGlass, styleHeartButton } from "./phone-parts.ts";
+import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, buildSeatView, clueCards, guideDial, roleHeader, spiritGlass, styleHeartButton } from "./phone-parts.ts";
 import type { GuideDial } from "./phone-parts.ts";
 import { flickDue } from "./phone-fx.ts";
 import { nextPhoneView } from "./phone-view.ts";
@@ -38,7 +38,7 @@ export const HEART_TEXT = "\u2665";
 export type PhoneParts = {
   doc: Document;
   win: Window;
-  link: Pick<PhoneLink, "on" | "setInput" | "sendEvent">;
+  link: Pick<PhoneLink, "on" | "setInput" | "sendEvent" | "player">;
   /** The shell's joined section. */
   view: HTMLElement;
   /** From the page's one Start_Tap. */
@@ -267,17 +267,30 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     return block;
   }
 
+  // The player's own name and Slot, from the link; no name before the join.
+  const seat = (): { name: string | null; slot: number } => {
+    const p = link.player;
+    return p === null ? { name: null, slot: 0 } : { name: p.name, slot: p.slot };
+  };
+
   function render(v: PhoneView): void {
     const nodes: HTMLElement[] = [];
     switch (v.v) {
       case "waiting":
-        nodes.push(text("p", WAITING_TEXT, "waiting-view"));
+        nodes.push(buildSeatView(doc, { look: "lit", ...seat(), message: WAITING_TEXT, messageClass: "waiting-view" }));
         break;
       case "watch":
         nodes.push(text("p", WATCHING_TEXT, "watcher-view"));
         break;
       case "end":
-        nodes.push(text("p", endText(v.res, v.name), "end-view"));
+        nodes.push(
+          buildSeatView(doc, {
+            look: v.res === "lost" ? "out" : "cold",
+            ...seat(),
+            message: endText(v.res, v.name),
+            messageClass: "end-view",
+          }),
+        );
         break;
       case "roles":
         for (const role of ROLES) if (v.roles.includes(role)) nodes.push(roleBlock(role, v.seer));

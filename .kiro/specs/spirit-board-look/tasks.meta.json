@@ -1264,6 +1264,11 @@
         "executionId": "5d6a949e-4f40-40d4-b400-5f9abdfd1331",
         "chatSessionId": "sess_46b90ffd-03b6-4dec-83da-87f1e2aad6f5",
         "timestamp": 1794868638842
+      },
+      {
+        "executionId": "42a0d78c-8ae4-4b93-b2f3-c60bdac0143a",
+        "chatSessionId": "sess_bcb864a2-487e-4a66-ae61-9214cef98f26",
+        "timestamp": 1794918957913
       }
     ],
     "18.7 Polish the Lobby_Screen": [
@@ -1396,6 +1401,18 @@
         "executionId": "f67eec66-528b-418a-9f68-2019f217b0a4",
         "chatSessionId": "sess_4909b764-4cac-4982-827b-c36d8eac0e27",
         "timestamp": 1794918783826
+      }
+    ],
+    "20.20 Show the seat view in the Waiting_View and the End_View": [
+      {
+        "executionId": "42a0d78c-8ae4-4b93-b2f3-c60bdac0143a",
+        "chatSessionId": "sess_bcb864a2-487e-4a66-ae61-9214cef98f26",
+        "timestamp": 1794918881900
+      },
+      {
+        "executionId": "42a0d78c-8ae4-4b93-b2f3-c60bdac0143a",
+        "chatSessionId": "sess_bcb864a2-487e-4a66-ae61-9214cef98f26",
+        "timestamp": 1794918957908
       }
     ]
   }

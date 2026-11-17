@@ -693,6 +693,7 @@ describe("Property 8: a Game_Phone never shows more than 3 Flash_Cycles or 3 Red
       doc,
       win,
       link: {
+        player: null,
         on(fn) {
           handler = fn;
           return () => {
