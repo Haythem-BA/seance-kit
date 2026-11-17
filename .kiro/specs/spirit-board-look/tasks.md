@@ -713,7 +713,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: one example: the Waiting_View shows the player's name and the hint; the lost End_View has the `out` candle and the won End_View the `cold` one (17.16); the existing view cases still find `.waiting-view` and `.end-view` with the same text (17.1)
     - _Requirements: 17.1, 17.16_
 
-- [ ] 21. Checkpoint - Game_Phone views and Role parts
+- [x] 21. Checkpoint - Game_Phone views and Role parts
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can open `/spirit-board/phone/` on a phone to see the new views before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
