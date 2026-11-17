@@ -40,6 +40,9 @@ export function themeVars(): Readonly<Record<string, string>> {
   vars["--m-flame-sway"] = `${M.FLAME_SWAY_CALM_DEG}deg`;
   vars["--m-flame-sway-loop"] = `${M.FLAME_SWAY_LOOP_CALM_MS}ms`;
   vars["--m-glow-loop"] = `${M.GLOW_LOOP_CALM_MS}ms`;
+  vars["--m-phone-smoke-rise"] = `${M.PHONE_SMOKE_RISE_PX}px`;
+  vars["--m-phone-smoke-opacity"] = `${M.PHONE_SMOKE_OPACITY}`;
+  vars["--m-lost-smoke-life"] = `${M.LOST_SMOKE_LIFE_MS}ms`;
   vars["--m-disabled"] = `${M.DISABLED_OPACITY}`;
   vars["--signal-flash-bg"] = THEME.colours.glassLit;
   vars["--away-bg"] = THEME.colours.overlayBg;
@@ -573,6 +576,62 @@ section > button:disabled, .join-form button:disabled {
 @keyframes join-glow-breathe {
   from { opacity: ${M.GLOW_MIN_CALM_PCT / 100}; }
   to { opacity: ${M.GLOW_MAX_CALM_PCT / 100}; }
+}
+/* Seat view: the candle (lit, out or cold), the name with the seat, the hint and the message. */
+.seat-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: calc(100svh - 32px);
+  text-align: center;
+}
+.seat-view p {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.seat-view-name {
+  font-family: var(--f-caps);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+.seat-view-hint {
+  font-style: italic;
+  color: var(--c-muted);
+}
+.seat-view > p:last-child {
+  font-family: var(--f-caps);
+  font-size: 1.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.join-candle.out .join-glow {
+  display: none;
+}
+.join-smoke {
+  position: absolute;
+  left: 50%;
+  bottom: 5.5rem;
+  width: 2px;
+  height: 2.5rem;
+  margin-left: -1px;
+  background: linear-gradient(to top, var(--c-smoke), transparent);
+  opacity: 0;
+  animation: join-smoke-rise var(--m-lost-smoke-life) ease-out infinite;
+}
+.join-candle.cold .join-glow {
+  background: radial-gradient(circle, var(--c-ghost), transparent 70%);
+  animation: none;
+  opacity: 0.4;
+}
+@keyframes join-smoke-rise {
+  from { opacity: var(--m-phone-smoke-opacity); transform: translateY(0); }
+  to { opacity: 0; transform: translateY(calc(var(--m-phone-smoke-rise) * -1)); }
 }
 .grants {
   margin-top: 16px;

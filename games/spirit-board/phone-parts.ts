@@ -7,25 +7,73 @@ import type { WireClue } from "./wire.ts";
 
 export const JOIN_TITLE_TEXT = "Spirit Board";
 
+export type CandleLook = "lit" | "out" | "cold";
+
+const CANDLE_PARTS = ["join-glow", "join-flame join-flame-outer", "join-flame join-flame-middle", "join-flame join-flame-core", "join-wick", "join-wax"];
+
 /**
- * The join header (17.4): a CSS candle (Glow, three Flame_Layers moved by the `--m-flame-*`
- * variables, wick, wax), then the `h1` title.
+ * The CSS candle (17.4, 17.16): Glow, three Flame_Layers moved by the `--m-flame-*` variables, wick,
+ * wax. `"out"` adds the class `out` and a `div.join-smoke` wisp; `"cold"` adds the class `cold`.
  */
-export function buildJoinHeader(doc: Document): HTMLElement {
-  const header = doc.createElement("div");
-  header.className = "join-header";
+export function buildCandle(doc: Document, look: CandleLook): HTMLElement {
   const candle = doc.createElement("div");
-  candle.className = "join-candle";
-  const parts = ["join-glow", "join-flame join-flame-outer", "join-flame join-flame-middle", "join-flame join-flame-core", "join-wick", "join-wax"];
-  for (const className of parts) {
+  candle.className = look === "lit" ? "join-candle" : `join-candle ${look}`;
+  for (const className of CANDLE_PARTS) {
+    if (look === "out" && className.includes("join-flame")) continue;
     const part = doc.createElement("div");
     part.className = className;
     candle.append(part);
   }
+  if (look === "out") {
+    const smoke = doc.createElement("div");
+    smoke.className = "join-smoke";
+    candle.append(smoke);
+  }
+  return candle;
+}
+
+/** The join header (17.4): the lit candle, then the `h1` title. */
+export function buildJoinHeader(doc: Document): HTMLElement {
+  const header = doc.createElement("div");
+  header.className = "join-header";
   const title = doc.createElement("h1");
   title.textContent = JOIN_TITLE_TEXT;
-  header.append(candle, title);
+  header.append(buildCandle(doc, "lit"), title);
   return header;
+}
+
+export const LOOK_HINT_TEXT = "Look at the screen";
+
+export type SeatViewOptions = {
+  look: CandleLook;
+  name: string | null;
+  slot: number;
+  message: string;
+  messageClass: string;
+};
+
+/**
+ * The seat view (17.16): `div.seat-view` with the candle, `p.seat-view-name` (name and "Seat N", left
+ * out when the name is `null`), `p.seat-view-hint` and a `p` with `messageClass` and the message.
+ */
+export function buildSeatView(doc: Document, o: SeatViewOptions): HTMLElement {
+  const view = doc.createElement("div");
+  view.className = "seat-view";
+  view.append(buildCandle(doc, o.look));
+  if (o.name !== null) {
+    const name = doc.createElement("p");
+    name.className = "seat-view-name";
+    name.textContent = `${o.name} \u00b7 Seat ${o.slot}`;
+    view.append(name);
+  }
+  const hint = doc.createElement("p");
+  hint.className = "seat-view-hint";
+  hint.textContent = LOOK_HINT_TEXT;
+  const message = doc.createElement("p");
+  message.className = o.messageClass;
+  message.textContent = o.message;
+  view.append(hint, message);
+  return view;
 }
 
 export const ROLE_LABEL_TEXT = "Your role";

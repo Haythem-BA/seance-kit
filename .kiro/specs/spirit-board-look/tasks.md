@@ -702,7 +702,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `grant-dots.test.ts`: a granted row is hidden and a denied or not supported row shows; all four granted gives `all-granted`; a later change back shows the row again; accessible names are unchanged (17.5, 17.7)
     - _Requirements: 17.5, 17.7, 17.15_
 
-  - [ ] 20.19 Add the seat view part with lit, out and cold candles
+  - [x] 20.19 Add the seat view part with lit, out and cold candles
     - `phone-parts.ts`: `buildCandle(doc, look)` (`"lit" | "out" | "cold"`, the `out` look with a `div.join-smoke`), used by `buildJoinHeader` with `"lit"`; `buildSeatView(doc, { look, name, slot, message, messageClass })` with the candle, the name and "Seat N", the hint "Look at the screen" (`LOOK_HINT_TEXT`) and the message, all with `textContent` (item 4 of the design part "Phone shell polish")
     - `motion.ts`: `PHONE_SMOKE_RISE_PX = 40`, `PHONE_SMOKE_OPACITY = 0.3`; `look.ts`: `themeVars()` gets `--m-phone-smoke-rise`, `--m-phone-smoke-opacity` and `--m-lost-smoke-life`; `PHONE_CSS` gets `.seat-view`, its texts, `.join-candle.out`, `.join-smoke` (from/to keyframes only) and the steady `.join-candle.cold` glow in `--c-ghost`
     - `phone-parts.test.ts`: the seat view holds the candle, the name with the seat, the hint and the message; `out` has no flame part and one smoke part; `cold` has the class `cold` (17.16); the join header still holds the candle and the title (17.4)
