@@ -63,7 +63,8 @@ Rules that follow from these limits:
 
 ## Hosting
 
-- TODO (OPEN DECISION, week 2): pick a host.
-- Requirements: supports WebSockets, and stays online with no cold start from
-  4 Dec 2026 to 29 Jan 2027 (judging period).
-- Until then, run locally and share through a cloudflared tunnel.
+- Host: Fly.io, one machine that never stops (rooms live in memory; judging 4 Dec 2026 to 29 Jan 2027).
+- Files: `Dockerfile` and `fly.toml`.
+- Deploy: push to branch `live` (GitHub Action, secret `FLY_API_TOKEN`).
+- A deploy or restart ends all rooms.
+- Local play can still use the cloudflared tunnel.

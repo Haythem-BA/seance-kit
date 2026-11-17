@@ -1,0 +1,7 @@
+**/node_modules
+dist
+spike
+.git
+.kiro
+.env*
+.DS_Store
