@@ -19,12 +19,13 @@ export type PhoneStep = {
   blink: boolean;
   sting: boolean;
   whisper: boolean;
+  scareBuzz: boolean; // true only for a Lost Phase that reaches a Role_View or the Watcher_View (21.7)
   intensity: number | null; // 0 to 1, from a Guide's `i` twentieths
 };
 export type PhoneEvent = { e: "joined" } | { e: "private" | "broadcast"; p: Json };
 
 function step(view: PhoneView, flags: Partial<Omit<PhoneStep, "view">> = {}): PhoneStep {
-  return { view, rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, intensity: null, ...flags };
+  return { view, rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, scareBuzz: false, intensity: null, ...flags };
 }
 
 /** True when the received Clue_Set is not the shown one: nothing shown, another `n` or `m`, or another list (by value). */
@@ -58,11 +59,13 @@ export function nextPhoneView(view: PhoneView, ev: PhoneEvent): PhoneStep {
   if (msg === null) return step(view);
   const isPrivate = ev.e === "private";
   switch (msg.k) {
-    case "phase":
+    case "phase": {
       // The Phase reaches every phone, so a broadcast counts too.
-      return msg.ph === "lobby"
-        ? step({ v: "waiting" }, { rebuild: true })
-        : step({ v: "end", res: msg.ph, name: msg.name }, { rebuild: true });
+      if (msg.ph === "lobby") return step({ v: "waiting" }, { rebuild: true });
+      // The Scare_Buzz needs a Lost that reaches a Role_View or the Watcher_View; a Waiting_View or End_View gets none.
+      const scareBuzz = msg.ph === "lost" && (view.v === "roles" || view.v === "watch");
+      return step({ v: "end", res: msg.ph, name: msg.name }, { rebuild: true, scareBuzz });
+    }
     case "roles": {
       if (!isPrivate) return step(view);
       // A Clue_Set belongs to the Seer only: without the Seer Role none is kept.

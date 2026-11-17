@@ -21,7 +21,7 @@ import { loadThemeFonts } from "./fonts.ts";
 import { CHIME, RUMBLE, STING, THUMP, WHISPER } from "./phone-sounds.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
-import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./motion.ts";
+import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SCARE_BUZZ_PATTERN, SOUND_RAMP_MS } from "./motion.ts";
 import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, buildSeatView, clueCards, guideDial, roleHeader, spiritGlass, styleHeartButton } from "./phone-parts.ts";
 import type { GuideDial } from "./phone-parts.ts";
 import { flickDue } from "./phone-fx.ts";
@@ -379,6 +379,17 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     });
   }
 
+  // The Scare_Buzz of a Lost Phase (21.7, 21.8): one vibration with no sound and no switch haptic.
+  // A phone without navigator.vibrate, or one that throws, shows the End_View all the same.
+  function runScareBuzz(): void {
+    try {
+      const nav = parts.win.navigator;
+      if (typeof nav.vibrate === "function") nav.vibrate.call(nav, [...SCARE_BUZZ_PATTERN]);
+    } catch {
+      // No vibration is not an error for the player.
+    }
+  }
+
   function sendSync(): void {
     try {
       link.sendEvent({ k: "sync" });
@@ -413,6 +424,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     if (step.whisper) playSound(WHISPER);
     if (step.sting) playSound(STING);
     if (step.pulse) pulse();
+    if (step.scareBuzz) runScareBuzz();
   }
 
   const cancelLink = link.on((ev) => {

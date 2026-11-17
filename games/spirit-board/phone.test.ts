@@ -1347,3 +1347,73 @@ describe("haptics (21.1, 21.2, 21.3, 21.5, 21.6)", () => {
     }
   });
 });
+
+describe("Scare_Buzz (21.7, 21.8)", () => {
+  const lost: Json = { k: "phase", ph: "lost", name: "EDITH" };
+  const won: Json = { k: "phase", ph: "won", name: "OTTO" };
+
+  it("21.7: a Lost broadcast in a Role_View runs one vibrate of the Scare_Buzz pattern, with no sound", () => {
+    const t = setup(); // no Sound_Status and no audio: the buzz does not depend on sound
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.emit({ e: "broadcast", p: lost });
+    expect(t.w.vibrations).toEqual([[200, 100, 400]]);
+  });
+
+  it("21.7: a Lost broadcast in the Watcher_View runs one vibrate of the Scare_Buzz pattern, with no sound", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["guide", "seer"]));
+    t.priv({ k: "watch" });
+    t.emit({ e: "broadcast", p: lost });
+    expect(t.w.vibrations).toEqual([[200, 100, 400]]);
+  });
+
+  it("21.7: a Won broadcast in a Role_View runs no vibrate", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.emit({ e: "broadcast", p: won });
+    expect(t.w.vibrations).toEqual([]);
+  });
+
+  it("21.7: a Lost broadcast in the Waiting_View runs no vibrate, before or after the join", () => {
+    const before = setup();
+    before.emit({ e: "broadcast", p: lost });
+    expect(before.w.vibrations).toEqual([]);
+
+    const after = setup();
+    after.joined();
+    after.emit({ e: "broadcast", p: lost });
+    expect(after.w.vibrations).toEqual([]);
+  });
+
+  it("21.7: a Lost broadcast in the End_View runs no vibrate", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.emit({ e: "broadcast", p: won });
+    t.emit({ e: "broadcast", p: lost });
+    expect(t.w.vibrations).toEqual([]);
+  });
+
+  it("21.8: with no navigator.vibrate a Lost broadcast throws nothing and shows the End_View", () => {
+    const t = setup();
+    delete (t.w.win.navigator as Partial<Navigator>).vibrate;
+    t.joined();
+    t.priv(roles(["keeper"]));
+    expect(() => t.emit({ e: "broadcast", p: lost })).not.toThrow();
+    expect(t.byClass("end-view").map((e) => e.textContent)).toEqual(["Lost: EDITH"]);
+  });
+
+  it("21.8: with a navigator.vibrate that throws a Lost broadcast throws nothing and shows the End_View", () => {
+    const t = setup();
+    (t.w.win.navigator as { vibrate: unknown }).vibrate = () => {
+      throw new Error("vibrate failed");
+    };
+    t.joined();
+    t.priv(roles(["keeper"]));
+    expect(() => t.emit({ e: "broadcast", p: lost })).not.toThrow();
+    expect(t.byClass("end-view").map((e) => e.textContent)).toEqual(["Lost: EDITH"]);
+  });
+});

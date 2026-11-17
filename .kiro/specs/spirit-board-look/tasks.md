@@ -772,7 +772,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can open `/spirit-board/phone/` on a phone to see the new views before the next group.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 22. Phone sounds and haptics
+- [x] 22. Phone sounds and haptics
   - [x] 22.1 Add the phone sound data
     - Create `games/spirit-board/phone-sounds.ts` with `THUMP`, `CHIME`, `WHISPER` and `STING` as `SoundSpec` and `RUMBLE` as `LoopSpec`, Web Audio only, no audio file
     - `games/spirit-board/phone-sounds.test.ts`: every spec has a known wave, a peak in (0, 1] and positive times; the Whisper uses noise; the Rumble is low (20.10)
@@ -798,7 +798,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Change code only if a check fails
     - _Requirements: 21.1, 21.2, 21.3, 21.5, 21.6_
 
-  - [ ] 22.6 Add the Android scare buzz
+  - [x] 22.6 Add the Android scare buzz
     - `games/spirit-board/motion.ts`: `SCARE_BUZZ_PATTERN = [200, 100, 400]`
     - `games/spirit-board/phone-view.ts`: `PhoneStep` gets `scareBuzz`, true only for the Phase Lost while the view is a Role_View or the Watcher_View
     - `games/spirit-board/phone.ts`: a step with `scareBuzz` calls `parts.win.navigator.vibrate([...SCARE_BUZZ_PATTERN])` only if it is a function, in a `try`, with or without sound; no switch haptic

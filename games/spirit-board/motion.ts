@@ -186,3 +186,6 @@ export const SCARE_SHAKE_LOOP_MS = 400;
 export const SCARE_VIGNETTE_INNER = 0.55; // share of the half-size that stays clear
 export const SCARE_HEAD_RATIO = 1.5; // fallback face: head height / head width
 export const SCARE_PIN_R = 0.03; // fallback face: pinprick radius, share of the head width
+
+// Haptics (task 22.6): the Android Scare_Buzz on a Lost Phase, in ms (on, off, on)
+export const SCARE_BUZZ_PATTERN = [200, 100, 400];
