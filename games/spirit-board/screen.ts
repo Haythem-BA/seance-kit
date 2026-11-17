@@ -7,6 +7,7 @@
 // `draw-*.ts` modules, updates the DOM and starts the frame's sounds (Requirements 22.1, 22.2).
 import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
+import { JUMP_SCARE_MS, SCARE_IMAGE_PATH } from "./constants.ts";
 import { drawBoard } from "./draw-board.ts";
 import type { BoardCtx } from "./draw-board.ts";
 import { drawCandle } from "./draw-candle.ts";
@@ -125,6 +126,24 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   let ambience: SoundLoop | null = null;
   let ambienceLevel = 0;
 
+  // The Scare_Image: one same-origin load when the Game_Screen starts; null (the fallback face) until it decodes or if it fails.
+  let scareImage: HTMLImageElement | null = null;
+  const ImageCtor = (win as unknown as { Image?: new () => HTMLImageElement }).Image;
+  if (ImageCtor !== undefined) {
+    try {
+      const img = new ImageCtor();
+      img.src = SCARE_IMAGE_PATH;
+      img.decode().then(
+        () => {
+          if (!disposed) scareImage = img;
+        },
+        () => {},
+      );
+    } catch {
+      // keep the fallback face
+    }
+  }
+
   const cancelReports = host.onReport((r) => {
     reports.push(r);
   });
@@ -171,16 +190,17 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
 
   /**
    * The jump scare: while the Phase is Lost and `now < scareUntil`, the page-sized canvas
-   * is shown with the pale face. It is drawn in the frame that started the "scare" sound.
+   * is shown with the Scare_Image (or the fallback face), redrawn in every frame while it shows.
+   * `sinceMs` is the time since the scare started.
    */
-  function drawScareCanvas(on: boolean): void {
+  function drawScareCanvas(on: boolean, sinceMs: number): void {
     scareCanvas.hidden = !on; // shown first, so its CSS size can be measured
     if (!on) return;
     const ctx = scareCanvas.getContext("2d");
     if (ctx === null) return;
     fitScareCanvas(scareCanvas);
     const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
-    drawScare(ctx as Ctx2D, scareCanvas.width / dpr, scareCanvas.height / dpr, dpr);
+    drawScare(ctx as Ctx2D, scareCanvas.width / dpr, scareCanvas.height / dpr, dpr, sinceMs, scareImage);
   }
 
   /**
@@ -260,7 +280,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     roundView.update(out.dom.round, out.dom.layout);
 
     drawScene(out.scene, w, h, dpr);
-    drawScareCanvas(out.scene.parts.has("scare"));
+    drawScareCanvas(out.scene.parts.has("scare"), now - (out.state.fx.scareUntil - JUMP_SCARE_MS));
     playSounds(out.sounds, out.levels.heart);
     if (ambience !== null && Math.abs(out.levels.ambience - ambienceLevel) >= 0.005) {
       try {

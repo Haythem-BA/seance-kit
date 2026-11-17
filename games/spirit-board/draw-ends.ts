@@ -2,6 +2,7 @@
 // Lost, and the jump scare face (Requirements 13.2, 13.3, 14.1, 14.6). It draws only what the
 // `SceneFrame` holds, reads colours and font names from `THEME`, and reads no clock, state or
 // random source. The Ghost_Name in the blanks is drawn with the blanks row, not here.
+import { JUMP_SCARE_MS } from "./constants.ts";
 import type { Ctx2D } from "./draw-candle.ts";
 import { fontStack } from "./look.ts";
 import {
@@ -16,6 +17,15 @@ import {
   GHOST_HALO_REACH,
   LOST_TEXT_SHADOW_BLUR,
   LOST_TEXT_SHADOW_DY,
+  SCARE_HEAD_RATIO,
+  SCARE_PIN_R,
+  SCARE_RISE_MS,
+  SCARE_SCALE_END,
+  SCARE_SCALE_PEAK,
+  SCARE_SCALE_START,
+  SCARE_SHAKE_LOOP_MS,
+  SCARE_SHAKE_PX,
+  SCARE_VIGNETTE_INNER,
   WON_TEXT_GLOW_BLUR,
 } from "./motion.ts";
 import type { SceneFrame, TextLook } from "./screen-frame.ts";
@@ -28,13 +38,14 @@ export type ScareCtx = Pick<
   | "save"
   | "restore"
   | "setTransform"
+  | "translate"
+  | "scale"
   | "fillRect"
   | "beginPath"
-  | "moveTo"
-  | "bezierCurveTo"
   | "arc"
-  | "closePath"
   | "fill"
+  | "createRadialGradient"
+  | "drawImage"
 >;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
@@ -180,35 +191,101 @@ export function drawEnds(ctx: Ctx2D, scene: SceneFrame): void {
   ctx.restore();
 }
 
+const SCARE_IMAGE_W = 1376; // used when the image reports no size
+const SCARE_IMAGE_H = 768;
+
+/** The lurch scale `sinceMs` after the scare starts: a fast ease-out rise, then a slow creep. */
+function scareScale(sinceMs: number): number {
+  const t = Number.isFinite(sinceMs) ? Math.max(0, sinceMs) : 0;
+  if (t < SCARE_RISE_MS) {
+    const u = 1 - t / SCARE_RISE_MS;
+    return SCARE_SCALE_START + (SCARE_SCALE_PEAK - SCARE_SCALE_START) * (1 - u * u);
+  }
+  const creep = clamp01((t - SCARE_RISE_MS) / (JUMP_SCARE_MS - SCARE_RISE_MS));
+  return SCARE_SCALE_PEAK + (SCARE_SCALE_END - SCARE_SCALE_PEAK) * creep;
+}
+
+/** A filled ellipse centred on (cx, cy) with radii rx and ry. */
+function ellipse(ctx: ScareCtx, cx: number, cy: number, rx: number, ry: number, fill: string): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(rx, ry);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** The simple dark code face, centred on (cx, cy) and `bh` tall at most. */
+function drawFallbackFace(ctx: ScareCtx, cx: number, cy: number, bh: number): void {
+  const hh = bh * 0.45;
+  const hw = hh / SCARE_HEAD_RATIO;
+  const bg = THEME.colours.scareBg;
+  ellipse(ctx, cx, cy, hw, hh, THEME.colours.scareFace);
+  // The head fades radially into black.
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(hw, hh);
+  const fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  fade.addColorStop(0.3, withAlpha(bg, 0));
+  fade.addColorStop(1, withAlpha(bg, 1));
+  ctx.fillStyle = fade;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ellipse(ctx, cx, cy - hh * 0.4, hw * 0.7, hh * 0.05, THEME.colours.scareHighlight); // brow
+  ellipse(ctx, cx, cy + hh * 0.05, hw * 0.08, hh * 0.2, THEME.colours.scareHighlight); // nose
+  for (const sx of [-1, 1]) {
+    const ex = cx + sx * hw * 0.42;
+    const ey = cy - hh * 0.2;
+    ellipse(ctx, ex, ey, hw * 0.25, hh * 0.1, THEME.colours.scareDark); // socket
+    ellipse(ctx, ex + hw * 0.05, ey - hw * 0.03, hw * SCARE_PIN_R, hw * SCARE_PIN_R, THEME.colours.scareEye); // pinprick
+  }
+  ellipse(ctx, cx, cy + hh * 0.55, hw * 0.25, hh * 0.22, THEME.colours.scareDark); // long mouth
+}
+
 /**
- * The jump scare image on a canvas of `width` × `height` CSS pixels (device pixels = CSS × `dpr`): the whole canvas is
- * filled, then a pale face with two dark eyes and an open mouth is drawn in the middle.
- * It draws no text.
+ * The jump scare on a canvas of `width` × `height` CSS pixels (device pixels = CSS × `dpr`), `sinceMs` after it started.
+ * The whole canvas is filled with `scareBg`, then `image` (or a simple dark face when it is null) is drawn
+ * fitted, centred and lurching, under a radial vignette squashed to its box. It draws no text and reads no clock or state.
  */
-export function drawScare(ctx: ScareCtx, width: number, height: number, dpr = 1): void {
+export function drawScare(
+  ctx: ScareCtx,
+  width: number,
+  height: number,
+  dpr = 1,
+  sinceMs = 0,
+  image: HTMLImageElement | null = null,
+): void {
   const d = dpr > 0 ? dpr : 1;
   ctx.save();
   ctx.setTransform(d, 0, 0, d, 0, 0); // `width` and `height` are CSS pixels
   ctx.fillStyle = THEME.colours.scareBg;
   ctx.fillRect(0, 0, width, height);
   if (width > 0 && height > 0) {
-    const s = Math.min(width, height) / 100;
-    ctx.setTransform(d * s * 0.85, 0, 0, d * s, d * (width / 2), d * (height / 2)); // a face a little taller than wide
-    ctx.fillStyle = THEME.colours.scareFace;
-    ctx.beginPath();
-    ctx.arc(0, 0, 48, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = THEME.colours.scareDark;
-    for (const x of [-17, 17]) {
-      ctx.beginPath();
-      ctx.arc(x, -12, 9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.moveTo(-12, 14);
-    ctx.bezierCurveTo(-16, 46, 16, 46, 12, 14); // open mouth
-    ctx.closePath();
-    ctx.fill();
+    const t = Number.isFinite(sinceMs) ? Math.max(0, sinceMs) : 0;
+    const iw = image !== null && image.naturalWidth > 0 ? image.naturalWidth : SCARE_IMAGE_W;
+    const ih = image !== null && image.naturalHeight > 0 ? image.naturalHeight : SCARE_IMAGE_H;
+    const fit = Math.min(width / iw, height / ih) * scareScale(t);
+    const bw = iw * fit;
+    const bh = ih * fit;
+    const phase = (2 * Math.PI * t) / SCARE_SHAKE_LOOP_MS;
+    const cx = width / 2 + SCARE_SHAKE_PX * Math.sin(phase);
+    const cy = height / 2 + SCARE_SHAKE_PX * Math.sin(phase * 2);
+    if (image !== null) ctx.drawImage(image, cx - bw / 2, cy - bh / 2, bw, bh);
+    else drawFallbackFace(ctx, cx, cy, bh);
+    // The vignette, squashed to the image's box: clear inside, opaque `scareBg` at the edge.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(bw / 2, bh / 2);
+    const v = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    v.addColorStop(SCARE_VIGNETTE_INNER, withAlpha(THEME.colours.scareBg, 0));
+    v.addColorStop(1, withAlpha(THEME.colours.scareBg, 1));
+    ctx.fillStyle = v;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
   }
   ctx.restore();
 }

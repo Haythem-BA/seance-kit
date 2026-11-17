@@ -462,7 +462,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 5.3, 5.4, 5.5, 5.10, 5.11; design subsection "Look check fixes (task 13)", item 10_
 
-  - [ ] 13.11 Show the jump scare from one image
+  - [x] 13.11 Show the jump scare from one image
     - The file `clients/public/scare/scare-face.jpg` (the Scare_Image, JPEG 1376 × 768, 205 KB) already exists; do not change or re-encode it. Add the line "Jump scare image made with an AI image tool" to the repository README
     - `games/spirit-board/constants.ts`: `SCARE_IMAGE_PATH = "/scare/scare-face.jpg"` (relative; Vite serves `clients/public/` at `/`, as for the fonts; no absolute web address, 1.8, 23.8)
     - `games/spirit-board/screen.ts`: when the Game_Screen starts, make one `Image` with `src = SCARE_IMAGE_PATH`, call `decode()`, keep it on success and `null` on failure; no other fetch. `drawScareCanvas` (about lines 176 to 184) draws the scare in every frame while it shows (`JUMP_SCARE_MS` 2000), passing `now − scareFrom` and the image (or `null`), instead of once

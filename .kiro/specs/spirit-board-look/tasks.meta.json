@@ -1465,6 +1465,18 @@
         "chatSessionId": "sess_a4f5de45-3759-45a4-af1e-c658ea57ef37",
         "timestamp": 1794923036492
       }
+    ],
+    "13.11 Show the jump scare from one image": [
+      {
+        "executionId": "d15093f8-451f-4447-aa74-f347c3d34640",
+        "chatSessionId": "sess_e2a173eb-c6f8-486e-b31b-78f5c7b06389",
+        "timestamp": 1794923148276
+      },
+      {
+        "executionId": "d15093f8-451f-4447-aa74-f347c3d34640",
+        "chatSessionId": "sess_e2a173eb-c6f8-486e-b31b-78f5c7b06389",
+        "timestamp": 1794923307120
+      }
     ]
   }
 }

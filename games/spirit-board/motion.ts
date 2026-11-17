@@ -169,3 +169,14 @@ export const LOST_SMOKE_W = 6; // width of a Stub Smoke_Wisp, Board units (look 
 export const LOST_SMOKE_STEPS = 12; // line pieces of a Stub Smoke_Wisp's curl
 export const LOST_SMOKE_BLUR_BASE = 0.5; // a Smoke_Wisp's blur at its start, share of LOST_SMOKE_BLUR (it grows by its progress)
 export const EMBER_GLOW_REST = 1.8; // resting glow radius of the Wick_Ember in EMBER_R; at EMBER_GLOW_R_MAX it is 14.4 units, inside the 15 of the 30 × 30 box
+
+// Jump scare image (task 13.11)
+export const SCARE_SCALE_START = 0.85;
+export const SCARE_SCALE_PEAK = 1.08;
+export const SCARE_SCALE_END = 1.15;
+export const SCARE_RISE_MS = 150; // ease-out rise from START to PEAK
+export const SCARE_SHAKE_PX = 2.5;
+export const SCARE_SHAKE_LOOP_MS = 400;
+export const SCARE_VIGNETTE_INNER = 0.55; // share of the half-size that stays clear
+export const SCARE_HEAD_RATIO = 1.5; // fallback face: head height / head width
+export const SCARE_PIN_R = 0.03; // fallback face: pinprick radius, share of the head width

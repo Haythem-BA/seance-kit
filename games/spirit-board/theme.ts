@@ -74,7 +74,9 @@ export const THEME = {
     overlayBg: "#07060ad9", // Away overlay
     overlayText: "#eadfc4",
     scareBg: "#000000", // jump scare
-    scareFace: "#e9e9f2",
+    scareFace: "#5e6458", // fallback face
+    scareHighlight: "#9aa092", // fallback face: brow and nose
+    scareEye: "#ffcc88", // fallback face: eye pinprick
     scareDark: "#000000",
   },
   fonts: {

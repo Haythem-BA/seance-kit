@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isSaturatedRed, over, parseHex, redMeasure, relLum } from "./colour.ts";
-import { FLASH_FIELD_SHARE, FLASH_MIN_CHANGE, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
+import { FLASH_FIELD_SHARE, FLASH_MIN_CHANGE, JUMP_SCARE_MS, FLASH_SPAN_MS, RED_MIN_CHANGE } from "./constants.ts";
 import type { DarkEffect, FlickGate, PhoneFlashKind, RedPart, ScreenFlash, ScreenFlashInput, ScreenFlashKind, ScreenRedKind, ThemeColours } from "./flash-guard.ts";
 import {
   PHONE_FLASH_KINDS,
@@ -460,6 +460,19 @@ describe("screenFlashFrame (4.1, 4.6, 4.8, 4.11, 12.10)", () => {
     const r = screenFlashFrame(empty, 50, { kinds: ["scare"], red: ["scare"], blackoutDue: true, playing: true }, layout);
     expect(r.g).toEqual({ starts: [50], redStarts: [50] });
     expect(r.blackout).toBe(true);
+  });
+
+  it("the redrawn jump scare is counted once, at its first frame, and not in the later frames of JUMP_SCARE_MS at 60 frames per second (4.1, 14.1)", () => {
+    let g = empty;
+    const added: number[] = []; // new starts committed in each frame, general and red together
+    for (let i = 0; i * (1000 / 60) < JUMP_SCARE_MS; i++) {
+      const f: ScreenFlashInput = i === 0 ? { kinds: ["scare"], red: ["scare"], blackoutDue: false, playing: true } : { kinds: [], red: [], blackoutDue: false, playing: true };
+      const r = screenFlashFrame(g, i * (1000 / 60), f, layout);
+      added.push(r.g.starts.filter((t) => t === i * (1000 / 60)).length + r.g.redStarts.filter((t) => t === i * (1000 / 60)).length);
+      g = r.g;
+    }
+    expect(added[0]).toBe(2);
+    expect(added.slice(1).every((n) => n === 0)).toBe(true);
   });
 
   it("small effects commit no start (4.6)", () => {
