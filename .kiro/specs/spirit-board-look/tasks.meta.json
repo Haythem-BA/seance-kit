@@ -1361,6 +1361,18 @@
         "chatSessionId": "sess_d3d9749d-3610-47c2-aaf8-8d231a4473ba",
         "timestamp": 1794918336864
       }
+    ],
+    "20.17 Make \"Touch to start\" a full-screen view": [
+      {
+        "executionId": "ec259ef9-5798-44e2-a83f-5ddef1fcb035",
+        "chatSessionId": "sess_8cedc5bc-a0f7-48c5-ad4d-30a06ad29548",
+        "timestamp": 1794918422387
+      },
+      {
+        "executionId": "ec259ef9-5798-44e2-a83f-5ddef1fcb035",
+        "chatSessionId": "sess_8cedc5bc-a0f7-48c5-ad4d-30a06ad29548",
+        "timestamp": 1794918467591
+      }
     ]
   }
 }

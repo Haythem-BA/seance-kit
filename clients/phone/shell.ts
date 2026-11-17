@@ -259,6 +259,10 @@ export function startPhoneShell(opts: {
   const startBtn = doc.createElement("button");
   startBtn.type = "button";
   startBtn.textContent = START_TEXT;
+  if (opts.joinHeader !== undefined) {
+    sections.start.className = "start-view";
+    sections.start.append(opts.joinHeader(doc));
+  }
   sections.start.append(startBtn);
 
   // Joining view
@@ -350,7 +354,7 @@ export function startPhoneShell(opts: {
   });
 
   let started = false;
-  startBtn.addEventListener("click", () => {
+  const start = (): void => {
     if (started) return;
     started = true;
     startBtn.disabled = true;
@@ -397,7 +401,15 @@ export function startPhoneShell(opts: {
       if (initialRoom !== "" && link.rejoin(initialRoom)) return; // status "joining" shows the joining view
       showJoin();
     });
-  });
+  };
+  startBtn.addEventListener("click", start);
+  // With a join header the whole start view is the tap target (17.17). The `started` flag keeps it to one Start_Tap.
+  if (opts.joinHeader !== undefined) {
+    sections.start.addEventListener("click", (ev) => {
+      if ((ev as { target?: unknown } | undefined)?.target === startBtn) return;
+      start();
+    });
+  }
 
   win.addEventListener("pagehide", () => {
     uprightNote.dispose();

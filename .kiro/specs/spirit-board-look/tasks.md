@@ -691,7 +691,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `colour.test.ts`: one example: `dangerText` on `phoneBg` has a contrast of at least 4.5:1 (17.13); `look.test.ts`: `.join-message p` uses `--c-danger-text`, not `--c-danger` (17.4)
     - _Requirements: 17.3, 17.4, 17.12, 17.13, 17.18_
 
-  - [ ] 20.17 Make "Touch to start" a full-screen view
+  - [x] 20.17 Make "Touch to start" a full-screen view
     - `clients/phone/shell.ts`: only when `joinHeader` is given, put one more `joinHeader(doc)` before the start button, give the start section the class `start-view`, and let a click anywhere on that section (outside the button) call the same start function as the button, which still runs `startTap` before any `await`; the `started` flag keeps it to one Start_Tap; without `joinHeader` nothing changes (kit demo)
     - `look.ts` (`PHONE_CSS`): `.start-view` full height, centred both ways, big button, as in item 2 of the design part "Phone shell polish"
     - `clients/phone/shell.test.ts`: with `joinHeader` the start section has the class `start-view` and the header before the button, and a click on the section starts one Start_Tap, a second click none (17.17); without the option the start view is as today (17.9, 23.6)

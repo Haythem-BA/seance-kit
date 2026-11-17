@@ -467,6 +467,18 @@ section > button, .join-form button {
 section > button:disabled, .join-form button:disabled {
   box-shadow: none;
 }
+.start-view {
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: calc(100svh - 32px);
+}
+.start-view > button {
+  min-height: 64px;
+  min-width: 70%;
+  width: auto;
+  font-size: 1.4rem;
+}
 .join-form input[name="room"] {
   text-align: center;
   font-size: 2rem;

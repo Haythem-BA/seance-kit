@@ -141,10 +141,11 @@ function boot(opts: { grantDots?: (doc: Document) => GrantDotsView; joinHeader?:
     ...opts,
   });
   const sections = app.children.filter((c) => c.tagName === "SECTION");
-  const startBtn = sections[0]!.children[0]!;
+  const startBtn = sections[0]!.children.find((c) => c.tagName === "BUTTON")!;
   return {
     app,
     sections,
+    startBtn,
     ctx,
     getParts: () => parts,
     showVisible: () => docListeners.get("visibilitychange")?.forEach((fn) => fn({})),
@@ -242,6 +243,43 @@ describe("startPhoneShell", () => {
     const join = h.sections[1]!;
     expect(join.children[0]).toBe(header);
     expect(join.children[1]!.tagName).toBe("FORM");
+  });
+
+  // Feature: spirit-board-look, Requirements 17.17, 17.9, 23.6 (example tests)
+  it("with joinHeader the start section is a start-view with a header before the button; a click on it starts once", async () => {
+    vi.stubGlobal("navigator", {});
+    const header = makeEl("header");
+    let created = 0;
+    const h = boot({
+      joinHeader: () => {
+        created++;
+        return (created === 1 ? makeEl("header") : header) as unknown as HTMLElement;
+      },
+    });
+    const start = h.sections[0]!;
+    expect(start.className).toBe("start-view");
+    expect(start.children[0]!.tagName).toBe("HEADER");
+    expect(start.children[1]).toBe(h.startBtn);
+    expect(h.getParts()).toBeNull();
+    start.fire("click", { target: header });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.getParts()).not.toBeNull();
+    const first = h.getParts();
+    start.fire("click", { target: header });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.getParts()).toBe(first);
+    expect(h.startBtn.disabled).toBe(true);
+  });
+
+  it("without joinHeader the start view is the button alone and a section click does nothing", async () => {
+    vi.stubGlobal("navigator", {});
+    const h = boot({});
+    const start = h.sections[0]!;
+    expect(start.className).toBe("");
+    expect(start.children).toEqual([h.startBtn]);
+    start.fire("click", {});
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.getParts()).toBeNull();
   });
 
   // Feature: spirit-board-look, Requirement 23.6 (example test)
