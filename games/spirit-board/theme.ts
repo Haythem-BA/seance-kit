@@ -42,7 +42,7 @@ export const THEME = {
     fog: "#8a8ca0", // Fog
     dust: "#f0e0b0", // Dust_Motes
     crack: "#0c0604", // Crack lines (the dark line under the glow)
-    crackGlow: "#e4501a", // Crack glow, orange-red
+    crackGlow: "#ffa733", // Crack glow, amber (red share below Saturated_Red)
     frenzyTint: "#3a0508", // Frenzy_Tint: dark red room tint, alpha from the Drawn_Intensity
     woodFace: "#0a0503", // Wood_Face
     redEdge: "#9a0f1e", // Red_Edge_Pulse

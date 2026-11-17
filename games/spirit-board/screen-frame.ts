@@ -28,6 +28,7 @@ import {
   smokeWisps,
   boardShake,
   crackGlowLevel,
+  crackGlowPulse,
   emberLevel,
   flickerLevel,
   ghostRise,
@@ -648,7 +649,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       if (box !== null) scene.wrongFlash = { letter: wrong.letter, box };
     }
     if (parts.has("cracks") && look !== null && drawnI > 0) {
-      scene.cracks = { paths: look.cracks, opacity: blend(0, CRACK_OPACITY_FRENZY, drawnI), glow: crackGlowLevel(now, beats, drawnI) };
+      scene.cracks = { paths: look.cracks, opacity: blend(0, CRACK_OPACITY_FRENZY, drawnI), glow: crackGlowLevel(now, beats, drawnI) * crackGlowPulse(now) };
     }
     if (parts.has("wood-face")) {
       const level = woodFaceLevel(now / WOOD_FACE_LOOP_MS) * drawnI;

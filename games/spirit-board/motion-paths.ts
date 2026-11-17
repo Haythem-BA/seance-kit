@@ -24,6 +24,8 @@ import {
   BOARD_SHAKE_LOOP_MS,
   CRACK_COUNT,
   CRACK_GLOW_FRENZY,
+  CRACK_GLOW_PULSE_LOOP_MS,
+  CRACK_GLOW_PULSE_MIN_SHARE,
   EMBER_LOOP_MS,
   GHOST_FLOAT,
   GHOST_HALO_LOOP_MS,
@@ -457,6 +459,15 @@ export function redEdgeColour(t: Ms, beats: readonly Ms[], i: number): Rgba {
 /** The Crack glow opacity at `t`: 0 to the Blend of 0 and `CRACK_GLOW_FRENZY`, following each Beat for 300 ms. */
 export function crackGlowLevel(t: Ms, beats: readonly Ms[], i: number): number {
   return blend(0, CRACK_GLOW_FRENZY, i) * pulseShape(sinceLatestBeat(t, beats));
+}
+
+/**
+ * The slow loop the Crack glow breathes with (task 13.12): from CRACK_GLOW_PULSE_MIN_SHARE to 1,
+ * a sine of `t` over CRACK_GLOW_PULSE_LOOP_MS. It only lowers the glow, so the cap holds.
+ */
+export function crackGlowPulse(t: Ms): number {
+  const s = 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / CRACK_GLOW_PULSE_LOOP_MS);
+  return CRACK_GLOW_PULSE_MIN_SHARE + (1 - CRACK_GLOW_PULSE_MIN_SHARE) * s;
 }
 
 /** The wrong Lock flash fill (1 or 0): on for `WRONG_FLASH_MS` from the wrong Lock, then off. */

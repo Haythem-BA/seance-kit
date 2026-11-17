@@ -36,6 +36,10 @@ import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, phoneRunArb, scre
 import type { PhoneRun } from "./test-arbitraries.ts";
 import { initialFrameState, stepFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
+import { BOARD_LIGHT_OPACITY, FOG_OPACITY_FRENZY } from "./motion.ts";
+import type { Ctx2D } from "./draw-candle.ts";
+import { drawRedEdge } from "./draw-effects.ts";
+import type { SceneFrame } from "./screen-frame.ts";
 
 const WINDOWS = [
   { w: 1280, h: 720 },
@@ -112,6 +116,51 @@ describe("darkChange (4.7)", () => {
     ];
     for (const [effect, top] of tops) {
       expect(darkChange(effect, withColour(top, "#ffffff")), effect).toBeGreaterThanOrEqual(FLASH_MIN_CHANGE);
+    }
+  });
+});
+
+describe("the Red_Edge_Pulse vignette (task 13.12, 4.7, 4.13)", () => {
+  it("as drawn it lies inside the four bands, changes Relative_Luminance by under FLASH_MIN_CHANGE over every room under-colour, and counts as no Red_Flash_Cycle", () => {
+    const room = [parseHex(THEME.colours.room), parseHex(THEME.colours.roomLost)];
+    const fog = parseHex(THEME.colours.fog);
+    const glow = parseHex(THEME.colours.glow);
+    const edge = parseHex(THEME.colours.redEdge);
+    const steps = [0, 0.25, 0.5, 0.75, 1];
+    const unders = room.flatMap((r) =>
+      steps.flatMap((f) => steps.map((g) => over(glow, g * BOARD_LIGHT_OPACITY, over(fog, f * FOG_OPACITY_FRENZY, r)))),
+    );
+    for (const u of unders) {
+      const base = relLum(u);
+      for (let i = 0; i <= 20; i++) {
+        const a = (i / 20) * RED_EDGE_PEAK_FRENZY; // the vignette's strongest opacity is at the window edge
+        expect(Math.abs(relLum(over(edge, a, u)) - base)).toBeLessThan(FLASH_MIN_CHANGE);
+      }
+    }
+    for (const { w, h } of WINDOWS) {
+      const layout = sceneLayout(w, h);
+      const bw = layout.redEdgeW;
+      const rects: number[][] = [];
+      let alpha = 0;
+      const ctx = {
+        save: () => {},
+        restore: () => {},
+        setTransform: () => {},
+        fillRect: (...r: number[]) => rects.push(r),
+        createLinearGradient: () => ({ addColorStop: () => {} }),
+        createRadialGradient: () => ({ addColorStop: () => {} }),
+        set globalAlpha(v: number) {
+          alpha = v;
+        },
+      } as unknown as Ctx2D;
+      drawRedEdge(ctx, { layout, redEdge: { opacity: RED_EDGE_PEAK_FRENZY, width: bw } } as unknown as SceneFrame);
+      expect(alpha).toBeLessThanOrEqual(RED_EDGE_PEAK_FRENZY);
+      expect(rects.length).toBeGreaterThan(0);
+      for (const [x, y, rw, rh] of rects as [number, number, number, number][]) {
+        expect(x >= 0 && y >= 0 && x + rw <= w && y + rh <= h).toBe(true);
+        expect(x + rw <= bw || x >= w - bw || y + rh <= bw || y >= h - bw).toBe(true);
+      }
+      expect(countsAsRedFlash(screenRedParts("red-edge", layout), layout.win)).toBe(false);
     }
   });
 });

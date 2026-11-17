@@ -14,13 +14,14 @@ import {
   WAX_FULL_H,
   WICK_H,
 } from "./scene-layout.ts";
-import { FRENZY_TINT_MAX } from "./motion.ts";
+import { FOG_BANDS, FOG_PATCH_OPACITY_SHARE, FRENZY_TINT_MAX } from "./motion.ts";
 import type { SceneFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
 
-const FOG_BAND_Y = 0.62; // the Fog band's centre, as a share of the window height
-const FOG_BAND_H = 0.35; // half the Fog band's height, as a share of the window height
-const FOG_BAND_W = 0.75; // half the Fog band's width, as a share of the window width
+const FOG_PATCH_X = [0.4, 0.62]; // each patch's centre, as a share of the window width
+const FOG_PATCH_Y = [0.7, 0.4]; // each patch's centre, as a share of the window height
+const FOG_PATCH_H = 0.22; // half a patch's height, as a share of the window height
+const FOG_PATCH_W = 0.5; // half a patch's width, as a share of the window width
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
@@ -43,26 +44,29 @@ function drawLight(ctx: Ctx2D, cx: number, cy: number, radius: number, opacity: 
   ctx.fill();
 }
 
-/** The Fog: one wide soft band that drifts sideways by `offset` Board units. */
+/** The Fog: two soft elliptic patches at different heights that drift sideways in opposite ways. */
 function drawFog(ctx: Ctx2D, scene: SceneFrame, fog: NonNullable<SceneFrame["fog"]>): void {
-  const a = clamp01(fog.opacity);
+  const a = clamp01(fog.opacity * FOG_PATCH_OPACITY_SHARE);
   const { w, h } = scene.layout.win;
   if (a <= 0 || !(w > 0) || !(h > 0)) return;
-  const cx = w / 2 + fog.offset * scene.layout.scale;
-  const cy = h * FOG_BAND_Y;
-  const rx = w * FOG_BAND_W;
-  const ry = h * FOG_BAND_H;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(1, ry / rx); // a round gradient squashed into an ellipse
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-  g.addColorStop(0, withAlpha(THEME.colours.fog, a));
-  g.addColorStop(1, withAlpha(THEME.colours.fog, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, rx, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  for (let p = 0; p < FOG_BANDS; p++) {
+    const sign = p % 2 === 0 ? 1 : -1; // the second patch drifts by −offset
+    const cx = w * FOG_PATCH_X[p % FOG_PATCH_X.length]! + sign * fog.offset * scene.layout.scale;
+    const cy = h * FOG_PATCH_Y[p % FOG_PATCH_Y.length]!;
+    const rx = w * FOG_PATCH_W;
+    const ry = h * FOG_PATCH_H;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx); // a round gradient squashed into an ellipse
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, withAlpha(THEME.colours.fog, a));
+    g.addColorStop(1, withAlpha(THEME.colours.fog, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 /**

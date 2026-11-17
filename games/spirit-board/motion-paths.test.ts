@@ -44,6 +44,8 @@ import {
   FOG_LEG_FRENZY_MAX_MS,
   FOG_LEG_FRENZY_MIN_MS,
   FOG_OPACITY_CALM,
+  FOG_BANDS,
+  FOG_PATCH_OPACITY_SHARE,
   FOG_OPACITY_FRENZY,
   FLICKER_LOW_LEVEL,
   GLOW_CALM_LEVELS,
@@ -110,6 +112,11 @@ describe("Fog (Requirement 7.2)", () => {
     expect(fogOpacity(0)).toBe(FOG_OPACITY_CALM);
     expect(fogOpacity(1)).toBe(FOG_OPACITY_FRENZY);
     expect(fogOpacity(0.5)).toBeCloseTo((FOG_OPACITY_CALM + FOG_OPACITY_FRENZY) / 2, 12);
+    // Two patches at the patch share: where they overlap, the combined opacity stays within the Fog opacity (13.12).
+    for (const i of [0, 0.5, 1]) {
+      const p = fogOpacity(i) * FOG_PATCH_OPACITY_SHARE;
+      expect(1 - (1 - p) ** FOG_BANDS).toBeLessThanOrEqual(fogOpacity(i));
+    }
   });
 });
 

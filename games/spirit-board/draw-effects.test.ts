@@ -13,6 +13,8 @@ function recorder(): { ctx: Ctx2D; calls: Call[] } {
     restore: () => {},
     setTransform: (...m: number[]) => calls.push({ op: "transform", m }),
     fillRect: (...r: number[]) => calls.push({ op: "fill", r }),
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
   } as unknown as Ctx2D;
   return { ctx, calls };
 }
@@ -42,7 +44,13 @@ describe("effects at dpr 2", () => {
       expect(fills).toBeGreaterThan(0);
     }
     expect(black.calls.filter((c) => c.op === "fill")).toEqual([{ op: "fill", r: [0, 0, 800, 600] }]);
-    const top = red.calls.find((c) => c.op === "fill");
-    expect(top).toEqual({ op: "fill", r: [0, 0, 800, 40] });
+    // The vignette: four side gradients (top first) and four corner squares, all inside the bands.
+    const rects = red.calls.filter((c): c is Extract<Call, { op: "fill" }> => c.op === "fill").map((c) => c.r);
+    expect(rects).toHaveLength(8);
+    expect(rects[0]).toEqual([40, 0, 720, 40]);
+    for (const [x, y, rw, rh] of rects) {
+      const inBand = x + rw <= 40 || x >= 760 || y + rh <= 40 || y >= 560;
+      expect(inBand).toBe(true);
+    }
   });
 });

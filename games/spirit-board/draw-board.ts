@@ -9,6 +9,7 @@
 import { BOARD_H, BOARD_W } from "./board.ts";
 import type { Ctx2D } from "./draw-candle.ts";
 import { fontStack } from "./look.ts";
+import { CRACK_GLOW_BLUR, CRACK_LINE_SHARE, CRACK_LINE_W } from "./motion.ts";
 import type { LetterLook, SceneFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
 
@@ -212,7 +213,8 @@ function drawCracks(ctx: BoardCtx, scene: SceneFrame, cr: NonNullable<SceneFrame
     }
   };
   ctx.save();
-  // The dark line first, for shape; the orange-red glow over it.
+  // The dark line first, for shape; then a wide soft glow; then the thin bright line on top.
+  // Both glow passes use `crackGlow` at the frame's glow opacity, which never passes the cap.
   ctx.globalAlpha = clamp01(cr.opacity);
   ctx.strokeStyle = THEME.colours.crack;
   ctx.lineWidth = CRACK_W * k;
@@ -221,10 +223,20 @@ function drawCracks(ctx: BoardCtx, scene: SceneFrame, cr: NonNullable<SceneFrame
   if (cr.glow > 0) {
     ctx.globalAlpha = clamp01(cr.glow);
     ctx.strokeStyle = THEME.colours.crackGlow;
-    ctx.lineWidth = CRACK_GLOW_W * k;
+    ctx.shadowColor = THEME.colours.crackGlow;
+    ctx.shadowBlur = CRACK_GLOW_BLUR * k;
+    ctx.lineWidth = CRACK_GLOW_W * 2 * k;
     trace();
     ctx.stroke();
+    ctx.shadowBlur = 0;
   }
+  // The thin bright line is steady (it follows the Crack opacity, not the Beat), so it adds no
+  // brightness change; it keeps the Cracks visible on video between the glow pulses.
+  ctx.globalAlpha = clamp01(cr.opacity) * CRACK_LINE_SHARE;
+  ctx.strokeStyle = THEME.colours.crackGlow;
+  ctx.lineWidth = CRACK_LINE_W * k;
+  trace();
+  ctx.stroke();
   ctx.restore();
 }
 

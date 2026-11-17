@@ -1477,6 +1477,25 @@
         "chatSessionId": "sess_e2a173eb-c6f8-486e-b31b-78f5c7b06389",
         "timestamp": 1794923307120
       }
+    ],
+    "13.12 Make the Frenzy effects visible": [
+      {
+        "executionId": "c468192d-7ebd-4d81-b9e5-54e72a2f919d",
+        "chatSessionId": "sess_75dc8072-be6d-4ed6-8458-40583e20654d",
+        "timestamp": 1794923659800
+      },
+      {
+        "executionId": "c468192d-7ebd-4d81-b9e5-54e72a2f919d",
+        "chatSessionId": "sess_75dc8072-be6d-4ed6-8458-40583e20654d",
+        "timestamp": 1794923825987
+      }
+    ],
+    "13. Look check vs the reference pictures (the user's look checks are done; the fixes below came from them)": [
+      {
+        "executionId": "c468192d-7ebd-4d81-b9e5-54e72a2f919d",
+        "chatSessionId": "sess_75dc8072-be6d-4ed6-8458-40583e20654d",
+        "timestamp": 1794923825991
+      }
     ]
   }
 }
