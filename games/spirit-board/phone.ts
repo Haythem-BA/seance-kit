@@ -8,6 +8,7 @@ import { mountTiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { TiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
+import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { Cancel, Ms } from "../../kit/sync/messages.ts";
@@ -16,7 +17,7 @@ import { CLUE_BLINK_MS } from "./constants.ts";
 import { flickGate } from "./flash-guard.ts";
 import type { FlickGate } from "./flash-guard.ts";
 import { loadThemeFonts } from "./fonts.ts";
-import { CHIME, THUMP } from "./phone-sounds.ts";
+import { CHIME, STING, THUMP, WHISPER } from "./phone-sounds.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
@@ -47,6 +48,8 @@ export type PhoneParts = {
   feedback: TapFeedback;
   /** The page's one AudioOut. */
   audio: AudioOut;
+  /** The shell's Sound_Status. Without it the game plays no Whisper and no Sting. */
+  soundStatus?: Pick<SoundStatus, "get">;
   /** True when the Flash layer shows, false when it hides. */
   onFlash: (fn: (lit: boolean) => void) => Cancel;
   /** Shell: Signal_Output with the given sound, plus the Sound_Status update. */
@@ -151,6 +154,17 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       feedback.controllerTap(withSound && running, sound);
     },
   };
+  // The Whisper and the Sting play only while the Sound_Status is "granted" and the audio context
+  // runs. A sound that finds either missing is dropped, never queued for later (20.9).
+  function playSound(spec: SoundSpec): void {
+    try {
+      if (parts.soundStatus?.get() !== "granted") return;
+      if (!parts.audio.isRunning()) return;
+      parts.audio.play(spec);
+    } catch {
+      // A failed sound is not an error for the player.
+    }
+  }
   const isFake = (card: Element): boolean => (card.className as string).split(" ").includes(FAKE_TELL_CLASS);
   const fakeCards = (): Element[] => (clueList === null ? [] : Array.from(clueList.children).filter(isFake));
   function setFlickClass(on: boolean): void {
@@ -354,6 +368,8 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     }
     syncFake();
     if (step.signal) parts.signal(CHIME);
+    if (step.whisper) playSound(WHISPER);
+    if (step.sting) playSound(STING);
     if (step.pulse) pulse();
   }
 

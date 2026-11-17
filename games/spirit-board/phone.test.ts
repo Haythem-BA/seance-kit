@@ -4,6 +4,7 @@ import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
 import { createSignalOutput } from "../../kit/outputs/signal-output.ts";
 import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
+import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
@@ -11,7 +12,7 @@ import { CLUE_BLINK_MS } from "./constants.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
 import { dialPlace } from "./guide-dial.ts";
 import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS, LOOK_HINT_TEXT } from "./phone-parts.ts";
-import { CHIME, THUMP } from "./phone-sounds.ts";
+import { CHIME, STING, THUMP, WHISPER } from "./phone-sounds.ts";
 import { CLUE_BLINK_CLASS, PHONE_CSS, FAKE_TELL_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
 import { HEART_TEXT, ROLE_NAMES, ROLE_SENTENCES, WAITING_TEXT, installPhoneLook, mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
@@ -98,7 +99,7 @@ function fakeWin() {
 function setup(
   tiltGrant: PhoneParts["grants"]["tilt"] = "granted",
   shakeGrant: PhoneParts["grants"]["shake"] = "granted",
-  over: { audio?: AudioOut; feedback?: TapFeedback; signal?: (sound?: SoundSpec) => void } = {},
+  over: { audio?: AudioOut; feedback?: TapFeedback; signal?: (sound?: SoundSpec) => void; soundStatus?: Pick<SoundStatus, "get"> } = {},
 ) {
   const flashFns = new Set<(lit: boolean) => void>();
   const w = fakeWin();
@@ -145,6 +146,7 @@ function setup(
       signals += 1;
     }),
     audio: over.audio ?? ({} as PhoneParts["audio"]),
+    soundStatus: over.soundStatus,
     onFlash: (fn) => {
       flashFns.add(fn);
       return () => {
@@ -996,5 +998,97 @@ describe("Guide_Dial", () => {
     t.orient(1, 1);
     t.runFrame();
     expect(drawCount(d)).toBe(1);
+  });
+});
+
+describe("Whisper and Sting (20.3, 20.6, 20.9, 20.11)", () => {
+  // A fake AudioOut that records each play. `state` is read at each call, like the real context.
+  function soundRig(granted: boolean, running = true) {
+    const state = { running };
+    const plays: SoundSpec[] = [];
+    const audio = {
+      supported: true,
+      resume: () => Promise.resolve(),
+      isRunning: () => state.running,
+      play: (spec: SoundSpec) => {
+        plays.push(spec);
+      },
+    };
+    const soundStatus = createSoundStatus(granted ? "granted" : "denied");
+    return { state, plays, audio: audio as unknown as AudioOut, soundStatus };
+  }
+  const wrong = (t: ReturnType<typeof setup>) => t.emit({ e: "broadcast", p: { k: "wrong" } });
+  const seerRoles = (c: { t: string; f?: 1 }[], n = 1): Json => ({ k: "roles", r: ["seer"], c, n, m: 5 });
+
+  it("20.3: one Whisper for a new Fake_Clue, none for a repeat of it, and one for the next new Fake_Clue", () => {
+    const rig = soundRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(seerRoles([{ t: "real" }, { t: "fake", f: 1 }]));
+    expect(rig.plays).toEqual([WHISPER]);
+    t.priv(seerRoles([{ t: "real" }, { t: "fake", f: 1 }])); // State_Request reply, same Clue_Set
+    t.priv({ k: "clues", c: [{ t: "real" }, { t: "fake", f: 1 }], n: 1, m: 5 }); // same Fake_Clue text
+    expect(rig.plays).toEqual([WHISPER]);
+    t.priv({ k: "clues", c: [{ t: "real two" }, { t: "fake two", f: 1 }], n: 2, m: 5 });
+    expect(rig.plays).toEqual([WHISPER, WHISPER]);
+  });
+
+  it("20.3: a Clue_Set without a Fake_Clue plays no Whisper", () => {
+    const rig = soundRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(seerRoles([{ t: "real" }]));
+    t.priv({ k: "clues", c: [{ t: "another real" }], n: 2, m: 5 });
+    expect(rig.plays).toEqual([]);
+  });
+
+  it("20.6: one Sting per Wrong_Notice in a Role_View and in the Watcher_View", () => {
+    const rig = soundRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(roles(["guide"]));
+    wrong(t);
+    expect(rig.plays).toEqual([STING]);
+    wrong(t);
+    expect(rig.plays).toEqual([STING, STING]);
+    t.priv({ k: "watch" });
+    wrong(t);
+    expect(rig.plays).toEqual([STING, STING, STING]);
+  });
+
+  it("20.11: no Sting in the Waiting_View or the End_View", () => {
+    const rig = soundRig(true);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    wrong(t);
+    expect(rig.plays).toEqual([]);
+    t.emit({ e: "broadcast", p: { k: "phase", ph: "won", name: "OTTO" } });
+    wrong(t);
+    expect(rig.plays).toEqual([]);
+    expect(t.text().join("\n")).toContain("Won: OTTO");
+  });
+
+  it("20.9: no Whisper or Sting while the Sound_Status is not granted, and the views still work", () => {
+    const rig = soundRig(false);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(seerRoles([{ t: "real" }, { t: "fake", f: 1 }]));
+    wrong(t);
+    expect(rig.plays).toEqual([]);
+    expect(t.byClass("clue-list")).toHaveLength(1);
+    expect(t.byClass("clue-list")[0]!.children.map((c) => c.textContent)).toEqual(["real", "fake"]);
+  });
+
+  it("20.9: a Whisper or Sting missed while the audio context is stopped is not played later", () => {
+    const rig = soundRig(true, false);
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(seerRoles([{ t: "real" }, { t: "fake", f: 1 }]));
+    wrong(t);
+    expect(rig.plays).toEqual([]);
+    rig.state.running = true;
+    expect(rig.plays).toEqual([]);
+    wrong(t);
+    expect(rig.plays).toEqual([STING]);
   });
 });

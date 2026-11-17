@@ -783,7 +783,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `phone.test.ts`: one Thump per Heart_Button tap, on or off the Beat (20.1); one Chime with the Flash per Medium_Signal (20.2, 21.4); no sound when the Sound_Status is not "granted" or the context is not running, and nothing later (20.9)
     - _Requirements: 20.1, 20.2, 20.9, 21.4_
 
-  - [ ] 22.3 Play the Whisper and the Sting
+  - [x] 22.3 Play the Whisper and the Sting
     - `phone.ts`: `whisper` → `audio.play(WHISPER)` and `sting` → `audio.play(STING)`, each only with sound granted and running, in a `try`
     - `phone.test.ts`: one Whisper for a new Fake_Clue and none for a repeat (20.3); one Sting per Wrong_Notice in a Role_View or the Watcher_View, none in the Waiting_View or End_View (20.6, 20.11); a playing Rumble goes on during a Sting (20.6); no sound without sound granted (20.9)
     - _Requirements: 20.3, 20.6, 20.9, 20.11, 21.4_
