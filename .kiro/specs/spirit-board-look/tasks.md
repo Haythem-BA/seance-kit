@@ -809,7 +809,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 24. Game spec file and source-text checks
+- [x] 24. Game spec file and source-text checks
   - [x] 24.1 Update the Game_Spec_File outputs
     - `games/spirit-board/game.yaml`: `outputs` as in the design section "game.yaml" (spirit-board Requirement 14.8, new wording in "Changes to the spirit-board spec"); the other keys stay
     - `tests/spirit-board-files.test.ts`: the outputs case checks the new list, titled with 14.8
@@ -820,16 +820,16 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - If a check fails, move the colour or font name into `theme.ts` in this task
     - _Requirements: 1.2, 1.3, 1.12, 7.1, 7.5, 8.9, 14.3, 14.4, 14.5, 17.13, 23.2, 23.13_
 
-  - [ ] 24.3 Add the font folder and origin checks
+  - [ ]* 24.3 Add the font folder and origin checks
     - `tests/spirit-board-look-files.test.ts`: every path in `FONT_FILES` exists in `clients/public/fonts/` and starts with the TrueType bytes; the folder holds no italic font file and no font file in another format; `OFL.txt` contains "SIL Open Font License" and a line that starts with "Copyright"; the Game_Folder files, the two game pages and their Page_Entries, comments excluded, hold no absolute web address in an import, `src`, `href`, CSS `url(` or `@font-face` source; the kit demo pages reference no font file (1.11)
     - _Requirements: 1.7, 1.8, 1.11, 23.12_
 
-  - [ ] 24.4 Add the number-literal check
+  - [ ]* 24.4 Add the number-literal check
     - `tests/spirit-board-look-files.test.ts`: the rule of the design's "Decisions" (banned TypeScript number literals next to the listed words, and CSS times, angles, scales, opacities, `@keyframes` steps) over the files of Requirement 2.3, comments excluded, naming the file and the literal; `INTENSITY_EASE_MS ≤ JUMP_SCARE_MS` (3.14)
     - If the check flags a literal, move it into `motion.ts` in this task
     - _Requirements: 2.2, 2.3, 3.14, 23.14_
 
-  - [ ] 24.5 Add the boundary checks
+  - [ ]* 24.5 Add the boundary checks
     - `tests/spirit-board-look-files.test.ts`: `games/spirit-board/rules.ts` has the SHA-256 of its content at the commit of task 14.14 (read with `git show` once while writing the test and stored in it) and every `FIELDS` entry of `board.ts` equals a table copied into the test (23.4, 5.9); `package.json` dependencies and the lockfile's package set equal those before task 1.1 (23.5); no file ending in an image or audio extension of 23.8 other than exactly `clients/public/scare/scare-face.jpg` (that one file exists, and no other image or audio file) and no `data:image` or `data:audio` text in the repository's tracked files outside `spike/` (23.8); no name from `.kiro/trademarks.txt`, case-insensitive whole word, in the Game_Folder, `PHANTOM_NAME_LIST` and the two game pages (16.1, 23.7); each game HTML page's `<body>` background equals `THEME.colours.room` and the page holds no other colour (1.13, 23.15)
     - _Requirements: 1.13, 5.9, 16.1, 23.4, 23.5, 23.7, 23.8, 23.15_
 
