@@ -61,6 +61,14 @@ describe("Round_Screen DOM (round-view.ts)", () => {
     expect(t.find("round-status").style.top).toBe(`${layout.status.y}px`);
   });
 
+  it("5.2, 13.6: the corner and \"Play again\" font sizes equal layout.text", () => {
+    const t = setup();
+    t.view.update(round(), layout);
+    expect(t.find("corner-title").style.fontSize).toBe(`${layout.text.corner}px`);
+    expect(t.find("corner-room").style.fontSize).toBe(`${layout.text.corner}px`);
+    expect(t.find("play-again").style.fontSize).toBe(`${layout.text.playAgain}px`);
+  });
+
   it("5.2: the placement changes only when the layout object changes", () => {
     const t = setup();
     t.view.update(round(), layout);

@@ -579,7 +579,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `scene-layout.test.ts`: one example: at 1280 × 720 `text.corner` ≥ 22 and at 1920 × 1080 it is larger; the scale at both sizes is unchanged (5.2, 13.6); Property 11 and the other cases must still pass (update an exact Board `y` value if it moved by about 1 px)
     - _Requirements: 5.2, 5.4, 5.5, 5.8, 13.6_
 
-  - [ ] 18.9 Show the corner texts and "Play again" bigger
+  - [x] 18.9 Show the corner texts and "Play again" bigger
     - `round-view.ts`: when the layout changes, set `style.fontSize` from `layout.text.corner` on the Corner_Title and the Corner_Room (`line-height` = box height, `white-space: nowrap`) and from `layout.text.playAgain` on "Play again", as in the design section "Round_Screen DOM: round-view.ts"
     - `look.ts`: a `.play-again` rule in `SCREEN_CSS` in the look of 13.6 (`--c-control-fill`, thin `--c-gold` border, `--c-gold` text in `--f-caps`, letter-spaced capitals, centred); only `var(--…)` for colours and fonts
     - `round-view.test.ts`: one example: the corner and "Play again" font sizes equal `layout.text` (5.2, 13.6)

@@ -332,6 +332,17 @@ canvas.scare {
 canvas.scare[hidden] {
   display: none;
 }
+
+/* Round_Screen "Play again" (round-view.ts); the font size comes from the layout */
+.play-again {
+  background: var(--c-control-fill);
+  border: 1px solid var(--c-gold);
+  color: var(--c-gold);
+  font-family: var(--f-caps);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+}
 `;
 
 /** Class of a Fake_Clue's text on the Seer's phone: the Fake_Tell. */

@@ -1296,6 +1296,18 @@
         "chatSessionId": "sess_2e4116f0-4e75-4357-864a-8dd08e14ef5a",
         "timestamp": 1794917344747
       }
+    ],
+    "18.9 Show the corner texts and \"Play again\" bigger": [
+      {
+        "executionId": "c56aefbd-a348-4d13-8ad6-14ae328e681d",
+        "chatSessionId": "sess_bc875248-5b44-491b-a349-399df2d35c43",
+        "timestamp": 1794917479033
+      },
+      {
+        "executionId": "c56aefbd-a348-4d13-8ad6-14ae328e681d",
+        "chatSessionId": "sess_bc875248-5b44-491b-a349-399df2d35c43",
+        "timestamp": 1794917572487
+      }
     ]
   }
 }

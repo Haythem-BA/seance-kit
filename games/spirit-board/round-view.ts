@@ -88,6 +88,13 @@ export function createRoundView(parts: RoundViewParts): RoundView {
         place(cornerRoom, layout.cornerRoom);
         place(statusLine, layout.status);
         place(playAgain, layout.playAgain);
+        cornerTitle.style.fontSize = `${layout.text.corner}px`;
+        cornerTitle.style.lineHeight = `${layout.cornerTitle.h}px`;
+        cornerTitle.style.whiteSpace = "nowrap";
+        cornerRoom.style.fontSize = `${layout.text.corner}px`;
+        cornerRoom.style.lineHeight = `${layout.cornerRoom.h}px`;
+        cornerRoom.style.whiteSpace = "nowrap";
+        playAgain.style.fontSize = `${layout.text.playAgain}px`;
       }
       if (round === null) {
         latched = false;
