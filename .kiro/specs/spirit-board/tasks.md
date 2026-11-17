@@ -454,7 +454,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 22. Manual check - full game (needs the user; nothing is coded in this task)
+- [x] 22. Manual check - full game (needs the user; nothing is coded in this task)
   - First run `npx tsc --noEmit` and `npx vitest --run`; both must pass.
   - Set up as in task 13 with one iPhone and one Android phone, then go through the 7 points of the design section "Manual checklist" (solo with 1 phone and 2 Phantoms; "share roles" with 2 phones; lock and unlock mid-Round; win, lose with the jump scare, Play again).
   - Stop here and wait for the user's results. Any problem becomes a fix task agreed with the user.
