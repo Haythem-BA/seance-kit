@@ -27,6 +27,7 @@ export const THEME = {
     muted: "#9a8f7c", // join URL, Phantom_Mark
     greyItalic: "#8c857a", // "Empty seat"
     danger: "#d0352b", // Cost_Text, wrong Lock flash, join errors
+    dangerText: "#f06a5a", // join error text on the phone (4.5:1 on phoneBg)
     heart: "#b01a34", // Heart
     heartDull: "#4a1a20", // Lost Heart
     heartGlow: "#ff4a6a", // Heart glow, Heart_Button glow

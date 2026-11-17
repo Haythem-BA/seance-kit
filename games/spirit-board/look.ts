@@ -365,7 +365,6 @@ html, body {
   min-height: 100%;
   background-color: var(--c-phone-bg);
   background-image: radial-gradient(ellipse at 50% 0%, var(--c-phone-glow), var(--c-phone-bg) 70%);
-  background-attachment: fixed;
   color: var(--c-cream);
   font-family: var(--f-body);
   font-size: 16px;
@@ -374,8 +373,17 @@ html, body {
 #app {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: 16px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   overflow-wrap: anywhere;
+}
+.join-header {
+  background: radial-gradient(circle at 50% 30%, var(--c-phone-glow), transparent 70%);
+}
+.join-header h1 {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 2rem;
+  text-shadow: 0 0 12px var(--c-gold);
 }
 h1, h2 {
   margin: 0 0 8px;
@@ -394,9 +402,10 @@ label {
   display: block;
   margin: 0 0 12px;
   font-family: var(--f-caps);
+  font-size: 0.85rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--c-gold);
+  color: var(--c-muted);
 }
 button, input {
   box-sizing: border-box;
@@ -428,7 +437,7 @@ input::placeholder {
 }
 button:focus-visible, input:focus-visible {
   outline: 2px solid var(--c-gold-bright);
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 button:active {
   background: var(--c-wood);
@@ -466,7 +475,7 @@ section > button:disabled, .join-form button:disabled {
 }
 .join-message p {
   margin: 8px 0 0;
-  color: var(--c-danger);
+  color: var(--c-danger-text);
   overflow-wrap: anywhere;
 }
 .join-form {

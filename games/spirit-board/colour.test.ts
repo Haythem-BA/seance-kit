@@ -106,6 +106,12 @@ describe("redShare and redMeasure (4.13)", () => {
   });
 });
 
+describe("dangerText (17.13)", () => {
+  it("17.13: dangerText on phoneBg has a contrast of at least 4.5:1", () => {
+    expect(contrast(theme("dangerText"), theme("phoneBg"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("isSaturatedRed (4.13)", () => {
   it("is true for the Theme colours redEdge, danger and heart (4.13)", () => {
     for (const name of ["redEdge", "danger", "heart"] as const) expect(isSaturatedRed(theme(name)), name).toBe(true);

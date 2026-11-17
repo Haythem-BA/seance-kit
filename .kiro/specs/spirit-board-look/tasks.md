@@ -685,7 +685,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - **Property 8: A Game_Phone never shows more than 3 Flash_Cycles or 3 Red_Flash_Cycles in 1000 ms**
     - **Validates: Requirements 4.2, 4.9, 4.12, 4.13, 18.7, 18.8**
 
-  - [ ] 20.16 Polish the join form, the error colour and the safe area
+  - [x] 20.16 Polish the join form, the error colour and the safe area
     - `theme.ts`: new colour `dangerText: "#f06a5a"`; `danger` stays as it is
     - `look.ts` (`PHONE_CSS`), as in item 1 of the design part "Phone shell polish (tasks 20.16 to 20.20)": `#app` padding with `env(safe-area-inset-*)`; no `background-attachment: fixed`; warm radial light on `.join-header` only; centred `2rem` title with a gold glow; labels `0.85rem` muted small capitals; one 2 px focus outline (`outline-offset: -1px`); `.join-message p` uses `--c-danger-text`; only `var(--…)` for colours
     - `colour.test.ts`: one example: `dangerText` on `phoneBg` has a contrast of at least 4.5:1 (17.13); `look.test.ts`: `.join-message p` uses `--c-danger-text`, not `--c-danger` (17.4)

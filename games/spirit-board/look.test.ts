@@ -102,6 +102,12 @@ describe("Theme variables (1.1, 1.3, 1.4)", () => {
     expect(SCREEN_CSS).toMatch(/:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--c-gold-bright\)/);
     expect(SCREEN_CSS).toMatch(/:disabled[^{]*\{[^}]*opacity: var\(--m-disabled\)[^}]*box-shadow: none/);
   });
+  it("17.4: the join error text uses --c-danger-text, not --c-danger", () => {
+    const m = /\.join-message p \{([^}]*)\}/.exec(PHONE_CSS);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain("color: var(--c-danger-text)");
+    expect(m![1]).not.toMatch(/--c-danger\)/);
+  });
 });
 
 describe("Lobby style (6.1, 6.5, 6.12)", () => {
