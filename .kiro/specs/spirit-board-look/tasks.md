@@ -810,7 +810,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
 - [ ] 24. Game spec file and source-text checks
-  - [ ] 24.1 Update the Game_Spec_File outputs
+  - [x] 24.1 Update the Game_Spec_File outputs
     - `games/spirit-board/game.yaml`: `outputs` as in the design section "game.yaml" (spirit-board Requirement 14.8, new wording in "Changes to the spirit-board spec"); the other keys stay
     - `tests/spirit-board-files.test.ts`: the outputs case checks the new list, titled with 14.8
     - _Requirements: 23.3_

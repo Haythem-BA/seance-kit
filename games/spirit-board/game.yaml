@@ -22,9 +22,12 @@ inputs:
   keeper: tap
 
 outputs:
-  medium: signal
-  keeper: heart pulse
-  seer: clue text
+  medium: signal, chime
+  keeper: heart pulse, thump
+  seer: clue text, whisper
+  guide: rumble
+  everyone: wrong notice, sting
+  game-screen: ambience
 
 screens:
   - game-screen

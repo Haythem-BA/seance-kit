@@ -347,8 +347,15 @@ describe("game.yaml (Requirements 14.4 and 14.8)", () => {
     expect(pairsOf(section("inputs"))).toEqual([["guide", "tilt"], ["medium", "shake"], ["keeper", "tap"]]);
   });
 
-  it("outputs: signal for the medium, heart pulse for the keeper and clue text for the seer", () => {
-    expect(pairsOf(section("outputs"))).toEqual([["medium", "signal"], ["keeper", "heart pulse"], ["seer", "clue text"]]);
+  it("14.8 outputs: signal and chime for the medium, heart pulse and thump for the keeper, clue text and whisper for the seer, rumble for the guide, wrong notice and sting for everyone, and ambience for the game screen", () => {
+    expect(pairsOf(section("outputs"))).toEqual([
+      ["medium", "signal, chime"],
+      ["keeper", "heart pulse, thump"],
+      ["seer", "clue text, whisper"],
+      ["guide", "rumble"],
+      ["everyone", "wrong notice, sting"],
+      ["game-screen", "ambience"],
+    ]);
   });
 
   it("screens: the game screen, waiting, role, watcher and end views", () => {
