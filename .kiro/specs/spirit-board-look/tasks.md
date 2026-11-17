@@ -445,7 +445,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 4.7, 9.8, 10.8, 13.2, 13.3, 13.4, 14.3, 14.4, 14.6, 14.7; design subsection "Look check fixes (task 13)", item 8_
 
-  - [ ] 13.9 Redraw the Planchette (look only)
+  - [x] 13.9 Redraw the Planchette (look only)
     - `games/spirit-board/draw-planchette.ts`: the body is a wood gradient (`planchetteWoodLight` to `planchetteWoodDark`) with a dark outline (`planchetteOutline`, `PLANCHETTE_OUTLINE_W`); the Glass_Window sits in a brass lens ring (`planchetteRing`, `PLANCHETTE_RING_W`) drawn outside the window radius; the engraved arrow is thin and dark (`planchetteArrow`, `PLANCHETTE_ENGRAVE_W`); the drop shadow uses `planchetteShadow`
     - `games/spirit-board/theme.ts`: the new keys `planchetteWoodLight` (`#c2924f`), `planchetteWoodDark` (`#6b4521`), `planchetteOutline` (`#2a1708`), `planchetteRing` (`#ffd98a`), `planchetteArrow` (`#1e1009`) and `planchetteShadow` (`#000000`), unless a current key already holds the same use; the sizes in `motion.ts`
     - These stay as they are: the size 132 × 168, the window radius 48 and its centre 54 below the body's top, `POINTER_RANGE` and the Pointer clamp in `rules.ts` (9.10), the window centre is the Pointer (9.2), the whole glyph lies inside the ring's inner edge (9.3), the shadow's offset plus blur is at most `PLANCHETTE_SHADOW` (15); the Board_Shake and Pointer_Tremble transforms stay

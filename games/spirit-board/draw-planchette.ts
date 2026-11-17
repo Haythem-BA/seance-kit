@@ -1,11 +1,12 @@
-// Canvas drawing of the Planchette (Requirements 9.1 to 9.4): the drop shadow, the gold teardrop
-// body with its Glass_Window, the brass ring and the engraved arrow. It is sized in Board units
+// Canvas drawing of the Planchette (Requirements 9.1 to 9.4): the drop shadow, the wood teardrop
+// body with its Glass_Window, the brass lens ring and the engraved arrow. It is sized in Board units
 // (132 × 168, window radius 48, window centre 54 below the top), stands upright with its point
 // toward the bottom of the Board, and is drawn at the `SceneFrame` place inside the Board_Shake
 // transform plus the Pointer_Tremble. It draws only what the `SceneFrame` holds, reads colours from
 // `THEME`, and reads no clock, state or random source.
 import { BOARD_H, BOARD_W } from "./board.ts";
 import type { Ctx2D } from "./draw-candle.ts";
+import { PLANCHETTE_ENGRAVE_W, PLANCHETTE_OUTLINE_W, PLANCHETTE_RING_W } from "./motion.ts";
 import { PLANCHETTE_SHADOW } from "./scene-layout.ts";
 import type { SceneFrame } from "./screen-frame.ts";
 import { THEME } from "./theme.ts";
@@ -16,8 +17,6 @@ const SIDE = 66; // half the body width (132 wide)
 const WIDEST = 12; // where the body is widest
 const TIP = 114; // the point: 54 + 114 = 168 units tall
 const WINDOW_R = 48; // inner radius of the brass ring: the Glass_Window
-const RING_W = 4; // the ring lies outside the window, inside the body's top edge
-const RIM_W = 3; // the brass rim along the body's edge
 const SHADOW_DX = 5; // the shadow is the body shifted by this much; offset plus blur stays <= 15
 const SHADOW_DY = 7;
 const SHADOW_ALPHA = 0.5;
@@ -66,19 +65,22 @@ function drawBody(ctx: Ctx2D): void {
   // the drop shadow: the body shifted down and right, so part of it shows outside the outline
   if (SHADOW_DX < PLANCHETTE_SHADOW && SHADOW_DY < PLANCHETTE_SHADOW) {
     bodyPath(ctx, SHADOW_DX, SHADOW_DY);
-    ctx.fillStyle = withAlpha(THEME.colours.blackout, SHADOW_ALPHA);
+    ctx.fillStyle = withAlpha(THEME.colours.planchetteShadow, SHADOW_ALPHA);
     ctx.fill();
   }
-  // the gold body with a hole for the Glass_Window (even-odd fill), so the Board letter shows through
+  // the wood body with a hole for the Glass_Window (even-odd fill), so the Board letter shows through
+  const wood = ctx.createLinearGradient(-SIDE, TOP, SIDE * 0.4, TIP);
+  wood.addColorStop(0, THEME.colours.planchetteWoodLight);
+  wood.addColorStop(1, THEME.colours.planchetteWoodDark);
   bodyPath(ctx, 0, 0);
   ctx.moveTo(WINDOW_R, 0);
   ctx.arc(0, 0, WINDOW_R, 0, Math.PI * 2);
-  ctx.fillStyle = THEME.colours.boardGold;
+  ctx.fillStyle = wood;
   ctx.fill("evenodd");
-  // the brass rim along the body's edge
+  // the dark outline along the body's edge
   bodyPath(ctx, 0, 0);
-  ctx.strokeStyle = THEME.colours.brass;
-  ctx.lineWidth = RIM_W;
+  ctx.strokeStyle = THEME.colours.planchetteOutline;
+  ctx.lineWidth = PLANCHETTE_OUTLINE_W;
   ctx.stroke();
   // the glass: a faint tint and a thin highlight arc, so the letter under the window stays visible
   ctx.beginPath();
@@ -90,19 +92,17 @@ function drawBody(ctx: Ctx2D): void {
   ctx.strokeStyle = withAlpha(THEME.colours.goldCream, HIGHLIGHT_ALPHA);
   ctx.lineWidth = 2;
   ctx.stroke();
-  // the brass ring just outside the window
+  // the brass lens ring just outside the window: its inner edge stays at the window radius
   ctx.beginPath();
-  ctx.arc(0, 0, WINDOW_R + RING_W / 2, 0, Math.PI * 2);
-  ctx.strokeStyle = THEME.colours.brass;
-  ctx.lineWidth = RING_W;
+  ctx.arc(0, 0, WINDOW_R + PLANCHETTE_RING_W / 2, 0, Math.PI * 2);
+  ctx.strokeStyle = THEME.colours.planchetteRing;
+  ctx.lineWidth = PLANCHETTE_RING_W;
   ctx.stroke();
-  // the engraved arrow: a light edge one unit below, then the dark cut
-  arrowPath(ctx, 1);
-  ctx.fillStyle = withAlpha(THEME.colours.goldCream, HIGHLIGHT_ALPHA);
-  ctx.fill();
+  // the engraved arrow: a thin dark line
   arrowPath(ctx, 0);
-  ctx.fillStyle = THEME.colours.crack;
-  ctx.fill();
+  ctx.strokeStyle = THEME.colours.planchetteArrow;
+  ctx.lineWidth = PLANCHETTE_ENGRAVE_W;
+  ctx.stroke();
 }
 
 /** Draws the Planchette of this frame. Draws nothing when the frame has none. */

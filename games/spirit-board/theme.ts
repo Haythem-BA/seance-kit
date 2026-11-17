@@ -47,6 +47,12 @@ export const THEME = {
     woodFace: "#0a0503", // Wood_Face
     redEdge: "#9a0f1e", // Red_Edge_Pulse
     blackout: "#000000", // Blackout
+    planchetteWoodLight: "#c2924f", // Planchette wood, top left
+    planchetteWoodDark: "#6b4521", // Planchette wood, at the point
+    planchetteOutline: "#2a1708", // Planchette outline
+    planchetteRing: "#ffd98a", // brass lens ring round the Glass_Window
+    planchetteArrow: "#1e1009", // engraved arrow
+    planchetteShadow: "#000000", // Planchette drop shadow
     ghost: "#e8ecff", // Ghost_Figure
     wonText: "#d8d0f0", // "You found the spirit: NAME"
     lostLetter: "#201e28", // Lost letters, YES, NO, moon, divider
