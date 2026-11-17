@@ -9,7 +9,7 @@ export const THEME = {
     phoneBg: "#0d0907", // phone page background
     phoneGlow: "#3a1e0c", // faint warm glow on the phone
     wood: "#2a1a10", // Board panel
-    woodLost: "#140c08", // Lost Board
+    woodLost: "#0d0b12", // Lost Board
     woodGrain: "#3a2416", // grain lines
     brass: "#a8833f", // border, divider, moon, ring, dish
     gold: "#d9b86a", // titles, YES, NO, corners, Slot numbers, Option_Row
@@ -49,9 +49,15 @@ export const THEME = {
     blackout: "#000000", // Blackout
     ghost: "#e8ecff", // Ghost_Figure
     wonText: "#d8d0f0", // "You found the spirit: NAME"
-    lostLetter: "#382e28", // Lost letters, YES, NO, moon, divider
+    lostLetter: "#201e28", // Lost letters, YES, NO, moon, divider
     lostName: "#9a948a", // Lost Ghost_Name
     lostText: "#eadfc4", // "The candle died"
+    lostShade: "#04050a99", // cold dark shade over the Lost Board wood
+    lostTextShadow: "#000000cc", // shadow of "The candle died"
+    ghostEye: "#0a0812e6", // dark eyes and mouth of the Ghost_Figure
+    ghostGlow: "#a8c0ff", // cold glow of the Ghost_Figure sheet
+    ghostHalo: "#8fa8ff", // cold halo behind the Ghost_Figure
+    wonTextGlow: "#b8c8ff", // cold glow of the Won text
     paper: "#e9dcbc", // QR_Card and Clue_Card paper
     paperInk: "#2a1e14", // QR_Card and Clue_Card ink
     violet: "#7a5cc8", // Fake_Tell flick card

@@ -1424,6 +1424,18 @@
         "chatSessionId": "sess_bcb864a2-487e-4a66-ae61-9214cef98f26",
         "timestamp": 1794918957908
       }
+    ],
+    "13.8 Make the Lost and Won end looks stronger": [
+      {
+        "executionId": "eb176d66-7da6-4a2b-850e-a039877a86e0",
+        "chatSessionId": "sess_be1a8db2-8e40-41dc-a314-2736c1ac008b",
+        "timestamp": 1794922149533
+      },
+      {
+        "executionId": "eb176d66-7da6-4a2b-850e-a039877a86e0",
+        "chatSessionId": "sess_be1a8db2-8e40-41dc-a314-2736c1ac008b",
+        "timestamp": 1794922389842
+      }
     ]
   }
 }

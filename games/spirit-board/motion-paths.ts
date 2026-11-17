@@ -26,6 +26,8 @@ import {
   CRACK_GLOW_FRENZY,
   EMBER_LOOP_MS,
   GHOST_FLOAT,
+  GHOST_HALO_LOOP_MS,
+  GHOST_HALO_MIN_SHARE,
   GHOST_FLOAT_LOOP_MS,
   GHOST_OPACITY,
   GHOST_RISE,
@@ -478,6 +480,16 @@ export function ghostRise(sinceWon: Ms): { offset: number; opacity: number } {
   }
   const phase = (2 * Math.PI * (t - GHOST_RISE_MS)) / GHOST_FLOAT_LOOP_MS;
   return { offset: GHOST_RISE + GHOST_FLOAT * Math.sin(phase), opacity: GHOST_OPACITY };
+}
+
+/**
+ * The Ghost_Figure halo level in [0, 1] `sinceWon` ms after Won: a slow pulse on `GHOST_HALO_LOOP_MS`,
+ * faded in with the rise. Part of the Ghost_Figure drawing, not a Counted_Effect.
+ */
+export function ghostHaloLevel(sinceWon: Ms): number {
+  const t = Number.isFinite(sinceWon) && sinceWon > 0 ? sinceWon : 0;
+  const pulse = GHOST_HALO_MIN_SHARE + (1 - GHOST_HALO_MIN_SHARE) * (0.5 + 0.5 * Math.sin((2 * Math.PI * t) / GHOST_HALO_LOOP_MS));
+  return pulse * clamp01(ghostRise(t).opacity / GHOST_OPACITY);
 }
 
 /** The Wick_Ember brightness in [0, 1] at `t`: one smooth pulse every `EMBER_LOOP_MS`. */

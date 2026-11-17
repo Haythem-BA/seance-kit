@@ -372,6 +372,14 @@ export function drawBoard(ctx: BoardCtx, scene: SceneFrame, opts: BoardDrawOptio
     ctx.translate(-cx, -cy);
   }
   drawPanel(ctx, scene, board, dpr);
+  if (board.shade !== undefined) {
+    // Lost: a cold dark shade over the wood, before the letters.
+    ctx.save();
+    roundedPath(ctx, board.box.x, board.box.y, board.box.w, board.box.h, PANEL_RADIUS * k);
+    ctx.fillStyle = board.shade;
+    ctx.fill();
+    ctx.restore();
+  }
   if (scene.cracks !== undefined) drawCracks(ctx, scene, scene.cracks);
   if (scene.woodFace !== undefined) drawBox(ctx, board.box, THEME.colours.woodFace, scene.woodFace.opacity);
   const hm = scene.holdMark;

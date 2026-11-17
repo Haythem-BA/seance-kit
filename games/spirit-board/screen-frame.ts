@@ -31,6 +31,7 @@ import {
   emberLevel,
   flickerLevel,
   ghostRise,
+  ghostHaloLevel,
   heartPulse,
   letterJitter,
   pointerTremble,
@@ -152,7 +153,7 @@ export type SceneFrame = {
   fog?: { offset: number; opacity: number };
   dust?: readonly { x: number; y: number; alpha: number }[];
   lobbyCandle?: CandleLook & { base: { x: number; y: number }; scale: number };
-  board?: { box: Box; colour: string; ornament: string }; // `ornament`: moon and divider colour
+  board?: { box: Box; colour: string; ornament: string; shade?: string }; // `ornament`: moon and divider colour
   letters?: readonly LetterLook[];
   blanks?: {
     underlines: readonly { x: number; y: number; w: number }[];
@@ -175,7 +176,7 @@ export type SceneFrame = {
   redEdge?: { opacity: number; width: number };
   blackout?: { opacity: number };
   // Won: the Ghost_Figure at rest in `box`, moved up by `offset` and drawn at `opacity`.
-  ghost?: { box: Box; offset: number; opacity: number; colour: string };
+  ghost?: { box: Box; offset: number; opacity: number; colour: string; halo: number };
   wonText?: TextLook;
   // The Ghost_Name in the blanks of Won and Lost: every letter, one per blank.
   ghostName?: {
@@ -527,6 +528,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       box: layout.board,
       colour: phase === "lost" ? THEME.colours.woodLost : THEME.colours.wood,
       ornament: phase === "lost" ? THEME.colours.lostLetter : THEME.colours.brass,
+      ...(phase === "lost" ? { shade: THEME.colours.lostShade } : {}),
     };
     if (live) {
       const shake = boardShake(now, drawnI);
@@ -606,6 +608,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
         offset: g.offset * k,
         opacity: g.opacity,
         colour: THEME.colours.ghost,
+        halo: ghostHaloLevel(wonT),
       };
       scene.wonText = {
         text: WON_TEXT_PREFIX + state.name,

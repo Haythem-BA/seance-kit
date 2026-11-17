@@ -24,14 +24,14 @@ import { POINTER_RANGE } from "./board.ts";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_PULSE_CLASS } from "./look.ts";
-import { HEART_BUTTON_SHOWN_MS } from "./motion.ts";
+import { GHOST_HALO_PEAK, HEART_BUTTON_SHOWN_MS } from "./motion.ts";
 import { mountSpiritBoardPhone } from "./phone.ts";
 import type { PhoneParts } from "./phone.ts";
 import { SPIRIT_GLASS_LIT_CLASS } from "./phone-parts.ts";
 import { BOARD_SHAKE_FRENZY, BOARD_SHAKE_FRENZY_DEG, DUST_COUNT, POINTER_TREMBLE_FRENZY, RED_EDGE_PEAK_FRENZY } from "./motion.ts";
 import type { Box, SceneLayout } from "./scene-layout.ts";
 import { DUST_MOTE_R, FLAME_BOX_H, FLAME_BOX_W, planchetteBox, sceneLayout } from "./scene-layout.ts";
-import { redEdgeColour } from "./motion-paths.ts";
+import { ghostHaloLevel, redEdgeColour } from "./motion-paths.ts";
 import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, phoneRunArb, screenRunArb, wrongLockTimesArb, windowArb } from "./test-arbitraries.ts";
 import type { PhoneRun } from "./test-arbitraries.ts";
 import { initialFrameState, stepFrame } from "./screen-frame.ts";
@@ -817,5 +817,23 @@ describe("Property 8: a Game_Phone never shows more than 3 Flash_Cycles or 3 Red
       }),
       { numRuns: 100 },
     );
+  });
+});
+
+describe("the Ghost_Figure halo pulse (4.7, 13.2)", () => {
+  it("over every 1000 ms span of the Won Phase, the halo changes Relative_Luminance by less than FLASH_MIN_CHANGE, so it makes no Flash_Cycle", () => {
+    const halo = parseHex(THEME.colours.ghostHalo);
+    const unders = [THEME.colours.room, THEME.colours.wood, THEME.colours.wonLetter].map(parseHex);
+    const STEP = 20;
+    const END = 30000; // several halo loops after the rise
+    for (const under of unders) {
+      const lum: number[] = [];
+      for (let t = 0; t <= END; t += STEP) lum.push(relLum(over(halo, GHOST_HALO_PEAK * ghostHaloLevel(t), under)));
+      const n = FLASH_SPAN_MS / STEP;
+      for (let i = 0; i + n < lum.length; i++) {
+        const span = lum.slice(i, i + n + 1);
+        expect(Math.max(...span) - Math.min(...span), `span from ${i * STEP} ms`).toBeLessThan(FLASH_MIN_CHANGE);
+      }
+    }
   });
 });

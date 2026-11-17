@@ -14,6 +14,15 @@ import {
   CANDLE_GLOW_PEAK,
   CANDLE_GLOW_RADIUS,
   CANDLE_TOP_ROUND,
+  EMBER_GLOW_MIN,
+  EMBER_GLOW_REST,
+  EMBER_GLOW_R_MAX,
+  LOST_SMOKE_BLUR,
+  LOST_SMOKE_BLUR_BASE,
+  LOST_SMOKE_STEPS,
+  LOST_SMOKE_W,
+  LOST_SMOKE_CURL,
+  LOST_SMOKE_CURL_TURNS,
 } from "./motion.ts";
 import { CANDLE_DISH_H, FLAME_CALM_H, WICK_H } from "./scene-layout.ts";
 import type { Box } from "./scene-layout.ts";
@@ -32,6 +41,7 @@ export type Ctx2D = Pick<
   | "globalAlpha"
   | "shadowBlur"
   | "shadowColor"
+  | "shadowOffsetY"
   | "save"
   | "restore"
   | "setTransform"
@@ -154,19 +164,34 @@ function drawFlame(ctx: Ctx2D, look: CandleLook, cx: number, wickY: number, k: n
 }
 
 /** The Smoke_Wisps: a faint wavy line rising from (cx, startY). `rise` is in Board units. */
-function drawSmoke(ctx: Ctx2D, look: CandleLook, cx: number, startY: number, k: number): void {
+function drawSmoke(ctx: Ctx2D, look: CandleLook, cx: number, startY: number, k: number, stub = false): void {
   for (const s of look.smoke) {
     const a = clamp01(s.alpha);
     if (a <= 0) continue;
     const top = startY - s.rise * k;
-    const dx = s.wave * k;
+    // The Stub's wisps are blurred and curl sideways with their progress (a wisp's progress is 1 - alpha).
+    const p = clamp01(1 - a);
+    const dx = (s.wave + (stub ? LOST_SMOKE_CURL * Math.sin(2 * Math.PI * LOST_SMOKE_CURL_TURNS * p) * p : 0)) * k;
     ctx.save();
+    if (stub) {
+      ctx.shadowColor = THEME.colours.smoke;
+      ctx.shadowBlur = LOST_SMOKE_BLUR * k * (LOST_SMOKE_BLUR_BASE + p);
+    }
     ctx.globalAlpha = a * 0.5;
     ctx.strokeStyle = THEME.colours.smoke;
-    ctx.lineWidth = SMOKE_W * k;
+    ctx.lineWidth = (stub ? LOST_SMOKE_W : SMOKE_W) * k;
     ctx.beginPath();
     ctx.moveTo(cx, startY);
-    ctx.quadraticCurveTo(cx + dx * 2, (startY + top) / 2, cx + dx, top);
+    if (stub) {
+      // A wide wisp that curls along its whole length: the curl wave moves up as the wisp ages.
+      for (let i = 1; i <= LOST_SMOKE_STEPS; i++) {
+        const t = i / LOST_SMOKE_STEPS;
+        const curl = LOST_SMOKE_CURL * Math.sin(2 * Math.PI * LOST_SMOKE_CURL_TURNS * (t + p)) * t;
+        ctx.lineTo(cx + (s.wave * t + curl) * k, startY + (top - startY) * t);
+      }
+    } else {
+      ctx.quadraticCurveTo(cx + dx * 2, (startY + top) / 2, cx + dx, top);
+    }
     ctx.stroke();
     ctx.restore();
   }
@@ -260,13 +285,16 @@ function drawWax(ctx: Ctx2D, c: NonNullable<SceneFrame["candle"]>, k: number): v
 function drawEmber(ctx: Ctx2D, cx: number, y: number, k: number, level: number): void {
   const a = clamp01(level);
   if (a <= 0 || !(k > 0)) return;
-  const r = EMBER_R * k;
-  const g = ctx.createRadialGradient(cx, y, 0, cx, y, r * 2);
-  g.addColorStop(0, withAlpha(THEME.colours.wickEmber, a));
+  // The glow breathes: its radius grows from rest up to EMBER_GLOW_R_MAX times that, its opacity from
+  // EMBER_GLOW_MIN of the peak to the peak. The radius stays inside the 30 × 30 unit red box.
+  const r = EMBER_R * k * EMBER_GLOW_REST * (1 + (EMBER_GLOW_R_MAX - 1) * a);
+  const glowA = EMBER_GLOW_MIN + (1 - EMBER_GLOW_MIN) * a;
+  const g = ctx.createRadialGradient(cx, y, 0, cx, y, r);
+  g.addColorStop(0, withAlpha(THEME.colours.wickEmber, glowA));
   g.addColorStop(1, withAlpha(THEME.colours.wickEmber, 0));
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(cx, y, r * 2, 0, Math.PI * 2);
+  ctx.arc(cx, y, r, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -305,7 +333,7 @@ export function drawCandle(ctx: Ctx2D, scene: SceneFrame): void {
       drawFlameLook(ctx, c, cx, c.wickY, k);
     } else {
       // the Stub: Smoke_Wisps rise from the wick and the Wick_Ember pulses on it
-      drawSmoke(ctx, c, cx, c.wickY, k);
+      drawSmoke(ctx, c, cx, c.wickY, k, true);
       drawEmber(ctx, cx, c.wickY, k, c.ember ?? 0);
     }
     ctx.restore();
