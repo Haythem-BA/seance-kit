@@ -337,7 +337,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - _Requirements: 1.6, 5.7, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.11, 8.12, 12.4, 22.6_
 
   - [x] 11.6 Add the Planchette drawing
-    - Create `games/spirit-board/draw-planchette.ts`: shadow, wooden teardrop body, brass ring, Glass_Window and engraved arrow, sized in Board units (110 × 140, window radius 40, centre 45 below the top), upright, at the `SceneFrame` place with the shake and tremble offsets
+    - Create `games/spirit-board/draw-planchette.ts`: shadow, wooden teardrop body, brass ring, Glass_Window and engraved arrow, sized in Board units (132 × 168, window radius 48, centre 54 below the top, after tasks 13.4 and 13.9), upright, at the `SceneFrame` place with the shake and tremble offsets
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
   - [x] 11.7 Add the Heart drawing
@@ -349,7 +349,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - _Requirements: 12.1, 12.7_
 
   - [x] 11.9 Add the end drawing
-    - Create `games/spirit-board/draw-ends.ts`: the Ghost_Figure (tall, see-through, hollow eyes, torn lower edge fading to 0), the Won text in pale white-violet italics, "The candle died" in large cream small capitals, and the jump scare face moved from `board-draw.ts` in Theme colours (`board-draw.ts` and `screen.ts` import it from here until 11.11)
+    - Create `games/spirit-board/draw-ends.ts`: the Ghost_Figure (tall, see-through, dark eyes and mouth, torn lower edge fading to 0), the Won text in pale white-violet italics, "The candle died" in large cream small capitals, and the jump scare face moved from `board-draw.ts` in Theme colours (`board-draw.ts` and `screen.ts` import it from here until 11.11)
     - _Requirements: 13.2, 13.3, 14.1, 14.6_
 
   - [x] 11.10 Let the Round_Host report its Phantoms
@@ -377,21 +377,21 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [x] 13. Look check vs the reference pictures (the user's look check is done; the fixes below came from it)
+- [ ] 13. Look check vs the reference pictures (the user's look checks are done; the fixes below came from them)
   - The user has run the look check: they started the Server and the Vite dev server, played Rounds with Phantoms in the empty seats, and compared the running Game_Screen with the reference pictures (the Board, the Candle, the Heart, the Planchette, the effects as the Intensity rises, and the Won and Lost looks). The Lobby_Screen, the Round_Screen DOM, the Game_Phone and the new sounds come in later groups and were not part of this check.
-  - Sub-tasks 13.1 to 13.7 are the seven fixes from that check, described in the design subsection "Look check fixes (task 13)" in the section "Drawing modules (draw-*.ts)". Run them in order. Task 13 is ticked after 13.7.
+  - Sub-tasks 13.1 to 13.7 are the seven fixes from that first check. Sub-tasks 13.8 to 13.12 are five more fixes from a second look at the running Game_Screen (the Lost and Won end looks, the Planchette, a bigger Board, the jump scare and the Frenzy effects). All twelve are described in the design subsection "Look check fixes (task 13)" in the section "Drawing modules (draw-*.ts)". Run them in order. Task 13 is ticked after 13.12. Tasks 13.8 to 13.12 run before group 22.
   - No later task starts until task 13 is done.
 
   - [x] 13.1 Fix the Red_Edge_Pulse and Blackout size on Retina screens
     - `games/spirit-board/draw-effects.ts`: `drawRedEdge` and `drawBlackout` get a `dpr` argument and call `setTransform(dpr, 0, 0, dpr, 0, 0)` instead of the identity transform, then fill the window in CSS pixels (`w × h`); check `drawScare` the same way and replace any identity `setTransform` with the dpr transform, placing its image in CSS pixels
     - Update the callers in the game screen (`games/spirit-board/screen.ts`) to pass the same `dpr` it used to size the canvas
-    - `games/spirit-board/draw-effects.test.ts` (create it if missing): add ONE test with a recording `Ctx2D` and `dpr` 2: the last `setTransform` before each fill is `(2, 0, 0, 2, 0, 0)` and the filled rectangle is `w × h` in CSS pixels. This is the only sub-task of task 13 that adds a new test
+    - `games/spirit-board/draw-effects.test.ts` (create it if missing): add ONE test with a recording `Ctx2D` and `dpr` 2: the last `setTransform` before each fill is `(2, 0, 0, 2, 0, 0)` and the filled rectangle is `w × h` in CSS pixels. This is the only sub-task of 13.1 to 13.7 that adds a new test
     - Existing tests that the change breaks are updated; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 12.5, 12.7; design subsection "Look check fixes (task 13)", item 1_
 
   - [x] 13.2 Make the Board bigger and centred, with warm candle-lit wood and gold letters
-    - `games/spirit-board/scene-layout.ts` (`sceneLayout`): a bigger Board whose centre is the centre of the window (apart from the Corner_Title and Round_Status_Line strips), kept inside the Planchette's 15-unit margin of the window
+    - `games/spirit-board/scene-layout.ts` (`sceneLayout`): a bigger Board whose centre is the centre of the window (apart from the Corner_Title and Round_Status_Line strips; task 13.10 later centres the whole group of Heart, Board and Candle instead), kept inside the Planchette's 15-unit margin of the window
     - `games/spirit-board/draw-board.ts`: the cached wood image gets a lighter area on the Candle side, darker edges (vignette) and visible grain lines; the letters are gold with a soft glow from the cached per-letter glow canvas; gold and glow stay fixed per layout and per font load
     - `games/spirit-board/theme.ts`: add or change the Board gold, glow and wood colours; no colour literal in the draw code
     - No new test; existing tests that the change breaks are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
@@ -405,8 +405,8 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 10.3, 10.4; design subsection "Look check fixes (task 13)", item 3_
 
-  - [x] 13.4 Make the Planchette a bigger gold teardrop with a glass window
-    - `games/spirit-board/draw-planchette.ts`: a gold teardrop in the Board's gold, bigger than before, with the brass rim; a clear glass window at the round end that shows the letter under it (nearly transparent with a thin highlight, so the Board letter stays visible); the shadow is drawn first and its blur plus offset stays at most 15 Scene_Units, inside the 15-unit margin; the Board_Shake and Pointer_Tremble transforms are unchanged
+  - [x] 13.4 Make the Planchette a bigger teardrop with a glass window
+    - `games/spirit-board/draw-planchette.ts`: a teardrop, bigger than before, with the brass rim (task 13.9 gives it its final look: a wood gradient, a dark outline and a brass lens ring); a clear glass window at the round end that shows the letter under it (nearly transparent with a thin highlight, so the Board letter stays visible); the shadow is drawn first and its blur plus offset stays at most 15 Scene_Units, inside the 15-unit margin; the Board_Shake and Pointer_Tremble transforms are unchanged
     - No new test; existing tests that the change breaks are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 9.1, 9.4; design subsection "Look check fixes (task 13)", item 4_
@@ -431,6 +431,58 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - No new test; existing tests that the change breaks are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
     - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
     - _Requirements: 7.3; design subsection "Look check fixes (task 13)", item 7_
+
+  - [ ] 13.8 Make the Lost and Won end looks stronger
+    - `games/spirit-board/theme.ts`: `woodLost` `#140c08` → `#0d0b12` (colder and a little darker); `roomLost` stays `#030204` and stays the darkest room colour (14.3 and the task 24.2 check that it is darker than `room`; do not use a lighter colour); `lostLetter` `#382e28` → `#201e28`, about 1.2:1 against `woodLost` (14.4 allows above 1:1 to 1.5:1; no extra alpha in the draw code); new keys `lostShade` (`#04050a99`), `lostTextShadow` (`#000000cc`), `ghostEye` (`#0a0812e6`), `ghostGlow` (`#a8c0ff`), `ghostHalo` (`#8fa8ff`) and `wonTextGlow` (`#b8c8ff`)
+    - `games/spirit-board/draw-board.ts` and `screen-frame.ts` (about lines 588 to 640, the Lost scene): in Lost fill `lostShade` over the Board wood, after the wood and before the letters; no Board_Light is drawn in Lost (the Candle is out, 10.7), and if the code draws one there, switch it off. Keep the keys that the existing tests read (`screen-frame.test.ts` about lines 287 to 292 and `screen.test.ts` about line 845 check room == `roomLost`, board == `woodLost`, letters == `lostLetter`), so they still pass
+    - `games/spirit-board/draw-ends.ts`: "The candle died" gets `shadowColor = lostTextShadow` with `shadowBlur = LOST_TEXT_SHADOW_BLUR × k` and offset `LOST_TEXT_SHADOW_DY × k`; the Ghost_Figure eyes and mouth are filled with `ghostEye` and a soft edge (`GHOST_EYE_SOFT`), not cut out as holes; the sheet gets a soft blur (`GHOST_BLUR`), a cold glow (`ghostGlow`, `GHOST_GLOW_BLUR`) and a big cold halo (`ghostHalo`, a radial gradient reaching `GHOST_HALO_REACH` past the sheet, clipped to the space above the Ghost_Name row so it covers no text); the Won text gets a cold glow (`wonTextGlow`, `WON_TEXT_GLOW_BLUR`). The Ghost_Figure opacity cap `GHOST_OPACITY` (60 %) stays
+    - `games/spirit-board/draw-candle.ts`: the Stub's Smoke_Wisps are blurred (`LOST_SMOKE_BLUR`) and curl sideways (`LOST_SMOKE_CURL`, `LOST_SMOKE_CURL_TURNS`) from the wisp's progress (or a time field of the frame; no clock read); the Wick_Ember glow breathes on the existing `EMBER_LOOP_MS` loop (`EMBER_GLOW_MIN`, `EMBER_GLOW_R_MAX`) and stays inside its 30 × 30 unit red box
+    - `games/spirit-board/motion-paths.ts`: `ghostHaloLevel(sinceWon)`, a pure slow pulse on `GHOST_HALO_LOOP_MS` (4 s), faded in with the rise; `screen-frame.ts` puts it in the `SceneFrame`. It uses no new Counted_Effect kind (13.5 rule): the halo is part of the Ghost_Figure drawing
+    - `games/spirit-board/motion.ts`: every new time, distance, opacity, scale and count of this task, as in the design block "Look fixes, tasks 13.8 to 13.12" (task 24.4); all new colours only in `theme.ts` (1.2, task 24.2)
+    - Note: the Planchette is hidden in Won and Lost since 13.6, so Requirements 9.8 and 14.7 say "no Planchette", not "dimmed"; Requirement 13.2, task 11.9 and the design say "dark eyes", not "hollow eyes"
+    - `games/spirit-board/flash-guard.test.ts`: add ONE example test: over every 1000 ms span of the Won Phase, the halo pulse (`ghostHaloLevel`, `GHOST_HALO_PEAK`, `ghostHalo` over `room`, `wood` and the dimmed letter colour) changes Relative_Luminance by less than `FLASH_MIN_CHANGE`, so it makes no Flash_Cycle (4.7)
+    - Other existing tests that the change breaks are updated to the new look; Property 25 (the Ghost_Figure covers no text), the other `flash-guard.test.ts` cases and the Theme checks must still pass; if a Property fails, stop and ask, don't loosen the rule; no game rule changes (`rules.ts` and the `board.ts` fields stay)
+    - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
+    - _Requirements: 4.7, 9.8, 10.8, 13.2, 13.3, 13.4, 14.3, 14.4, 14.6, 14.7; design subsection "Look check fixes (task 13)", item 8_
+
+  - [ ] 13.9 Redraw the Planchette (look only)
+    - `games/spirit-board/draw-planchette.ts`: the body is a wood gradient (`planchetteWoodLight` to `planchetteWoodDark`) with a dark outline (`planchetteOutline`, `PLANCHETTE_OUTLINE_W`); the Glass_Window sits in a brass lens ring (`planchetteRing`, `PLANCHETTE_RING_W`) drawn outside the window radius; the engraved arrow is thin and dark (`planchetteArrow`, `PLANCHETTE_ENGRAVE_W`); the drop shadow uses `planchetteShadow`
+    - `games/spirit-board/theme.ts`: the new keys `planchetteWoodLight` (`#c2924f`), `planchetteWoodDark` (`#6b4521`), `planchetteOutline` (`#2a1708`), `planchetteRing` (`#ffd98a`), `planchetteArrow` (`#1e1009`) and `planchetteShadow` (`#000000`), unless a current key already holds the same use; the sizes in `motion.ts`
+    - These stay as they are: the size 132 × 168, the window radius 48 and its centre 54 below the body's top, `POINTER_RANGE` and the Pointer clamp in `rules.ts` (9.10), the window centre is the Pointer (9.2), the whole glyph lies inside the ring's inner edge (9.3), the shadow's offset plus blur is at most `PLANCHETTE_SHADOW` (15); the Board_Shake and Pointer_Tremble transforms stay
+    - No new test; existing tests that the change breaks are updated to the new look; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
+    - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
+    - _Requirements: 9.1, 9.2, 9.3, 9.4; design subsection "Look check fixes (task 13)", item 9_
+
+  - [ ] 13.10 Make the Board bigger at 16:9 by centring the whole group
+    - `games/spirit-board/scene-layout.ts` (about lines 112 to 190): replace `HALF_GROUP_W` (850, used for both sides) with `LEFT_HALF_W = BOARD_W / 2 + REACH + HEART_W` (665) and `RIGHT_HALF_W = BOARD_W / 2 + REACH + COST_W + CANDLE_W + FLAME_ROOM` (850), each on its own line; centre the whole group (Heart, Board and Candle, 1515 units) across the window, not the Board's centre; the width limit is `availW / (LEFT_HALF_W + RIGHT_HALF_W)`; the two Planchette side limits are worked out per side from the Board centre's new place (92.5 units left of the window centre), as in the design part "scene-layout.ts (pure)", step 4; the Board stays 1000 : 600 and the layout stays independent of the Phase (5.10, 5.11); the Cost_Text stays left of the Candle and `COST_W` stays 160 (task 18.11 is unchanged); update the comments of `sceneLayout` and `HALF_GROUP_W`
+    - New expected scales (from the code constants): about 0.8238 at 1280 × 720 (before 0.7341, +12 %) and about 1.2462 at 1920 × 1080 (before 1.1106, +12 %). Both stay width-limited. The other limits are at 1280 × 720: height 0.908, above the Board 1.022, below the Board 0.916, left 0.965, right 1.338; at 1920 × 1080: 1.398, 1.544, 1.365, 1.447, 2.006. The group then spans from 16 px to `width − 16` px at both sizes
+    - `games/spirit-board/scene-layout.test.ts` (about lines 59 to 70): the two scale examples become `toBeCloseTo(0.82, 2)` at 1280 × 720 and `toBeCloseTo(1.25, 2)` at 1920 × 1080 (also in the case that checks the corner text and "leaves the scale unchanged"; fix both titles); the flame-right-edge example (about lines 73 to 77) still holds, because the window is width-limited and the group is centred (the flame box's right edge is `1920 − MARGIN`): add one more `expect` that the Heart's left edge is `MARGIN`; update any exact Board `x` or `y` value (the Board's top edge moves from y = 117.7 to 89.1 at 1280 × 720 and from 177.5 to 134.2 at 1920 × 1080, because the rows grow with the scale)
+    - Property 11 (every part inside its margins, no overlaps, the grown and shaken Board) and Property 38 (the red area limit; its percentages in the design are for the old scale) must still pass; if a Property fails, stop and ask, don't loosen the rule. Check that the Lobby_Screen still fits at 1280 × 720 (6.11), because the Lobby_Candle grows with the scale
+    - No new test; existing tests that the change breaks are updated; all flash-guard / flash tests keep passing; no game rule changes (`rules.ts` and the `board.ts` fields stay)
+    - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
+    - _Requirements: 5.3, 5.4, 5.5, 5.10, 5.11; design subsection "Look check fixes (task 13)", item 10_
+
+  - [ ] 13.11 Redraw the jump scare
+    - `games/spirit-board/theme.ts`: `scareFace` `#e9e9f2` → `#5e6458` (dark grey-green, no white); new keys `scareHighlight` (`#9aa092`, only on the brow, the cheekbones and the nose) and `scareEye` (`#ffcc88`, the pinprick); `scareBg` and `scareDark` stay, so the `screen.test.ts` checks (about lines 864 to 865: a `scareBg` cover and a `scareFace` fill) still pass
+    - `games/spirit-board/draw-ends.ts` (`drawScare`, about lines 107 to 132): a long narrow head (height `SCARE_HEAD_RATIO` = 1.5 × its width) with sunken cheeks, the edge fading into black by a radial alpha and the bottom cut by darkness; big dark eye sockets with soft edges and an off-centre pinprick of `scareEye` (`SCARE_PIN_R`, 2 to 3 px); a mouth stretched down, dark inside, with a ragged edge and `SCARE_MOUTH_LINES` thin vertical lines; fixed grain (`SCARE_GRAIN_COUNT`, too faint to change a pixel by 0.1), `SCARE_CRACK_COUNT` dark cracks and `SCARE_HAIR_COUNT` dark hair strands from the top, all from fixed tables (no random source); `drawScare` gets a time argument (ms since the scare started); the scale goes from `SCARE_SCALE_START` (0.85) to `SCARE_SCALE_PEAK` (1.08) in `SCARE_RISE_MS` (150 ms, ease-out), then creeps to `SCARE_SCALE_END` (1.15), with a `SCARE_SHAKE_PX` (2.5 px) shake; update the `ScareCtx` type for the extra context methods
+    - `games/spirit-board/screen.ts` (about lines 176 to 184): `drawScareCanvas` draws the scare in every frame while it shows (`JUMP_SCARE_MS` 2000), passing `now − scareFrom`, instead of once
+    - `games/spirit-board/motion.ts` and `theme.ts`: all new numbers and colours there only (task 24.2, task 24.4); Requirement 14.1 and the design say "dark grey-green face", not "pale face"
+    - The scare is still counted once, when it starts (flash-guard kind `"scare"`, the whole display, never skipped, 4.6); the redraw adds no kind
+    - `games/spirit-board/flash-guard.test.ts`: add ONE example test: over every frame of `JUMP_SCARE_MS` at 60 frames per second, `screenFlashFrame` commits exactly one counted start (general and red) at the first frame and none at the later frames, so the moving scare adds no Flash_Cycle beyond the one counted at its start (4.6, 4.7)
+    - Other existing tests that the change breaks are updated; all other flash-guard / flash tests keep passing; if a Property fails, stop and ask, don't loosen the rule; no game rule changes (`rules.ts` and the `board.ts` fields stay)
+    - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
+    - _Requirements: 4.6, 4.7, 14.1, 14.2; design subsection "Look check fixes (task 13)", item 11_
+
+  - [ ] 13.12 Make the Frenzy effects visible
+    - `games/spirit-board/theme.ts`: `crackGlow` `#e4501a` → an amber (`#ffa733`), whose red share stays below the 0.8 Saturated_Red threshold at its capped opacity `CRACK_GLOW_FRENZY` (0.2), so Property 41 holds (the old colour was a Saturated_Red alone; at 0.3 it crossed 0.8); the Cracks use `crackGlow` and not `danger` (this fixes the mismatch between the design table and the Theme)
+    - `games/spirit-board/draw-board.ts` (about lines 202 to 224) and `motion-paths.ts`: each Crack is the dark line, then a wide soft blurred glow (`CRACK_GLOW_BLUR`), then the existing thin bright line; the glow opacity is the existing `crackGlowLevel` times a new `crackGlowPulse(t)`, a slow loop (`CRACK_GLOW_PULSE_LOOP_MS` 1600 ms, at least 500 ms; `CRACK_GLOW_PULSE_MIN_SHARE`), so it never passes the cap
+    - `games/spirit-board/draw-effects.ts`: reshape the Red_Edge_Pulse into a soft vignette (dark red at the window edge, fading to 0 at the band's inner edge, rounded corners, clear centre): a linear gradient in each side band and a radial gradient in each corner square, all inside the same four band boxes. Same effect, still driven by the Beat at 1 Hz, same colour `redEdge`, no new red part, peak still at most `RED_EDGE_PEAK_FRENZY`, so Requirement 8.13 and Properties 38 and 40 hold. A vignette that reaches past the band is a new decision: stop and ask
+    - `games/spirit-board/draw-room.ts` (about lines 46 to 60) and `motion.ts`: `FOG_BANDS` 1 → 2; `drawFog` draws two soft drifting patches (the second one drifts by `−fogOffset`, so `Cycles` stays); each patch has opacity `fogOpacity(i) × FOG_PATCH_OPACITY_SHARE` (0.5), so where they overlap the combined opacity stays at or below the Fog opacity (0.1164 against 0.12 at Frenzy) and the readability check (7.5, task 24.2) still holds; add that bound as one more `expect` in the existing Fog case of `motion.test.ts`; Requirement 7.2 and the design say "two soft patches"
+    - These stay as they are: the Letter_Jitter (17 of 26, 12.3), the Board_Shake (12.1, linear, `BOARD_SHAKE_FRENZY`), and the Frenzy_Tint, which never pulses
+    - `games/spirit-board/flash-guard.test.ts`: add ONE example test: the vignette as drawn (`redEdge` at up to `RED_EDGE_PEAK_FRENZY`, inside the four bands) changes Relative_Luminance by less than `FLASH_MIN_CHANGE` over every room under-colour, and `countsAsRedFlash(screenRedParts("red-edge"))` is false at 1280 × 720 and 1920 × 1080 (4.11, 4.13, 4.14)
+    - Existing tests that the change breaks (for example `draw-effects.test.ts`) are updated to the new look; Properties 38, 39, 40 and 41 and the other `flash-guard.test.ts` cases must still pass; if a Property fails, stop and ask, don't loosen the rule; no game rule changes (`rules.ts` and the `board.ts` fields stay)
+    - Leave the repo compiling with `tsc --noEmit` and `vitest --run` green
+    - _Requirements: 4.11, 4.13, 4.14, 7.2, 7.5, 12.5; design subsection "Look check fixes (task 13)", item 12_
 
 - [x] 14. Messages, Round_Host and Phantom names
   - [x] 14.1 Add the Wrong_Notice and the Intensity_Notice to the payloads
@@ -576,7 +628,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 
   - [x] 18.8 Size the Round_Screen rows from the layout scale
     - `scene-layout.ts`: the two-pass layout of the design part "Round_Screen text sizes (task 18.8)": first pass with today's minimum rows gives `k0`; the corner font, the "Play again" box and font and the status font come from `k0` (new constants `CORNER_FONT_UNITS = 32`, `CORNER_FONT_MIN_PX = 22`, `TEXT_LINE_H = 1.3`, `PLAY_AGAIN_H_UNITS = 80`, `PLAY_AGAIN_W_UNITS = 360`, `PLAY_AGAIN_FONT_UNITS = 30`, `PLAY_AGAIN_FONT_MIN_PX = 18`, `STATUS_FONT_UNITS = 18`, `STATUS_FONT_MIN_PX = 12`, each on its own line); second pass with those rows gives `scale`; the `status` box is as high as "Play again"; `SceneLayout` gets `text: { corner, status, playAgain }`; fix any hand-made `SceneLayout` in tests for `tsc`
-    - `scene-layout.test.ts`: one example: at 1280 × 720 `text.corner` ≥ 22 and at 1920 × 1080 it is larger; the scale at both sizes is unchanged (5.2, 13.6); Property 11 and the other cases must still pass (update an exact Board `y` value if it moved by about 1 px)
+    - `scene-layout.test.ts`: one example: at 1280 × 720 `text.corner` ≥ 22 and at 1920 × 1080 it is larger; the scale at both sizes is unchanged (5.2, 13.6); Property 11 and the other cases must still pass (update an exact Board `y` value if it moved)
     - _Requirements: 5.2, 5.4, 5.5, 5.8, 13.6_
 
   - [x] 18.9 Show the corner texts and "Play again" bigger
@@ -755,7 +807,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - _Requirements: 23.3_
 
   - [ ] 24.2 Add the colour, font and Theme checks
-    - Create `tests/spirit-board-look-files.test.ts` (reuses `maskSource` and `withoutComments`): no colour literal or font family name, comments excluded, in any Game_Folder file other than `theme.ts` and the test files (1.2); Theme checks of the design table "Theme colours": page backgrounds ≤ 0.05 (1.3, 7.1), `darkLetter` on `wood` ≥ 3:1 (8.9), `lostLetter` on `woodLost` above 1:1 and ≤ 1.5:1 (14.4), `lostName` on `woodLost` ≥ 3:1 (14.5), `roomLost` and `woodLost` darker than `room` and `wood` (14.3), `cream` on `phoneBg` ≥ 4.5:1 (17.13), texts over the Fog at its Frenzy opacity (7.5); `theme.ts` has no run-time import, no type-only import from outside `kit/` and no function (1.12, 23.13); each failure names the file or Theme entry and the value
+    - Create `tests/spirit-board-look-files.test.ts` (reuses `maskSource` and `withoutComments`): no colour literal or font family name, comments excluded, in any Game_Folder file other than `theme.ts` and the test files (1.2); Theme checks of the design table "Theme colours": page backgrounds ≤ 0.05 (1.3, 7.1), `darkLetter` on `wood` ≥ 3:1 (8.9), `lostLetter` on `woodLost`, and on `woodLost` under `lostShade`, above 1:1 and ≤ 1.5:1 (14.4), `lostName` on `woodLost` ≥ 3:1 (14.5), `roomLost` and `woodLost` darker than `room` and `wood` (14.3), `cream` on `phoneBg` ≥ 4.5:1 (17.13), texts over the Fog at its Frenzy opacity (7.5); `theme.ts` has no run-time import, no type-only import from outside `kit/` and no function (1.12, 23.13); each failure names the file or Theme entry and the value
     - If a check fails, move the colour or font name into `theme.ts` in this task
     - _Requirements: 1.2, 1.3, 1.12, 7.1, 7.5, 8.9, 14.3, 14.4, 14.5, 17.13, 23.2, 23.13_
 
@@ -800,7 +852,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 - Each task is one commit through the PostTaskExec hook, which commits only when `.kiro/hooks/check.sh` passes. Checkpoint and manual tasks change no files.
 - The Game_Screen drawing (group 11) runs before the messages and kit output groups so the user can see it early. Only task 11.10 (the Round_Host's Phantom list) was moved there from the messages group, because task 11.11 needs `host.phantoms()`. No other task in groups 9 and 11 needs the wire changes, the Phantom_Namer, the notices or the `kit/outputs` additions.
 - Task 9.1 needs network access to the Google Fonts repository. It is a stop point if a font check fails.
-- Tasks 13 and 27 are manual checks by the user. No task after either starts until the user has replied.
+- Task 27 is a manual check by the user. Task 13 collects the fixes that came out of the user's earlier look checks. No task after task 27 starts until the user has replied, and none after task 13 starts until all its sub-tasks are done.
 - `games/spirit-board/test-arbitraries.ts` grows with each property task that needs a new generator.
 - Hosting and deployment are out of scope.
 
@@ -809,137 +861,142 @@ All code follows the steering and the design: no enums, namespaces or parameter 
 ```json
 {
   "waves": [
-    { "id": 0, "tasks": ["1.1"] },
-    { "id": 1, "tasks": ["1.2"] },
-    { "id": 2, "tasks": ["1.3"] },
-    { "id": 3, "tasks": ["1.4"] },
-    { "id": 4, "tasks": ["1.5"] },
-    { "id": 5, "tasks": ["1.6"] },
-    { "id": 6, "tasks": ["1.7"] },
-    { "id": 7, "tasks": ["1.8"] },
-    { "id": 8, "tasks": ["1.9"] },
-    { "id": 9, "tasks": ["1.10"] },
-    { "id": 10, "tasks": ["3.1"] },
-    { "id": 11, "tasks": ["3.2"] },
-    { "id": 12, "tasks": ["3.3"] },
-    { "id": 13, "tasks": ["3.4"] },
-    { "id": 14, "tasks": ["3.5"] },
-    { "id": 15, "tasks": ["3.6"] },
-    { "id": 16, "tasks": ["3.7"] },
-    { "id": 17, "tasks": ["3.8"] },
-    { "id": 18, "tasks": ["5.1"] },
-    { "id": 19, "tasks": ["5.2"] },
-    { "id": 20, "tasks": ["5.3"] },
-    { "id": 21, "tasks": ["5.4"] },
-    { "id": 22, "tasks": ["5.5"] },
-    { "id": 23, "tasks": ["5.6"] },
-    { "id": 24, "tasks": ["5.7"] },
-    { "id": 25, "tasks": ["5.8"] },
-    { "id": 26, "tasks": ["5.9"] },
-    { "id": 27, "tasks": ["5.10"] },
-    { "id": 28, "tasks": ["5.11"] },
-    { "id": 29, "tasks": ["5.12"] },
-    { "id": 30, "tasks": ["5.13"] },
-    { "id": 31, "tasks": ["5.14"] },
-    { "id": 32, "tasks": ["7.1"] },
-    { "id": 33, "tasks": ["7.2"] },
-    { "id": 34, "tasks": ["7.3"] },
-    { "id": 35, "tasks": ["7.4"] },
-    { "id": 36, "tasks": ["7.5"] },
-    { "id": 37, "tasks": ["7.6"] },
-    { "id": 38, "tasks": ["7.7"] },
-    { "id": 39, "tasks": ["7.8"] },
-    { "id": 40, "tasks": ["7.9"] },
-    { "id": 41, "tasks": ["7.10"] },
-    { "id": 42, "tasks": ["7.11"] },
-    { "id": 43, "tasks": ["7.12"] },
-    { "id": 44, "tasks": ["7.13"] },
-    { "id": 45, "tasks": ["7.14"] },
-    { "id": 46, "tasks": ["7.15"] },
-    { "id": 47, "tasks": ["7.16"] },
-    { "id": 48, "tasks": ["7.17"] },
-    { "id": 49, "tasks": ["7.18"] },
-    { "id": 50, "tasks": ["9.1"] },
-    { "id": 51, "tasks": ["9.2"] },
-    { "id": 52, "tasks": ["11.1"] },
-    { "id": 53, "tasks": ["11.2"] },
-    { "id": 54, "tasks": ["11.3"] },
-    { "id": 55, "tasks": ["11.4"] },
-    { "id": 56, "tasks": ["11.5"] },
-    { "id": 57, "tasks": ["11.6"] },
-    { "id": 58, "tasks": ["11.7"] },
-    { "id": 59, "tasks": ["11.8"] },
-    { "id": 60, "tasks": ["11.9"] },
-    { "id": 61, "tasks": ["11.10"] },
-    { "id": 62, "tasks": ["11.11"] },
-    { "id": 63, "tasks": ["13.1"] },
-    { "id": 64, "tasks": ["13.2"] },
-    { "id": 65, "tasks": ["13.3"] },
-    { "id": 66, "tasks": ["13.4"] },
-    { "id": 67, "tasks": ["13.5"] },
-    { "id": 68, "tasks": ["13.6"] },
-    { "id": 69, "tasks": ["13.7"] },
-    { "id": 70, "tasks": ["14.1"] },
-    { "id": 71, "tasks": ["14.2"] },
-    { "id": 72, "tasks": ["14.3"] },
-    { "id": 73, "tasks": ["14.4"] },
-    { "id": 74, "tasks": ["14.5"] },
-    { "id": 75, "tasks": ["14.6"] },
-    { "id": 76, "tasks": ["14.7"] },
-    { "id": 77, "tasks": ["14.8"] },
-    { "id": 78, "tasks": ["14.9"] },
-    { "id": 79, "tasks": ["14.10"] },
-    { "id": 80, "tasks": ["14.11"] },
-    { "id": 81, "tasks": ["14.12"] },
-    { "id": 82, "tasks": ["14.13"] },
-    { "id": 83, "tasks": ["14.14"] },
-    { "id": 84, "tasks": ["16.1"] },
-    { "id": 85, "tasks": ["16.2"] },
-    { "id": 86, "tasks": ["16.3"] },
-    { "id": 87, "tasks": ["16.4"] },
-    { "id": 88, "tasks": ["18.1"] },
-    { "id": 89, "tasks": ["18.2"] },
-    { "id": 90, "tasks": ["18.3"] },
-    { "id": 91, "tasks": ["18.4"] },
-    { "id": 92, "tasks": ["18.5"] },
-    { "id": 93, "tasks": ["18.6"] },
-    { "id": 94, "tasks": ["18.7"] },
-    { "id": 95, "tasks": ["18.8"] },
-    { "id": 96, "tasks": ["18.9"] },
-    { "id": 97, "tasks": ["18.10"] },
-    { "id": 98, "tasks": ["18.11"] },
-    { "id": 99, "tasks": ["18.12"] },
-    { "id": 100, "tasks": ["20.1"] },
-    { "id": 101, "tasks": ["20.2"] },
-    { "id": 102, "tasks": ["20.3"] },
-    { "id": 103, "tasks": ["20.4"] },
-    { "id": 104, "tasks": ["20.5"] },
-    { "id": 105, "tasks": ["20.6"] },
-    { "id": 106, "tasks": ["20.7"] },
-    { "id": 107, "tasks": ["20.8"] },
-    { "id": 108, "tasks": ["20.9"] },
-    { "id": 109, "tasks": ["20.10"] },
-    { "id": 110, "tasks": ["20.11"] },
-    { "id": 111, "tasks": ["20.12"] },
-    { "id": 112, "tasks": ["20.13"] },
-    { "id": 113, "tasks": ["20.14"] },
-    { "id": 114, "tasks": ["20.15"] },
-    { "id": 115, "tasks": ["20.16"] },
-    { "id": 116, "tasks": ["20.17"] },
-    { "id": 117, "tasks": ["20.18"] },
-    { "id": 118, "tasks": ["20.19"] },
-    { "id": 119, "tasks": ["20.20"] },
-    { "id": 120, "tasks": ["22.1"] },
-    { "id": 121, "tasks": ["22.2"] },
-    { "id": 122, "tasks": ["22.3"] },
-    { "id": 123, "tasks": ["22.4"] },
-    { "id": 124, "tasks": ["22.5"] },
-    { "id": 125, "tasks": ["24.1"] },
-    { "id": 126, "tasks": ["24.2"] },
-    { "id": 127, "tasks": ["24.3"] },
-    { "id": 128, "tasks": ["24.4"] },
-    { "id": 129, "tasks": ["24.5"] },
-    { "id": 130, "tasks": ["26.1"] }
+    { "id": 0, "tasks": ["1.1"]},
+    { "id": 1, "tasks": ["1.2"]},
+    { "id": 2, "tasks": ["1.3"]},
+    { "id": 3, "tasks": ["1.4"]},
+    { "id": 4, "tasks": ["1.5"]},
+    { "id": 5, "tasks": ["1.6"]},
+    { "id": 6, "tasks": ["1.7"]},
+    { "id": 7, "tasks": ["1.8"]},
+    { "id": 8, "tasks": ["1.9"]},
+    { "id": 9, "tasks": ["1.10"]},
+    { "id": 10, "tasks": ["3.1"]},
+    { "id": 11, "tasks": ["3.2"]},
+    { "id": 12, "tasks": ["3.3"]},
+    { "id": 13, "tasks": ["3.4"]},
+    { "id": 14, "tasks": ["3.5"]},
+    { "id": 15, "tasks": ["3.6"]},
+    { "id": 16, "tasks": ["3.7"]},
+    { "id": 17, "tasks": ["3.8"]},
+    { "id": 18, "tasks": ["5.1"]},
+    { "id": 19, "tasks": ["5.2"]},
+    { "id": 20, "tasks": ["5.3"]},
+    { "id": 21, "tasks": ["5.4"]},
+    { "id": 22, "tasks": ["5.5"]},
+    { "id": 23, "tasks": ["5.6"]},
+    { "id": 24, "tasks": ["5.7"]},
+    { "id": 25, "tasks": ["5.8"]},
+    { "id": 26, "tasks": ["5.9"]},
+    { "id": 27, "tasks": ["5.10"]},
+    { "id": 28, "tasks": ["5.11"]},
+    { "id": 29, "tasks": ["5.12"]},
+    { "id": 30, "tasks": ["5.13"]},
+    { "id": 31, "tasks": ["5.14"]},
+    { "id": 32, "tasks": ["7.1"]},
+    { "id": 33, "tasks": ["7.2"]},
+    { "id": 34, "tasks": ["7.3"]},
+    { "id": 35, "tasks": ["7.4"]},
+    { "id": 36, "tasks": ["7.5"]},
+    { "id": 37, "tasks": ["7.6"]},
+    { "id": 38, "tasks": ["7.7"]},
+    { "id": 39, "tasks": ["7.8"]},
+    { "id": 40, "tasks": ["7.9"]},
+    { "id": 41, "tasks": ["7.10"]},
+    { "id": 42, "tasks": ["7.11"]},
+    { "id": 43, "tasks": ["7.12"]},
+    { "id": 44, "tasks": ["7.13"]},
+    { "id": 45, "tasks": ["7.14"]},
+    { "id": 46, "tasks": ["7.15"]},
+    { "id": 47, "tasks": ["7.16"]},
+    { "id": 48, "tasks": ["7.17"]},
+    { "id": 49, "tasks": ["7.18"]},
+    { "id": 50, "tasks": ["9.1"]},
+    { "id": 51, "tasks": ["9.2"]},
+    { "id": 52, "tasks": ["11.1"]},
+    { "id": 53, "tasks": ["11.2"]},
+    { "id": 54, "tasks": ["11.3"]},
+    { "id": 55, "tasks": ["11.4"]},
+    { "id": 56, "tasks": ["11.5"]},
+    { "id": 57, "tasks": ["11.6"]},
+    { "id": 58, "tasks": ["11.7"]},
+    { "id": 59, "tasks": ["11.8"]},
+    { "id": 60, "tasks": ["11.9"]},
+    { "id": 61, "tasks": ["11.10"]},
+    { "id": 62, "tasks": ["11.11"]},
+    { "id": 63, "tasks": ["13.1"]},
+    { "id": 64, "tasks": ["13.2"]},
+    { "id": 65, "tasks": ["13.3"]},
+    { "id": 66, "tasks": ["13.4"]},
+    { "id": 67, "tasks": ["13.5"]},
+    { "id": 68, "tasks": ["13.6"]},
+    { "id": 69, "tasks": ["13.7"]},
+    { "id": 70, "tasks": ["13.8"]},
+    { "id": 71, "tasks": ["13.9"]},
+    { "id": 72, "tasks": ["13.10"]},
+    { "id": 73, "tasks": ["13.11"]},
+    { "id": 74, "tasks": ["13.12"]},
+    { "id": 75, "tasks": ["14.1"]},
+    { "id": 76, "tasks": ["14.2"]},
+    { "id": 77, "tasks": ["14.3"]},
+    { "id": 78, "tasks": ["14.4"]},
+    { "id": 79, "tasks": ["14.5"]},
+    { "id": 80, "tasks": ["14.6"]},
+    { "id": 81, "tasks": ["14.7"]},
+    { "id": 82, "tasks": ["14.8"]},
+    { "id": 83, "tasks": ["14.9"]},
+    { "id": 84, "tasks": ["14.10"]},
+    { "id": 85, "tasks": ["14.11"]},
+    { "id": 86, "tasks": ["14.12"]},
+    { "id": 87, "tasks": ["14.13"]},
+    { "id": 88, "tasks": ["14.14"]},
+    { "id": 89, "tasks": ["16.1"]},
+    { "id": 90, "tasks": ["16.2"]},
+    { "id": 91, "tasks": ["16.3"]},
+    { "id": 92, "tasks": ["16.4"]},
+    { "id": 93, "tasks": ["18.1"]},
+    { "id": 94, "tasks": ["18.2"]},
+    { "id": 95, "tasks": ["18.3"]},
+    { "id": 96, "tasks": ["18.4"]},
+    { "id": 97, "tasks": ["18.5"]},
+    { "id": 98, "tasks": ["18.6"]},
+    { "id": 99, "tasks": ["18.7"]},
+    { "id": 100, "tasks": ["18.8"]},
+    { "id": 101, "tasks": ["18.9"]},
+    { "id": 102, "tasks": ["18.10"]},
+    { "id": 103, "tasks": ["18.11"]},
+    { "id": 104, "tasks": ["18.12"]},
+    { "id": 105, "tasks": ["20.1"]},
+    { "id": 106, "tasks": ["20.2"]},
+    { "id": 107, "tasks": ["20.3"]},
+    { "id": 108, "tasks": ["20.4"]},
+    { "id": 109, "tasks": ["20.5"]},
+    { "id": 110, "tasks": ["20.6"]},
+    { "id": 111, "tasks": ["20.7"]},
+    { "id": 112, "tasks": ["20.8"]},
+    { "id": 113, "tasks": ["20.9"]},
+    { "id": 114, "tasks": ["20.10"]},
+    { "id": 115, "tasks": ["20.11"]},
+    { "id": 116, "tasks": ["20.12"]},
+    { "id": 117, "tasks": ["20.13"]},
+    { "id": 118, "tasks": ["20.14"]},
+    { "id": 119, "tasks": ["20.15"]},
+    { "id": 120, "tasks": ["20.16"]},
+    { "id": 121, "tasks": ["20.17"]},
+    { "id": 122, "tasks": ["20.18"]},
+    { "id": 123, "tasks": ["20.19"]},
+    { "id": 124, "tasks": ["20.20"]},
+    { "id": 125, "tasks": ["22.1"]},
+    { "id": 126, "tasks": ["22.2"]},
+    { "id": 127, "tasks": ["22.3"]},
+    { "id": 128, "tasks": ["22.4"]},
+    { "id": 129, "tasks": ["22.5"]},
+    { "id": 130, "tasks": ["24.1"]},
+    { "id": 131, "tasks": ["24.2"]},
+    { "id": 132, "tasks": ["24.3"]},
+    { "id": 133, "tasks": ["24.4"]},
+    { "id": 134, "tasks": ["24.5"]},
+    { "id": 135, "tasks": ["26.1"]}
   ]
 }
 ```

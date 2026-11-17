@@ -26,17 +26,17 @@ Replaces these rows of the old "Values chosen in design" table: Page background,
 | Page background | Theme `room` = `#07060a` (relative luminance about 0.002) | The value of today's `BACKGROUND`, now in the Theme. |
 | Phone heart pulse | The Heart_Pulse shape at its Calm_Values: scale 1 → 1.2 → 1 and glow up to 50 % above resting, within 300 ms | Requirement 18.14. It replaces the 250 ms, scale 1.25 pulse. |
 | Screen sounds | Heart, "wrong" and scare sounds as today, plus the Ambience loop | The Ambience is described in "Screen sound" below. |
-| Jump scare face | Today's pale face drawn in code, in Theme colours | Requirement 14.1 keeps it. |
+| Jump scare face | A dark grey-green face drawn in code, in Theme colours, redrawn in every frame while it shows (task 13.11) | Requirement 14.1. |
 | Planchette | 110 × 140 Board units, Glass_Window inner radius 40, centre 45 below the top | A 50-unit "W" (about 48 × 34) fits inside the ring with room to spare (Requirement 9.3). |
-| Planchette box | The body (110 × 140 Board units, its top 45 units above the Glass_Window centre) plus a 15-unit shadow margin on every side: 140 × 170 units, reaching 60 units above the Glass_Window centre, 110 below and 70 to each side | The Planchette's shadow must stay inside the 15-unit margin (task 11.6 draws it). Property 38 and the Red_Edge band reasoning in "scene-layout.ts (pure)" use this box (`planchetteBox`). |
+| Planchette box | The body (132 × 168 Board units, its top 54 units above the Glass_Window centre) plus a 15-unit shadow margin on every side: 162 × 198 units, reaching 69 units above the Glass_Window centre, 129 below and 81 to each side | The Planchette's shadow must stay inside the 15-unit margin (task 11.6 draws it; task 13.9 keeps the size and the shadow limit). Property 38 and the Red_Edge band reasoning in "scene-layout.ts (pure)" use this box (`planchetteBox`). |
 | Planchette reach | Worked out per side from the Pointer_Range (Requirement 9.10): `PLANCHETTE_ABOVE`, `PLANCHETTE_BELOW`, `PLANCHETTE_SIDE` in `scene-layout.ts` (was 100 Board units) | The room Scene_Layout keeps round the Board on every side (Property 11; Requirements 5.5, 9.9). The Planchette box can reach past it below the Board (the body alone reaches 95 units below the Glass_Window centre); "scene-layout.ts (pure)" shows that the Red_Edge band still stays clear. |
 | Letter font size | 50 Board units | At least 48 (Requirement 8.2), and the widest letter still fits in a 60-unit field. |
 | Flame box | The flame, at every size, squash, sway and lean, lies inside a box 200 Board units wide and 130 high, centred on the wick and standing on it (26 000 units²) | The outer layer is 36 × 90 units at 100 %. Turned by 30° (26° lean plus 4° sway) at 122 % squash, it reaches about 93 units to one side and 117 up. The box bounds the Candle_Flicker footprint (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
-| Red_Edge band | Along each window edge, `min(16 Board units, 24 CSS pixels)` wide. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette box in any window from 1280 × 720 to 3840 × 2160 (Property 38), so it only darkens room pixels. It is a Saturated_Red at its Frenzy peak, so its area is what keeps it from counting as a Red_Flash_Cycle: at this width it covers at most about 31 % of the area that a Red_Flash_Cycle needs inside one Flash_Field (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
+| Red_Edge band | Along each window edge, `min(16 Board units, 24 CSS pixels)` wide. The red is a soft vignette inside the band (task 13.12): full strength at the window edge, 0 at the band's inner edge, rounded at the corners, and nothing is drawn outside the four band boxes. Drawn above the Board and the Planchette, and below the Heart, the Candle, the Cost_Text and the end texts | The band never reaches the Board or the Planchette box in any window from 1280 × 720 to 3840 × 2160 (Property 38), so it only darkens room pixels. It is a Saturated_Red at its Frenzy peak, so its area is what keeps it from counting as a Red_Flash_Cycle: at this width it covers at most about 31 % of the area that a Red_Flash_Cycle needs inside one Flash_Field (see "flash-guard.ts (pure): flash model and Flash_Guard"). |
 | Heart size | 110 × 100 Board units at scale 1, centred in its 150-unit box | At the Frenzy peak scale 1.35 it is about 149 × 135, so it stays in its box. The ring of pixels a pulse covers is at most `(1.35² − 1) × 11 000 ≈ 9 048` units², which bounds its red footprint. |
 | Cost_Text size | At most 160 × 80 Board units (one line, a 60-unit font with a 10-unit glow; task 18.11, was 160 × 50) | Bounds its red footprint at 12 800 units² (Property 38 still passes, about 71 % of the limit at most). |
-| Board_Light reach | A radial light centred on the flame, 0 beyond 700 Board units | It never reaches the Heart, so the Heart glow lies only over the room, the Fog and the Dust_Motes. |
-| Crack glow peak | `CRACK_GLOW_FRENZY` = 0.2 opacity of `danger` over the wood | Below the Saturated_Red share over every under-colour, so the Crack glow makes no Red_Flash_Cycle (Property 41). At 0.3 it would cross 0.8 over plain wood (about 0.81). |
+| Board_Light reach | A radial light centred on the flame, 0 beyond 900 Board units (`BOARD_LIGHT_REACH`) | It never reaches the Heart, so the Heart glow lies only over the room, the Fog and the Dust_Motes. |
+| Crack glow peak | `CRACK_GLOW_FRENZY` = 0.2 opacity of `crackGlow` (an amber) over the wood | The amber's red share is about 0.70 alone and at most about 0.70 over the wood, so it stays below the Saturated_Red share at any opacity and the Crack glow makes no Red_Flash_Cycle (Property 41). The cap 0.2 also keeps its Relative_Luminance change over the wood at about 0.03, under 0.1 (Property 39). The slow pulse of task 13.12 only lowers the glow below the Beat-driven level, so it never passes this cap. |
 | Heart_Button pulse time | `HEART_BUTTON_SHOWN_MS` = 500 ms; the shape runs in the first 300 ms | A Beat_Cue while a pulse shows re-arms it with no new dip, so pulses start at least 500 ms apart and a span holds at most 2. |
 | Board_Light peak opacity | 0.35 | Keeps the Red_Edge_Pulse change over the lit room under 0.1 (about 0.02). |
 | Heart glow levels | Resting glow opacity 0.25; peak = resting × (1 + peak glow %) | At the Frenzy peak (0.5) the glow changes Relative_Luminance by about 0.05 over the room, so it makes no Flash_Cycle. |
@@ -253,7 +253,7 @@ export const CLUE_CARD_TURN_MIN_DEG = 1;
 export const CLUE_CARD_TURN_MAX_DEG = 2;
 export const CLUE_CARD_TURN_DEG = 1.5;        // design, inside the range
 export const CLUE_BLINK_FADE_MS = 150;        // design: rise and fall of the Clue_Blink
-export const PLANCHETTE_LOST_OPACITY = 0.4;   // design: the dimmed Planchette in Lost
+export const PLANCHETTE_LOST_OPACITY = 0.4;   // design: not used any more; the Planchette is hidden in Won and Lost (task 13.6)
 export const HEART_RESTING_GLOW = 0.25;       // design: resting glow opacity (Screen Heart and Heart_Button)
 export const BOARD_LIGHT_OPACITY = 0.35;      // design: Board_Light opacity at 100 % brightness
 export const CLUE_BLINK_BRIGHTNESS = 1.25;    // design: CSS brightness() of the Clue list during a Clue_Blink
@@ -308,7 +308,8 @@ export const FOG_LEG_FRENZY_MIN_MS = 7000;
 export const FOG_LEG_FRENZY_MAX_MS = 9000;
 export const FOG_OPACITY_CALM = 0.06;         // design
 export const FOG_OPACITY_FRENZY = 0.12;       // twice the Calm opacity
-export const FOG_BANDS = 1;
+export const FOG_BANDS = 2;                   // two soft patches (task 13.12)
+export const FOG_PATCH_OPACITY_SHARE = 0.5;   // each patch's share of the Fog opacity; 1 − (1 − 0.06)² = 0.1164 stays at or below FOG_OPACITY_FRENZY where they overlap
 export const DUST_COUNT = 5;
 export const DUST_RISE = 90;
 export const DUST_LIFE_MS = 9000;
@@ -334,7 +335,7 @@ export const POINTER_TREMBLE_FRENZY = 3;
 export const POINTER_TREMBLE_LOOP_MS = 110;
 export const CRACK_COUNT = 3;
 export const CRACK_OPACITY_FRENZY = 0.7;      // design
-export const CRACK_GLOW_FRENZY = 0.2;         // design: peak glow opacity at each Heart_Pulse; kept below Saturated_Red (Property 41)
+export const CRACK_GLOW_FRENZY = 0.2;         // design: cap of the glow opacity (Heart_Pulse and slow pulse together); amber, below Saturated_Red (Property 41)
 export const WOOD_FACE_LOOP_MS = 3400;
 export const WOOD_FACE_KEYS_PCT = [0, 85, 25, 95, 0]; // at 0, 1/4, 1/2, 3/4 and the end of the loop
 export const BLACKOUT_EVERY_MS = 4300;
@@ -343,6 +344,41 @@ export const BLACKOUT_DIP_MIN_MS = 80;        // one dip per Blackout (Requireme
 export const BLACKOUT_DIP_MAX_MS = 100;
 export const BLACKOUT_DEPTH_MIN_PCT = 55;
 export const BLACKOUT_DEPTH_MAX_PCT = 78;
+
+// Look fixes, tasks 13.8 to 13.12 (design; the draw files only read these)
+export const LOST_SMOKE_BLUR = 4;             // blur of a Stub Smoke_Wisp, Board units
+export const LOST_SMOKE_CURL = 12;            // sideways curl of a Stub Smoke_Wisp, each way
+export const LOST_SMOKE_CURL_TURNS = 1.5;     // curl waves over a wisp's life
+export const EMBER_GLOW_MIN = 0.5;            // Wick_Ember glow opacity at the low point of its loop, share of its peak
+export const EMBER_GLOW_R_MAX = 1.6;          // Wick_Ember glow radius at the peak of its loop, times its resting radius
+export const LOST_TEXT_SHADOW_BLUR = 12;
+export const LOST_TEXT_SHADOW_DY = 4;
+export const GHOST_BLUR = 3;                  // soft edge of the Ghost_Figure sheet
+export const GHOST_GLOW_BLUR = 28;
+export const GHOST_EYE_SOFT = 5;              // soft edge of the dark eyes and mouth
+export const GHOST_HALO_REACH = 90;           // how far the halo reaches past the sheet's box
+export const GHOST_HALO_PEAK = 0.3;
+export const GHOST_HALO_MIN_SHARE = 0.55;     // halo at the low point of its pulse, share of the peak
+export const GHOST_HALO_LOOP_MS = 4000;
+export const WON_TEXT_GLOW_BLUR = 14;
+export const PLANCHETTE_OUTLINE_W = 3;
+export const PLANCHETTE_RING_W = 5;           // brass lens ring, outside the window radius (48 + 5 stays inside the 54 above the centre)
+export const PLANCHETTE_ENGRAVE_W = 2;
+export const SCARE_SCALE_START = 0.85;
+export const SCARE_SCALE_PEAK = 1.08;
+export const SCARE_SCALE_END = 1.15;
+export const SCARE_RISE_MS = 150;             // ease-out from start to peak
+export const SCARE_SHAKE_PX = 2.5;
+export const SCARE_SHAKE_LOOP_MS = 120;
+export const SCARE_HEAD_RATIO = 1.5;          // head height ÷ head width
+export const SCARE_PIN_R = 1.25;              // CSS px: the eye pinprick
+export const SCARE_GRAIN_COUNT = 240;
+export const SCARE_CRACK_COUNT = 4;
+export const SCARE_HAIR_COUNT = 14;
+export const SCARE_MOUTH_LINES = 4;
+export const CRACK_GLOW_BLUR = 14;
+export const CRACK_GLOW_PULSE_LOOP_MS = 1600; // at least 500 ms
+export const CRACK_GLOW_PULSE_MIN_SHARE = 0.55;
 
 // Sound levels (gain, 0 to 1), all design
 export const AMBIENCE_LEVEL_CALM = 0.12;
@@ -405,7 +441,7 @@ Screen footprints, with the starting Theme colours and Motion_Values:
 | Candle_Flicker | the flame box, 26 000 units² | The flame dims to 30 % or less, so all of it may count. The Glow and the Board_Light do not change (Requirement 4.4). |
 | Heart_Pulse glow | Dust_Mote area only (at most 150 units²) | Glow opacity from 0.25 to at most 0.5: a change of at most about 0.05 over the room, the Fog and the Board_Light. The Heart is drawn above its glow. |
 | Red_Edge_Pulse | Dust_Mote area only | `redEdge` at up to 60 % over the room layers: a change of at most about 0.03 (about 0.02 over the room lit by the Board_Light at 0.35). The band reaches no Board and no Planchette. The Heart, the Candle, the Cost_Text, the end texts and every DOM text are drawn above it. |
-| Crack lines and Crack glow | Dust_Mote area only | Dark lines on wood change it by under 0.013. The danger-red glow at up to 0.2 opacity changes it by about 0.02. The letters are drawn above. |
+| Crack lines and Crack glow | Dust_Mote area only | Dark lines on wood change it by under 0.013. The amber `crackGlow` at up to 0.2 opacity, wide and blurred, changes it by about 0.03 (Property 39). The letters are drawn above. |
 | Wood_Face | Dust_Mote area only | `woodFace` at up to 95 % over wood: a change of about 0.01. The letters are drawn above. |
 
 The Dust_Motes (5 motes, each at most 3 units in radius) are the only bright pixels that can lie under a dark effect. Their area is counted in full.
@@ -496,12 +532,12 @@ Screen red footprints, with the starting Theme colours and Motion_Values:
 
 | Effect | Red footprint | Why |
 |---|---|---|
-| Jump scare | whole display | Counted as one Red_Flash_Cycle, as for the general rule: the Heart's red pixels become the pale face. |
+| Jump scare | whole display | Counted as one Red_Flash_Cycle, as for the general rule: the Heart's red pixels become the dark face. |
 | Blackout dip | whole display | A 55–78 % dip moves the Heart's Red_Measure from about 125 to about 21 or less, and the Heart is a Saturated_Red. |
-| Red_Edge_Pulse | the four edge bands, `redEdgeW` wide | `redEdge` (Saturated_Red, about 0.95) at 60 % over the room changes the Red_Measure by about 33, and by about 48 over the room lit by the Board_Light. So at Frenzy the band can count by colour. Its shape keeps it under the area limit. |
+| Red_Edge_Pulse | the four edge bands, `redEdgeW` wide | `redEdge` (Saturated_Red, about 0.95) at 60 % over the room changes the Red_Measure by about 33, and by about 48 over the room lit by the Board_Light. So at Frenzy the band can count by colour. Its shape keeps it under the area limit. The vignette of task 13.12 is drawn inside the same four band boxes with at most the same area, so this footprint does not change. |
 | Heart | the Heart's box, at most 9 048 units² | A pulse to scale 1.35 turns a ring of room pixels into `heart` red (Saturated_Red, Red_Measure about 125) and back. |
 | Heart_Pulse glow | 0 | `heartGlow` at up to 0.5 opacity over the room under-colours stays below the Saturated_Red share (about 0.78 at most), and the Board_Light never reaches it. |
-| Crack glow | 0 | `danger` at up to `CRACK_GLOW_FRENZY` (0.2) over the wood, over the Crack lines and over the wood lit by the Board_Light stays below the Saturated_Red share (about 0.79 at most, over a Crack line). |
+| Crack glow | 0 | The amber `crackGlow` at up to `CRACK_GLOW_FRENZY` (0.2) over the wood, over the Crack lines and over the wood lit by the Board_Light stays below the Saturated_Red share (about 0.70 at most), also with the wide blur and the slow pulse of task 13.12. |
 | Wrong Lock flash | one Letter_Field grown by the Board_Shake reach: 80 × 100 = 8000 units² | `danger` on wood is a Saturated_Red (Red_Measure about 180). The shake moves its edges by up to about 10 units. |
 | Cost_Text | its text box with its glow, at most `COST_W × COST_TEXT_H` = 160 × 80 = 12 800 units² (task 18.11; was 160 × 50), anywhere in the Cost_Text column | `danger` text and its steady glow appear and go together. |
 | Wick_Ember | 30 × 30 = 900 units² on the wick | `wickEmber` is a Saturated_Red. |
@@ -532,7 +568,7 @@ export function countsAsRedFlash(parts: readonly RedPart[] | "whole", display: {
 
 `fieldCover` checks a grid of field places instead of every place. The candidate x values are the window edges and every x where the field's left or right edge lies on a box edge; the candidate y values are found the same way. Inside one cell of that grid, each part's overlap with the field is the product of two factors that each change linearly and in one direction, so it is largest at a corner of the cell. For each cell, the function adds, for every part, the smaller of its area and its largest overlap at the four corners, and returns the largest cell sum. That sum is never below the true value, so the model never counts too few. The Red_Edge band is four boxes. The band, Heart, Cost_Text column and Candle boxes come from the Scene_Layout. A part whose place can vary uses the box of every place it can take, with its own area as the cap: the Cost_Text uses its whole column, and the wrong Lock flash uses the box of the two letter rows, since any Letter_Field can flash.
 
-*Results with the starting values.* `fieldCover` of all Screen red parts together, which no real frame reaches, is at most about 73 % of the limit for every window from 1280 × 720 to 3840 × 2160. The worst place is the right-hand corner, with the band, the Cost_Text column and the letter rows. At 1280 × 720 it is about 65 %, and at 1920 × 1080 about 70 %. The Red_Edge band alone covers about 30 % of the limit at 1280 × 720 and 32 % at 1920 × 1080, and about 47 % and 50 % together with a wrong Lock flash. These figures come from a sampled run of the model during design; Property 38 checks them on the real functions. With the layout of task 13.2 and the taller Cost_Text box of task 18.11 (`COST_TEXT_H` 80), a sampled run gives at most about 71 % of the limit (worst at 1600 × 720; about 59 % with the old box of 50). So on the Screen only Blackout and jump scare frames make counted Red_Flash_Cycles, the same frames that make counted Flash_Cycles. The red rule never makes the guard skip a Blackout.
+*Results with the starting values.* `fieldCover` of all Screen red parts together, which no real frame reaches, is at most about 73 % of the limit for every window from 1280 × 720 to 3840 × 2160. The worst place is the right-hand corner, with the band, the Cost_Text column and the letter rows. At 1280 × 720 it is about 65 %, and at 1920 × 1080 about 70 %. The Red_Edge band alone covers about 30 % of the limit at 1280 × 720 and 32 % at 1920 × 1080, and about 47 % and 50 % together with a wrong Lock flash. These figures come from a sampled run of the model during design; Property 38 checks them on the real functions. With the layout of task 13.2 and the taller Cost_Text box of task 18.11 (`COST_TEXT_H` 80), a sampled run gives at most about 71 % of the limit (worst at 1600 × 720; about 59 % with the old box of 50). So on the Screen only Blackout and jump scare frames make counted Red_Flash_Cycles, the same frames that make counted Flash_Cycles. The red rule never makes the guard skip a Blackout. Task 13.10 makes the scale about 12 % bigger, so these percentages are for the scale before it; Property 38 is the check, and task 13.10 stops and asks if it fails.
 
 *Red_Edge_Pulse alone (Requirement 4.14).* `redEdgeColour(t, beats, i)` returns the band's colour and opacity at Screen time `t`, timed from the Beat start times on the Screen clock, with no guard. Each pulse's transitions lie in `[b, b + 300 ms]`, so with Beats 1000 ms apart a span holds at most 1 pulse start, and wrong Locks (at least `LOCK_HOLD_MS` = 2000 ms apart) add at most 1 more. That is 2 at most even if every start counted. With the area test, none counts.
 
@@ -540,7 +576,7 @@ export function countsAsRedFlash(parts: readonly RedPart[] | "whole", display: {
 
 *Guard.* On both displays the red count only adds the checks above: the Screen's Blackout check of step 2 tests `redStarts` too, and the phone keeps the Heart_Button re-arm. No other effect is skipped, delayed or held for the red rule (Requirements 4.6, 4.8, 4.9).
 
-**Brightness curves.** Every Brightness_Effect has a pure level function of time, Drawn_Intensity, trigger start times and random values (Requirement 4.5). They live in `motion-paths.ts`: `flameLevel`, `glowLevel`, `heartGlowLevel`, `redEdgeLevel`, `crackGlowLevel`, `woodFaceLevel`, `blackoutLevel`, `wrongFlashLevel`, and on the phone `fakeTellLevel`, `clueBlinkLevel`, `heartButtonGlowLevel`. The Glow and the Board_Light are not Counted_Effects. The flash model has no kind for them, so the guard never counts, skips, delays or holds them (Requirement 4.10). A Candle_Flicker changes only `flameLevel` and leaves `glowLevel` unchanged (Requirements 4.3, 4.4).
+**Brightness curves.** Every Brightness_Effect has a pure level function of time, Drawn_Intensity, trigger start times and random values (Requirement 4.5). They live in `motion-paths.ts`: `flameLevel`, `glowLevel`, `heartGlowLevel`, `redEdgeLevel`, `crackGlowLevel`, `crackGlowPulse` (task 13.12), `ghostHaloLevel` (task 13.8; a slow glow of the Ghost_Figure, not a Counted_Effect, see item 8), `woodFaceLevel`, `blackoutLevel`, `wrongFlashLevel`, and on the phone `fakeTellLevel`, `clueBlinkLevel`, `heartButtonGlowLevel`. The Glow and the Board_Light are not Counted_Effects. The flash model has no kind for them, so the guard never counts, skips, delays or holds them (Requirement 4.10). A Candle_Flicker changes only `flameLevel` and leaves `glowLevel` unchanged (Requirements 4.3, 4.4).
 
 ### scene-layout.ts (pure)
 
@@ -560,21 +596,21 @@ export function lobbyCandlePlace(w: number, h: number): { base: { x: number; y: 
 export function planchetteBox(cx: number, cy: number, scale: number): Box;
 ```
 
-Constants in Board units (layout sizes, not Motion_Values): `HEART_W = 150`, `REACH = 100` (the Planchette reach), `PLANCHETTE_W = 110`, `PLANCHETTE_H = 140`, `PLANCHETTE_WINDOW_TOP = 45` (the body's top above the Glass_Window centre), `PLANCHETTE_SHADOW = 15` (the shadow margin), `COST_W = 160`, `CANDLE_W = 150`, `CANDLE_H = 420`, `FLAME_BOX_W = 200`, `FLAME_BOX_H = 130`, `RED_EDGE_UNITS = 16`, `HEART_REST_W = 110`, `HEART_REST_H = 100`, `COST_TEXT_H = 50`, `BOARD_LIGHT_REACH = 700`. In CSS pixels: `MARGIN = 16`, `CORNER_TEXT_H = 22`, `PLAY_AGAIN_H = 52`, `PLAY_AGAIN_W = 220`, `RED_EDGE_MAX_PX = 24`.
+Constants in Board units (layout sizes, not Motion_Values): `HEART_W = 150`, `REACH = 15` (the room kept free round the Board on every side, equal to the Planchette's shadow margin), `PLANCHETTE_W = 132`, `PLANCHETTE_H = 168`, `PLANCHETTE_WINDOW_TOP = 54` (the body's top above the Glass_Window centre), `PLANCHETTE_SHADOW = 15` (the shadow margin), `COST_W = 160`, `CANDLE_W = 150`, `CANDLE_H = 420`, `FLAME_BOX_W = 200`, `FLAME_BOX_H = 130`, `RED_EDGE_UNITS = 16`, `HEART_REST_W = 110`, `HEART_REST_H = 100`, `COST_TEXT_H = 80`, `BOARD_LIGHT_REACH = 900`. The Planchette's reach past the Board edge comes from the Pointer_Range (Requirement 9.10), with 14 units of room for the Board_Shake and the Pointer_Tremble: `PLANCHETTE_ABOVE = 13`, `PLANCHETTE_BELOW = 103`, `PLANCHETTE_SIDE = 55`. In CSS pixels: `MARGIN = 16`, `CORNER_TEXT_H = 22`, `PLAY_AGAIN_H = 52`, `PLAY_AGAIN_W = 220`, `RED_EDGE_MAX_PX = 24`.
 
 Algorithm:
 
 1. Inputs that are not finite or below 1 count as 1 (Requirement 5.11).
 2. Top row: `cornerTitle` and `cornerRoom` sit at the top corners, `CORNER_TEXT_H` high. Bottom row: `playAgain` is centred at the bottom. `status` sits in the bottom-left corner, as wide as the space left of `playAgain` minus the margins.
-3. The group, from left to right, is: Heart, reach, Board (1000), reach, Cost_Text column, Candle, flame room. The flame box (`FLAME_BOX_W = 200` units, centred on the wick) is 50 units wider than the Candle box (`CANDLE_W = 150`), so `FLAME_ROOM = 25` units are kept right of the Candle box and the group's right end is the flame box's right edge. On the left the flame box may overlap the Cost_Text column. The group is `150 + 100 + 1000 + 100 + 160 + 150 + 25 = 1685` units wide and `600 + 2 × 100 = 800` units high (the Board with its reach above and below).
-4. `scale = max(0, min(availW / 1685, availH / 800))`, where `availW` and `availH` are the space between the margins and between the two rows. This is the largest scale at which the group fits in that space, so a 1 % larger scale would put a part past a margin or into a row (Requirement 5.4).
-5. The group is centred in that space. The Board is 1000 × 600 units scaled. The Heart is centred vertically on the Board. The Candle's bottom is level with the Board's bottom. The Cost_Text box is a column left of the Candle, from the Stub's flame height to the full-wax flame height, so the text can follow the flame as the wax burns (Requirement 10.9).
+3. The group, from left to right, is: Heart, reach, Board (1000), reach, Cost_Text column, Candle, flame room. The flame box (`FLAME_BOX_W = 200` units, centred on the wick) is 50 units wider than the Candle box (`CANDLE_W = 150`), so `FLAME_ROOM = 25` units are kept right of the Candle box and the group's right end is the flame box's right edge. On the left the flame box may overlap the Cost_Text column. The group is `LEFT_HALF_W + RIGHT_HALF_W = 665 + 850 = 1515` units wide, from the Heart's left edge to the flame box's right edge (`LEFT_HALF_W = BOARD_W / 2 + REACH + HEART_W`, `RIGHT_HALF_W = BOARD_W / 2 + REACH + COST_W + CANDLE_W + FLAME_ROOM`; task 13.10 replaces the one `HALF_GROUP_W` of 850 that the code used for both sides), and `GROUP_H = 600 + 2 × 15 = 630` units high (the Board with its reach above and below).
+4. `scale = max(0, min(availW / 1515, availH / 630, …))`, where `availW` and `availH` are the space between the margins and between the two rows, and the `…` are the four Planchette limits, each so that the Board's edge, the Planchette's reach on that side and `RED_EDGE_UNITS` stay inside the window: above `cy / (300 + PLANCHETTE_ABOVE + RED_EDGE_UNITS)`, below `(H − cy) / (300 + PLANCHETTE_BELOW + RED_EDGE_UNITS)`, left `(W / 2) / (500 + PLANCHETTE_SIDE + RED_EDGE_UNITS + 92.5)` and right `(W / 2) / (500 + PLANCHETTE_SIDE + RED_EDGE_UNITS − 92.5)` (92.5 is the shift of the Board's centre in step 5). This is the largest scale at which the group fits in that space, so a 1 % larger scale would put a part past a margin or into a row (Requirement 5.4).
+5. The whole group (Heart to flame box) is centred across the window and down in that space, so the Board's centre lies `(RIGHT_HALF_W − LEFT_HALF_W) / 2 = 92.5` units left of the window's centre (task 13.10; before it the Board's centre was the window's centre and the group was as wide on both sides as its wider right side, 850 units). The Board is 1000 × 600 units scaled. The Heart is centred vertically on the Board. The Candle's bottom is level with the Board's bottom. The Cost_Text box is a column left of the Candle, from the Stub's flame height to the full-wax flame height, so the text can follow the flame as the wax burns (Requirement 10.9).
 
-At 1280 × 720 the scale is about 0.74 (a Board of about 741 × 444 CSS pixels). At 1920 × 1080 it is about 1.12. Both windows are width-limited.
+At 1280 × 720 the scale is about 0.82 (a Board of about 824 × 494 CSS pixels). At 1920 × 1080 it is about 1.25 (about 1246 × 748). Both windows are width-limited: at 1280 × 720 the other limits are height 0.908, above 1.022, below 0.916, left 0.965 and right 1.338; at 1920 × 1080 they are 1.398, 1.544, 1.365, 1.447 and 2.006. Before task 13.10 the scales were 0.734 and 1.111.
 
-The reach of 100 units is larger than the Board_Shake's worst case (4 units shift plus a 0.6° turn, which moves a corner by under 6 units). So the shaken Board also stays inside the window and clear of the other boxes (Requirement 5.5).
+The reach of 15 units is larger than the Board_Shake's worst case (4 units shift plus a 0.6° turn, which moves a corner by under 6 units). So the shaken Board also stays inside the window and clear of the other boxes (Requirement 5.5).
 
-`redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The band is checked against the Planchette box (see the constants table). The Board_Shake and the Pointer_Tremble move the box by at most about 13 units (3 of Pointer_Tremble, 4 of Board_Shake shift and about 6 from the Board_Shake turn). Above the Board and to its sides, the box reaches at most 60 and 70 units past the Board's edge, plus those 13, so it stays inside the 100-unit reach. Below the Board it reaches up to about 128 units past the Board's bottom (95 of body below the Pointer, 15 of shadow margin, then 3 + 4 + 6), about 28 units past the reach. The bottom row keeps 84 CSS pixels free below the reach, and the band takes at most 24 of them. The tightest window is the widest height-limited one, 3840 × 1930 (scale about 2.26): there the remaining 60 pixels are about 26.5 units, so the box ends about 8 CSS pixels above the band. So the band never meets the Planchette box or the Board. Property 38 checks this for every window from 1280 × 720 to 3840 × 2160. The band's width also sets its red footprint (see "Red flash rule"): at `min(16 units, 24 px)` it covers at most about a third of the red area limit inside any Flash_Field. Where the band is wider than `MARGIN`, the Heart and the Candle are drawn over its inner few pixels.
+`redEdgeW = min(RED_EDGE_UNITS × scale, RED_EDGE_MAX_PX)`. The band is checked against the Planchette box (see the constants table). The Board_Shake and the Pointer_Tremble move the box by at most about 13 units (3 of Pointer_Tremble, 4 of Board_Shake shift and about 6 from the Board_Shake turn). The box reaches past the Board's edge by at most `PLANCHETTE_ABOVE` (13), `PLANCHETTE_BELOW` (103) and `PLANCHETTE_SIDE` (55) units, worked out from the Pointer_Range with those 13 units and one unit of room. Step 4 keeps each reach plus `RED_EDGE_UNITS` inside the window on its own side, so the band never meets the Planchette box or the Board. Property 38 checks this for every window from 1280 × 720 to 3840 × 2160. The band's width also sets its red footprint (see "Red flash rule"): at `min(16 units, 24 px)` it covers at most about a third of the red area limit inside any Flash_Field. Where the band is wider than `MARGIN`, the Heart and the Candle are drawn over its inner few pixels.
 
 `lobbyCandlePlace` gives the Lobby_Candle's base point and the width of the right-hand Lobby column. Its scale is `sceneLayout(w, h).scale`, so Scene_Units match on both screens.
 
@@ -589,7 +625,7 @@ The reach of 100 units is larger than the Board_Shake's worst case (4 units shif
 
 The `status` box keeps its place (bottom-left, as wide as the space left of "Play again" minus the margins), and its height is now the "Play again" height, so the text can wrap (Requirement 5.8, task 18.10).
 
-Values: at 1280 × 720, `k0` = 0.734 (width-limited), so the corner font is 23.5 px (row 30.5 px), "Play again" is 264 × 58.7 px with a 22 px font, and the status font is 13.2 px in a box of 476 × 58.7 px: three lines of 17.2 px fit, which holds both warnings and a status text. At 1920 × 1080, `k0` = 1.11: corner 35.5 px, "Play again" 400 × 89 px with a 33 px font. Both windows stay width-limited, so the scale is the same as before and only the Board's top edge moves by about 1 px. The corner font (32 units) stays below the letters' 48 units, so Requirement 5.2 holds at every scale.
+Values (after task 13.10): at 1280 × 720, `k0` = 0.824 (width-limited), so the corner font is 26.4 px (row 34.3 px), "Play again" is 296.6 × 65.9 px with a 24.7 px font, and the status font is 14.8 px in a box of 459.7 × 65.9 px: three lines of 19.3 px (57.8 px in all) fit, which holds both warnings and a status text. At 1920 × 1080, `k0` = 1.246: corner 39.9 px (row 51.8 px), "Play again" 448.6 × 99.7 px with a 37.4 px font. Both windows stay width-limited, so the second pass gives the same scale as the first, and only the Board's top edge depends on the rows (it is at y = 89.1 px at 1280 × 720 and 134.2 px at 1920 × 1080). The corner font (32 units) stays below the letters' 48 units, so Requirement 5.2 holds at every scale.
 
 ### motion-paths.ts (pure)
 
@@ -664,9 +700,9 @@ export type ScenePart =
 |---|---|
 | Lobby | room, fog, dust, lobby-candle |
 | Playing | room, fog, dust, board, letters, planchette, heart, candle, cost-text, cracks, wood-face, red-edge, blackout |
-| Won | room, fog, dust, board, letters, planchette (fading), heart, candle, cracks, wood-face (fading with the Drawn_Intensity), ghost, won-text, ghost-name |
+| Won | room, fog, dust, board, letters, heart, candle, cracks, wood-face (fading with the Drawn_Intensity), ghost, won-text, ghost-name (no planchette, task 13.6) |
 | Lost, scare on | scare only |
-| Lost, scare over | room (Lost colour), fog, dust, board (Lost wood, Intensity-0 state), letters (faded), planchette (dimmed), heart (dull), candle (Stub), wick-ember, lost-smoke, ghost-name, lost-text |
+| Lost, scare over | room (Lost colour), fog, dust, board (Lost wood, Intensity-0 state), letters (faded), heart (dull), candle (Stub), wick-ember, lost-smoke, ghost-name, lost-text |
 
 The DOM parts follow the same Phase: the Lobby_Screen DOM shows only in Lobby. The Corner_Title and the Corner_Room show in Playing, Won and Lost. The Round_Status_Line shows only in Playing: `stepFrame` sets `round.status` to `""` in Won and Lost (task 18.10, Requirement 5.8). "Play again" shows in Won, and in Lost once the scare is over (spirit-board Requirement 9.10, new wording).
 
@@ -682,8 +718,8 @@ Draw order (back to front):
 
 1. `draw-room.ts`: room colour, the Frenzy_Tint (item 5 of "Look check fixes (task 13)"), Fog, Dust_Motes (rising over the whole window height, item 7), Board_Light (Round: a radial light centred on the flame that falls to 0 at `BOARD_LIGHT_REACH`; Lobby: round the Lobby_Candle), the Lobby_Candle.
 2. `draw-board.ts`, inside the Board_Shake transform: wood panel (a cached grain image, re-made only when the layout changes), Cracks, Wood_Face, hold mark, wrong flash, letters (each with its own Letter_Jitter), YES and NO, moon, divider, blanks, Spelled_Letters. In Won it also draws the Ghost_Name letters in the blanks. In Lost (scare over) it draws the Lost Ghost_Name letters.
-3. `draw-planchette.ts`, inside the Board_Shake transform plus the Pointer_Tremble: shadow, gold teardrop body, brass rim, glass window with the letter under it, engraved arrow (item 4). It is not drawn in Won or Lost (item 6).
-4. `draw-effects.ts`: the Red_Edge_Pulse, in the band of width `redEdgeW` along the window edges, outside the Board_Shake.
+3. `draw-planchette.ts`, inside the Board_Shake transform plus the Pointer_Tremble: shadow, wood teardrop body with a dark outline, brass lens ring, glass window with the letter under it, thin engraved arrow (items 4 and 9). It is not drawn in Won or Lost (item 6).
+4. `draw-effects.ts`: the Red_Edge_Pulse, a soft vignette inside the band of width `redEdgeW` along the window edges (item 12), outside the Board_Shake.
 5. `draw-heart.ts` and `draw-candle.ts`, outside the Board_Shake: Heart over its glow; Candle with its Glow, flame, Smoke_Wisps, Stub and Wick_Ember; Cost_Text.
 6. `draw-ends.ts`: Ghost_Figure and Won text (Won), "The candle died" (Lost).
 7. `draw-effects.ts`: the Blackout over everything.
@@ -702,15 +738,34 @@ Performance (Requirement 22.6): the wood grain and each letter's glow are drawn 
 
 #### Look check fixes (task 13)
 
-These seven fixes come from the user's Look_Check against the reference pictures. They change only drawing, `scene-layout.ts` sizes and `THEME` colours. `rules.ts` and the fields of `board.ts` do not change. Where an item changes the draw order text above, that text is already adjusted.
+Fixes 1 to 7 come from the user's first Look_Check against the reference pictures. Fixes 8 to 12 (tasks 13.8 to 13.12) come from a second look at the running Game_Screen. They change only drawing, `scene-layout.ts` sizes and `THEME` colours. `rules.ts` and the fields of `board.ts` do not change. Where an item changes the draw order text above, that text is already adjusted.
 
 1. **Dpr bug in `draw-effects.ts`.** On a Retina screen (`devicePixelRatio` 2) the Red_Edge_Pulse and the Blackout covered only the top-left quarter of the window, because `drawRedEdge` and `drawBlackout` called `setTransform(1, 0, 0, 1, 0, 0)`, which drops the dpr scale. Both functions get a `dpr` argument and call `setTransform(dpr, 0, 0, dpr, 0, 0)`, then fill the window in CSS pixels (`w × h`, not canvas pixels). `drawScare` is checked the same way: any `setTransform` that resets to the identity is replaced by the dpr transform, and its image is placed in CSS pixels. `screen.ts` passes the same `dpr` it used to size the canvas. One new test in `draw-effects.test.ts` uses a recording `Ctx2D` with `dpr` 2 and checks that the last `setTransform` before each fill is `(2, 0, 0, 2, 0, 0)` and that the filled rectangle is `w × h` in CSS pixels.
-2. **Board: size, position and wood.** `sceneLayout(w, h)` makes the Board bigger and puts it at the centre of the window (centre of the Board = centre of the window, apart from the Corner_Title and Round_Status_Line strips), so the bottom third is no longer empty. The Board is also kept inside the Planchette's 15-unit margin of the window. The cached wood image (`draw-board.ts`) is warm candle-lit wood: a soft lighter area on the side nearest the Candle (a radial gradient, centre at the Candle's side), darker edges (a vignette gradient) and visible grain lines. The letters are gold (`THEME` Board gold) with a soft glow made from the cached per-letter glow canvas, not flat cream. Gold and glow are fixed per layout and per font load, so they never change over time.
+2. **Board: size, position and wood.** `sceneLayout(w, h)` makes the Board bigger and puts it at the centre of the window (centre of the Board = centre of the window, apart from the Corner_Title and Round_Status_Line strips; item 10 later centres the whole group of Heart, Board and Candle instead), so the bottom third is no longer empty. The Board is also kept inside the Planchette's 15-unit margin of the window. The cached wood image (`draw-board.ts`) is warm candle-lit wood: a soft lighter area on the side nearest the Candle (a radial gradient, centre at the Candle's side), darker edges (a vignette gradient) and visible grain lines. The letters are gold (`THEME` Board gold) with a soft glow made from the cached per-letter glow canvas, not flat cream. Gold and glow are fixed per layout and per font load, so they never change over time.
 3. **Candle (`draw-candle.ts`, `draw-room.ts`).** The candle body is rounder (rounded top, a slight bulge), with wax drips at the top edge, a brass dish holder under it and a bigger flame. The Glow is a warm radial gradient that lights the room and the Board's right side (the Board_Light centre stays on the flame, and its reach covers the right side of the Board). The Glow is still drawn with `glowLevel`, which is not a Counted_Effect, and the flame still uses `flameLevel`. The sizes live in `motion.ts` or `THEME`, not in the draw code.
-4. **Planchette (`draw-planchette.ts`).** A gold teardrop in the Board's gold, bigger than before, with a brass rim. A clear glass window sits at its round end and shows the letter under it: the window is an empty (nearly transparent, with a thin highlight) shape, drawn after the Board letters so the letter stays visible through it. The shadow is drawn first and stays inside the 15-unit margin, so the shadow's blur plus its offset is at most 15 Scene_Units (Requirement 9.4 keeps the Planchette below the Red_Edge_Pulse). The Pointer_Tremble and the Board_Shake transforms are unchanged.
+4. **Planchette (`draw-planchette.ts`).** A teardrop, bigger than before, with a brass rim (item 9 gives it its final look: a wood gradient, a dark outline and a brass lens ring). A clear glass window sits at its round end and shows the letter under it: the window is an empty (nearly transparent, with a thin highlight) shape, drawn after the Board letters so the letter stays visible through it. The shadow is drawn first and stays inside the 15-unit margin, so the shadow's blur plus its offset is at most 15 Scene_Units (Requirement 9.4 keeps the Planchette below the Red_Edge_Pulse). The Pointer_Tremble and the Board_Shake transforms are unchanged.
 5. **Frenzy tint and Crack glow.** In Frenzy the room gets a dark red tint (Frenzy_Tint, `draw-room.ts`, drawn over the room colour and under the Board). Its alpha is `blend(0, FRENZY_TINT_MAX, drawnI)`, using the Drawn_Intensity, so it follows `intensity.ts` and moves only at the speed of the Intensity ease (`INTENSITY_EASE_MS`). The Cracks glow orange-red (an `THEME` colour, drawn with `crackGlowLevel`) rather than thin dark lines; a dark line stays under the glow for shape. **Flash rules:** the red room tint and the orange-red Crack glow must stay inside the flash rules. The Frenzy_Tint never pulses: it has no function of time, only of the Drawn_Intensity, so it never makes a Flash_Cycle. The Crack glow keeps its existing Beat-driven `crackGlowLevel`, with the existing `THEME` colours and the existing Flash_Guard limits (two opposing luminance changes of 0.1 or more, darker state below 0.80, 25 % of a Flash_Field), and the tint colour is chosen so that its Relative_Luminance step stays under 0.1 between Drawn_Intensity 0 and 1. A test in `flash-guard.test.ts` adds the tint and the glow colours to the existing checks. No new Counted_Effect kind is added.
 6. **Won and Lost hide the Planchette.** In Won and in Lost, `draw-planchette.ts` is not called (the frame's `SceneFrame.planchette` is `null` in those phases), because it covered a letter of the Ghost_Name. In Won the Ghost_Name letters in the blanks stay visible. The Planchette comes back only in a later Round's Playing phase.
 7. **Dust_Motes over the whole window height.** `dustMotePositions` (`motion-paths.ts`) now spreads the motes over the full window height, not a strip at the bottom. Each mote rises from the bottom edge and wraps to the bottom after it leaves the top edge, with a start phase spread over the whole cycle so the first frame already fills the window. Speed, size, count and brightness stay as they are. Because the motes keep a constant brightness, they are still not Counted_Effects.
+8. **Lost and Won end looks (task 13.8).** Files: `theme.ts`, `motion.ts`, `draw-board.ts`, `draw-candle.ts`, `draw-ends.ts`, `screen-frame.ts`, `motion-paths.ts`.
+   - *Lost colours.* `woodLost` `#140c08` → `#0d0b12` (colder and a little darker: L about 0.0037 against 0.0043). `roomLost` stays `#030204` (L about 0.0007), so it is still the darkest room colour, Requirement 14.3 holds and the Theme check "`roomLost` and `woodLost` darker than `room` and `wood`" (task 24.2) holds. `lostLetter` `#382e28` → `#201e28`: its contrast with `woodLost` is about 1.19:1 (about 1.23:1 against `woodLost` under `lostShade`), inside the 1:1 to 1.5:1 of Requirement 14.4. The draw code adds no alpha of its own. New `lostShade` (`#04050a99`, a dark cold colour): in Lost `draw-board.ts` fills it over the wood panel, after the wood and before the letters, so the Board looks colder and darker. No Board_Light is drawn in Lost, because the Candle is out (Requirement 10.7); if the code draws one in Lost, it is switched off. The keys that the existing tests read stay (`roomLost` for the room, `woodLost` for the board, `lostLetter` for the letters: `screen-frame.test.ts` and `screen.test.ts`).
+   - *"The candle died".* It gets a dark shadow: `shadowColor = lostTextShadow` (`#000000cc`), `shadowBlur = LOST_TEXT_SHADOW_BLUR × k`, offset `LOST_TEXT_SHADOW_DY × k`, set once per call, with no function of time.
+   - *Smoke_Wisps and Wick_Ember (`draw-candle.ts`).* The Stub's Smoke_Wisps (Requirements 10.8, 14.7) are blurred (`shadowBlur = LOST_SMOKE_BLUR × k`, growing with the wisp's progress) and curl sideways by `LOST_SMOKE_CURL × sin(2π × LOST_SMOKE_CURL_TURNS × p) × p` Board units, with `p` the wisp's progress from 0 to 1 that the `SceneFrame` already carries (or a `time` field of the frame if it carries none). The draw code reads no clock. The Wick_Ember glow breathes on the existing `EMBER_LOOP_MS` loop: its radius goes from its resting size up to `EMBER_GLOW_R_MAX` times that, and its opacity from `EMBER_GLOW_MIN` of the peak to the peak, both from the `emberLevel` it already gets. The glow stays inside the 30 × 30 unit box of its red footprint, so the red model does not change.
+   - *Won: the Ghost_Figure (`draw-ends.ts`).* The eyes and the mouth are filled with `ghostEye` (`#0a0812e6`) and a soft edge (`GHOST_EYE_SOFT`), not cut out with the even-odd rule, so they are dark and not see-through (Requirement 13.2). The sheet gets a soft blur (`GHOST_BLUR`), a cold glow (`ghostGlow`, `#a8c0ff`, blur `GHOST_GLOW_BLUR`) and a big cold halo (`ghostHalo`, `#8fa8ff`): a radial gradient behind the sheet that reaches `GHOST_HALO_REACH` units past the sheet's box at the opacity `GHOST_HALO_PEAK × ghostHaloLevel(t)`. The halo is clipped to the space above the Ghost_Name row, so it covers neither that row nor the Won text nor the "Play again" box (Requirement 13.4, Property 25). The sheet's opacity cap `GHOST_OPACITY` (60 %, Requirement 13.2) does not change. The Won text gets a cold glow: `shadowColor = wonTextGlow` (`#b8c8ff`), `shadowBlur = WON_TEXT_GLOW_BLUR × k`.
+   - *The halo pulse.* `ghostHaloLevel(sinceWon)` is a pure function in `motion-paths.ts`: `GHOST_HALO_MIN_SHARE + (1 − GHOST_HALO_MIN_SHARE) × (0.5 + 0.5 × sin(2π × sinceWon / GHOST_HALO_LOOP_MS))`, times the fade-in share of the rise (`ghostRise(sinceWon).opacity / GHOST_OPACITY`), so the halo grows with the sheet. `screen-frame.ts` puts the value in the `SceneFrame`. The pulse is part of the Ghost_Figure drawing, like its float. It adds no Counted_Effect kind and no part to the Flash_Guard: its loop is 4 s, and over any 1000 ms span its opacity moves by at most about 0.11 and its Relative_Luminance by under `FLASH_MIN_CHANGE` over every under-colour, so it makes no Flash_Cycle (one example test in `flash-guard.test.ts`).
+   - *Planchette in Won and Lost.* It is hidden in both (item 6), so Requirements 9.8 and 14.7 now say "no Planchette", not "dimmed".
+9. **Planchette redraw, look only (task 13.9).** Files: `draw-planchette.ts`, `theme.ts`, `motion.ts`. The body is a linear gradient from `planchetteWoodLight` (`#c2924f`) at the top left to `planchetteWoodDark` (`#6b4521`) at the point, with an outline `planchetteOutline` (`#2a1708`) of `PLANCHETTE_OUTLINE_W`, which replaces the brass rim line. The Glass_Window sits in a brass lens ring `planchetteRing` (`#ffd98a`) of `PLANCHETTE_RING_W`, drawn outside the window radius, so the ring's inner edge stays at radius 48 and Requirement 9.3 holds. The arrow is thin and dark (`planchetteArrow`, `#1e1009`, `PLANCHETTE_ENGRAVE_W`). The drop shadow uses `planchetteShadow` (`#000000`). Nothing else changes: the size 132 × 168, the window radius 48 and its centre 54 below the body's top, `POINTER_RANGE` and the Pointer clamp in `rules.ts` (Requirement 9.10), the Requirement 9.2 rule that the window centre is the Pointer, and the shadow rule that its offset plus its blur stay at most `PLANCHETTE_SHADOW` (15). No new test.
+10. **Bigger Board at 16:9 (task 13.10).** `scene-layout.ts` replaces the one `HALF_GROUP_W` (850, used for both sides of the Board's centre) with `LEFT_HALF_W` (665) and `RIGHT_HALF_W` (850), and centres the whole group of Heart, Board and Candle in the window, not the Board's centre. The algorithm, the new limits and the numbers are in "scene-layout.ts (pure)", steps 3 to 5. The Board stays 1000 : 600 and the layout does not read the Phase (Requirements 5.10, 5.11). The Cost_Text stays left of the Candle and `COST_W` stays 160. Properties 11 and 38 still have to pass.
+11. **Jump scare redraw (task 13.11).** Files: `draw-ends.ts` (`drawScare`), `screen.ts`, `theme.ts`, `motion.ts`.
+   - *Colours.* `scareFace` `#e9e9f2` → `#5e6458` (dark grey-green, no white anywhere). New: `scareHighlight` (`#9aa092`, only on the brow, the cheekbones and the nose) and `scareEye` (`#ffcc88`, the pinprick). `scareBg` and `scareDark` stay, so the checks of `screen.test.ts` (a `scareBg` cover and a `scareFace` fill) still pass.
+   - *Shape.* A long narrow head (height `SCARE_HEAD_RATIO` = 1.5 times its width) with sunken cheeks; its edge fades into black by a radial alpha, and its bottom is cut by darkness (a vertical gradient to `scareBg`). Two big dark eye sockets with soft edges, each with an off-centre pinprick of `scareEye` of `SCARE_PIN_R` (2 to 3 px across). The mouth is stretched down, dark inside, with a ragged edge and `SCARE_MOUTH_LINES` thin vertical lines. Fixed grain (`SCARE_GRAIN_COUNT` dots from a fixed table, in `scareDark` at an opacity so low that it changes no pixel by `FLASH_MIN_CHANGE`), `SCARE_CRACK_COUNT` dark cracks and `SCARE_HAIR_COUNT` dark hair strands from the top, all from fixed tables (no random source).
+   - *Motion.* `drawScare(ctx, width, height, dpr, sinceMs)` gets the time since the scare started. `screen.ts` calls it in every frame while the scare shows (`JUMP_SCARE_MS` 2000), with `sinceMs = now − scareFrom`, not once. The face scales from `SCARE_SCALE_START` (0.85) to `SCARE_SCALE_PEAK` (1.08) in `SCARE_RISE_MS` (150 ms) with an ease-out, then creeps slowly to `SCARE_SCALE_END` (1.15) by the end, and shakes by `SCARE_SHAKE_PX` (2.5 px) on a smooth loop of `SCARE_SHAKE_LOOP_MS`. The `ScareCtx` type adds the methods the new face uses (`createRadialGradient`, `createLinearGradient`, `lineTo`, `quadraticCurveTo`, `stroke`, `strokeStyle`, `lineWidth`, `globalAlpha`).
+   - *Flash.* The scare is still counted once, in the frame that starts it (kind `"scare"`, the whole display, never skipped, Requirement 4.6). The later frames add no start. The shake sweeps only a thin ring round the face's edges, far under 25 % of a Flash_Field, and the grain stays under `FLASH_MIN_CHANGE`. One example test in `flash-guard.test.ts` checks the starts.
+12. **Frenzy you can see (task 13.12).** Files: `draw-board.ts` (Cracks), `draw-effects.ts` (Red_Edge_Pulse), `draw-room.ts` (Fog), `motion-paths.ts`, `theme.ts`, `motion.ts`.
+   - *Cracks.* Each Crack is the dark line (shape), then a wide soft blurred glow (`shadowBlur = CRACK_GLOW_BLUR × k`), then the existing thin bright line on top. The glow colour `crackGlow` becomes an amber (`#e4501a` → `#ffa733`, red share about 0.70). The old colour was a Saturated_Red alone (about 0.90) and only its 0.2 opacity kept the mix under 0.8 (at 0.3 it would cross, see the decisions table). The amber stays below 0.8 at any opacity, and the cap `CRACK_GLOW_FRENZY` (0.2) stays, so the Relative_Luminance change over the wood is about 0.03. `crackGlowPulse(t)` (new, `motion-paths.ts`) is a slow loop `CRACK_GLOW_PULSE_MIN_SHARE + (1 − CRACK_GLOW_PULSE_MIN_SHARE) × (0.5 + 0.5 × sin(2π t / CRACK_GLOW_PULSE_LOOP_MS))` with a loop of `CRACK_GLOW_PULSE_LOOP_MS` (1600 ms, at least 500 ms). `screen-frame.ts` multiplies the existing `crackGlowLevel` by it, so the glow only gets lower than today's Beat-driven level and never passes the cap. This also fixes the mismatch of the old Theme table, which named `danger` for the Crack glow while the code uses `crackGlow`. The Cracks use `crackGlow` everywhere.
+   - *Red_Edge_Pulse as a vignette.* Still one effect, still timed by the Beat at 1 Hz (`redEdgeLevel`, `redEdgeColour`), still `redEdge`, still at most `RED_EDGE_PEAK_FRENZY` (0.6) at the window edge. `drawRedEdge` stops filling four flat rectangles. Each side band gets a linear gradient from `redEdge` at the window edge to 0 at the band's inner edge, and each of the four corner squares gets a radial gradient centred on the square's inner corner, so the vignette rounds at the corners and the centre of the window stays clear. Everything lies inside the same four band boxes with at most the same area, so `screenRedParts("red-edge")`, `fieldCover`, Requirement 8.13 and Properties 38 and 40 do not change. A vignette that reaches inside the band would change the red footprint and would need a new Property 38 box; this task does not do that.
+   - *Fog as two patches.* `FOG_BANDS` 1 → 2. `drawFog` draws two soft elliptic patches, smaller than the old single band, at different heights. The first drifts by `fogOffset`, the second by `−fogOffset` (the same cycle, so `Cycles` and Property 17 (the room is never still) do not change). Each patch has the opacity `fogOpacity(i) × FOG_PATCH_OPACITY_SHARE` (0.5), so where they overlap the combined opacity `1 − (1 − 0.5 × a)²` is at most `a` (0.1164 against 0.12 at Frenzy). The readability check of Requirement 7.5 (task 24.2) and the under-colours of Properties 39 and 41, which use `FOG_OPACITY_FRENZY`, therefore still hold.
+   - *Unchanged.* The Letter_Jitter (17 of 26, Requirement 12.3), the Board_Shake (Requirement 12.1, linear, `BOARD_SHAKE_FRENZY`) and the Frenzy_Tint, which never pulses. One example test in `flash-guard.test.ts` checks the vignette.
 
 ### Pointer_Range (fix after the Look_Check)
 
@@ -1083,7 +1138,7 @@ Starting values. Luminance means WCAG 2 relative luminance. The checks named in 
 | `phoneBg` | `#0d0907` | Phone page background | L ≤ 0.05 |
 | `phoneGlow` | `#3a1e0c` | The faint warm glow on the phone | |
 | `wood` | `#2a1a10` | Board panel (L ≈ 0.013) | |
-| `woodLost` | `#140c08` | Lost Board (L ≈ 0.004) | L < L(`wood`) |
+| `woodLost` | `#0d0b12` | Lost Board, colder and darker (L ≈ 0.0037) | L < L(`wood`) |
 | `woodGrain` | `#3a2416` | Grain lines | |
 | `brass` | `#a8833f` | Border, divider, moon, ring, dish | |
 | `gold` | `#d9b86a` | Titles, YES, NO, corners, Slot numbers, Option_Row | |
@@ -1096,7 +1151,7 @@ Starting values. Luminance means WCAG 2 relative luminance. The checks named in 
 | `creamBright` | `#fff4d6` | Spelled_Letters, Won Ghost_Name | |
 | `muted` | `#9a8f7c` | Join URL, Phantom_Mark | contrast with `room` ≥ 4.5:1 |
 | `greyItalic` | `#8c857a` | "Empty seat" | contrast with `room` ≥ 4.5:1 |
-| `danger` | `#d0352b` | Cost_Text, wrong Lock flash, Crack glow | Saturated_Red (red share about 0.91); as Crack glow at up to `CRACK_GLOW_FRENZY` over the wood, red share < 0.8 (Property 41) |
+| `danger` | `#d0352b` | Cost_Text, wrong Lock flash | Saturated_Red (red share about 0.91) |
 | `dangerText` | `#f06a5a` | Join form error lines on the Game_Phone (task 20.16); lighter than `danger`, which is 3.99:1 on `phoneBg` | contrast with `phoneBg` ≥ 4.5:1 (about 6.5; 5.0 on `phoneGlow`), checked by the example test of task 20.16 in `colour.test.ts` |
 | `heart` | `#b01a34` | Heart | Saturated_Red (about 0.91); red footprint limited by area (Property 38) |
 | `heartDull` | `#4a1a20` | Lost Heart | |
@@ -1108,21 +1163,30 @@ Starting values. Luminance means WCAG 2 relative luminance. The checks named in 
 | `smoke` | `#b8b0a8` | Smoke_Wisps | |
 | `fog` | `#8a8ca0` | Fog | text over Fog at `FOG_OPACITY_FRENZY` keeps 4.5:1 |
 | `dust` | `#f0e0b0` | Dust_Motes | |
-| `crack` | `#0c0604` | Crack lines | change < 0.1 over `wood` (Property 39); the Crack glow uses `danger` with the same check |
+| `crack` | `#0c0604` | Crack lines | change < 0.1 over `wood` (Property 39); the Crack glow uses `crackGlow` with the same check |
+| `crackGlow` | `#ffa733` | Crack glow (amber, task 13.12) | red share about 0.70, < 0.8 alone and at any opacity over `wood`, the Crack lines and the lit wood (Property 41); change < 0.1 at up to `CRACK_GLOW_FRENZY` (Property 39) |
 | `woodFace` | `#0a0503` | Wood_Face | change < 0.1 over `wood` (Property 39) |
 | `redEdge` | `#9a0f1e` | Red_Edge_Pulse | change < 0.1 over the room layers (Property 39); Saturated_Red (about 0.95), red footprint limited by the band's area (Properties 38, 40) |
 | `blackout` | `#000000` | Blackout | |
 | `ghost` | `#e8ecff` | Ghost_Figure (drawn at ≤ 60 % opacity) | |
+| `ghostEye` | `#0a0812e6` | Dark eyes and mouth of the Ghost_Figure (task 13.8) | |
+| `ghostGlow`, `ghostHalo` | `#a8c0ff`, `#8fa8ff` | Cold glow of the sheet; cold halo behind it (task 13.8) | halo change over 1000 ms < 0.1 (flash example test) |
+| `wonTextGlow` | `#b8c8ff` | Cold glow of the Won text (task 13.8) | |
 | `wonText` | `#d8d0f0` | "You found the spirit: NAME" (pale white-violet) | |
-| `lostLetter` | `#382e28` | Lost letters, YES, NO, moon, divider | contrast with `woodLost` > 1:1 and ≤ 1.5:1 (about 1.46) |
+| `lostLetter` | `#201e28` | Lost letters, YES, NO, moon, divider | contrast with `woodLost` > 1:1 and ≤ 1.5:1 (about 1.19), and also against `woodLost` under `lostShade` (about 1.23) |
 | `lostName` | `#9a948a` | Lost Ghost_Name (muted grey-cream) | contrast with `woodLost` ≥ 3:1 |
 | `lostText` | `#eadfc4` | "The candle died" | |
+| `lostShade` | `#04050a99` | Dark cold overlay on the Lost Board wood (task 13.8) | |
+| `lostTextShadow` | `#000000cc` | Dark shadow of "The candle died" (task 13.8) | |
 | `paper`, `paperInk` | `#e9dcbc`, `#2a1e14` | QR_Card and Clue_Card paper and ink | |
 | `violet` | `#7a5cc8` | Fake_Tell flick card (the text keeps `paperInk`) | contrast of `paperInk` with `violet` ≥ 3:1 (about 3.2) |
 | `glassDark`, `glassLit` | `#2a3240`, `#e4f0ff` | Spirit_Glass; the Flash (`--signal-flash-bg`) | |
 | `controlFill`, `controlBorder` | `#1a120d`, `#a8833f` | Buttons and inputs | |
 | `overlayBg`, `overlayText` | `#07060ad9`, `#eadfc4` | Away overlay | |
-| `scareBg`, `scareFace`, `scareDark` | `#000000`, `#e9e9f2`, `#000000` | Jump scare | |
+| `scareBg`, `scareFace`, `scareDark` | `#000000`, `#5e6458`, `#000000` | Jump scare: background, the dark grey-green face, the dark parts (task 13.11) | no white: in `scareFace`, `scareHighlight` and `scareEye` the colour is never white (one channel at or below `#cc`) |
+| `scareHighlight`, `scareEye` | `#9aa092`, `#ffcc88` | Brow, cheekbones and nose; the eye pinprick (task 13.11) | |
+| `planchetteWoodLight`, `planchetteWoodDark`, `planchetteOutline` | `#c2924f`, `#6b4521`, `#2a1708` | Planchette body gradient and outline (task 13.9) | |
+| `planchetteRing`, `planchetteArrow`, `planchetteShadow` | `#ffd98a`, `#1e1009`, `#000000` | Brass lens ring, engraved arrow, drop shadow of the Planchette (task 13.9) | |
 
 ### Frame state
 
@@ -1305,7 +1369,7 @@ Here "inside the margins" means inside the window less `MARGIN` on each side. Fo
 
 ### Property 16: Red shows only where allowed
 
-*For any* `SceneFrame`, the Theme colours `danger`, `heart`, `heartDull`, `wickEmber` and `redEdge` are used only by the wrong Lock flash, the Cost_Text, the Heart, the Crack glow, the Red_Edge_Pulse and the Wick_Ember. The letters, YES, NO, moon, divider, blanks, Spelled_Letters and hold mark never use them.
+*For any* `SceneFrame`, the Theme colours `danger`, `heart`, `heartDull`, `wickEmber` and `redEdge` are used only by the wrong Lock flash, the Cost_Text, the Heart, the Red_Edge_Pulse and the Wick_Ember. The letters, YES, NO, moon, divider, blanks, Spelled_Letters and hold mark never use them.
 
 **Validates: Requirements 8.13**
 
@@ -1365,7 +1429,7 @@ Here "inside the margins" means inside the window less `MARGIN` on each side. Fo
 
 ### Property 25: The Ghost_Figure covers no text it must not cover
 
-*For any* time since the Won Phase started and any layout, the Ghost_Figure's bounding box (its faded lower edge included) does not overlap the Ghost_Name row, the Won text or the "Play again" box, and lies inside the window.
+*For any* time since the Won Phase started and any layout, the Ghost_Figure's bounding box (its faded lower edge included; its halo is clipped to the space above the Ghost_Name row, task 13.8) does not overlap the Ghost_Name row, the Won text or the "Play again" box, and lies inside the window.
 
 **Validates: Requirements 13.4**
 
@@ -1471,7 +1535,7 @@ Extends Property 19 of the spirit-board design.
 - the sum of the Screen footprints of the wrong Lock flash, the Candle_Flicker and the four dark effects (`screenFootprint` for `wrong-flash`, `candle-flicker`, `heart-glow`, `red-edge`, `crack-glow` and `wood-face`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsFlash` is false for any frame that starts only these effects;
 - `fieldCover` of the red parts of all Screen red effects other than the Blackout and the jump scare together (`screenRedParts` for `red-edge`, `heart`, `heart-glow`, `crack-glow`, `wrong-flash`, `cost-text` and `wick-ember`) is below `FLASH_FIELD_SHARE × (W / 3) × (H / 3)`, so `countsAsRedFlash` is false for any frame without a Blackout or the jump scare;
 - `fieldCover` is never below the true largest cover, checked against a brute-force scan of field places on a 1-pixel grid for generated small sets of boxes;
-- the Red_Edge band of width `redEdgeW` along each window edge overlaps neither the Board's box nor the Planchette box (`planchetteBox`: the 110 × 140-unit body, its top 45 units above the Glass_Window centre, plus the 15-unit shadow margin on every side) at any Pointer position on the Board, moved by any Pointer_Tremble offset and any Board_Shake shift and turn up to their Frenzy_Values.
+- the Red_Edge band of width `redEdgeW` along each window edge overlaps neither the Board's box nor the Planchette box (`planchetteBox`: the 132 × 168-unit body, its top 54 units above the Glass_Window centre, plus the 15-unit shadow margin on every side) at any Pointer position on the Board, moved by any Pointer_Tremble offset and any Board_Shake shift and turn up to their Frenzy_Values.
 
 **Validates: Requirements 4.1, 4.7, 4.11, 4.13**
 
@@ -1481,7 +1545,7 @@ Extends Property 19 of the spirit-board design.
 
 - Red_Edge_Pulse: `redEdge`, opacity 0 to `RED_EDGE_PEAK_FRENZY`, over `room`, `room` with `fog` at up to `FOG_OPACITY_FRENZY`, and both of those lit by `glow` at up to `BOARD_LIGHT_OPACITY`;
 - Heart_Pulse glow: `heartGlow`, opacity from `HEART_RESTING_GLOW` to its Frenzy peak, over the same room under-colours;
-- Crack lines and Crack glow: `crack` at up to `CRACK_OPACITY_FRENZY` and `danger` at up to `CRACK_GLOW_FRENZY`, over `wood`;
+- Crack lines and Crack glow: `crack` at up to `CRACK_OPACITY_FRENZY` and `crackGlow` at up to `CRACK_GLOW_FRENZY`, over `wood`;
 - Wood_Face: `woodFace` at up to the loop peak (95 %), over `wood`;
 - Heart_Button glow: `heartGlow`, opacity from `HEART_RESTING_GLOW` to its Calm peak, over `phoneBg` and `phoneGlow`.
 
@@ -1501,8 +1565,8 @@ In the same runs, `screenFootprint` and `phoneFootprint` give these effects no m
 
 - the Glow and the Board_Light: `glow`, over `room`, `room` with `fog` at up to `FOG_OPACITY_FRENZY`, `wood`, `phoneBg` and `phoneGlow`;
 - the flame of the Candle, the Lobby_Candle, the Seat_Candles and the join form candle: `flameOuter`, `flameMiddle`, `flameCore` and `flameBase`, over the same list and over `glow` at up to `BOARD_LIGHT_OPACITY` on each of them;
-- the hold mark: `ember`, over `wood` and over the Crack glow (`danger` at up to `CRACK_GLOW_FRENZY` over `wood`);
-- the Crack glow: `danger` at opacity up to `CRACK_GLOW_FRENZY` only, over `wood`, `crack` over `wood` at up to `CRACK_OPACITY_FRENZY`, and `wood` lit by `glow` at up to `BOARD_LIGHT_OPACITY`;
+- the hold mark: `ember`, over `wood` and over the Crack glow (`crackGlow` at up to `CRACK_GLOW_FRENZY` over `wood`);
+- the Crack glow: `crackGlow` at opacity up to `CRACK_GLOW_FRENZY` only, over `wood`, `crack` over `wood` at up to `CRACK_OPACITY_FRENZY`, and `wood` lit by `glow` at up to `BOARD_LIGHT_OPACITY`;
 - the Screen Heart glow: `heartGlow` at opacity up to `HEART_RESTING_GLOW × (1 + HEART_PEAK_GLOW_FRENZY_PCT / 100)` only, over `room` and `room` with `fog` at up to `FOG_OPACITY_FRENZY`.
 
 On failure the test names the Theme entry, the under-colour, the opacity and the red share. Because these mixes are never a Saturated_Red, no change of these effects can make a Red_Flash_Cycle, so the red model gives the Heart glow and the Crack glow a red footprint of 0 and gives the Glow, the Board_Light, the flame and the hold mark none at all.
@@ -1677,5 +1741,5 @@ Replaces the old "Risks" bullet about placeholder art and sound. The other old b
 
 - **Frame rate.** Glows, gradients and 26 jittering letters at 60 fps are the heaviest part. Cached grain and letter images and gradient flames keep the frame cheap. The Look_Check of Requirement 22.6 is the gate. If it fails, cut the Letter_Jitter glow first.
 - **Flash model values sit close to their limits.** The small Screen footprints add up to about 31 400 of the 36 889 units² allowed, and the Heart glow is at about half of the 0.1 change. A tuning of the flame size, the Heart glow or the Board_Light can push one over. Properties 38 and 39 then fail and name the effect. The fix is to tune it back, or, for the effects that Requirement 4.8 lets the guard skip, to add a skip check like the Blackout's.
-- **Red values sit close to the Saturated_Red share.** The outer flame (about 0.77 at most), the Crack glow (about 0.79 at most over a Crack line) and the Screen Heart glow (about 0.78 at its Frenzy peak) are below 0.8 by small margins. Making the flame redder, raising `CRACK_GLOW_FRENZY` to 0.3 or raising the Heart glow peak makes Property 41 fail. All Screen red parts together use about 73 % of the red area limit, so widening the Red_Edge band past about 24 CSS pixels, or enlarging the Heart or the Cost_Text, can make Property 38 fail. The fix is to tune it back. A wider band would make Beat frames count as red, and since the guard may not hold back a Heart_Pulse's scale change, skipping Blackouts alone may then not keep the limit (Property 7 would fail).
+- **Red values sit close to the Saturated_Red share.** The outer flame (about 0.77 at most) and the Screen Heart glow (about 0.78 at its Frenzy peak) are below 0.8 by small margins (the Crack glow, an amber of about 0.70, has a wide margin). Making the flame redder or raising the Heart glow peak makes Property 41 fail. All Screen red parts together use about 73 % of the red area limit, so widening the Red_Edge band past about 24 CSS pixels, or enlarging the Heart or the Cost_Text, can make Property 38 fail. The fix is to tune it back. A wider band would make Beat frames count as red, and since the guard may not hold back a Heart_Pulse's scale change, skipping Blackouts alone may then not keep the limit (Property 7 would fail).
 - **Font licence lines.** The test of Requirement 23.12 wants a line that starts with "Copyright". The download task checks this before it commits the files. If the release's licence text does not have such a line, the test or the file needs a decision then.
