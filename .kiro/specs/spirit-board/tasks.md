@@ -459,7 +459,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
   - Set up as in task 13 with one iPhone and one Android phone, then go through the 7 points of the design section "Manual checklist" (solo with 1 phone and 2 Phantoms; "share roles" with 2 phones; lock and unlock mid-Round; win, lose with the jump scare, Play again).
   - Stop here and wait for the user's results. Any problem becomes a fix task agreed with the user.
 
-- [ ] 23. Final checkpoint
+- [x] 23. Final checkpoint
   - Run `npx tsc --noEmit` and `npx vitest --run` from the repository root: both exit with code 0 and no test of Requirements 13.3 to 13.6 is skipped or marked `todo` (Requirement 13.7).
   - Confirm that `.kiro/hooks/check.sh` reports no trademarked names from `.kiro/trademarks.txt`.
   - Ensure all tests pass, ask the user if questions arise.
