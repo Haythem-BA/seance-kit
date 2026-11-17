@@ -697,7 +697,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - `clients/phone/shell.test.ts`: with `joinHeader` the start section has the class `start-view` and the header before the button, and a click on the section starts one Start_Tap, a second click none (17.17); without the option the start view is as today (17.9, 23.6)
     - _Requirements: 17.2, 17.17, 23.6_
 
-  - [ ] 20.18 Hide the granted Grant_Dots
+  - [x] 20.18 Hide the granted Grant_Dots
     - `grant-dots.ts`: `set` hides the row of a "granted" Grant and shows it otherwise; the element gets the class `all-granted` while all four rows are hidden; `look.ts`: `.grant-dots.all-granted { display: none; }` (item 3 of the design part "Phone shell polish")
     - `grant-dots.test.ts`: a granted row is hidden and a denied or not supported row shows; all four granted gives `all-granted`; a later change back shows the row again; accessible names are unchanged (17.5, 17.7)
     - _Requirements: 17.5, 17.7, 17.15_

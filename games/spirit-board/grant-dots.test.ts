@@ -64,6 +64,40 @@ describe("Grant_Dots", () => {
     expect(grantDotName("Wake lock", "denied")).toBe("Wake lock: denied");
   });
 
+  const hidden = (r: FakeEl) => (r as unknown as { hidden: boolean }).hidden;
+
+  // Feature: spirit-board-look, Requirement 17.5 (example test)
+  it("17.5: a granted row is hidden; a denied or not supported row shows", () => {
+    const { view, rows } = setup();
+    view.set("tilt", "granted");
+    expect(hidden(rows[0]!)).toBe(true);
+    view.set("tilt", "denied");
+    expect(hidden(rows[0]!)).toBe(false);
+    view.set("tilt", "not supported");
+    expect(hidden(rows[0]!)).toBe(false);
+  });
+
+  // Feature: spirit-board-look, Requirement 17.5 (example test)
+  it("17.5: all four granted gives all-granted; a later change shows the row again", () => {
+    const { view, rows } = setup();
+    const el = view.element as unknown as FakeEl;
+    for (const [key] of KEYS) view.set(key, "granted");
+    expect(el.className.split(" ")).toContain("all-granted");
+    expect(rows.every(hidden)).toBe(true);
+    view.set("sound", "denied");
+    expect(el.className.split(" ")).not.toContain("all-granted");
+    expect(hidden(rows[3]!)).toBe(false);
+    expect(rows[3]!.children[0]!.attrs.get("aria-label")).toBe("Sound: denied");
+  });
+
+  // Feature: spirit-board-look, Requirement 17.7 (example test)
+  it("17.7: accessible names are unchanged for hidden rows", () => {
+    const { view, rows } = setup();
+    view.set("shake", "granted");
+    expect(rows[1]!.children[0]!.attrs.get("aria-label")).toBe("Shake: granted");
+    expect(rows[1]!.children[1]!.textContent).toBe("Shake");
+  });
+
   // Feature: spirit-board-look, Requirement 17.7 (example test)
   it("17.7: set changes only one dot", () => {
     const { view, rows } = setup();

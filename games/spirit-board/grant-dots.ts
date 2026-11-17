@@ -30,11 +30,15 @@ export function grantDotName(label: GrantLabel, g: Grant): string {
 export function createGrantDots(doc: Document): GrantDotsView {
   const element = doc.createElement("div");
   element.className = "grant-dots";
-  const dots = new Map<GrantKey, { dot: HTMLElement; label: GrantLabel }>();
+  const dots = new Map<GrantKey, { row: HTMLElement; dot: HTMLElement; label: GrantLabel }>();
 
   function paint(key: GrantKey, g: Grant): void {
     const entry = dots.get(key);
     if (entry === undefined) return;
+    // A granted row is hidden; a denied or not supported row shows.
+    entry.row.hidden = g === "granted";
+    const allGranted = [...dots.values()].every((e) => e.row.hidden);
+    element.className = allGranted ? "grant-dots all-granted" : "grant-dots";
     entry.dot.className = `grant-dot ${grantDotLook(g)}`;
     entry.dot.setAttribute("aria-label", grantDotName(entry.label, g));
     entry.dot.textContent = grantDotLook(g) === "cross" ? "\u00d7" : "";
@@ -50,7 +54,8 @@ export function createGrantDots(doc: Document): GrantDotsView {
     text.textContent = label;
     row.append(dot, text);
     element.append(row);
-    dots.set(key, { dot, label });
+    row.hidden = false;
+    dots.set(key, { row, dot, label });
     paint(key, "not supported");
   }
 

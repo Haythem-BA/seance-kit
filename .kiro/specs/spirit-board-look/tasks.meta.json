@@ -1373,6 +1373,18 @@
         "chatSessionId": "sess_8cedc5bc-a0f7-48c5-ad4d-30a06ad29548",
         "timestamp": 1794918467591
       }
+    ],
+    "20.18 Hide the granted Grant_Dots": [
+      {
+        "executionId": "29cf922c-7d47-4c83-a131-7f5a117cb451",
+        "chatSessionId": "sess_ebbbc060-826b-4bb1-a8a8-25a391b10e8e",
+        "timestamp": 1794918540102
+      },
+      {
+        "executionId": "29cf922c-7d47-4c83-a131-7f5a117cb451",
+        "chatSessionId": "sess_ebbbc060-826b-4bb1-a8a8-25a391b10e8e",
+        "timestamp": 1794918582694
+      }
     ]
   }
 }

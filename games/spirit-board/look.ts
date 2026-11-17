@@ -593,6 +593,9 @@ section > button:disabled, .join-form button:disabled {
   align-items: center;
   gap: 6px;
 }
+.grant-dots.all-granted {
+  display: none;
+}
 .grant-dot {
   box-sizing: border-box;
   display: inline-block;
