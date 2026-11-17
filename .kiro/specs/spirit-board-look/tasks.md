@@ -851,7 +851,7 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - The line for 14.1 holds: the Scare_Image shows (not the fallback face) at 1280 × 720 and 1920 × 1080, no frame edge is visible, and it is not brighter than it looks in the file. The lines for 6.11, 9.3, 17.8, 18.15 and 22.6 hold the exact setups those criteria name (8 Players with 16-grapheme names, the letters A, M, N, W and Z under the Glass_Window, the 360 × 640 page with both font sets, every Role_View with the longest Clues)
     - _Requirements: 6.11, 9.3, 17.8, 18.15, 22.6, 23.9, 23.10_
 
-- [ ] 27. Manual check - Look_Check (needs the user; nothing is coded in this task)
+- [x] 27. Manual check - Look_Check (needs the user; nothing is coded in this task)
   - First run `npx tsc --noEmit` and `npx vitest --run`; both must pass.
   - The user starts the Server (`npm run dev:server`) and the Vite dev server (`npm run dev`) in their own terminals, shares the Vite port through the cloudflared tunnel, and goes through `.kiro/specs/spirit-board-look/look-check.md`, filling in pass or fail for each line.
   - Stop here and wait for the user's results. Any fail becomes a fix task agreed with the user.
