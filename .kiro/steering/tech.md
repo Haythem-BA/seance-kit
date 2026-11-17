@@ -55,7 +55,9 @@ Rules that follow from these limits:
   signal) = sound + screen flash on the phone. Never rely on haptics for it.
 - A rhythm cue sent by the screen to a phone (for example the Keeper's
   heartbeat cue) = a visual pulse only. Never haptics.
-- Haptics are only feedback for the player's own tap.
+- Haptics are only feedback for the player's own tap. One exception: the
+  Android jump-scare buzz (spirit-board-look Requirement 21.7). It adds to
+  the screen's scare; nothing depends on it.
 - Every phone starts with one "Touch to start" tap that asks for motion
   permission and the wake lock, and shows what was granted or denied.
 

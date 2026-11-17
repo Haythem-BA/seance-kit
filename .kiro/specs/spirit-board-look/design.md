@@ -946,7 +946,7 @@ Replaces the old "phone-view.ts (pure) and phone.ts" section for the parts named
 
 ```ts
 export type PhoneStep = { view: PhoneView; rebuild: boolean; signal: boolean; pulse: boolean; blink: boolean;
-                          sting: boolean; whisper: boolean; intensity: number | null };
+                          sting: boolean; whisper: boolean; intensity: number | null; scareBuzz: boolean };
 export function newFakeClue(shown: SeerSet | null, received: SeerSet): boolean;
 ```
 
@@ -958,6 +958,8 @@ export function newFakeClue(shown: SeerSet | null, received: SeerSet): boolean;
 | private `roles` with `i` | as today, plus `intensity = i / 20` |
 | a Clue_Set for a Seer view (in `roles` or `clues`) | as today, plus `whisper = newFakeClue(shown, received)` |
 | `joined` | as today; `phone.ts` resets its kept Intensity to 0 (Requirement 20.4) |
+| `phase` Lost while the view is a Role_View or the Watcher_View | End_View as today, plus `scareBuzz` (Requirement 21.7) |
+| `phase` Won, or `phase` Lost while the view is the Waiting_View or the End_View | as today, `scareBuzz` false (Requirement 21.7) |
 
 `newFakeClue` is true when `received` holds a Fake_Clue whose text differs from every Fake_Clue text in `shown` (`shown` is `null` after `joined` or a page reload). A repeat of the same Clue_Set gives false (Requirement 20.3).
 
@@ -984,7 +986,8 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void };
   - `whisper` → `audio.play(WHISPER)`.
   - Medium_Signal → `parts.signal(CHIME)`.
   - Rumble: when a rebuild shows a Role_View with the Guide Role, `rumble = audio.loop(RUMBLE)` and `setLevel(blend(RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, intensity), SOUND_RAMP_MS)`. Each new `intensity` ramps the level. A rebuild to any other view calls `rumble.stop(SOUND_RAMP_MS)` in that handler (Requirement 20.13).
-- No path calls `navigator.vibrate` or a Tap_Haptic except the kit Tap_Input's own tap (Requirement 21.3).
+- Scare_Buzz: when a step has `scareBuzz`, the handler calls `parts.win.navigator.vibrate([...SCARE_BUZZ_PATTERN])` only if it is a function, in a `try`, with or without sound. No switch haptic in its place: the iOS trick does not work when the Screen triggers it (tech.md). `SCARE_BUZZ_PATTERN = [200, 100, 400]` lives in `motion.ts` (Requirements 21.7, 21.8).
+- No path calls `navigator.vibrate` or a Tap_Haptic except the kit Tap_Input's own tap and the Scare_Buzz (Requirements 21.3, 21.7).
 
 **phone-parts.ts.** DOM builders only: `roleHeader`, `guideDial` (canvas plus a `draw(place)`), `clueCards`, `spiritGlass`, `styleHeartButton`, `buildJoinHeader` (`div.join-candle` with CSS flame layers animated by `--m-flame-*` variables, then `h1` "Spirit Board"). They set text with `textContent` only.
 
@@ -1612,6 +1615,7 @@ These run once per `vitest --run` as plain tests, because their input does not v
 | `audio.play` throws | Caught for each sound. The drawing goes on. | 19.5 |
 | The phone's Sound_Status is not "granted" or its context is not running | No Thump, Chime, Whisper, Rumble or Sting. Nothing is queued for later. Views, inputs and the Short_Buzz work as usual. | 20.9, 21.5 |
 | No `navigator.vibrate` and the switch trick fails | The kit Tap_Haptic already swallows errors. The Heart_Button, the Thump and the Tap_Event go on. | 21.6 |
+| No `navigator.vibrate`, or it throws, on the Lost Phase | No Scare_Buzz, no switch haptic, no error. The End_View shows as usual. | 21.8 |
 | `wrong` or `intensity` message that does not parse, or in the wrong view | `nextPhoneView` keeps the view and plays nothing. A readable `intensity` is still kept for later. | 20.11 |
 | Wrong Lock and Lost in the same tick (different sub-steps) | Only the end broadcast. No Wrong_Notice, because the Phase is Lost when the Round_Host sends. | 20.5, 20.15 |
 | Window smaller than 1280 × 720 | The layout still gives finite boxes. Parts may overlap. The Round goes on. | 5.11 |
@@ -1668,7 +1672,7 @@ Replaces the old "Test files" table for the files named here. Every other row st
 | `games/spirit-board/phone-view.test.ts` | Properties 34, 35 |
 | `games/spirit-board/guide-dial.test.ts` | Property 30 |
 | `games/spirit-board/grant-dots.test.ts` | 17.6, 17.11: three distinct looks; all 12 accessible names; 17.5, 17.7: a granted dot is hidden, the row is gone when all four are granted (task 20.18) |
-| `games/spirit-board/phone.test.ts` | Property 31; examples: Role_Headers per held Role in order (18.1); Clue_Cards and turns (18.6); Clue_Blink on the list, restart with no new dip (18.9, 4.9); Spirit_Glass follows `onFlash` and ignores shakes (18.10, 18.11, 18.16); Heart_Button pulse on Beat_Cue with no sound or haptic (18.14); Thump, Chime, Whisper, Sting and Rumble calls, and none without sound (20.1, 20.2, 20.9, 20.10, 20.13); no `vibrate` for any message (21.3); dial redrawn at most once per frame (22.8) |
+| `games/spirit-board/phone.test.ts` | Property 31; examples: Role_Headers per held Role in order (18.1); Clue_Cards and turns (18.6); Clue_Blink on the list, restart with no new dip (18.9, 4.9); Spirit_Glass follows `onFlash` and ignores shakes (18.10, 18.11, 18.16); Heart_Button pulse on Beat_Cue with no sound or haptic (18.14); Thump, Chime, Whisper, Sting and Rumble calls, and none without sound (20.1, 20.2, 20.9, 20.10, 20.13); no `vibrate` for any message except the Scare_Buzz on Lost from a Role_View or the Watcher_View (21.3, 21.7, 21.8); dial redrawn at most once per frame (22.8) |
 | `games/spirit-board/fonts.test.ts` | 1.5, 1.10: no `fonts.add` before `load()` resolves; a failed fetch or load adds nothing and throws nothing |
 | `games/spirit-board/look.test.ts` | Changed: the CSS starts with the `[hidden]` rule (15.3); every `var(--…)` that the CSS uses has an entry in `themeVars()`; both stacks come from `THEME.fonts` (1.1, 1.4) |
 | `kit/outputs/audio.test.ts` | `play` with a level; `loop` builds nodes, ramps with `setTargetAtTime`, stops and disconnects (19.8) |

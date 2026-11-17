@@ -98,6 +98,7 @@ Out of scope: more than one Guide, difficulty levels, the "Guides" and "Difficul
 - **Wrong_Notice**: A Broadcast_Message from the Round_Host that says a wrong Lock happened. It names no letter and no Player.
 - **Intensity_Notice**: A Private_Message from the Round_Host to the Guide's Role_Holder that carries the current Intensity, rounded to the nearest 0.05.
 - **Short_Buzz**: The vibration that the existing kit Tap_Haptic makes, with its existing duration.
+- **Scare_Buzz**: The call `navigator.vibrate([200, 100, 400])` (200 ms on, 100 ms off, 400 ms on) on a phone where `navigator.vibrate` is a function (Android). An iPhone has no `navigator.vibrate`, so the Scare_Buzz makes nothing there.
 - **Look_Check**: A check done by a person looking at and listening to the running pages, for drawing and sound that tests cannot check. The person records the result in a checklist file in this spec's folder.
 
 ### Motion_Values (starting values)
@@ -529,16 +530,18 @@ Fixed values (no Blend):
 
 ### Requirement 21: Haptics
 
-**User Story:** As the Keeper, I want a short buzz when I tap the heart, so that I feel my own tap.
+**User Story:** As the Keeper, I want a short buzz when I tap the heart, so that I feel my own tap. As a player on an Android phone, I want my phone to buzz hard when the jump scare shows, so that the scare reaches my hand too.
 
 #### Acceptance Criteria
 
 1. WHEN the Keeper taps the Heart_Button, THE Game_Phone SHALL run the Short_Buzz through the kit Tap_Haptic exactly once for that tap, inside the same tap handler that sends the Tap_Event and before any `await`, whether or not the Tap_Event is sent (controller Requirements 8.1 and 8.6).
 2. THE Short_Buzz SHALL be the existing kit Tap_Haptic with its existing duration (controller Requirement 8.2), so that this Requirement needs no change to the kit Tap_Haptic.
-3. THE Game_Phone SHALL start no vibration and run no Tap_Haptic except for the player's own tap on a Controller_Button (criterion 1 and the controller spec). In particular, it SHALL start none for a Medium_Signal, a Wrong_Notice, a Beat_Cue, an Intensity_Notice, a Clue_Set or the Start_Tap, so that tech.md and spirit-board Requirement 10.3 keep holding.
+3. THE Game_Phone SHALL start no vibration and run no Tap_Haptic except for the player's own tap on a Controller_Button (criterion 1 and the controller spec) and the Scare_Buzz of criterion 7. In particular, it SHALL start none for a Medium_Signal, a Wrong_Notice, a Beat_Cue, an Intensity_Notice, a Clue_Set or the Start_Tap, so that tech.md and spirit-board Requirement 10.3 keep holding.
 4. THE Game_Phone SHALL show the Flash for every Medium_Signal, and play the Chime under the conditions of Requirements 20.2 and 20.9, and play the Sting for a Wrong_Notice under the conditions of Requirements 20.6 and 20.9, so that no player depends on a vibration to notice a Medium_Signal or a wrong Lock.
 5. WHILE the Game_Phone's Sound_Status is not "granted" or the audio context is not running, THE Game_Phone SHALL still run the Short_Buzz of criterion 1 as if sound were on.
 6. IF the kit Tap_Haptic can make no vibration on the phone, THEN THE Game_Phone SHALL show no error and keep the Heart_Button, the Thump and the Tap_Event working as they would with a vibration.
+7. WHEN a Phase message with the Phase Lost arrives at a Game_Phone that shows a Role_View or the Watcher_View, THE Game_Phone SHALL run the Scare_Buzz exactly once inside the handler of that message, whether or not the Sound_Status is "granted". THE Game_Phone SHALL run no Scare_Buzz for the Phase Won, and none when the Phase Lost reaches a Game_Phone that shows the Waiting_View or the End_View (for example the reply to a State_Request).
+8. IF `navigator.vibrate` is not a function or throws, THEN THE Game_Phone SHALL show no error, SHALL not use the switch haptic in its place, and SHALL show the End_View as it would with a vibration.
 
 ### Requirement 22: Speed
 

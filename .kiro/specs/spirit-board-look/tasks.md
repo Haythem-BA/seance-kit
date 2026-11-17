@@ -798,6 +798,13 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     - Change code only if a check fails
     - _Requirements: 21.1, 21.2, 21.3, 21.5, 21.6_
 
+  - [ ] 22.6 Add the Android scare buzz
+    - `games/spirit-board/motion.ts`: `SCARE_BUZZ_PATTERN = [200, 100, 400]`
+    - `games/spirit-board/phone-view.ts`: `PhoneStep` gets `scareBuzz`, true only for the Phase Lost while the view is a Role_View or the Watcher_View
+    - `games/spirit-board/phone.ts`: a step with `scareBuzz` calls `parts.win.navigator.vibrate([...SCARE_BUZZ_PATTERN])` only if it is a function, in a `try`, with or without sound; no switch haptic
+    - `phone.test.ts`: one `vibrate([200, 100, 400])` for a Lost broadcast in a Role_View and one in the Watcher_View, also without sound (21.7); none for Won and none for Lost from the Waiting_View or the End_View (21.7); with no `vibrate` or a `vibrate` that throws, the End_View shows and nothing throws (21.8)
+    - _Requirements: 21.3, 21.7, 21.8_
+
 - [ ] 23. Checkpoint - phone sounds and haptics
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
@@ -993,12 +1000,13 @@ All code follows the steering and the design: no enums, namespaces or parameter 
     { "id": 127, "tasks": ["22.3"]},
     { "id": 128, "tasks": ["22.4"]},
     { "id": 129, "tasks": ["22.5"]},
-    { "id": 130, "tasks": ["24.1"]},
-    { "id": 131, "tasks": ["24.2"]},
-    { "id": 132, "tasks": ["24.3"]},
-    { "id": 133, "tasks": ["24.4"]},
-    { "id": 134, "tasks": ["24.5"]},
-    { "id": 135, "tasks": ["26.1"]}
+    { "id": 130, "tasks": ["22.6"]},
+    { "id": 131, "tasks": ["24.1"]},
+    { "id": 132, "tasks": ["24.2"]},
+    { "id": 133, "tasks": ["24.3"]},
+    { "id": 134, "tasks": ["24.4"]},
+    { "id": 135, "tasks": ["24.5"]},
+    { "id": 136, "tasks": ["26.1"]}
   ]
 }
 ```
