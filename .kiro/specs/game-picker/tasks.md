@@ -35,7 +35,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - _Requirements: 1.1, 2.2, 2.3, 3.1, 4.1, 4.2, 4.3_
 
 - [ ] 3. Page entry and CSS
-  - [ ] 3.1 Add the page entry and main.ts
+  - [x] 3.1 Add the page entry and main.ts
     - Create `clients/picker/index.html` with a viewport meta tag, an empty `<div id="app">`, and links to `picker.css` and `main.ts`
     - Create `clients/picker/main.ts` that calls `renderPicker(document, document.getElementById("app"), GAMES)` and holds no other logic
     - _Requirements: 2.1, 2.2_
