@@ -1,0 +1,119 @@
+/* Picker page styles. This file imports nothing. The colour values below are
+   copies of THEME.colours in games/spirit-board/theme.ts (see the look test in
+   tests/picker-look.test.ts, which fails if a copy drifts). */
+
+@font-face {
+  font-family: "IM Fell English";
+  src: url("/fonts/IMFeENrm28P.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IM Fell English SC";
+  src: url("/fonts/IMFeENsc28P.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --room: #07060a;
+  --cream: #eadfc4;
+  --gold: #d9b86a;
+  --gold-bright: #f2d58a;
+  --brass: #a8833f;
+  --wood: #2a1a10;
+  --muted: #9a8f7c;
+
+  --font-body: "IM Fell English", Palatino, Georgia, serif;
+  --font-caps: "IM Fell English SC", Palatino, Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--room);
+  color: var(--cream);
+  font-family: var(--font-body);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.title {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--font-caps);
+  font-size: 28px;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--brass);
+  background: var(--wood);
+  color: var(--cream);
+  font-family: var(--font-body);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.card h2 {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--font-caps);
+  font-size: 20px;
+  font-weight: normal;
+  letter-spacing: 0.04em;
+}
+
+.card p {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.card h2,
+.card p {
+  min-width: 0;
+}
+
+.picture {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+}
+
+.picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.card-live:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.card-soon .status {
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

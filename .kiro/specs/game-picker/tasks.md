@@ -34,13 +34,13 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - Create `clients/picker/picker.test.ts` with example tests: the title "SÉANCE KIT" and one card per entry, in order; a live card is an `<a>` with its href; a coming-soon card has the text "Coming soon", no `<a>`, no `href` and no `tabindex`; a live entry without an href renders as coming-soon; a fourth entry added to a test array renders a fourth card with no other code change
     - _Requirements: 1.1, 2.2, 2.3, 3.1, 4.1, 4.2, 4.3_
 
-- [ ] 3. Page entry and CSS
+- [x] 3. Page entry and CSS
   - [x] 3.1 Add the page entry and main.ts
     - Create `clients/picker/index.html` with a viewport meta tag, an empty `<div id="app">`, and links to `picker.css` and `main.ts`
     - Create `clients/picker/main.ts` that calls `renderPicker(document, document.getElementById("app"), GAMES)` and holds no other logic
     - _Requirements: 2.1, 2.2_
 
-  - [ ] 3.2 Add the picker CSS
+  - [x] 3.2 Add the picker CSS
     - Create `clients/picker/picker.css` with no imports: `@font-face` for "IM Fell English" (`/fonts/IMFeENrm28P.ttf`) and "IM Fell English SC" (`/fonts/IMFeENsc28P.ttf`) with `font-display: swap`; the colour custom properties `--room`, `--cream`, `--gold`, `--gold-bright`, `--brass`, `--wood` and `--muted` copied from `THEME.colours` and the design table; the layout (one column, max 360 px, 16 px padding, cards that fit the width with `min-width: 0` and `overflow-wrap: anywhere`, a 56 × 56 px Picture box); the gold caps title at 28 px with `letter-spacing: 0.08em`; the `:focus-visible` outline on live cards only
     - Use the Theme colours for background, text, title and card border, and the font families for all text; the fallback is `Palatino, Georgia, serif`
     - _Requirements: 1.2, 5.1, 5.2, 5.4, 4.3_
