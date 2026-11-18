@@ -1,12 +1,12 @@
-# Fly.io app config. Replace the placeholder app name and PUBLIC_URL host with your own.
+# Fly.io app config.
 # One machine that never stops: rooms live in memory, so do not scale out or let it sleep.
 
-app = "seance-kit-change-me"
+app = "seance-kit"
 primary_region = "ams"
 
 [env]
   PORT = "8080"
-  PUBLIC_URL = "https://seance-kit-change-me.fly.dev"
+  PUBLIC_URL = "https://seance-kit.fly.dev"
 
 [http_service]
   internal_port = 8080
