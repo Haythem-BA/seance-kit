@@ -45,8 +45,8 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - Use the Theme colours for background, text, title and card border, and the font families for all text; the fallback is `Palatino, Georgia, serif`
     - _Requirements: 1.2, 5.1, 5.2, 5.4, 4.3_
 
-- [ ] 4. Look check against the Theme
-  - [ ] 4.1 Test the colour copies in picker.css
+- [x] 4. Look check against the Theme
+  - [x] 4.1 Test the colour copies in picker.css
     - Create `tests/picker-look.test.ts`: read `clients/picker/picker.css` and `games/spirit-board/theme.ts` from disk, and check that every Theme_Colours copy in `picker.css` equals the same key in `THEME.colours` (`--room`, `--cream`, `--gold`, `--brass`); the test fails if a Theme value changes and the copy does not
     - Check that the picker code under `clients/picker/` does not import from `games/` and that `picker.css` contains no `url(` to an image file
     - _Requirements: 5.1, 5.3_

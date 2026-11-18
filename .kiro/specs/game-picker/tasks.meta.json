@@ -93,6 +93,25 @@
         "chatSessionId": "sess_23c54858-6559-4741-ae64-6fb34087220b",
         "timestamp": 1795045815872
       }
+    ],
+    "4.1 Test the colour copies in picker.css": [
+      {
+        "executionId": "22874b28-92f7-43d3-b524-f37c9abfa223",
+        "chatSessionId": "sess_308742b9-cc86-4e43-aae8-43420007b7ef",
+        "timestamp": 1795045867614
+      },
+      {
+        "executionId": "22874b28-92f7-43d3-b524-f37c9abfa223",
+        "chatSessionId": "sess_308742b9-cc86-4e43-aae8-43420007b7ef",
+        "timestamp": 1795045923355
+      }
+    ],
+    "4. Look check against the Theme": [
+      {
+        "executionId": "22874b28-92f7-43d3-b524-f37c9abfa223",
+        "chatSessionId": "sess_308742b9-cc86-4e43-aae8-43420007b7ef",
+        "timestamp": 1795045923358
+      }
     ]
   }
 }
