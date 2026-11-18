@@ -22,7 +22,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - Create `clients/picker/games.test.ts` with example tests: `GAMES` has the Spirit Board entry first, with its name, line, status `live` and href `/spirit-board/`; the Ghost Run entry follows, with its name, line, status `coming-soon` and no href; every entry has a `picture` that starts with `<svg`
     - _Requirements: 2.4, 3.2, 5.3_
 
-- [ ] 2. Picker render
+- [x] 2. Picker render
   - [x] 2.1 Create the render function
     - Create `clients/picker/picker.ts` with `renderPicker(doc, root, games)` as in the design section "picker.ts"
     - Write the title "SÉANCE KIT" first, then one card per entry in list order
@@ -30,7 +30,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - Each card holds the Picture (inserted SVG, `aria-hidden="true"`), the name as an `<h2>` and the line as a paragraph; text is set with `textContent`
     - _Requirements: 1.1, 2.1, 2.2, 3.1, 4.1, 4.2, 4.3_
 
-  - [ ] 2.2 Test the render function
+  - [x] 2.2 Test the render function
     - Create `clients/picker/picker.test.ts` with example tests: the title "SÉANCE KIT" and one card per entry, in order; a live card is an `<a>` with its href; a coming-soon card has the text "Coming soon", no `<a>`, no `href` and no `tabindex`; a live entry without an href renders as coming-soon; a fourth entry added to a test array renders a fourth card with no other code change
     - _Requirements: 1.1, 2.2, 2.3, 3.1, 4.1, 4.2, 4.3_
 

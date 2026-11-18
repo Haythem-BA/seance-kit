@@ -43,6 +43,25 @@
         "chatSessionId": "sess_33b1c87a-6ed8-4b27-b40d-d1a2d86f248d",
         "timestamp": 1795043447757
       }
+    ],
+    "2.2 Test the render function": [
+      {
+        "executionId": "fff3e0e2-a8b1-4c28-bbc8-d175c7f495a0",
+        "chatSessionId": "sess_01096c22-29c0-443d-9383-36b92b813e3a",
+        "timestamp": 1795045450229
+      },
+      {
+        "executionId": "fff3e0e2-a8b1-4c28-bbc8-d175c7f495a0",
+        "chatSessionId": "sess_01096c22-29c0-443d-9383-36b92b813e3a",
+        "timestamp": 1795045567030
+      }
+    ],
+    "2. Picker render": [
+      {
+        "executionId": "fff3e0e2-a8b1-4c28-bbc8-d175c7f495a0",
+        "chatSessionId": "sess_01096c22-29c0-443d-9383-36b92b813e3a",
+        "timestamp": 1795045567033
+      }
     ]
   }
 }
