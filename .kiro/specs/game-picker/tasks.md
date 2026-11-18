@@ -23,7 +23,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - _Requirements: 2.4, 3.2, 5.3_
 
 - [ ] 2. Picker render
-  - [ ] 2.1 Create the render function
+  - [x] 2.1 Create the render function
     - Create `clients/picker/picker.ts` with `renderPicker(doc, root, games)` as in the design section "picker.ts"
     - Write the title "SÉANCE KIT" first, then one card per entry in list order
     - A live entry gives an `<a class="card card-live">` whose href is the entry's href; a coming-soon entry, or a live entry with no href, gives a `<div class="card card-soon" aria-disabled="true">` with no `href`, no `tabindex` and no link, and shows the text "Coming soon"
