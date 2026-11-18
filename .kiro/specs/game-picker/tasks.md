@@ -11,7 +11,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
 ## Tasks
 
 - [ ] 1. Game list and Pictures
-  - [ ] 1.1 Create the Game_List
+  - [x] 1.1 Create the Game_List
     - Create `clients/picker/games.ts` with `GameStatus`, `GameEntry` and `GAMES` as in the design section "games.ts"
     - Add the Spirit Board entry (name "Spirit Board", line "Spell the word together", status `live`, href `/spirit-board/`) and the Ghost Run entry (name "Ghost Run", line "Jump together, escape the Shroud", status `coming-soon`, no href)
     - Write each Picture as an inline SVG string (`viewBox="0 0 64 64"`, `fill="none"`, strokes `#d9b86a` or `#a8833f`, no `<image>`, `<img>` or external reference, under about 600 characters): a round dial with a triangle pointer and three ticks for Spirit Board, a ghost outline with two eyes for Ghost Run
