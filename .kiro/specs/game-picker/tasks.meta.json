@@ -12,6 +12,25 @@
         "chatSessionId": "sess_01338ca6-6964-45fa-be9b-d95618ff8bc5",
         "timestamp": 1795041520016
       }
+    ],
+    "1.2 Test the Game_List": [
+      {
+        "executionId": "27f98cac-6c7f-456c-951e-043ca891d8a4",
+        "chatSessionId": "sess_0d7cd664-a326-4f13-9253-af6d456439c4",
+        "timestamp": 1795042294432
+      },
+      {
+        "executionId": "27f98cac-6c7f-456c-951e-043ca891d8a4",
+        "chatSessionId": "sess_0d7cd664-a326-4f13-9253-af6d456439c4",
+        "timestamp": 1795042845979
+      }
+    ],
+    "1. Game list and Pictures": [
+      {
+        "executionId": "27f98cac-6c7f-456c-951e-043ca891d8a4",
+        "chatSessionId": "sess_0d7cd664-a326-4f13-9253-af6d456439c4",
+        "timestamp": 1795042845982
+      }
     ]
   }
 }

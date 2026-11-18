@@ -10,7 +10,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
 
 ## Tasks
 
-- [ ] 1. Game list and Pictures
+- [x] 1. Game list and Pictures
   - [x] 1.1 Create the Game_List
     - Create `clients/picker/games.ts` with `GameStatus`, `GameEntry` and `GAMES` as in the design section "games.ts"
     - Add the Spirit Board entry (name "Spirit Board", line "Spell the word together", status `live`, href `/spirit-board/`) and the Ghost Run entry (name "Ghost Run", line "Jump together, escape the Shroud", status `coming-soon`, no href)
@@ -18,7 +18,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - The file holds a plain array of plain objects and no enums
     - _Requirements: 2.1, 2.4, 3.2, 5.3_
 
-  - [ ] 1.2 Test the Game_List
+  - [x] 1.2 Test the Game_List
     - Create `clients/picker/games.test.ts` with example tests: `GAMES` has the Spirit Board entry first, with its name, line, status `live` and href `/spirit-board/`; the Ghost Run entry follows, with its name, line, status `coming-soon` and no href; every entry has a `picture` that starts with `<svg`
     - _Requirements: 2.4, 3.2, 5.3_
 

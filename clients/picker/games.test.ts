@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { GAMES } from "./games.ts";
+
+describe("GAMES", () => {
+  // **Validates: Requirements 2.4**
+  it("lists Spirit Board first as a live game linking to /spirit-board/", () => {
+    const first = GAMES[0];
+    expect(first.name).toBe("Spirit Board");
+    expect(first.line).toBe("Spell the word together");
+    expect(first.status).toBe("live");
+    expect(first.href).toBe("/spirit-board/");
+  });
+
+  // **Validates: Requirements 3.2**
+  it("follows with Ghost Run as coming soon, with no href", () => {
+    const second = GAMES[1];
+    expect(second.name).toBe("Ghost Run");
+    expect(second.line).toBe("Jump together, escape the Shroud");
+    expect(second.status).toBe("coming-soon");
+    expect(second.href).toBeUndefined();
+  });
+
+  // **Validates: Requirements 5.3**
+  it("gives every entry an inline SVG picture", () => {
+    for (const game of GAMES) {
+      expect(game.picture.startsWith("<svg")).toBe(true);
+    }
+  });
+});
