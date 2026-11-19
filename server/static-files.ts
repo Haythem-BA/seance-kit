@@ -22,8 +22,15 @@ const MIME: Readonly<Record<string, string>> = {
   ".map": "application/json",
 };
 
-// Exact paths that get a 301 to the same path plus "/" (query string unchanged).
-const REDIRECTED_PATHS: ReadonlySet<string> = new Set(["/phone", "/spirit-board", "/spirit-board/phone"]);
+// Exact paths that get a 301 to the same path plus "/" (query string unchanged):
+// "/phone", "/spirit-board", "/spirit-board/phone", "/ghost-run" and "/ghost-run/phone".
+const REDIRECTED_PATHS: ReadonlySet<string> = new Set([
+  "/phone",
+  "/spirit-board",
+  "/spirit-board/phone",
+  "/ghost-run",
+  "/ghost-run/phone",
+]);
 
 const ASSET_CACHE = "public, max-age=31536000, immutable";
 const REVALIDATE = "no-cache";

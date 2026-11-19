@@ -37,6 +37,9 @@ beforeAll(async () => {
   writeFileSync(join(root, "screen", "index.html"), "SCREEN");
   writeFileSync(join(root, "spirit-board", "index.html"), "BOARD-SCREEN");
   writeFileSync(join(root, "spirit-board", "phone", "index.html"), "BOARD-PHONE");
+  mkdirSync(join(root, "ghost-run", "phone"), { recursive: true });
+  writeFileSync(join(root, "ghost-run", "index.html"), "GHOST-SCREEN");
+  writeFileSync(join(root, "ghost-run", "phone", "index.html"), "GHOST-PHONE");
   writeFileSync(join(root, "phone", "index.html"), "PHONE");
   writeFileSync(join(root, "phone", "app.js"), "console.log(1)");
   writeFileSync(join(root, "assets", "main-abc123.js"), "ASSET");
@@ -101,6 +104,35 @@ describe("serveStatic", () => {
     const c = await send("/phone?room=ABCD", method);
     expect(c.status).toBe(301);
     expect(c.headers.location).toBe("/phone/?room=ABCD");
+  });
+
+  it("redirects /ghost-run to /ghost-run/ with 301 (Requirement 2.1)", async () => {
+    const r = await send("/ghost-run");
+    expect(r.status).toBe(301);
+    expect(r.headers.location).toBe("/ghost-run/");
+  });
+
+  it("redirects /ghost-run/phone to /ghost-run/phone/ with 301 (Requirement 2.2)", async () => {
+    const r = await send("/ghost-run/phone");
+    expect(r.status).toBe(301);
+    expect(r.headers.location).toBe("/ghost-run/phone/");
+  });
+
+  it("keeps the query string on the /ghost-run redirect (Requirement 2.3)", async () => {
+    const r = await send("/ghost-run?room=ABCD");
+    expect(r.status).toBe(301);
+    expect(r.headers.location).toBe("/ghost-run/?room=ABCD");
+  });
+
+  it("serves /ghost-run/ and /ghost-run/phone/ without redirecting (Requirement 2.5)", async () => {
+    const screen = await send("/ghost-run/");
+    expect(screen.status).toBe(200);
+    expect(screen.body).toBe("GHOST-SCREEN");
+    expect(screen.headers.location).toBeUndefined();
+    const phone = await send("/ghost-run/phone/");
+    expect(phone.status).toBe(200);
+    expect(phone.body).toBe("GHOST-PHONE");
+    expect(phone.headers.location).toBeUndefined();
   });
 
   it("does not redirect other paths under /spirit-board", async () => {

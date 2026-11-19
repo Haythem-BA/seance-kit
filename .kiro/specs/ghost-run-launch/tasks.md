@@ -15,7 +15,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - In `clients/picker/picker.test.ts`, add one test that renders the Ghost Run Live_Card and checks it is an `<a>` with href "/ghost-run/". Add one test that checks no Coming_Soon_Card is rendered for Ghost Run.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
 
-- [ ] 2. Server redirects and tests
+- [x] 2. Server redirects and tests
   - In `server/static-files.ts`, add "/ghost-run" and "/ghost-run/phone" to `REDIRECTED_PATHS`. Do not change the redirect code, which already keeps the query string.
   - Update the comment above `REDIRECTED_PATHS` so it lists all five paths: "/phone", "/spirit-board", "/spirit-board/phone", "/ghost-run" and "/ghost-run/phone".
   - In `server/static-files.test.ts`, add one test for each of these:
