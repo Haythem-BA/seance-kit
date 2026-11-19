@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { PICKER_DIR } from "./server/root-path.ts";
 
 const here = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -10,6 +11,7 @@ export default defineConfig({
     emptyOutDir: true,
     rolldownOptions: {
       input: {
+        picker: here("./clients/picker/index.html"),
         screen: here("./clients/screen/index.html"),
         phone: here("./clients/phone/index.html"),
         spiritBoard: here("./clients/spirit-board/index.html"),
@@ -24,12 +26,12 @@ export default defineConfig({
   },
   plugins: [
     {
-      name: "screen-at-root",
+      name: "picker-at-root",
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
           const url = req.url;
           if (url === "/" || url?.startsWith("/?")) {
-            req.url = "/screen/" + url.slice(1);
+            req.url = PICKER_DIR + url.slice(1);
           }
           next();
         });

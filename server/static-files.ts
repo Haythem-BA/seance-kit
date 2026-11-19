@@ -2,9 +2,10 @@ import { createReadStream } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
+import { PICKER_DIR } from "./root-path.ts";
 
 // Serves the built clients (Requirement 6.9). `root` is the `dist/` directory:
-// `dist/screen/` is served at `/`, `dist/phone/` at `/phone/`, `dist/assets/` at `/assets/`,
+// `dist/picker/` is served at `/`, `dist/screen/` at `/screen/`, `dist/phone/` at `/phone/`, `dist/assets/` at `/assets/`,
 // `dist/spirit-board/` at `/spirit-board/` (its phone page at `/spirit-board/phone/`).
 // The file is streamed, and this is async on purpose: it is not on the relay path.
 
@@ -85,7 +86,7 @@ async function handle(root: string, req: IncomingMessage, res: ServerResponse): 
     return;
   }
 
-  const relative = pathname === "/" ? "/screen/index.html" : pathname.endsWith("/") ? `${pathname}index.html` : pathname;
+  const relative = pathname === "/" ? `${PICKER_DIR}index.html` : pathname.endsWith("/") ? `${pathname}index.html` : pathname;
   const rootDir = resolve(root);
   const full = resolve(rootDir, "." + relative);
   if (!isInside(rootDir, full)) {

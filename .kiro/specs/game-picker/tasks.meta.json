@@ -112,6 +112,18 @@
         "chatSessionId": "sess_308742b9-cc86-4e43-aae8-43420007b7ef",
         "timestamp": 1795045923358
       }
+    ],
+    "5.1 Map `/` to the picker on both servers": [
+      {
+        "executionId": "314f909a-1cb5-4273-9985-fd04b21d621e",
+        "chatSessionId": "sess_0512977a-e11a-4de8-9a80-6112c8ee98bf",
+        "timestamp": 1795045967479
+      },
+      {
+        "executionId": "314f909a-1cb5-4273-9985-fd04b21d621e",
+        "chatSessionId": "sess_0512977a-e11a-4de8-9a80-6112c8ee98bf",
+        "timestamp": 1795046015359
+      }
     ]
   }
 }

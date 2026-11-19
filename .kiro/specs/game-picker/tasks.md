@@ -52,7 +52,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - _Requirements: 5.1, 5.3_
 
 - [ ] 5. Server and dev root mapping
-  - [ ] 5.1 Map `/` to the picker on both servers
+  - [x] 5.1 Map `/` to the picker on both servers
     - Create `server/root-path.ts` with `PICKER_DIR = "/picker/"`
     - `server/static-files.ts`: the `/` case in `handle` serves `/picker/index.html` (it served `/screen/index.html`); `/screen/` and `/phone/` are unchanged
     - `vite.config.ts`: rename the plugin to `picker-at-root`, rewrite `/` and `/?…` to `/picker/` and `/picker/?…` using `PICKER_DIR`, and add a `picker` entry to the build input so the build writes `dist/picker/index.html`
