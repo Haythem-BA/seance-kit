@@ -8,7 +8,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
 
 ## Tasks
 
-- [ ] 1. Theme, motion, fonts, page look and the drawing context type
+- [x] 1. Theme, motion, fonts, page look and the drawing context type
   - Create `games/ghost-run/theme.ts` with the palette, `SEAT_COLOURS` in the order red, mustard, mint, sky-white, the Shroud colours, the font stacks and the scene shape constants. The file imports nothing.
   - Create `games/ghost-run/look/motion.ts` with the smoothing, flash, scroll, lift, wobble and lean numbers from the constants table. Keep it free of DOM.
   - Create `games/ghost-run/look/fonts.ts` with `ensureFonts()`. It loads the two font files with `FontFace`, adds each to `document.fonts` after it loads, and catches a failed load so the fallback stacks stay in use.
