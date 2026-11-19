@@ -13,7 +13,7 @@ The rules have no DOM, timers, network calls or `Math.random`. All tests are exa
   - Create `games/ghost-run/constants.test.ts`. Check each name with `===` against its stated value, and check that the source has no line starting with `import` or containing `require(`.
   - _Requirements: 1.1, 1.2, 1.3, 1.5_
 
-- [ ] 2. Seeded course builder (rules/course.ts)
+- [x] 2. Seeded course builder (rules/course.ts)
   - Create `games/ghost-run/rules/course.ts` with `createRng(seed)` (the closure generator using `Math.imul`, `>>> 0` and the constants) and `buildCourse(seed)`, which draws one offset per obstacle and throws a `RangeError` for a non-integer seed.
   - Create `games/ghost-run/rules/course.test.ts` covering Seeds 1, 2 and 3 offsets, equality for repeated seeds, Seeds 1 and 2 differing, the `t0` range for Seeds 0, 1, 2 and 2147483647, the throw for 1.5, NaN, Infinity and "1", and a run of Seed 1 with `Math.random` replaced by a throwing function.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_

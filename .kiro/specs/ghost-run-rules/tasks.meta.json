@@ -12,6 +12,18 @@
         "chatSessionId": "sess_f9627f36-cc2b-49ae-9f21-f3120224656a",
         "timestamp": 1795050905887
       }
+    ],
+    "2. Seeded course builder (rules/course.ts)": [
+      {
+        "executionId": "60d21e16-0086-49ed-bd82-f500c9b6b358",
+        "chatSessionId": "sess_6cab4850-7ba0-4ec8-95c1-9984203e7e06",
+        "timestamp": 1795050982198
+      },
+      {
+        "executionId": "60d21e16-0086-49ed-bd82-f500c9b6b358",
+        "chatSessionId": "sess_6cab4850-7ba0-4ec8-95c1-9984203e7e06",
+        "timestamp": 1795051042649
+      }
     ]
   },
   "waves": [
