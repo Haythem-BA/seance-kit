@@ -435,4 +435,38 @@ describe("Round_Host: round clock, seed and ends", () => {
     expect(privatesOfKind(failing.env.link, "snag")).toHaveLength(resolved);
     expect(failing.state).toEqual(succeeding.state);
   });
+
+  it("a counted Jump of ghost 2 with no Credit sets lastJump[2] and leaves the round result unchanged", () => {
+    // Four human Phones, so ghost 2 is the Phone in slot 3 (id 3) and no Phantom joins.
+    // The Jump comes 0.2 s into the round, before any obstacle opening for ghost 2 begins, so it earns no Credit.
+    const run = (jump: boolean) => {
+      const env = makeEnv(() => 0.5);
+      addHumans(env.link, [1, 2, 3, 4]);
+      expect(env.host.start()).toBe("started");
+      for (let i = 0; i < 4; i += 1) {
+        env.clock.t += HOST_TICK_MS;
+        env.tick();
+      }
+      const jumpTime = env.host.view.state?.time ?? Number.NaN;
+      if (jump) env.link.emitInput(3, [1, 0]);
+      runUntilEnded(env);
+      return { env, jumpTime };
+    };
+
+    const jumped = run(true);
+    const control = run(false);
+
+    expect(jumped.env.host.view.lastJump).toEqual([null, null, jumped.jumpTime, null]);
+    expect(control.env.host.view.lastJump).toEqual([null, null, null, null]);
+
+    const a = jumped.env.host.view.state;
+    const b = control.env.host.view.state;
+    expect(a?.credits.every((row) => row[2] === false)).toBe(true);
+    expect(a?.credits).toEqual(b?.credits);
+    expect(a?.snags).toBe(b?.snags);
+    expect(a?.distance).toBe(b?.distance);
+    expect(a?.result).toEqual(b?.result);
+    const roundEnds = (env: Env) => env.link.broadcasts.filter((m) => kindOf(m) === "round-end");
+    expect(roundEnds(jumped.env)).toEqual(roundEnds(control.env));
+  });
 });

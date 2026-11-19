@@ -3,7 +3,7 @@
 // and the knots. Ghost k sits at ghostX(k). A jump lifts it along a sine arc. A Snag_Visual keeps
 // it on the ground, leans it and wobbles it. Every pose comes from `credits`, `course` and `time`,
 // with no smoothing. The body is built from canvas calls, not Path2D, so a recording fake can read it.
-import { LEAN_DEG, WOBBLE_DEG, WOBBLE_HZ } from "../look/motion.ts";
+import { HOP_S, JUMP_LIFT_PX, LEAN_DEG, WOBBLE_DEG, WOBBLE_HZ } from "../look/motion.ts";
 import type { RoundState } from "../rules/step.ts";
 import { FONTS, PALETTE, SCENE, SEAT_COLOURS } from "../theme.ts";
 import type { Ctx2D } from "./ctx2d.ts";
@@ -11,7 +11,10 @@ import { ghostX, jumpOf } from "./frame.ts";
 import type { JumpState } from "./frame.ts";
 
 /** What the ghost layers read. A test can pass a RoundState with any time and credits. */
-export type GhostScene = Pick<RoundState, "time" | "ghostCount" | "course" | "credits">;
+export type GhostScene = Pick<RoundState, "time" | "ghostCount" | "course" | "credits"> & {
+  /** lastJump[k] is the round time of the last counted human Jump of ghost k, or null. */
+  lastJump?: readonly (number | null)[];
+};
 
 /** One ghost's position for this frame, in scene pixels. */
 export type GhostPose = {
@@ -82,15 +85,28 @@ function jumpFor(scene: GhostScene, k: number): JumpState {
 }
 
 /**
+ * The hop lift of ghost k (Requirement 4.3). It is a sine arc of JUMP_LIFT_PX over HOP_S seconds
+ * that starts at lastJump[k]. It is 0 when there is no counted human Jump, or when the time since
+ * that Jump is negative or at least HOP_S.
+ */
+export function hopLift(scene: GhostScene, k: number): number {
+  const at = scene.lastJump?.[k] ?? null;
+  if (at === null) return 0;
+  const elapsed = scene.time - at;
+  if (elapsed < 0 || elapsed >= HOP_S) return 0;
+  return JUMP_LIFT_PX * Math.sin((Math.PI * elapsed) / HOP_S);
+}
+
+/**
  * The pose of every ghost at `scene.time`. A jump lifts the ghost with a sine arc of up to
- * JUMP_LIFT_PX over the jump window. A snag keeps it on the ground, leans it to +LEAN_DEG and wobbles
- * it by WOBBLE_DEG at WOBBLE_HZ.
+ * JUMP_LIFT_PX over the jump window. With no jump, a counted human Jump gives a short hop (hopLift).
+ * A snag keeps it on the ground, leans it to +LEAN_DEG and wobbles it by WOBBLE_DEG at WOBBLE_HZ.
  */
 export function ghostPoses(scene: GhostScene): GhostPose[] {
   const poses: GhostPose[] = [];
   for (let k = 0; k < scene.ghostCount; k += 1) {
     const state = jumpFor(scene, k);
-    const lift = state.kind === "jump" ? state.lift : 0;
+    const lift = state.kind === "jump" ? state.lift : state.kind === "none" ? hopLift(scene, k) : 0;
     const snag = state.kind === "snag";
     const angle = snag
       ? (LEAN_DEG + WOBBLE_DEG * Math.sin(TAU * WOBBLE_HZ * scene.time)) * DEG

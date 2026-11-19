@@ -64,6 +64,8 @@ export type HostView = {
   joinFailed: boolean; // the Phantoms failed to join, until the next Start press
   humans: number; // connected human Phones
   state: RoundState | null;
+  /** One entry per seat: the round time of the last counted human Jump of that ghost, or null. */
+  lastJump: readonly (number | null)[];
 };
 
 export type RoundHost = {
@@ -92,6 +94,13 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   let pendingJumps: JumpEvent[] = [];
   let phantomJumps: JumpEvent[] = [];
   let cursor = 0;
+  // lastJump[k] is the round time of the last counted human Jump of ghost k. It only drives the
+  // Screen hop. The rules and scoring never read it.
+  let lastJump: (number | null)[] = noJumps();
+
+  function noJumps(): (number | null)[] {
+    return Array.from({ length: SEATS }, () => null);
+  }
 
   function phaseOf(): HostPhase {
     if (state === null) return "lobby";
@@ -136,6 +145,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     phantomJumps = scheduleJumps(state.course, phantomGhosts, deps.random);
     cursor = 0;
     pendingJumps = [];
+    lastJump = noJumps();
 
     ghostIds.forEach((id, k) => {
       link.sendPrivate(id, { k: "ghost-index", ghost: k, seats: SEATS });
@@ -227,6 +237,10 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     const r = countJumps(counters, from, n, k, state.time);
     counters = r.counters;
     pendingJumps.push(...r.events);
+    if (r.events.length > 0) {
+      const at = state.time;
+      lastJump = lastJump.map((t, i) => (i === k ? at : t));
+    }
   }
 
   return {
@@ -283,6 +297,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
         joinFailed,
         humans: humans().length,
         state,
+        lastJump,
       };
     },
 

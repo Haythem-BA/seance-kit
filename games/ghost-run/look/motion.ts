@@ -24,6 +24,9 @@ export const SNAG_SCROLL_FACTOR = 0.6;
 /** Jump: a ghost lifts up to this many scene pixels over the jump window. */
 export const JUMP_LIFT_PX = 90;
 
+/** Hop: a ghost lifts in a short sine hop of this many seconds after a counted human Jump. */
+export const HOP_S = 0.25;
+
 /** Wobble: a snagged ghost swings by this many degrees at this frequency. */
 export const WOBBLE_DEG = 8;
 export const WOBBLE_HZ = 2;

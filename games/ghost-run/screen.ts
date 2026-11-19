@@ -182,12 +182,14 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     if (ctx !== null) {
       ctx.setTransform(canvas.width / SCENE.width, 0, 0, canvas.height / SCENE.height, 0, 0);
       // Scene layers in the order of Requirement 2.1. The big Shroud comes before the ghosts, so
-      // it chases them from behind. The HUD and the Snag_Flash tint come last.
+      // it chases them from behind. The HUD and the Snag_Flash tint come last. The scene carries
+      // lastJump, so the ghosts and the thread both show the hop.
+      const scene = { ...s, lastJump: view.lastJump };
       drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount });
       drawBigShroud(ctx, nextGap);
-      drawGhosts(ctx, s, ghostNameList);
+      drawGhosts(ctx, scene, ghostNameList);
       drawObstacles(ctx, s);
-      drawThread(ctx, s);
+      drawThread(ctx, scene);
       drawSnagTint(ctx, flashLevel(flashStarts, ts));
       drawHud(ctx, { state: s, drawnGap: nextGap, drawnDistance: nextDistance });
     }

@@ -30,7 +30,7 @@ The design has no property-based tests, so none are added. Every criterion is co
   - In `games/ghost-run/phone/views.test.ts`, add one example test. It records the drawing calls of `ghostBadge()`, using the element stubs that file already uses, and checks the two ink circles and four linen dots at the positions above.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
 
-- [ ] 4. Make each ghost hop on the Screen when its player jumps
+- [x] 4. Make each ghost hop on the Screen when its player jumps
   - In `games/ghost-run/host/round-host.ts`, keep a `lastJump` value per seat, starting as null. Reset it in `deal()`. When the Host counts a Jump from a human Phone, set `lastJump[k]` to the round time of that Receive_Time (`state.time`). Phantom jumps do not set it (see Decisions). Read `lastJump` nowhere in the rules or scoring.
   - Add `lastJump: readonly (number | null)[]` to `HostView`, one entry per seat.
   - Add the new field to every fake `HostView` in the tests. `npx tsc --noEmit` lists them.

@@ -3,6 +3,7 @@ import type { Ctx2D } from "./ctx2d.ts";
 import { drawGhosts, drawThread, ghostPoses } from "./draw-ghosts.ts";
 import { newRound } from "../rules/step.ts";
 import { SEAT_COLOURS } from "../theme.ts";
+import { JUMP_LIFT_PX } from "../look/motion.ts";
 
 type Call = { op: string; args: unknown[]; fillStyle: unknown; path: string[] };
 
@@ -139,5 +140,34 @@ describe("drawGhosts", () => {
     };
     expect(knotY(jumpingScene)).toBeLessThan(knotY(groundedScene));
     expect(knotY(jumpingScene)).toBeCloseTo(knotY(groundedScene) - 90, 9);
+  });
+
+  it("lifts ghost 2 0.1 s after its counted Jump and not 0.3 s after it", () => {
+    // A counted human Jump of ghost 2 at round time 1.0 s. No obstacle window is open then,
+    // so only the hop applies.
+    const jumpAt = 1.0;
+    const at = (time: number) => ({ ...idleScene(), lastJump: [null, null, jumpAt, null], time });
+
+    expect(ghostPoses(at(jumpAt + 0.1))[2].lift).toBeCloseTo(
+      JUMP_LIFT_PX * Math.sin((Math.PI * 0.1) / 0.25),
+      9,
+    );
+    expect(ghostPoses(at(jumpAt + 0.3))[2].lift).toBe(0);
+  });
+
+  it("does not lift a snagged ghost, even within the hop time of a counted Jump", () => {
+    const scene = idleScene();
+    const t0 = scene.course[0].t0;
+    // Ghost 0 misses obstacle 0 and is in a Snag_Visual at t0 + 0.5. Its counted Jump was 0.1 s earlier.
+    const snagScene = {
+      ...scene,
+      time: t0 + 0.5,
+      credits: scene.credits.map(() => [false, false, false, false]),
+      lastJump: [t0 + 0.4, null, null, null],
+    };
+
+    const pose = ghostPoses(snagScene)[0];
+    expect(pose.snag).toBe(true);
+    expect(pose.lift).toBe(0);
   });
 });

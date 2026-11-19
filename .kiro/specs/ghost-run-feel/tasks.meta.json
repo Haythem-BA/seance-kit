@@ -36,6 +36,18 @@
         "chatSessionId": "sess_b015fd58-b08e-4a7b-9394-6fa13b7d9735",
         "timestamp": 1795122039023
       }
+    ],
+    "4. Make each ghost hop on the Screen when its player jumps": [
+      {
+        "executionId": "27869966-ef6d-4227-96c3-744a3a0c74de",
+        "chatSessionId": "sess_f046c7d7-7b16-4e48-9940-71c344629a4e",
+        "timestamp": 1795122094359
+      },
+      {
+        "executionId": "27869966-ef6d-4227-96c3-744a3a0c74de",
+        "chatSessionId": "sess_f046c7d7-7b16-4e48-9940-71c344629a4e",
+        "timestamp": 1795122308156
+      }
     ]
   }
 }
