@@ -37,7 +37,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - Run `git diff --stat -- games/spirit-board/rules/` and confirm no file under `games/spirit-board/rules/` changed.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 4. Steering docs
+- [x] 4. Steering docs
   - In `.kiro/steering/product.md`, replace the heading "## Game 2: The Possessed (short but complete)" with "## Game 2: Ghost Run". Rewrite the section body in this order:
     - a team of up to 4 ghosts runs in a row on a thread;
     - each player flicks the phone up to jump each obstacle in turn;

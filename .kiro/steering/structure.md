@@ -34,7 +34,7 @@ games/
     screen/          screen frame, layout, views; draw/ holds the canvas drawing
     phone/           phone views and parts
     look/            look, fonts, motion, flash guard
-  the-possessed/     same shape as spirit-board/
+  ghost-run/         same shape as spirit-board/
 tests/               tests that play whole games with Phantoms
 spike/               throwaway; will be deleted
 ```
@@ -66,7 +66,7 @@ spike/               throwaway; will be deleted
 ## Naming
 
 - Folders and files: kebab-case (`spirit-board/`, `send-loop.ts`).
-- Game folder name = game id (`spirit-board`, `the-possessed`).
+- Game folder name = game id (`spirit-board`, `ghost-run`).
 - Types and classes: PascalCase. Functions and variables: camelCase.
 - Message `type` values: kebab-case strings (`"tilt"`, `"buzz-all"`).
 - Do not name game spec files `*.spec.ts`: Vitest treats those as tests.

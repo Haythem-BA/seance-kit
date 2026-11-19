@@ -36,6 +36,18 @@
         "chatSessionId": "sess_55236b56-44cf-4de4-b35a-7408309fe61c",
         "timestamp": 1795061121530
       }
+    ],
+    "4. Steering docs": [
+      {
+        "executionId": "abcd128b-95bf-4057-ac5a-901f3536f821",
+        "chatSessionId": "sess_ad263f73-dc95-4790-8a7d-b0fa2c1363d4",
+        "timestamp": 1795061167644
+      },
+      {
+        "executionId": "abcd128b-95bf-4057-ac5a-901f3536f821",
+        "chatSessionId": "sess_ad263f73-dc95-4790-8a7d-b0fa2c1363d4",
+        "timestamp": 1795061197401
+      }
     ]
   }
 }

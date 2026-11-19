@@ -27,12 +27,13 @@ on it.
 - Core idea: nobody can win alone, so the team must talk. The Seer says the
   clues out loud, and the Guide moves the pointer from what the others say.
 
-## Game 2: The Possessed (short but complete)
+## Game 2: Ghost Run
 
-- A hidden-role game on the same board.
-- One player is secretly possessed.
-- Everyone votes on their phone.
-- OPEN: player count, round structure, and win/lose rules.
+- A team of up to 4 ghosts runs in a row on a thread.
+- Each player flicks the phone up to jump each obstacle in turn.
+- A missed jump snags the whole team.
+- A round lasts 60 s.
+- Reaching the door is ESCAPED. Being caught by the Shroud is LOST.
 
 ## Two layers
 
