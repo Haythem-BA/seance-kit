@@ -67,7 +67,7 @@ All coordinates are in a 960 x 540 scene that scales to the window. The numbers 
 
 1. WHILE the Host_View phase is `playing`, THE Screen SHALL draw the scene in this order: denim sky with felt texture, stars, moon, far hill, near hill, ground with pads and ground line, shadows, ghosts, obstacles, thread, the Snag_Flash tint and the HUD.
 2. THE Screen SHALL draw the felt texture as a 7 x 7 pattern tile, created once in an offscreen canvas and applied with `createPattern` over the denim sky and the ground.
-3. THE Screen SHALL draw about 12 stars as 2 px linen "x" stitches at 45 % opacity, and SHALL scroll them at the Front_Ghost distance rate multiplied by a factor below 0.15.
+3. THE Screen SHALL draw about 12 stars as 2 px linen "x" stitches at 45 % opacity, and SHALL scroll them at the Front_Ghost distance rate multiplied by the fixed factor 0.05.
 4. THE Screen SHALL scroll the far hill at 0.15 times the ground position, and the near hill at 0.3 times the ground position, where the ground position moves at `distance * PX_PER_M` scene pixels.
 5. WHILE the Front_Ghost is in a Snag_Visual, THE Screen SHALL scroll the scene at 0.6 times its normal speed.
 6. WHEN a new Round_State arrives, THE Screen SHALL move each Drawn_Value for distance, gap and ghost offsets toward the new value by a part of the difference on each animation frame, and SHALL NOT set a Drawn_Value directly to the new value except at the start of a round.
@@ -122,7 +122,7 @@ All coordinates are in a 960 x 540 scene that scales to the window. The numbers 
 3. WHILE `credits[i][k]` is true and `|time - (t0 + k * GHOST_SPACING_S)| <= JUMP_WINDOW_S`, THE Screen SHALL lift ghost k along a smooth arc with a height of up to 90 scene pixels, using a sine over the 0.6 s window.
 4. WHEN `credits[i][k]` is false and `time` is at or after `t0 + k * GHOST_SPACING_S + JUMP_WINDOW_S`, THE Screen SHALL show ghost k in a Snag_Visual for SNAG_SLOW_S seconds, with the ghost on the ground, leaning back and wobbling as in Requirement 3.10.
 5. THE Screen SHALL derive every jump and Snag_Visual from the Round_State values and their times, and SHALL NOT draw any jump or snag that the Round_State does not support.
-6. WHEN the Screen first detects a Snag_Visual for a ghost in a round, THE Screen SHALL start one Snag_Flash, as described in Requirement 8.
+6. WHEN the Screen first detects a Snag_Visual for each (obstacle, ghost) pair in a round, THE Screen SHALL start one Snag_Flash for that pair, as described in Requirement 8.
 
 ### Requirement 6: Lobby with QR code, rule lines and seat row
 
@@ -187,7 +187,7 @@ All coordinates are in a 960 x 540 scene that scales to the window. The numbers 
 - Smoothing moves each Drawn_Value by `1 - 0.75^(frameMs / 16.67)` of the remaining difference, which is 25 % per 60 fps frame and stays the same at other frame rates.
 - At the start of a round, each Drawn_Value is set to the first Round_State value, so the scene does not slide in from zero.
 - The Snag_Visual is derived from `credits` and `time` as the brief says, not from `slowUntil`, so the screen does not need a new field from the host.
-- A Snag_Flash starts when the Screen first detects a Snag_Visual for a ghost. Repeated misses inside 500 ms share one flash through the cooldown.
+- A Snag_Flash starts when the Screen first detects a Snag_Visual for an (obstacle, ghost) pair. Repeated misses inside 500 ms share one flash through the cooldown.
 - The flash cooldown is 500 ms, which gives at most 2 flash rises per second.
 - The clock shows whole seconds rounded down, and the gap and distance texts show whole metres rounded to the nearest metre.
 - The Stat_Plate distance is rounded to the nearest whole metre.
