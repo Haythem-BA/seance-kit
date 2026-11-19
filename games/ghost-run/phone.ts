@@ -12,10 +12,13 @@ import type { Cancel, Json, Ms } from "../../kit/sync/messages.ts";
 import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPhoneStyle } from "./look/phone-style.ts";
-import { SNAG_MS } from "./phone/constants.ts";
+import { FLICK_FLASH_MS, SNAG_MS } from "./phone/constants.ts";
+import { createFlashLimiter } from "./phone/flash-limiter.ts";
 import { formatRoundEnd } from "./phone/text.ts";
 import type { GhostIndex } from "./phone/text.ts";
 import { showEnd, showPlay, showReady, showSnagged, showWatch } from "./phone/views.ts";
+import type { AudioOut } from "../../kit/outputs/audio.ts";
+import { TAP_SOUND } from "../../kit/outputs/sounds.ts";
 
 /**
  * Prepares the Ghost Run phone page once, before the Phone_Shell starts: loads the fonts and adds
@@ -34,6 +37,7 @@ export type GhostRunPhoneParts = {
   view: HTMLElement; // the shell's joined section
   grants: { shake: Grant }; // from the page's one Start_Tap
   signal: (sound?: SoundSpec) => void; // shell: Signal_Output (sound and flash, no haptics)
+  audio: Pick<AudioOut, "isRunning" | "play">; // the page's AudioOut; the flick sound uses it
   now: () => Ms;
   setTimer: Timer;
 };
@@ -103,6 +107,25 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
     showEnd(view, text);
   };
 
+  // Feedback for one counted flick: the sound always plays, the badge flash only within the flash limit.
+  // The flash uses the Phone's own badge, not parts.signal, so it does not light the whole page.
+  const flashLimiter = createFlashLimiter();
+  function flickFeedback(): void {
+    if (parts.audio.isRunning()) {
+      try {
+        parts.audio.play(TAP_SOUND);
+      } catch {
+        // The sound is optional. A failed play must not stop the flash.
+      }
+    }
+    const badge = view.querySelector<SVGElement>(".ghost-badge");
+    if (badge === null || !flashLimiter.allow(parts.now())) return;
+    badge.style.filter = "brightness(1.6)";
+    parts.setTimer(FLICK_FLASH_MS, () => {
+      badge.style.filter = "";
+    });
+  }
+
   const flick = mountFlickInput(doc, parts.win, {
     grant: parts.grants.shake,
     now: parts.now,
@@ -114,6 +137,7 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
       flickMode = next;
       if (playShown && ghostIndex !== null) showPlayView(ghostIndex);
     },
+    onFlick: flickFeedback,
   });
   // Set after mount: onMode only runs later, from a timer, a motion reading or a page tap.
   flickMode = flick.mode;

@@ -21,6 +21,7 @@ export type FlickInputDeps = {
   setInput: (v: readonly number[]) => void; // Phone_Link.setInput
   onMode?: (mode: FlickMode) => void; // called with the new mode only when the mode changes, never after stop()
   countTaps?: () => boolean; // a page tap counts only while this returns true; default () => true
+  onFlick?: () => void; // called once per counted Jump, after the Jump is added and send() has run
 };
 export type FlickInput = { readonly mode: FlickMode; stop(): void };
 
@@ -45,6 +46,7 @@ export function createFlickInput(deps: FlickInputDeps): FlickInput {
   const { grant, now, setTimer, motion, pageTap, setInput } = deps;
   const onMode = deps.onMode ?? (() => {});
   const countTaps = deps.countTaps ?? (() => true);
+  const onFlick = deps.onFlick;
   let mode: FlickMode = grant === "granted" ? "flick" : "tap";
   let jump = 0;
   // The Flick_Value last sent successfully. A throw leaves it unchanged, so the next send carries the full total.
@@ -87,6 +89,7 @@ export function createFlickInput(deps: FlickInputDeps): FlickInput {
     if (!countTaps()) return; // taps on Join, the name field and similar do not count
     jump += 1;
     send();
+    onFlick?.();
   }
 
   function onMotion(e: MotionLike) {
@@ -101,6 +104,7 @@ export function createFlickInput(deps: FlickInputDeps): FlickInput {
     // The detector runs only in flick mode, so a Flick always counts here.
     if (r.flick) jump += 1;
     send();
+    if (r.flick) onFlick?.();
   }
 
   // Start: Jump_Counter is 0, and the starting mode is sent right away.

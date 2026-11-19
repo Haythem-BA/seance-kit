@@ -48,6 +48,18 @@
         "chatSessionId": "sess_f046c7d7-7b16-4e48-9940-71c344629a4e",
         "timestamp": 1795122308156
       }
+    ],
+    "5. Flick feedback on the Phone, with a flash limit": [
+      {
+        "executionId": "253d50c7-afb5-4109-8384-d95dc11afe9c",
+        "chatSessionId": "sess_cf5a6198-d561-414b-a6fa-55427aaf05bb",
+        "timestamp": 1795122373936
+      },
+      {
+        "executionId": "253d50c7-afb5-4109-8384-d95dc11afe9c",
+        "chatSessionId": "sess_cf5a6198-d561-414b-a6fa-55427aaf05bb",
+        "timestamp": 1795122474491
+      }
     ]
   }
 }

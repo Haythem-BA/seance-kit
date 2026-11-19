@@ -15,7 +15,7 @@ function vec(z: number, x = 0, y = 0): MotionLike {
 /** The z values of the recorded flick sample array: one Spike of 8 at k = 10 (t = 167 ms). */
 const FLICK_Z = Array.from({ length: 20 }, (_, k) => (k === 10 ? 17.8 : 9.8));
 
-function harness(grant: Grant, extra: Pick<FlickInputDeps, "onMode" | "countTaps"> = {}) {
+function harness(grant: Grant, extra: Pick<FlickInputDeps, "onMode" | "countTaps" | "onFlick"> = {}) {
   let clock = 0;
   let failNext = false;
   const timers: TimerSub[] = [];
@@ -443,5 +443,57 @@ describe("mountFlickInput", () => {
     input.stop();
     expect(d.winBook.count("devicemotion")).toBe(0);
     expect(d.docBook.count("pointerdown")).toBe(0);
+  });
+});
+
+describe("createFlickInput: onFlick", () => {
+  it("runs once per tap", () => {
+    let calls = 0;
+    const h = harness("denied", { onFlick: () => (calls += 1) });
+    expect(calls).toBe(0); // the start send is not a Jump
+    h.tap();
+    expect(calls).toBe(1);
+    h.tap();
+    h.tap();
+    expect(calls).toBe(3);
+  });
+
+  it("runs once per flick motion", () => {
+    let calls = 0;
+    const h = harness("granted", { onFlick: () => (calls += 1) });
+    FLICK_Z.forEach((z, k) => {
+      h.advanceTo(16.7 * k);
+      h.reading(vec(z));
+    });
+    expect(h.last()).toEqual([1, 0]);
+    expect(calls).toBe(1);
+  });
+
+  it("runs after setInput has the new count", () => {
+    const seen: number[][] = [];
+    const h = harness("denied", {
+      onFlick: () => {
+        seen.push(h.last() ?? []);
+      },
+    });
+    h.tap();
+    h.tap();
+    expect(seen).toEqual([
+      [1, 1],
+      [2, 1],
+    ]);
+  });
+
+  it("with no onFlick, the sent counts are the same as before", () => {
+    const h = harness("denied");
+    h.tap();
+    h.tap();
+    h.tap();
+    expect(h.sent).toEqual([
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+    ]);
   });
 });

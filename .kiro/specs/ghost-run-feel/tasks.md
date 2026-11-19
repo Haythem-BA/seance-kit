@@ -44,7 +44,7 @@ The design has no property-based tests, so none are added. Every criterion is co
   - In `games/ghost-run/screen/draw-ghosts.test.ts`, add one example test. Ghost 2 is lifted 0.1 s after a counted Jump, and not lifted 0.3 s after it. Add a second example that a snagged ghost is not lifted.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
 
-- [ ] 5. Flick feedback on the Phone, with a flash limit
+- [x] 5. Flick feedback on the Phone, with a flash limit
   - In `kit/inputs/flick-input.ts`, add an optional `onFlick?: () => void` to `FlickInputDeps`. Call it once per counted Jump, after the Jump is added to the count and `send()` has run. Call it from the tap handler, and from the motion handler when the detector reports a flick. With no `onFlick`, behaviour does not change.
   - In `kit/inputs/flick-input.test.ts`, add example tests:
     - `onFlick` runs once per tap;
