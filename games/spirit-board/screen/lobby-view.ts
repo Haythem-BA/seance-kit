@@ -58,6 +58,7 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
     p.style.color = "var(--c-gold)";
     p.style.fontFamily = "var(--f-body)";
     p.style.fontSize = "clamp(1rem, 1.25vw, 1.5rem)";
+    p.style.margin = "0";
     return p;
   });
   const qrCard = el("div", "qr-card");
