@@ -6,12 +6,13 @@
 
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import { createRoundHost } from "./host/round-host.ts";
-import type { HostLink, HostView } from "./host/round-host.ts";
+import type { HostLink, HostPhase, HostView } from "./host/round-host.ts";
 import type { RoundState } from "./rules/step.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPageStyle } from "./look/look.ts";
 import { drawBackdrop, makeFeltTile } from "./screen/draw-scene.ts";
-import { frameDeltaMs, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
+import { drawGhosts, drawThread } from "./screen/draw-ghosts.ts";
+import { frameDeltaMs, ghostNames, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
 import { SCENE } from "./theme.ts";
 
 /** The part of the Screen_Shell this game uses. A structural copy of the shell's own type. */
@@ -96,18 +97,25 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     }
   }
 
-  function render(v: HostView): void {
+  // The three stub lines of the play view. They are built once when the phase becomes `playing`
+  // and their text is updated in place on each host change. The DOM is not rebuilt per tick.
+  type PlayLines = { clock: HTMLElement; gap: HTMLElement; distance: HTMLElement };
+  let playLines: PlayLines | null = null;
+
+  function setPlayLines(lines: PlayLines, s: RoundState): void {
+    lines.clock.textContent = `Round clock: ${s.time.toFixed(2)} s`;
+    lines.gap.textContent = `Gap: ${s.gap.toFixed(1)} m`;
+    lines.distance.textContent = `Distance: ${s.distance.toFixed(1)} m`;
+  }
+
+  /** The lobby and end stub nodes for the current view. */
+  function stubNodes(v: HostView): HTMLElement[] {
     const nodes: HTMLElement[] = [];
     if (v.phase === "lobby") {
       nodes.push(text(`Phones connected: ${v.humans}`));
       nodes.push(button("Start", () => void host.start()));
       if (v.waiting) nodes.push(text("Waiting for the ghosts to join."));
       if (v.joinFailed) nodes.push(text("The ghosts could not join. Press Start to try again."));
-    } else if (v.phase === "playing" && v.state !== null) {
-      const s = v.state;
-      nodes.push(text(`Round clock: ${s.time.toFixed(2)} s`));
-      nodes.push(text(`Gap: ${s.gap.toFixed(1)} m`));
-      nodes.push(text(`Distance: ${s.distance.toFixed(1)} m`));
     } else if (v.phase === "ended" && v.state !== null && v.state.result !== null) {
       const r = v.state.result;
       nodes.push(text(`Outcome: ${r.outcome}`));
@@ -116,12 +124,41 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
       nodes.push(text(`Snags: ${r.snags}`));
       nodes.push(button("Another run", () => host.playAgain()));
     }
-    overlay.replaceChildren(...nodes);
+    return nodes;
+  }
+
+  // The name of each ghost, taken once when the phase becomes `playing` (design, Decision 1).
+  let ghostNameList: string[] = [];
+  // The phase the DOM shows. app.replaceChildren runs only when this changes.
+  let shownPhase: HostPhase | null = null;
+
+  function render(v: HostView): void {
+    if (v.phase !== shownPhase) {
+      shownPhase = v.phase;
+      if (v.phase === "playing") {
+        ghostNameList = ghostNames(
+          link.players.filter((p) => p.st === "connected"),
+          v.humans,
+        );
+        const lines: PlayLines = {
+          clock: text(""),
+          gap: text(""),
+          distance: text(""),
+        };
+        playLines = lines;
+        overlay.replaceChildren(lines.clock, lines.gap, lines.distance);
+        fitCanvas();
+        app.replaceChildren(canvas, overlay);
+      } else {
+        playLines = null;
+        app.replaceChildren(overlay);
+      }
+    }
+
     if (v.phase === "playing") {
-      fitCanvas();
-      app.replaceChildren(canvas, overlay);
+      if (playLines !== null && v.state !== null) setPlayLines(playLines, v.state);
     } else {
-      app.replaceChildren(overlay);
+      overlay.replaceChildren(...stubNodes(v));
     }
   }
 
@@ -159,6 +196,9 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     if (ctx !== null) {
       ctx.setTransform(canvas.width / SCENE.width, 0, 0, canvas.height / SCENE.height, 0, 0);
       drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount });
+      drawGhosts(ctx, s, ghostNameList);
+      // The obstacles go between the ghosts and the thread (Requirement 2.1). They come in task 6.
+      drawThread(ctx, s);
     }
     rafId = win.requestAnimationFrame(frame);
   }

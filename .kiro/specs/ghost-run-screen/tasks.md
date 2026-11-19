@@ -38,7 +38,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
   - Update `games/ghost-run/screen.test.ts` where its stub assertions no longer hold. Add an example that the playing view creates one `<canvas>` and that the Start and Another run buttons still call `host.start()` and `host.playAgain()`.
   - _Requirements: 1.5, 1.6, 1.7, 1.9, 1.10, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
 
-- [ ] 5. Ghosts, name tags, thread, knots, jumps and snags
+- [x] 5. Ghosts, name tags, thread, knots, jumps and snags
   - Create `games/ghost-run/screen/draw-ghosts.ts` with the ghost body path, stitch line, patch, eyes, name tag, thread, knots and the snag lean and wobble. The Snag_Visual is read from `credits` and `time`, not from `slowUntil`. Jumps lift each ghost with a sine over the 0.6 s window, up to 90 scene pixels.
   - Thread: a linen rope of width 4.5 through the hand points (ghost top centre plus 43 px in y). Use a quadratic curve with a 24 px control offset for slack segments. Draw the two segments next to a snagged ghost straight.
   - Wire the ghosts into `screen.ts` after the shadows and before the obstacles.

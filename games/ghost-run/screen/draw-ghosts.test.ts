@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import type { Ctx2D } from "./ctx2d.ts";
+import { drawGhosts, drawThread, ghostPoses } from "./draw-ghosts.ts";
+import { newRound } from "../rules/step.ts";
+import { SEAT_COLOURS } from "../theme.ts";
+
+type Call = { op: string; args: unknown[]; fillStyle: unknown; path: string[] };
+
+// Path-building calls. A fill or stroke records the path ops that were built since beginPath.
+const PATH_OPS = new Set(["moveTo", "lineTo", "arc", "quadraticCurveTo", "roundRect", "closePath"]);
+
+// A recording fake Ctx2D. Settable state is stored, save and restore keep a copy of it, and every
+// other method call is recorded with the fillStyle in force when it was called.
+function recordingCtx(): { ctx: Ctx2D; calls: Call[] } {
+  const state: Record<string, unknown> = {
+    fillStyle: "#000000",
+    strokeStyle: "#000000",
+    lineWidth: 1,
+    lineCap: "butt",
+    lineJoin: "miter",
+    globalAlpha: 1,
+    font: "10px sans-serif",
+    textAlign: "start",
+    textBaseline: "alphabetic",
+  };
+  const saved: Record<string, unknown>[] = [];
+  const calls: Call[] = [];
+  let path: string[] = [];
+  const ctx = new Proxy(state, {
+    get(target, prop) {
+      if (typeof prop !== "string") return undefined;
+      if (prop in target) return target[prop];
+      if (prop === "save") return () => void saved.push({ ...target });
+      if (prop === "restore") {
+        return () => {
+          const prev = saved.pop();
+          if (prev !== undefined) Object.assign(target, prev);
+        };
+      }
+      return (...args: unknown[]) => {
+        if (prop === "beginPath") path = [];
+        else if (PATH_OPS.has(prop)) path.push(prop);
+        const built = prop === "fill" || prop === "stroke" ? [...path] : [];
+        calls.push({ op: prop, args, fillStyle: target.fillStyle, path: built });
+      };
+    },
+    set(target, prop, value) {
+      if (typeof prop === "string") target[prop] = value;
+      return true;
+    },
+  });
+  return { ctx: ctx as unknown as Ctx2D, calls };
+}
+
+const DEG = Math.PI / 180;
+
+// A round with four ghosts and no credits. Before the first obstacle, nothing jumps or snags.
+function idleScene() {
+  return { ...newRound(4, 3), time: 0 };
+}
+
+describe("drawGhosts", () => {
+  it("fills each ghost body with the Seat_Colour of its index", () => {
+    const { ctx, calls } = recordingCtx();
+    drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"]);
+
+    // Only the ghost body path has quadratic curves, so these fills are the four bodies in index order.
+    const bodyFills = calls
+      .filter((c) => c.op === "fill" && c.path.includes("quadraticCurveTo"))
+      .map((c) => c.fillStyle);
+    expect(bodyFills).toHaveLength(4);
+    expect(bodyFills).toEqual(SEAT_COLOURS);
+  });
+
+  it("gives a short name a name tag 34 wide", () => {
+    const { ctx, calls } = recordingCtx();
+    drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"]);
+
+    // Name tags are rounded rectangles 21 tall. Patches are 11 tall, so they are not counted.
+    const widths = calls
+      .filter((c) => c.op === "roundRect" && c.args[3] === 21)
+      .map((c) => c.args[2]);
+    expect(widths[0]).toBe(34);
+  });
+
+  it("grows the name tag with a longer name", () => {
+    const { ctx, calls } = recordingCtx();
+    drawGhosts(ctx, idleScene(), ["Ada", "Maximilian", "Ben", "Cy"]);
+
+    const widths = calls
+      .filter((c) => c.op === "roundRect" && c.args[3] === 21)
+      .map((c) => c.args[2]);
+    // "Maximilian" has 10 characters: 12 + 5.5 * 10 = 67, which is wider than the 34 minimum.
+    expect(widths[1]).toBe(67);
+    expect(widths[1]).toBeGreaterThan(34);
+  });
+
+  it("leans a snagged ghost to about +14 degrees", () => {
+    const scene = idleScene();
+    const t0 = scene.course[0].t0;
+    // Ghost 0 misses obstacle 0, so its Snag_Visual runs from t0 + 0.3 for one second.
+    const snagScene = {
+      ...scene,
+      time: t0 + 0.5,
+      credits: scene.credits.map(() => [false, false, false, false]),
+    };
+
+    const pose = ghostPoses(snagScene)[0];
+    expect(pose.snag).toBe(true);
+    expect(pose.lift).toBe(0);
+    // The lean is 14 degrees, and the wobble adds at most 8 degrees either way.
+    const angleDeg = pose.angle / DEG;
+    expect(Math.abs(angleDeg - 14)).toBeLessThanOrEqual(8);
+
+    const { ctx, calls } = recordingCtx();
+    drawGhosts(ctx, snagScene, ["Ada", "Ben", "Cy", "Di"]);
+    const rotations = calls.filter((c) => c.op === "rotate").map((c) => c.args[0] as number);
+    expect(rotations.some((r) => Math.abs(r - pose.angle) < 1e-9)).toBe(true);
+  });
+
+  it("lifts a jumping ghost higher than a grounded one at the jump window centre", () => {
+    const scene = idleScene();
+    const t0 = scene.course[0].t0;
+    // Ghost 0 jumps obstacle 0 with credit. Its jump window is centred on t0.
+    const credits = scene.credits.map((row, i) => (i === 0 ? [true, false, false, false] : row));
+
+    const jumpingScene = { ...scene, time: t0, credits };
+    const groundedScene = { ...scene, time: t0 + 2, credits };
+
+    expect(ghostPoses(jumpingScene)[0].lift).toBeCloseTo(90, 9);
+    expect(ghostPoses(groundedScene)[0].lift).toBe(0);
+
+    // The knots are drawn with radius 5.5. The first knot is ghost 0's hand point.
+    const knotY = (s: typeof jumpingScene): number => {
+      const { ctx, calls } = recordingCtx();
+      drawThread(ctx, s);
+      const knot = calls.find((c) => c.op === "arc" && c.args[2] === 5.5);
+      return knot?.args[1] as number;
+    };
+    expect(knotY(jumpingScene)).toBeLessThan(knotY(groundedScene));
+    expect(knotY(jumpingScene)).toBeCloseTo(knotY(groundedScene) - 90, 9);
+  });
+});
