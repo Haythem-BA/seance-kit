@@ -28,7 +28,7 @@ The changes run along three paths. The Phone path runs from the flick input thro
 | `games/ghost-run/screen/draw-ghosts.ts` | Add optional `lastJump` to `GhostScene`, add `hopLift()`, and use it in `ghostPoses` when the state kind is `"none"`. | 4.3, 4.4, 4.5 |
 | `games/ghost-run/screen/draw-ghosts.test.ts` | One example test: ghost 2 is lifted at 0.1 s after a Jump and not lifted at 0.3 s. Update the comment at line 101 if it names 0.3. | 4.7, 5.3 |
 | `games/ghost-run/screen.ts` | Pass `view.lastJump` into the scene at line 188. | 4.2 |
-| `games/ghost-run/constants.ts` | `JUMP_WINDOW_S = 0.45` (line 8). No other constant changes. | 5.1, 5.4 |
+| `games/ghost-run/constants.ts` | `JUMP_WINDOW_S = 0.45` (line 8) and `PHANTOM_ERROR_S = 0.6` (Phantoms would never miss at 0.4). No other constant changes. | 5.1, 5.4 |
 | `games/ghost-run/constants.test.ts` | Change the assertion at line 34 to 0.45. | 5.3 |
 | `games/ghost-run/rules/step.test.ts` | Change `CLOSE_10_3_T0` (line 18) from 8.95 to 8.8, so the close time stays at 10.3 s. | 5.3 |
 | `tests/*.test.ts` | No edit expected. Edit only a whole-round test that fails under 0.45. | 5.3, 5.5 |

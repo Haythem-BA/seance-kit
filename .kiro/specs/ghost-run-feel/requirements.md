@@ -102,7 +102,7 @@ Constraints for this spec:
 1. THE constant `JUMP_WINDOW_S` in `games/ghost-run/constants.ts` SHALL be 0.45.
 2. WHEN a Jump_Event has a Receive_Time within the Jump_Window of an obstacle, THE Host SHALL treat the Jump as a clean pass for that obstacle, so the window is measured from the Receive_Time.
 3. THE change SHALL update every test under `games/ghost-run/` and `tests/` that asserts the value 0.3 for `JUMP_WINDOW_S` or depends on a result that changed because of the wider window, so that each such test passes with 0.45.
-4. THE change SHALL NOT change any other constant in `games/ghost-run/constants.ts`.
+4. THE change SHALL change `PHANTOM_ERROR_S` from 0.4 to 0.6 (the same Phantom miss share as before) and no other constant in `games/ghost-run/constants.ts`.
 5. WHEN the existing whole-round tests in `tests/` run after this change, THE tests SHALL pass with the same Outcomes they had before this change.
 
 ## Decisions

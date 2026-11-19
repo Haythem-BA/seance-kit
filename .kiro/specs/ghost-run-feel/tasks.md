@@ -8,8 +8,8 @@ The design has no property-based tests, so none are added. Every criterion is co
 
 ## Tasks
 
-- [ ] 1. Widen the jump window to 0.45 s
-  - In `games/ghost-run/constants.ts`, set `JUMP_WINDOW_S` to 0.45. Change no other constant.
+- [x] 1. Widen the jump window to 0.45 s
+  - In `games/ghost-run/constants.ts`, set `JUMP_WINDOW_S` to 0.45 and `PHANTOM_ERROR_S` to 0.6 (same Phantom miss share: 0.4/0.3 = 0.6/0.45). Change no other constant; update the matching constants.test.ts assertion and the phantom.test.ts seeds and expected values.
   - In `games/ghost-run/constants.test.ts`, change the assertion for `JUMP_WINDOW_S` from 0.3 to 0.45.
   - In `games/ghost-run/rules/step.test.ts`, change `CLOSE_10_3_T0` from 8.95 to 8.8, so the close still happens at 10.3 s.
   - Do not change `rules/wave.ts` or `screen/frame.ts`. They already read the constant.

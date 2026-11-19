@@ -98,7 +98,7 @@ describe("drawGhosts", () => {
   it("leans a snagged ghost to about +14 degrees", () => {
     const scene = idleScene();
     const t0 = scene.course[0].t0;
-    // Ghost 0 misses obstacle 0, so its Snag_Visual runs from t0 + 0.3 for one second.
+    // Ghost 0 misses obstacle 0, so its Snag_Visual runs from t0 + 0.45 for one second.
     const snagScene = {
       ...scene,
       time: t0 + 0.5,

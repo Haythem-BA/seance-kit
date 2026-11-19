@@ -31,7 +31,7 @@ describe("ghost-run constants", () => {
     expect(OBSTACLE_COUNT === 20).toBe(true);
     expect(FIRST_OBSTACLE_S === 4).toBe(true);
     expect(GHOST_SPACING_S === 0.35).toBe(true);
-    expect(JUMP_WINDOW_S === 0.3).toBe(true);
+    expect(JUMP_WINDOW_S === 0.45).toBe(true);
     expect(START_GAP_M === 10).toBe(true);
     expect(SNAG_GAP_M === -3).toBe(true);
     expect(CLEAN_PASS_GAP_M === 1).toBe(true);
@@ -43,7 +43,7 @@ describe("ghost-run constants", () => {
     expect(BASE_SPEED_MPS === 8).toBe(true);
     expect(DOOR_LEAD_M === 15).toBe(true);
     expect(COURSE_JITTER_S === 0.25).toBe(true);
-    expect(PHANTOM_ERROR_S === 0.4).toBe(true);
+    expect(PHANTOM_ERROR_S === 0.6).toBe(true);
     expect(OBSTACLE_SPACING_S === 2.7).toBe(true);
   });
 

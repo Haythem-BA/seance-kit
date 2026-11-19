@@ -53,17 +53,17 @@ describe("arrival and window values", () => {
     expect(arrivalTime(4, 2)).toBeCloseTo(4.7, 9);
   });
 
-  // Requirement 3.3: window of ghost 1 at t0 = 4 is [4.05, 4.65].
-  it("gives window [4.05, 4.65] for t0 = 4 and ghost 1", () => {
+  // Requirement 3.3: window of ghost 1 at t0 = 4 is [3.9, 4.8] (JUMP_WINDOW_S = 0.45).
+  it("gives window [3.9, 4.8] for t0 = 4 and ghost 1", () => {
     const window = jumpWindow(4, 1);
-    expect(window.from).toBeCloseTo(4.05, 9);
-    expect(window.to).toBeCloseTo(4.65, 9);
+    expect(window.from).toBeCloseTo(3.9, 9);
+    expect(window.to).toBeCloseTo(4.8, 9);
   });
 
-  // Requirement 3.4: close time is 5.35 for 4 ghosts and 4.3 for 1 ghost at t0 = 4.
-  it("gives close time 5.35 for 4 ghosts and 4.3 for 1 ghost at t0 = 4", () => {
-    expect(closeTime(4, 4)).toBeCloseTo(5.35, 9);
-    expect(closeTime(4, 1)).toBeCloseTo(4.3, 9);
+  // Requirement 3.4: close time is 5.5 for 4 ghosts and 4.45 for 1 ghost at t0 = 4.
+  it("gives close time 5.5 for 4 ghosts and 4.45 for 1 ghost at t0 = 4", () => {
+    expect(closeTime(4, 4)).toBeCloseTo(5.5, 9);
+    expect(closeTime(4, 1)).toBeCloseTo(4.45, 9);
   });
 });
 
@@ -106,11 +106,12 @@ describe("creditJump", () => {
     expect(countCredits(twice)).toBe(1);
   });
 
-  // Requirement 3.7: a jump outside every window changes nothing.
-  it("ignores a jump at 4.7 for ghost 1 on the obstacle at t0 = 4", () => {
+  // Requirement 3.7: a jump outside every window changes nothing. The window of ghost 1
+  // at t0 = 4 ends at 4.8 with JUMP_WINDOW_S = 0.45, so 4.9 is outside it.
+  it("ignores a jump at 4.9 for ghost 1 on the obstacle at t0 = 4", () => {
     const course = twoObstacleCourse();
     const credits = emptyCredits(course.length, 2);
-    const next = creditJump(credits, course, 2, 0, { ghost: 1, time: 4.7 });
+    const next = creditJump(credits, course, 2, 0, { ghost: 1, time: 4.9 });
     expect(next).toBe(credits);
     expect(countCredits(next)).toBe(0);
   });

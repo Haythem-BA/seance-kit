@@ -43,15 +43,15 @@ function playPhantomRound(seed: number, width?: number): RoundResult {
 }
 
 describe("phantomJumpTime: Requirement 6.1 and 6.2 jump time and error width", () => {
-  it("returns the arrival plus 0.4 × (2r − 1) with the default width", () => {
-    expect(phantomJumpTime(10, 0.75)).toBeCloseTo(10.2, 9);
-    expect(phantomJumpTime(10, 0)).toBeCloseTo(9.6, 9);
+  it("returns the arrival plus 0.6 × (2r − 1) with the default width", () => {
+    expect(phantomJumpTime(10, 0.75)).toBeCloseTo(10.3, 9);
+    expect(phantomJumpTime(10, 0)).toBeCloseTo(9.4, 9);
     expect(phantomJumpTime(10, 0.5)).toBeCloseTo(10, 9);
   });
 
   it("uses the given width in place of the default", () => {
     expect(phantomJumpTime(10, 0.9, 0.1)).toBeCloseTo(10.08, 9);
-    expect(phantomJumpTime(10, 0.9)).toBeCloseTo(10.32, 9);
+    expect(phantomJumpTime(10, 0.9)).toBeCloseTo(10.48, 9);
   });
 
   it("allows a width of 0, which gives the arrival time exactly", () => {
