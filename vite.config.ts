@@ -16,6 +16,8 @@ export default defineConfig({
         phone: here("./clients/phone/index.html"),
         spiritBoard: here("./clients/spirit-board/index.html"),
         spiritBoardPhone: here("./clients/spirit-board/phone/index.html"),
+        ghostRun: here("./clients/ghost-run/index.html"),
+        ghostRunPhone: here("./clients/ghost-run/phone/index.html"),
       },
     },
   },

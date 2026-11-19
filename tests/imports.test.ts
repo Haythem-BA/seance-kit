@@ -211,6 +211,9 @@ export const PURE_CONTROLLER_FILES = [
 /** The only kit/ folders games/spirit-board may import (Requirement 14.1). */
 const SPIRIT_BOARD_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms", "kit/look"];
 
+/** The kit/ folders games/ghost-run may import. kit/look is not one of them (ghost-run-host Requirement 7.6). */
+const GHOST_RUN_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms"];
+
 /** Reason when a relative import from `from` to `to` (both repo-relative) breaks a rule, else null. */
 function checkRelative(from: string, to: string, typeOnly: boolean): string | null {
   const fromArea = areaOf(from);
@@ -247,10 +250,17 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
       // Only the two game start scripts load a game's screen.ts / phone.ts (steering: no game rules in clients/).
       if (to === "games/spirit-board/screen.ts" && from === "clients/screen/spirit-board.ts") return null;
       if (to === "games/spirit-board/phone.ts" && from === "clients/phone/spirit-board.ts") return null;
+      if (to === "games/ghost-run/screen.ts" && from === "clients/screen/ghost-run.ts") return null;
+      if (to === "games/ghost-run/phone.ts" && from === "clients/phone/ghost-run.ts") return null;
       return `clients/ imports only kit/ (not kit/phantoms), its own folder and, in the two start scripts, the game's screen.ts or phone.ts (got ${to})`;
     case "games":
       if (toArea === fromArea) return null;
       if (toTop === "games") return `games never import each other (${fromArea} -> ${toArea})`;
+      if (fromArea === "games/ghost-run") {
+        return GHOST_RUN_KIT_AREAS.includes(toArea)
+          ? null
+          : `games/ghost-run imports only kit/lobby, kit/sync, kit/inputs, kit/outputs, kit/phantoms and its own folder (got ${toArea})`;
+      }
       if (fromArea === "games/spirit-board") {
         return SPIRIT_BOARD_KIT_AREAS.includes(toArea)
           ? null
