@@ -17,7 +17,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
   - Create `games/ghost-run/theme.test.ts` with examples: each palette value in Requirement 1.1; `SEAT_COLOURS` in order; the Shroud colours in Requirement 1.3.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
 
-- [ ] 2. Flash safety logic
+- [x] 2. Flash safety logic
   - Create `games/ghost-run/look/flash.ts` with `flashLevel(startsMs, nowMs)` and `snagStartsFlash(startsMs, nowMs)`, as in the design. The level rises from 0 to 0.25 over 80 ms and falls back to 0 over 420 ms. Each start contributes 0 after 500 ms. The file imports no DOM API.
   - Create `games/ghost-run/look/flash.test.ts` with these examples: `flashLevel` at 0, 80 and 500 ms after one start; the level is the maximum over several starts; `snagStartsFlash` on an empty list, and at 499 and 500 ms after the last start.
   - In the same test file, add the flash safety test (Requirement 8.8). Feed a worst case of one snag every 50 ms for 10 seconds, gate each snag with `snagStartsFlash`, sample `flashLevel` every 16 ms, count the rises through 0.05, and assert that the count is 3 or fewer in any 1 second window and that the peak is 0.25 or less.
