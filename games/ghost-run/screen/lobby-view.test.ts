@@ -81,6 +81,22 @@ describe("lobby notices", () => {
   });
 });
 
+describe("lobby decoration", () => {
+  it("draws no x-stitch stars", () => {
+    const lobby = createLobbyView({
+      doc: document,
+      win: window,
+      shell: shellWith(null),
+      host: { start: vi.fn(() => "started" as const) },
+    });
+    lobby.update({ humans: 0, waiting: false, joinFailed: false }, NAMES);
+
+    const starPaths = lobby.element.querySelectorAll('path[d="M1,1 L13,13 M13,1 L1,13"]');
+    expect(starPaths.length).toBe(0);
+    lobby.dispose();
+  });
+});
+
 describe("lobby room code", () => {
   it("reads Room and the room code", () => {
     const lobby = createLobbyView({

@@ -51,13 +51,6 @@ const RULE_TEXT = [
   "One after another, like a wave.",
   "Miss it and the thread snags the whole team.",
 ];
-/** Three small x-stitch stars: centre x and y in scene units. */
-const STARS: readonly { x: number; y: number }[] = [
-  { x: 470, y: 50 },
-  { x: 905, y: 118 },
-  { x: 630, y: 470 },
-];
-
 /** Sets the position and size of an absolutely positioned element, in scene units. */
 function place(el: HTMLElement, x: number, y: number, w?: number, h?: number): HTMLElement {
   el.style.position = "absolute";
@@ -138,23 +131,6 @@ export function makeStartButton(doc: Document): HTMLButtonElement {
 export function createLobbyView(parts: LobbyViewParts): LobbyView {
   const { doc, win, shell, host } = parts;
   const stage = createStage(doc);
-
-  // Decorative layer: three linen x-stitch stars, under everything else.
-  for (const star of STARS) {
-    const s = place(doc.createElement("div"), star.x - 7, star.y - 7, 14, 14);
-    s.style.opacity = "0.45";
-    const svg = svgNode(doc, "svg", { width: "14", height: "14", viewBox: "0 0 14 14" });
-    svg.append(
-      svgNode(doc, "path", {
-        d: "M1,1 L13,13 M13,1 L1,13",
-        stroke: PALETTE.linen,
-        "stroke-width": "2",
-        "stroke-linecap": "round",
-      }),
-    );
-    s.append(svg);
-    stage.append(s);
-  }
 
   const title = place(doc.createElement("div"), 56, 24);
   title.textContent = "GHOST RUN";

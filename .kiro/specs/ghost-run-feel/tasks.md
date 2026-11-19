@@ -17,7 +17,7 @@ The design has no property-based tests, so none are added. Every criterion is co
   - If `games/ghost-run/screen/draw-ghosts.test.ts` has a comment that names 0.3, update the comment to 0.45.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
 
-- [ ] 2. Remove the stars from the Screen lobby
+- [x] 2. Remove the stars from the Screen lobby
   - In `games/ghost-run/screen/lobby-view.ts`, delete the `STARS` list and the loop that draws it. Keep `RULE_Y` and every other drawing call.
   - In `games/ghost-run/screen/lobby-view.test.ts`, change any assertion that expects stars so it expects none. Keep the other assertions.
   - _Requirements: 1.1, 1.2, 1.3, 1.4_

@@ -12,6 +12,18 @@
         "chatSessionId": "sess_78f41df9-6ab3-4cea-86f1-f0c240e5d5f6",
         "timestamp": 1795121800383
       }
+    ],
+    "2. Remove the stars from the Screen lobby": [
+      {
+        "executionId": "2fa46e0f-b82e-4a18-b118-9d818a882ef3",
+        "chatSessionId": "sess_f778b03a-a484-4421-a3d4-f3b2042acaef",
+        "timestamp": 1795121863792
+      },
+      {
+        "executionId": "2fa46e0f-b82e-4a18-b118-9d818a882ef3",
+        "chatSessionId": "sess_f778b03a-a484-4421-a3d4-f3b2042acaef",
+        "timestamp": 1795121908020
+      }
     ]
   }
 }
