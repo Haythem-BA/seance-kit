@@ -20,7 +20,7 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
     - _Requirements: 1.1, 1.4, 1.7, 2.1, 3.1, 3.2, 4.3_
 
 - [ ] 2. Flick_Detector
-  - [ ] 2.1 Build the Flick_Detector (kit/inputs/flick.ts)
+  - [x] 2.1 Build the Flick_Detector (kit/inputs/flick.ts)
     - Create `kit/inputs/flick.ts` with the `Vec3` and `FlickState` types, `INITIAL_FLICK` (`armed: true`, all other fields null) and `detectFlick(state, t, reading)` that returns `{ state, flick }`
     - Implement all seven steps of `detectFlick` from the design, in order:
       1. First reading: set the Gravity_Estimate to the reading and return no Flick
