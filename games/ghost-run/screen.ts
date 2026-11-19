@@ -1,17 +1,20 @@
 // Ghost Run Game_Screen. It runs a Round_Host and shows the state. The lobby and end screens are
-// still text and buttons (stubs until tasks 7 and 8). The play view draws the felt background on a
-// canvas that is letterboxed to the window. A requestAnimationFrame loop runs only while the phase
-// is `playing`. The shell draws the room code and QR code. This is the only file in games/ghost-run/
-// that imports kit/phantoms (as a value).
+// still text and buttons (stubs until tasks 7 and 8). The play view draws the scene on a canvas that
+// is letterboxed to the window. A requestAnimationFrame loop runs only while the phase is `playing`.
+// The shell draws the room code and QR code. This is the only file in games/ghost-run/ that imports
+// kit/phantoms (as a value).
 
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import { createRoundHost } from "./host/round-host.ts";
 import type { HostLink, HostPhase, HostView } from "./host/round-host.ts";
 import type { RoundState } from "./rules/step.ts";
 import { ensureFonts } from "./look/fonts.ts";
+import { flashLevel, snagStartsFlash } from "./look/flash.ts";
 import { injectPageStyle } from "./look/look.ts";
 import { drawBackdrop, makeFeltTile } from "./screen/draw-scene.ts";
 import { drawGhosts, drawThread } from "./screen/draw-ghosts.ts";
+import { drawHud, drawObstacles, drawSnagTint } from "./screen/draw-hud.ts";
+import { drawBigShroud } from "./screen/draw-shroud.ts";
 import { frameDeltaMs, ghostNames, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
 import { SCENE } from "./theme.ts";
 
@@ -57,7 +60,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   canvas.style.position = "fixed";
   const felt = makeFeltTile(doc);
 
-  // The overlay holds the stub text and buttons. It sits above the canvas in the play view.
+  // The overlay holds the lobby and end text and buttons. The play view does not use it.
   const overlay = doc.createElement("div");
   overlay.style.position = "relative";
   overlay.style.zIndex = "1";
@@ -97,17 +100,6 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     }
   }
 
-  // The three stub lines of the play view. They are built once when the phase becomes `playing`
-  // and their text is updated in place on each host change. The DOM is not rebuilt per tick.
-  type PlayLines = { clock: HTMLElement; gap: HTMLElement; distance: HTMLElement };
-  let playLines: PlayLines | null = null;
-
-  function setPlayLines(lines: PlayLines, s: RoundState): void {
-    lines.clock.textContent = `Round clock: ${s.time.toFixed(2)} s`;
-    lines.gap.textContent = `Gap: ${s.gap.toFixed(1)} m`;
-    lines.distance.textContent = `Distance: ${s.distance.toFixed(1)} m`;
-  }
-
   /** The lobby and end stub nodes for the current view. */
   function stubNodes(v: HostView): HTMLElement[] {
     const nodes: HTMLElement[] = [];
@@ -140,24 +132,15 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
           link.players.filter((p) => p.st === "connected"),
           v.humans,
         );
-        const lines: PlayLines = {
-          clock: text(""),
-          gap: text(""),
-          distance: text(""),
-        };
-        playLines = lines;
-        overlay.replaceChildren(lines.clock, lines.gap, lines.distance);
+        overlay.replaceChildren();
         fitCanvas();
-        app.replaceChildren(canvas, overlay);
+        app.replaceChildren(canvas);
       } else {
-        playLines = null;
         app.replaceChildren(overlay);
       }
     }
 
-    if (v.phase === "playing") {
-      if (playLines !== null && v.state !== null) setPlayLines(playLines, v.state);
-    } else {
+    if (v.phase !== "playing") {
       overlay.replaceChildren(...stubNodes(v));
     }
   }
@@ -169,12 +152,37 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   let drawnDistance: number | null = null;
   let drawnGap: number | null = null;
   let groundPx = 0;
+  // Snag_Flash state. flashStarts holds the times when flashes started, in rAF milliseconds.
+  // flashedSnags holds the keys i * 4 + k of the (obstacle, ghost) snags that already started one.
+  let flashStarts: number[] = [];
+  const flashedSnags = new Set<number>();
 
   function resetRound(): void {
     prevTs = null;
     drawnDistance = null;
     drawnGap = null;
     groundPx = 0;
+    flashStarts = [];
+    flashedSnags.clear();
+  }
+
+  /**
+   * Starts a Snag_Flash for each (obstacle, ghost) snag that is new this round and passes the
+   * flash cooldown (Requirements 5.6, 8.3). Once one start fails the cooldown, every later snag in
+   * the same frame fails too, so the loop stops there. A snag that fails is tried again in a later
+   * frame, while its snag is still shown.
+   */
+  function startSnagFlashes(s: RoundState, nowMs: number): void {
+    for (let i = 0; i < s.course.length; i += 1) {
+      for (let k = 0; k < s.ghostCount; k += 1) {
+        const key = i * 4 + k;
+        if (flashedSnags.has(key)) continue;
+        if (!snagOf(s.credits[i] ?? [], k, s.course[i].t0, s.time)) continue;
+        if (!snagStartsFlash(flashStarts, nowMs)) return;
+        flashStarts.push(nowMs);
+        flashedSnags.add(key);
+      }
+    }
   }
 
   /** One animation frame of the play view. It draws at most once and asks for the next frame. */
@@ -189,16 +197,23 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     const nextDistance = smoothStep(drawnDistance, s.distance, dt);
     const distanceStep = drawnDistance === null ? 0 : nextDistance - drawnDistance;
     drawnDistance = nextDistance;
-    drawnGap = smoothStep(drawnGap, s.gap, dt);
+    const nextGap = smoothStep(drawnGap, s.gap, dt);
+    drawnGap = nextGap;
     groundPx = scrollStep(groundPx, distanceStep, frontSnag(s));
+    startSnagFlashes(s, ts);
 
     const ctx = canvas.getContext("2d");
     if (ctx !== null) {
       ctx.setTransform(canvas.width / SCENE.width, 0, 0, canvas.height / SCENE.height, 0, 0);
+      // Scene layers in the order of Requirement 2.1. The big Shroud comes before the ghosts, so
+      // it chases them from behind. The HUD and the Snag_Flash tint come last.
       drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount });
+      drawBigShroud(ctx, nextGap);
       drawGhosts(ctx, s, ghostNameList);
-      // The obstacles go between the ghosts and the thread (Requirement 2.1). They come in task 6.
+      drawObstacles(ctx, s);
       drawThread(ctx, s);
+      drawSnagTint(ctx, flashLevel(flashStarts, ts));
+      drawHud(ctx, { state: s, drawnGap: nextGap, drawnDistance: nextDistance });
     }
     rafId = win.requestAnimationFrame(frame);
   }

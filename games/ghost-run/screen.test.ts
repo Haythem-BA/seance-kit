@@ -103,7 +103,7 @@ describe("mountGhostRunScreen", () => {
     screen.dispose();
   });
 
-  it("the playing view shows the round clock and has no Another run button", () => {
+  it("the playing view has no stub text and no Another run button", () => {
     const link = makeLink();
     const { win } = manualWindow();
     const app = document.createElement("div");
@@ -112,9 +112,8 @@ describe("mountGhostRunScreen", () => {
     for (let id = 1; id <= 4; id += 1) link.join(id);
     app.querySelector("button")?.click();
 
-    expect(app.textContent).toContain("Round clock: 0.00 s");
-    expect(app.textContent).toContain("Gap:");
-    expect(app.textContent).toContain("Distance:");
+    // The HUD draws the clock, gap and distance on the canvas, so the page shows no text lines.
+    expect(app.textContent).toBe("");
     expect(buttonLabels(app)).not.toContain("Another run");
     screen.dispose();
   });
@@ -152,7 +151,7 @@ describe("mountGhostRunScreen", () => {
     // With four humans the round deals at once, so the phase moves to playing.
     buttonByLabel(app, "Start").click();
     expect(app.querySelectorAll("canvas")).toHaveLength(1);
-    expect(app.textContent).toContain("Round clock:");
+    expect(app.textContent).toBe("");
 
     // No jumps are sent, so the round ends by the ticks alone.
     const cap = 10_000;

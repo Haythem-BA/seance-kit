@@ -114,9 +114,10 @@ export function ghostPoses(scene: GhostScene): GhostPose[] {
 
 /**
  * The ghost body outline in ghost path space (Requirement 3.1). It is the same path as the brief's
- * `M0,72 L0,30 A30,30 0 0 1 60,30 L60,72`, then four scallops along the bottom edge.
+ * `M0,72 L0,30 A30,30 0 0 1 60,30 L60,72`, then four scallops along the bottom edge. The Shroud
+ * reuses it (Requirement 4.1), so it is exported.
  */
-function bodyPath(ctx: Ctx2D): void {
+export function bodyPath(ctx: Ctx2D): void {
   ctx.beginPath();
   ctx.moveTo(0, BODY_H);
   ctx.lineTo(0, BODY_H - 42);

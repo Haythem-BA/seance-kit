@@ -45,7 +45,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
   - Create `games/ghost-run/screen/draw-ghosts.test.ts` with a fake `Ctx2D` and these examples: the ghost body fill uses the Seat_Colour of its index; the name tag width is 34 for a short name; the name tag width grows with a longer name; a snagged ghost is drawn with a rotation of about +14 degrees; a jumping ghost is higher than a grounded one at the window centre.
   - _Requirements: 2.1, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 5.3, 5.4, 5.5_
 
-- [ ] 6. Shroud, gap tape, clock, door, obstacles and snag flash
+- [x] 6. Shroud, gap tape, clock, door, obstacles and snag flash
   - Create `games/ghost-run/screen/draw-shroud.ts` with the big Shroud at the left edge, the reaching hands (tip at `FRONT_X - 40 - 6 * clamp(gap, 0, 20)`, with the path from the design) and the mini Shroud on the gap tape.
   - Create `games/ghost-run/screen/draw-hud.ts` with the gap tape, the Team_Marker, the pocket icon, the title, the gap text from `gapLabel`, the clock from `clockText`, the door spool, the pin cushion obstacles and the snag tint from `flashLevel`.
   - In `screen.ts`, detect each (obstacle, ghost) snag once per round. Use the key `i * 4 + k`, and clear the set at round start. Call `snagStartsFlash` and push the time onto the flash list when a new snag passes the cooldown. Draw the scene layers in the order from Requirement 2.1, with the HUD and the tint last.
