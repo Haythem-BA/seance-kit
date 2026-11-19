@@ -8,7 +8,7 @@ The rules in `games/ghost-run/rules/` and `games/ghost-run/constants.ts` come fr
 
 ## Tasks
 
-- [ ] 1. Game spec, host constants and jump input
+- [x] 1. Game spec, host constants and jump input
   - Create `games/ghost-run/game.yaml` in the nested form from the design: `id: ghost-run`, `players` with min 1 and max 4, one role `ghost` with input `flick`, and one output `snag` for `ghost` with the values `sound` and `screen flash`.
   - Create `games/ghost-run/game-spec.test.ts`. It reads the file with a small line reader and checks the id, the player bounds, the single role and input, and that the only output is `snag` with exactly those two values.
   - Create `games/ghost-run/host/host-constants.ts` with `HOST_TICK_MS = 50`, `DT_S = 0.05`, `PHANTOM_JOIN_LIMIT_MS = 5000` and `SEATS = 4`. The file imports nothing.
