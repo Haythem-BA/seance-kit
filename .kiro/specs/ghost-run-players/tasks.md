@@ -53,7 +53,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - Run `git diff --stat` and confirm that no file under `kit/` or `server/` is listed.
   - _Requirements: 5.4, 5.5_
 
-- [ ] 6. Checkpoint
+- [x] 6. Checkpoint
   - Run `bash .kiro/hooks/check.sh` from the workspace root. It must pass.
   - Run `npx tsc --noEmit` from the workspace root. It must pass.
   - Run `npx vitest --run` from the workspace root. It must pass. Do not use watch mode.
