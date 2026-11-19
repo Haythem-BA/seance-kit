@@ -30,7 +30,7 @@ All tests are example tests. The plan has no property-based tests (Requirement 6
   - Create `tools/mcp/simulate.test.ts`. Test 6.3: `missRate` 0, `timingErrorMs` 0, 1 ghost, default rounds gives `escapeRate` 1. Test 6.4: the same settings for 2, 3 and 4 ghosts give `escapeRate` 1 each. Test 6.5: `missRate` 1 with 1 ghost gives `escapeRate` 0 and `avgTimeCaughtS` is a number. Test determinism: the same inputs twice give identical output in every field. Test a timeout: a small `timeoutMs` makes the call reject. Use a 60 s test timeout for the Simulation tests.
   - _Requirements: 1.7, 2.7, 2.8, 2.9, 2.10, 2.11, 6.3, 6.4, 6.5_
 
-- [ ] 4. Tool logic
+- [x] 4. Tool logic
   - Create `tools/mcp/tools.ts`. It exports `ghostRunSimulate`, `ghostRunBalanceReport`, `getGameSettings` and `setGameSetting`, plus the `ToolDeps` type with the injected `runSimulation`, `readSettingsFile` and `overrides`. The file imports no SDK, no zod and no `fs`.
   - Validate every input before any runner call. Check `ghosts` (integer 1 to 4), `rounds` (integer 1 to 1000, default 200), `skill` (an object), `skill.missRate` (finite, 0 to 1), `skill.timingErrorMs` (finite, 0 to 450) and `seed` (integer 0 to 4294967295, default 1). Each error names the field and its range and returns `isError: true`.
   - Copy the overrides before each runner call.
