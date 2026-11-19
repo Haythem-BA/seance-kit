@@ -62,7 +62,7 @@ The design has no Correctness Properties section, so no property-based tests are
     - Determinism: run each round twice with the same seed and check that the outcome and tick count match in both runs (4.10).
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10_
 
-- [ ] 6. Checkpoint
+- [x] 6. Checkpoint
   - Run `npx tsc --noEmit` from the workspace root. It must exit with code 0.
   - Run `npx vitest --run` from the workspace root, in single-run mode. It must exit with code 0. Do not use watch mode.
   - Fix any failure, then run both commands again.

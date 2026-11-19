@@ -60,6 +60,18 @@
         "chatSessionId": "sess_0131260f-c2ad-47e4-9e1b-9464b0afa4d2",
         "timestamp": 1795061423692
       }
+    ],
+    "6. Checkpoint": [
+      {
+        "executionId": "1307a8e8-b9c1-428d-b5f9-611126e0909c",
+        "chatSessionId": "sess_54503e42-1a3c-42a1-908d-d2facbd7d7b4",
+        "timestamp": 1795061482323
+      },
+      {
+        "executionId": "1307a8e8-b9c1-428d-b5f9-611126e0909c",
+        "chatSessionId": "sess_54503e42-1a3c-42a1-908d-d2facbd7d7b4",
+        "timestamp": 1795061505573
+      }
     ]
   }
 }
