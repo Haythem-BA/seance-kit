@@ -65,7 +65,7 @@ The design has no property-based tests, so none are added. Every criterion is co
   - If `npx tsc --noEmit` shows test fixtures for `GhostRunPhoneParts` without `audio`, add `audio` to them.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 6. Checkpoint
+- [x] 6. Checkpoint
   - Run `npx tsc --noEmit` from the workspace root. It must exit with code 0.
   - Run `npx vitest --run` from the workspace root, in single-run mode. It must exit with code 0. Do not use watch mode.
   - If either command fails, fix the cause in the files changed by tasks 1 to 5, then run both commands again.
