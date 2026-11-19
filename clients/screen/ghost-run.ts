@@ -15,7 +15,7 @@ function main(): void {
 
   // The page placeholder text is replaced by the game.
   app.textContent = "";
-  mountGhostRunScreen({ doc: document, win: window, app, link: shell.link, wsUrl: shell.wsUrl });
+  mountGhostRunScreen({ doc: document, win: window, app, link: shell.link, wsUrl: shell.wsUrl, shell });
 }
 
 main();

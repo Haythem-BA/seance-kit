@@ -1,10 +1,25 @@
-// Ghost Run Game_Screen stub. It runs a Round_Host and shows the state as text and buttons only.
-// It creates no <canvas> and calls no canvas API. The shell draws the room code and QR code.
-// This is the only file in games/ghost-run/ that imports kit/phantoms (as a value).
+// Ghost Run Game_Screen. It runs a Round_Host and shows the state. The lobby and end screens are
+// still text and buttons (stubs until tasks 7 and 8). The play view draws the felt background on a
+// canvas that is letterboxed to the window. A requestAnimationFrame loop runs only while the phase
+// is `playing`. The shell draws the room code and QR code. This is the only file in games/ghost-run/
+// that imports kit/phantoms (as a value).
 
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import { createRoundHost } from "./host/round-host.ts";
 import type { HostLink, HostView } from "./host/round-host.ts";
+import type { RoundState } from "./rules/step.ts";
+import { ensureFonts } from "./look/fonts.ts";
+import { injectPageStyle } from "./look/look.ts";
+import { drawBackdrop, makeFeltTile } from "./screen/draw-scene.ts";
+import { frameDeltaMs, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
+import { SCENE } from "./theme.ts";
+
+/** The part of the Screen_Shell this game uses. A structural copy of the shell's own type. */
+export type ShellPart = {
+  drawQr(canvas: HTMLCanvasElement, text: string): void;
+  info(): { room: { code: string; url: string } | null };
+  onInfo(fn: () => void): () => void;
+};
 
 export type GhostRunScreenParts = {
   doc: Document;
@@ -12,10 +27,19 @@ export type GhostRunScreenParts = {
   app: HTMLElement;
   link: HostLink;
   wsUrl: string;
+  shell: ShellPart;
 };
+
+/** True while the Front_Ghost (ghost 0) is in a Snag_Visual at the round time of `s`. */
+function frontSnag(s: RoundState): boolean {
+  return s.course.some((o, i) => snagOf(s.credits[i] ?? [], 0, o.t0, s.time));
+}
 
 export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): void } {
   const { doc, win, app, link } = parts;
+
+  injectPageStyle(doc);
+  void ensureFonts(doc);
 
   const host = createRoundHost({
     link,
@@ -27,6 +51,15 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     random: Math.random,
     newPhantom: () => new Phantom({ url: parts.wsUrl }),
   });
+
+  const canvas = doc.createElement("canvas");
+  canvas.style.position = "fixed";
+  const felt = makeFeltTile(doc);
+
+  // The overlay holds the stub text and buttons. It sits above the canvas in the play view.
+  const overlay = doc.createElement("div");
+  overlay.style.position = "relative";
+  overlay.style.zIndex = "1";
 
   const text = (line: string): HTMLElement => {
     const p = doc.createElement("p");
@@ -41,6 +74,27 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     b.addEventListener("click", onPress);
     return b;
   };
+
+  /**
+   * Fits the canvas to the window. The 960 x 540 scene is scaled to fit, centred, and the rest of
+   * the window shows the denim page background. The pixel size follows the device pixel ratio.
+   */
+  function fitCanvas(): void {
+    const scale = Math.min(win.innerWidth / SCENE.width, win.innerHeight / SCENE.height);
+    const cssW = SCENE.width * scale;
+    const cssH = SCENE.height * scale;
+    canvas.style.width = `${String(cssW)}px`;
+    canvas.style.height = `${String(cssH)}px`;
+    canvas.style.left = `${String((win.innerWidth - cssW) / 2)}px`;
+    canvas.style.top = `${String((win.innerHeight - cssH) / 2)}px`;
+    const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
+    const pw = Math.round(cssW * dpr);
+    const ph = Math.round(cssH * dpr);
+    if (pw > 0 && ph > 0 && (canvas.width !== pw || canvas.height !== ph)) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+  }
 
   function render(v: HostView): void {
     const nodes: HTMLElement[] = [];
@@ -62,15 +116,81 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
       nodes.push(text(`Snags: ${r.snags}`));
       nodes.push(button("Another run", () => host.playAgain()));
     }
-    app.replaceChildren(...nodes);
+    overlay.replaceChildren(...nodes);
+    if (v.phase === "playing") {
+      fitCanvas();
+      app.replaceChildren(canvas, overlay);
+    } else {
+      app.replaceChildren(overlay);
+    }
   }
 
+  // Motion state of the play view. resetRound clears it at each round start, so the first frame
+  // of a round sets the drawn values directly (Requirement 2.6).
+  let rafId: number | null = null;
+  let prevTs: number | null = null;
+  let drawnDistance: number | null = null;
+  let drawnGap: number | null = null;
+  let groundPx = 0;
+
+  function resetRound(): void {
+    prevTs = null;
+    drawnDistance = null;
+    drawnGap = null;
+    groundPx = 0;
+  }
+
+  /** One animation frame of the play view. It draws at most once and asks for the next frame. */
+  function frame(ts: number): void {
+    rafId = null;
+    const view = host.view;
+    const s = view.state;
+    if (view.phase !== "playing" || s === null) return;
+
+    const dt = frameDeltaMs(prevTs, ts);
+    prevTs = ts;
+    const nextDistance = smoothStep(drawnDistance, s.distance, dt);
+    const distanceStep = drawnDistance === null ? 0 : nextDistance - drawnDistance;
+    drawnDistance = nextDistance;
+    drawnGap = smoothStep(drawnGap, s.gap, dt);
+    groundPx = scrollStep(groundPx, distanceStep, frontSnag(s));
+
+    const ctx = canvas.getContext("2d");
+    if (ctx !== null) {
+      ctx.setTransform(canvas.width / SCENE.width, 0, 0, canvas.height / SCENE.height, 0, 0);
+      drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount });
+    }
+    rafId = win.requestAnimationFrame(frame);
+  }
+
+  function stopLoop(): void {
+    if (rafId !== null) win.cancelAnimationFrame(rafId);
+    rafId = null;
+    resetRound();
+  }
+
+  const onResize = (): void => {
+    if (host.view.phase === "playing") fitCanvas();
+  };
+  win.addEventListener("resize", onResize);
+
   render(host.view);
-  const cancel = host.onChange(() => render(host.view));
+  const cancel = host.onChange(() => {
+    render(host.view);
+    if (host.view.phase !== "playing") {
+      stopLoop();
+    } else if (rafId === null) {
+      // A new round starts (or the first one does). The loop runs only while the phase is playing.
+      resetRound();
+      rafId = win.requestAnimationFrame(frame);
+    }
+  });
 
   return {
     dispose() {
+      stopLoop();
       cancel();
+      win.removeEventListener("resize", onResize);
       host.dispose();
       app.replaceChildren();
     },

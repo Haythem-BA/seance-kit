@@ -2,6 +2,7 @@
 import type { PlayerEntry } from "../../kit/sync/screen-link.ts";
 import { describe, expect, it } from "vitest";
 import { mountGhostRunScreen } from "./screen.ts";
+import type { ShellPart } from "./screen.ts";
 import type { HostLink } from "./host/round-host.ts";
 
 type FakeLink = HostLink & { readonly players: PlayerEntry[]; join(id: number): void };
@@ -33,13 +34,25 @@ function makeLink(): FakeLink {
   };
 }
 
-// The screen only needs setInterval, clearInterval and performance.now from the window.
-// The test calls the Tick by hand, so a round runs without real waiting.
+// The shell draws the room code and QR code in the lobby. These tests do not use the lobby drawing.
+const shell: ShellPart = {
+  drawQr: () => {},
+  info: () => ({ room: null }),
+  onInfo: () => () => {},
+};
+
+// The screen only needs setInterval, clearInterval, performance and the frame and window members
+// below. The test calls the Tick by hand, so a round runs without real waiting. The tests do not
+// run animation frames, so the play loop never draws in Node.
 function manualWindow(): { win: Window; tick(): void } {
   const timers = new Map<number, () => void>();
+  const frames = new Map<number, () => void>();
   let next = 1;
   const win = {
     performance,
+    innerWidth: 960,
+    innerHeight: 540,
+    devicePixelRatio: 1,
     setInterval: (fn: () => void) => {
       const id = next++;
       timers.set(id, fn);
@@ -48,6 +61,16 @@ function manualWindow(): { win: Window; tick(): void } {
     clearInterval: (id: number) => {
       timers.delete(id);
     },
+    requestAnimationFrame: (fn: () => void) => {
+      const id = next++;
+      frames.set(id, fn);
+      return id;
+    },
+    cancelAnimationFrame: (id: number) => {
+      frames.delete(id);
+    },
+    addEventListener: () => {},
+    removeEventListener: () => {},
   };
   return {
     win: win as unknown as Window,
@@ -61,12 +84,18 @@ function buttonLabels(app: HTMLElement): string[] {
   return [...app.querySelectorAll("button")].map((b) => b.textContent);
 }
 
+function buttonByLabel(app: HTMLElement, label: string): HTMLButtonElement {
+  const found = [...app.querySelectorAll("button")].find((b) => b.textContent === label);
+  if (found === undefined) throw new Error(`No button labelled ${label}`);
+  return found;
+}
+
 describe("mountGhostRunScreen", () => {
   it("the lobby shows the human Phone count and updates when a Phone connects", () => {
     const link = makeLink();
     const { win } = manualWindow();
     const app = document.createElement("div");
-    const screen = mountGhostRunScreen({ doc: document, win, app, link, wsUrl: "ws://test/ws" });
+    const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
 
     expect(app.textContent).toContain("Phones connected: 0");
     link.join(1);
@@ -78,7 +107,7 @@ describe("mountGhostRunScreen", () => {
     const link = makeLink();
     const { win } = manualWindow();
     const app = document.createElement("div");
-    const screen = mountGhostRunScreen({ doc: document, win, app, link, wsUrl: "ws://test/ws" });
+    const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
 
     for (let id = 1; id <= 4; id += 1) link.join(id);
     app.querySelector("button")?.click();
@@ -94,7 +123,7 @@ describe("mountGhostRunScreen", () => {
     const link = makeLink();
     const { win, tick } = manualWindow();
     const app = document.createElement("div");
-    const screen = mountGhostRunScreen({ doc: document, win, app, link, wsUrl: "ws://test/ws" });
+    const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
 
     for (let id = 1; id <= 4; id += 1) link.join(id);
     app.querySelector("button")?.click();
@@ -110,6 +139,33 @@ describe("mountGhostRunScreen", () => {
     expect(app.textContent).toMatch(/Outcome: (ESCAPED|LOST)/);
     expect(app.textContent).toContain("Clean waves:");
     expect(app.textContent).toContain("Snags:");
+    screen.dispose();
+  });
+
+  it("the playing view has one canvas, and Start and Another run call host.start() and host.playAgain()", () => {
+    const link = makeLink();
+    const { win, tick } = manualWindow();
+    const app = document.createElement("div");
+    const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
+
+    for (let id = 1; id <= 4; id += 1) link.join(id);
+    // With four humans the round deals at once, so the phase moves to playing.
+    buttonByLabel(app, "Start").click();
+    expect(app.querySelectorAll("canvas")).toHaveLength(1);
+    expect(app.textContent).toContain("Round clock:");
+
+    // No jumps are sent, so the round ends by the ticks alone.
+    const cap = 10_000;
+    let ticks = 0;
+    while (!buttonLabels(app).includes("Another run") && ticks < cap) {
+      tick();
+      ticks += 1;
+    }
+    expect(ticks).toBeLessThan(cap);
+
+    buttonByLabel(app, "Another run").click();
+    expect(app.querySelectorAll("canvas")).toHaveLength(0);
+    expect(app.textContent).toContain("Phones connected: 4");
     screen.dispose();
   });
 });
