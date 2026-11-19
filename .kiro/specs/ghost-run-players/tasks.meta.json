@@ -24,6 +24,18 @@
         "chatSessionId": "sess_8128de6f-da93-4fc3-adf5-ec72354c8582",
         "timestamp": 1795125061178
       }
+    ],
+    "3. Lobby_View hint, seat labels and update signature": [
+      {
+        "executionId": "63d25517-35b9-4887-90d8-7509a44398a5",
+        "chatSessionId": "sess_4c3bd76b-1ca6-408a-998e-f074b91d16eb",
+        "timestamp": 1795125112950
+      },
+      {
+        "executionId": "63d25517-35b9-4887-90d8-7509a44398a5",
+        "chatSessionId": "sess_4c3bd76b-1ca6-408a-998e-f074b91d16eb",
+        "timestamp": 1795125215323
+      }
     ]
   }
 }

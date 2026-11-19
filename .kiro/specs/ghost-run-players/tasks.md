@@ -30,7 +30,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - In `games/ghost-run/screen/frame.test.ts`, remove the `ghostNames` block. Add `lobbyStatusText` cases: Start is enabled with no human and `phantoms: 3`; Start is disabled with no human and `phantoms: 0`; Start is enabled with a human; and no notice text mentions Phantoms when `phantoms` is 0.
   - _Requirements: 1.6, 1.7, 3.1, 3.2, 4.5, 4.6, 4.8, 4.9_
 
-- [ ] 3. Lobby_View hint, seat labels and update signature
+- [x] 3. Lobby_View hint, seat labels and update signature
   - In `games/ghost-run/screen/lobby-view.ts`, set the Lobby_Hint to the fixed text "1-4 players. Play solo to practise." Remove the text "Empty seats run as Phantoms · Press Start".
   - Draw the seat row with 4 seats. Seat `k` below `humans` is solid and shows `names[k]` from the view. Seats from `humans` up to `humans + min(phantoms, 4 - humans)` are dashed and labelled "Phantom". Every other seat is dashed with no label.
   - Change `update(view)` so it takes `names` from the view. Remove the second argument, and update the call in `games/ghost-run/screen.ts` to match.

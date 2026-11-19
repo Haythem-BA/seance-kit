@@ -109,7 +109,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     }
 
     if (v.phase === "lobby") {
-      lobby.update(v, v.names);
+      lobby.update(v);
     } else if (v.phase === "ended" && v.state !== null && v.state.result !== null) {
       end.update(v.state.result);
     }

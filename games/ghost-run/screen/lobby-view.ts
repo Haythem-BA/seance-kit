@@ -22,14 +22,17 @@ export type LobbyViewParts = {
   host: Pick<RoundHost, "start">;
 };
 
-/** The Host_View fields the lobby reads. */
-export type LobbyViewState = Pick<HostView, "humans" | "phantoms" | "waiting" | "joinFailed">;
+/** The Host_View fields the lobby reads. `names` lists the human names in slot order. */
+export type LobbyViewState = Pick<
+  HostView,
+  "humans" | "names" | "phantoms" | "waiting" | "joinFailed"
+>;
 
 export type LobbyView = {
   /** The stage div. The screen attaches it while the phase is `lobby`. */
   element: HTMLElement;
-  /** Shows the view. `names` is the ghost name list from ghostNames, one entry per seat. */
-  update(view: LobbyViewState, names: readonly string[]): void;
+  /** Shows the view. The seat names come from `view.names`. */
+  update(view: LobbyViewState): void;
   dispose(): void;
 };
 
@@ -235,7 +238,7 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   stage.append(start);
 
   const hint = place(doc.createElement("div"), 424, 512, 480, 18);
-  hint.textContent = "Empty seats run as Phantoms \u00B7 Press Start";
+  hint.textContent = "1-4 players. Play solo to practise.";
   hint.style.font = `600 14px ${FONTS.textStack}`;
   hint.style.lineHeight = "18px";
   hint.style.color = PALETTE.linen;
@@ -261,42 +264,49 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   refreshRoom();
   const offInfo = shell.onInfo(refreshRoom);
 
-  function renderSeats(view: LobbyViewState, names: readonly string[]): void {
+  function renderSeats(view: LobbyViewState): void {
     seats.replaceChildren();
+    // Seats from `humans` up to `phantomEnd` (exclusive) are Phantom seats. Every seat after that is
+    // empty, with no label.
+    const phantomEnd = view.humans + Math.min(view.phantoms, SEAT_CENTRES.length - view.humans);
     SEAT_CENTRES.forEach((cx, k) => {
-      const isHuman = k < view.humans;
-      const name = isHuman ? (names[k] ?? "") : "Phantom";
-      const tag = place(
-        doc.createElement("div"),
-        cx - nameTagWidth(name) / 2,
-        TAG_TOP,
-        nameTagWidth(name),
-        TAG_H,
-      );
-      tag.style.borderRadius = "3px";
-      tag.style.font = `800 13px ${FONTS.textStack}`;
-      tag.style.lineHeight = `${String(TAG_H)}px`;
-      tag.style.textAlign = "center";
-      tag.style.whiteSpace = "nowrap";
-      if (isHuman) {
-        tag.style.background = SEAT_COLOURS[k] ?? PALETTE.linen;
-        tag.style.color = PALETTE.ink;
-        tag.textContent = name;
-      } else {
-        tag.style.border = `1.5px dashed ${PALETTE.linen}`;
-        tag.style.color = PALETTE.linen;
-        tag.textContent = "Phantom";
+      const solid = k < view.humans;
+      const phantomSeat = !solid && k < phantomEnd;
+      if (solid || phantomSeat) {
+        const label = solid ? (view.names[k] ?? "") : "Phantom";
+        const tag = place(
+          doc.createElement("div"),
+          cx - nameTagWidth(label) / 2,
+          TAG_TOP,
+          nameTagWidth(label),
+          TAG_H,
+        );
+        tag.dataset.seatLabel = String(k);
+        tag.style.borderRadius = "3px";
+        tag.style.font = `800 13px ${FONTS.textStack}`;
+        tag.style.lineHeight = `${String(TAG_H)}px`;
+        tag.style.textAlign = "center";
+        tag.style.whiteSpace = "nowrap";
+        if (solid) {
+          tag.style.background = SEAT_COLOURS[k] ?? PALETTE.linen;
+          tag.style.color = PALETTE.ink;
+        } else {
+          tag.style.border = `1.5px dashed ${PALETTE.linen}`;
+          tag.style.color = PALETTE.linen;
+        }
+        tag.textContent = label;
+        seats.append(tag);
       }
-      seats.append(tag);
 
       const icon = place(doc.createElement("div"), cx - GHOST_W / 2, GHOST_TOP, GHOST_W, GHOST_H);
-      icon.append(ghostIcon(doc, isHuman ? (SEAT_COLOURS[k] ?? null) : null));
+      icon.dataset.seat = String(k);
+      icon.append(ghostIcon(doc, solid ? (SEAT_COLOURS[k] ?? null) : null));
       seats.append(icon);
     });
   }
 
-  function update(view: LobbyViewState, names: readonly string[]): void {
-    renderSeats(view, names);
+  function update(view: LobbyViewState): void {
+    renderSeats(view);
     const status = lobbyStatusText(view);
     start.textContent = status.startLabel;
     start.disabled = status.startDisabled;
