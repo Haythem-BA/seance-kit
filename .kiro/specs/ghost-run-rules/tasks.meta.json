@@ -48,6 +48,18 @@
         "chatSessionId": "sess_550dc82d-eb23-43ac-8e0a-48c723ba1fad",
         "timestamp": 1795051415889
       }
+    ],
+    "5. Phantom jump rule and round tests (rules/phantom.ts)": [
+      {
+        "executionId": "28a71cd2-ce14-45be-b399-dbb479279359",
+        "chatSessionId": "sess_e1bb940e-48b1-44eb-a90a-560f9c331329",
+        "timestamp": 1795051495051
+      },
+      {
+        "executionId": "28a71cd2-ce14-45be-b399-dbb479279359",
+        "chatSessionId": "sess_e1bb940e-48b1-44eb-a90a-560f9c331329",
+        "timestamp": 1795051605230
+      }
     ]
   },
   "waves": [

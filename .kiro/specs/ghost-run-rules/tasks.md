@@ -28,7 +28,7 @@ The rules have no DOM, timers, network calls or `Math.random`. All tests are exa
   - Create `games/ghost-run/rules/step.test.ts` with one test per numbered example in Requirement 4 (gap changes, clean pass, slow period start and extension, distance at normal and slow speed) and per example in Requirement 5 (LOST, Door placement, Door visibility at 54.99 s and 55 s, ESCAPED at 44.9 m and 45.0 m, the `result` shape, and an ended round returning the same state).
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
-- [ ] 5. Phantom jump rule and round tests (rules/phantom.ts)
+- [x] 5. Phantom jump rule and round tests (rules/phantom.ts)
   - Create `games/ghost-run/rules/phantom.ts` with `phantomJumpTime(arrival, r, width?)`, which throws a `RangeError` for a negative width, and `phantomJump(t0, k, r, width?)`, which computes its arrival as `t0 + k × GHOST_SPACING_S` and returns `{ ghost: k, time }`. The file imports only the types and constants listed in Requirement 6.
   - Create `games/ghost-run/rules/phantom.test.ts` with the unit examples for Requirements 6.1 to 6.3. Include the check that `phantomJump` gives the same time as `arrivalTime` from `wave.ts`, and that a Phantom jump passed to `step` gives the same state as the matching phone jump.
   - In the same file, add the three round tests. Run `newRound(1, S)` with one ghost, draw one `r` per obstacle from `createRng(S)`, and step with `dt = 0.05`, passing jumps with `time ≤ state.time + dt`, until a result is set or 10000 steps have run.
