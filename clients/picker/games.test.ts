@@ -11,13 +11,14 @@ describe("GAMES", () => {
     expect(first.href).toBe("/spirit-board/");
   });
 
-  // **Validates: Requirements 3.2**
-  it("follows with Ghost Run as coming soon, with no href", () => {
+  // **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7**
+  it("follows with Ghost Run as a live game linking to /ghost-run/", () => {
     const second = GAMES[1];
+    expect(second.id).toBe("ghost-run");
     expect(second.name).toBe("Ghost Run");
     expect(second.line).toBe("Jump together, escape the Shroud");
-    expect(second.status).toBe("coming-soon");
-    expect(second.href).toBeUndefined();
+    expect(second.status).toBe("live");
+    expect(second.href).toBe("/ghost-run/");
   });
 
   // **Validates: Requirements 5.3**

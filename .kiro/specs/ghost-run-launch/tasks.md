@@ -8,7 +8,7 @@ The design has no Correctness Properties section, so no property-based tests are
 
 ## Tasks
 
-- [ ] 1. Picker card and tests
+- [x] 1. Picker card and tests
   - In `clients/picker/games.ts`, change the Ghost Run entry (`id` "ghost-run") to status "live" and href "/ghost-run/". Keep `name`, `line`, `picture` and its position as the second entry.
   - Read `clients/picker/picker.ts` and check that it renders a live entry as an `<a class="card-live">` with that href. If it does not, fix `picker.ts` so it does, and say in the final report which change was needed. The design expects no change to `picker.ts`.
   - In `clients/picker/games.test.ts`, assert that the Ghost Run entry has status "live" and href "/ghost-run/". Remove any assertion that it is "coming-soon".
