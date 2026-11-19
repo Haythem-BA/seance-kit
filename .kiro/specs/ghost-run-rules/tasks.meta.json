@@ -60,6 +60,18 @@
         "chatSessionId": "sess_e1bb940e-48b1-44eb-a90a-560f9c331329",
         "timestamp": 1795051605230
       }
+    ],
+    "6. Checkpoint - Ghost Run rules complete": [
+      {
+        "executionId": "c39a759a-310d-450c-9b94-bc1b1f3033c8",
+        "chatSessionId": "sess_52f6ba9f-6c8b-4e37-94c7-3171abdab863",
+        "timestamp": 1795051665046
+      },
+      {
+        "executionId": "c39a759a-310d-450c-9b94-bc1b1f3033c8",
+        "chatSessionId": "sess_52f6ba9f-6c8b-4e37-94c7-3171abdab863",
+        "timestamp": 1795051679248
+      }
     ]
   },
   "waves": [

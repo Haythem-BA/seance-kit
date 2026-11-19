@@ -36,7 +36,7 @@ The rules have no DOM, timers, network calls or `Math.random`. All tests are exa
     - Width 0 round: check `cleanWaves === 20` and `snags === 0`.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
 
-- [ ] 6. Checkpoint - Ghost Run rules complete
+- [x] 6. Checkpoint - Ghost Run rules complete
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 1.1, 2.1, 3.1, 4.1, 5.1, 6.1_
 
