@@ -18,6 +18,7 @@
     "clients",
     "games",
     "tests",
+    "tools",
     "vite.config.ts",
     "vitest.config.ts"
   ],

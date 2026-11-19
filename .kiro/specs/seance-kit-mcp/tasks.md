@@ -8,7 +8,7 @@ All tests are example tests. The plan has no property-based tests (Requirement 6
 
 ## Tasks
 
-- [ ] 1. Dependencies, tsconfig, limits and settings parser
+- [x] 1. Dependencies, tsconfig, limits and settings parser
   - Run `npm install --save-exact @modelcontextprotocol/sdk@1.32.2 zod@4.6.7` at the workspace root. This updates the root `package.json` and `package-lock.json`. Create no `package.json` or lockfile under `tools/mcp/`.
   - Add `"tools"` to the `include` list in `tsconfig.json`.
   - Create `tools/mcp/limits.ts` with the constants table from `design.md`: the ghost, rounds, miss rate, timing, seed, timeout and worker tick values. It imports nothing.
