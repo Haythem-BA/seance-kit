@@ -417,3 +417,28 @@ describe("preparePhonePage", () => {
     expect(injectPhoneStyle).toHaveBeenCalledWith(document);
   });
 });
+
+describe("full phone check", () => {
+  it("runs ghost-index, snag, round-end and lobby in order and shows each view", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
+    expect(positionOf(s.view)).toBe("3rd in the row");
+
+    s.fake.emitPrivate({ k: "snag" });
+    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(s.view.textContent).toContain("The team is hauling you over");
+    s.timer.advance(1000);
+    expect(positionOf(s.view)).toBe("3rd in the row"); // the held Ghost_Index returns the Phone to Play
+
+    s.fake.emitPrivate({ k: "round-end", outcome: "ESCAPED", distance: 42.9, snags: 3 });
+    expect(s.view.querySelector("h2")?.textContent).toBe("ESCAPED!");
+    expect(s.view.querySelector(".end-distance")?.textContent).toBe("42 m run");
+    expect(s.view.querySelector(".end-snags")?.textContent).toBe("3 snags");
+
+    s.fake.emitPrivate({ k: "phase", ph: "lobby" });
+    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    phone.dispose();
+  });
+});

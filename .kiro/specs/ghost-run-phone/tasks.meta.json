@@ -60,6 +60,18 @@
         "chatSessionId": "sess_acf35cb4-8d24-4151-a70b-f1622523b233",
         "timestamp": 1795059594557
       }
+    ],
+    "6. Full phone check": [
+      {
+        "executionId": "caaa112a-296f-4f0b-bc79-f0cef402653a",
+        "chatSessionId": "sess_e8df5ac0-8f6d-4103-ad9c-46bc1f32a824",
+        "timestamp": 1795059657163
+      },
+      {
+        "executionId": "caaa112a-296f-4f0b-bc79-f0cef402653a",
+        "chatSessionId": "sess_e8df5ac0-8f6d-4103-ad9c-46bc1f32a824",
+        "timestamp": 1795059742161
+      }
     ]
   }
 }

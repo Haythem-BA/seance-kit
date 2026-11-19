@@ -45,7 +45,7 @@ The Round_Host, the rules and the Screen are not changed by this spec. The phone
   - Add the examples to `views.test.ts` and `phone.test.ts`: the watch text; the ESCAPED and CAUGHT titles; `NaN` and string values show "0"; markup in a message is shown as literal text and creates no elements; `dispose()` clears the view and no view is drawn afterwards.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8_
 
-- [ ] 6. Full phone check
+- [x] 6. Full phone check
   - In `games/ghost-run/phone.test.ts`, add one test that sends this sequence through `mountGhostRunPhone` with a fake link and a fake timer: `ghost-index` (ghost 2), `snag`, `round-end` (ESCAPED, with distance and snags), and `phase` lobby.
   - After each message, assert the view text: Play shows "3rd in the row"; Snagged shows its text; End shows "ESCAPED!" with the numbers; Ready shows "YOU ARE A GHOST". Advance the fake timer by 1000 ms during the snag step.
   - Run `npx tsc --noEmit` and `npx vitest --run`. Fix any failure in the phone files.
