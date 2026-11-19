@@ -19,7 +19,7 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
     - Run `vitest --run kit/inputs` to confirm the existing input tests still load
     - _Requirements: 1.1, 1.4, 1.7, 2.1, 3.1, 3.2, 4.3_
 
-- [ ] 2. Flick_Detector
+- [x] 2. Flick_Detector
   - [x] 2.1 Build the Flick_Detector (kit/inputs/flick.ts)
     - Create `kit/inputs/flick.ts` with the `Vec3` and `FlickState` types, `INITIAL_FLICK` (`armed: true`, all other fields null) and `detectFlick(state, t, reading)` that returns `{ state, flick }`
     - Implement all seven steps of `detectFlick` from the design, in order:
@@ -34,7 +34,7 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
     - Run `tsc --noEmit`
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.8, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
 
-  - [ ] 2.2 Test the Flick_Detector on the five sample arrays (kit/inputs/flick.test.ts)
+  - [x] 2.2 Test the Flick_Detector on the five sample arrays (kit/inputs/flick.test.ts)
     - Create `kit/inputs/flick.test.ts` with a helper that feeds one array at 16.7 ms steps (`t = 16.7 × k`) and returns the times of the readings with `flick: true`. Each array uses `x = y = 0`, and `z` is the `accelerationIncludingGravity.z` value
     - Flick array: `k = 0..19`, `z = 9.8`, except `z = 17.8` at `k = 10`. Expect exactly one Flick at 167 ms
     - Sign-flipped flick: the flick array with every x, y and z negated. Expect one Flick at 167 ms
