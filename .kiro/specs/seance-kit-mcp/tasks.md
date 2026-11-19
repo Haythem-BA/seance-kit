@@ -83,7 +83,7 @@ All tests are example tests. The plan has no property-based tests (Requirement 6
     - This check is not a safety test. It only catches simple wiring drift.
     - _Requirements: 5.1, 5.2, 5.5, 5.6, 5.7_
 
-- [ ] 7. Checkpoint
+- [x] 7. Checkpoint
   - Run `npx tsc --noEmit` from the workspace root. It must pass.
   - Run `npx vitest --run` from the workspace root. It must pass. Do not use watch mode.
   - _Requirements: all requirements (1.1 to 5.7 and 6.1 to 6.9)_
