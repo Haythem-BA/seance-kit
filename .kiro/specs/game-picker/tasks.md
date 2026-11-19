@@ -63,7 +63,7 @@ Each task is one commit. Tasks in the same wave touch different files and can ru
     - Give each changed test a title that names Requirement 5.5 or 5.6
     - _Requirements: 5.5, 5.6_
 
-- [ ] 6. Checkpoint - Picker complete
+- [x] 6. Checkpoint - Picker complete
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

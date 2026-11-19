@@ -143,6 +143,18 @@
         "chatSessionId": "sess_bf80b1f5-36dc-4fdb-be1d-2564d2886dd8",
         "timestamp": 1795047265621
       }
+    ],
+    "6. Checkpoint - Picker complete": [
+      {
+        "executionId": "a890b4cc-bb03-4121-b786-472e110cc27d",
+        "chatSessionId": "sess_b6532e86-32a8-49d1-8f68-65542485e46d",
+        "timestamp": 1795048460043
+      },
+      {
+        "executionId": "a890b4cc-bb03-4121-b786-472e110cc27d",
+        "chatSessionId": "sess_b6532e86-32a8-49d1-8f68-65542485e46d",
+        "timestamp": 1795048477795
+      }
     ]
   }
 }
