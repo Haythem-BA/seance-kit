@@ -18,7 +18,7 @@ The rules have no DOM, timers, network calls or `Math.random`. All tests are exa
   - Create `games/ghost-run/rules/course.test.ts` covering Seeds 1, 2 and 3 offsets, equality for repeated seeds, Seeds 1 and 2 differing, the `t0` range for Seeds 0, 1, 2 and 2147483647, the throw for 1.5, NaN, Infinity and "1", and a run of Seed 1 with `Math.random` replaced by a throwing function.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-- [ ] 3. Wave timing and jump credit (rules/wave.ts)
+- [x] 3. Wave timing and jump credit (rules/wave.ts)
   - Create `games/ghost-run/rules/wave.ts` with `ghostCount`, `arrivalTime`, `jumpWindow`, `closeTime` and `creditJump`, using the types `JumpEvent`, `JumpWindow` and `Credits` from the design. A jump outside the open windows, or with an invalid ghost index, changes nothing.
   - Create `games/ghost-run/rules/wave.test.ts` with the examples from the design: clamping of the ghost count, arrival and window values, close times for 1 and 4 ghosts, a jump on a window edge, a repeated jump in one window, a jump for a ghost outside the count, and a jump in an obstacle below `openFrom`.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_

@@ -24,6 +24,18 @@
         "chatSessionId": "sess_6cab4850-7ba0-4ec8-95c1-9984203e7e06",
         "timestamp": 1795051042649
       }
+    ],
+    "3. Wave timing and jump credit (rules/wave.ts)": [
+      {
+        "executionId": "798f5154-fca8-4c39-832f-4a398ca91007",
+        "chatSessionId": "sess_f7a5afa5-de67-4920-8bfd-dcebfc43dc36",
+        "timestamp": 1795051103050
+      },
+      {
+        "executionId": "798f5154-fca8-4c39-832f-4a398ca91007",
+        "chatSessionId": "sess_f7a5afa5-de67-4920-8bfd-dcebfc43dc36",
+        "timestamp": 1795051201208
+      }
     ]
   },
   "waves": [
