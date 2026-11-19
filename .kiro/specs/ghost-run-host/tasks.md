@@ -17,7 +17,7 @@ The rules in `games/ghost-run/rules/` and `games/ghost-run/constants.ts` come fr
   - Create `games/ghost-run/host/jump-input.test.ts` with these examples: `validCounter` on `[3, 1]`, `[-1, 0]`, `[1.5, 0]`, `["3"]` and `[]`; a counter going from 5 to 8 gives three events with the same time and sets last to 8; a counter that does not rise gives no event and sets last; input in the lobby or ended phase stores the baseline and emits nothing; round start sets last to the baseline, or to 0 for a Phone with no baseline.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 3.2, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8_
 
-- [ ] 2. Phantom jump schedule
+- [x] 2. Phantom jump schedule
   - Create `games/ghost-run/host/phantom-jumps.ts` with `schedulePhantomJumps` and `takeDue`. Build each jump with `phantomJump` from `rules/phantom.ts`, so the timing rule is not repeated. Draw all random values in obstacle-major order, and sort the result by time with a stable sort.
   - Create `games/ghost-run/host/phantom-jumps.test.ts` with these examples: two Phantom ghosts on a four-obstacle course give 8 events, 4 per Phantom, sorted by time; a recording random source shows the draws come in obstacle order, then ascending ghost index; `takeDue` passes each event once across successive calls and never passes an event whose time is after `end`.
   - _Requirements: 5.1, 5.2, 5.3_
