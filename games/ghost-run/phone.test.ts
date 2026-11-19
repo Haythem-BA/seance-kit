@@ -2,8 +2,20 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
-import { GHOST_COLOURS, mountGhostRunPhone } from "./phone.ts";
+import { ensureFonts } from "./look/fonts.ts";
+import { injectPhoneStyle } from "./look/phone-style.ts";
+import { GHOST_COLOURS, mountGhostRunPhone, preparePhonePage } from "./phone.ts";
 import type { GhostRunPhoneParts } from "./phone.ts";
+
+// The two page-prep modules are replaced by mocks so the test can check how preparePhonePage calls them.
+vi.mock("./look/fonts.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./look/fonts.ts")>()),
+  ensureFonts: vi.fn(() => Promise.resolve()),
+}));
+vi.mock("./look/phone-style.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./look/phone-style.ts")>()),
+  injectPhoneStyle: vi.fn(),
+}));
 
 // A link that records setInput calls and lets the test emit events to the phone.
 function fakeLink() {
@@ -94,5 +106,15 @@ describe("mountGhostRunPhone", () => {
     document.dispatchEvent(new Event("pointerdown"));
     expect(s.fake.inputs).toContainEqual([1, 1]);
     phone.dispose();
+  });
+});
+
+describe("preparePhonePage", () => {
+  it("calls ensureFonts and injectPhoneStyle once each, with the document", () => {
+    preparePhonePage(document);
+    expect(ensureFonts).toHaveBeenCalledTimes(1);
+    expect(ensureFonts).toHaveBeenCalledWith(document);
+    expect(injectPhoneStyle).toHaveBeenCalledTimes(1);
+    expect(injectPhoneStyle).toHaveBeenCalledWith(document);
   });
 });

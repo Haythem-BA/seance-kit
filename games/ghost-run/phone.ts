@@ -9,9 +9,21 @@ import type { Timer } from "../../kit/outputs/flash.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { Json, Ms } from "../../kit/sync/messages.ts";
 import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
+import { ensureFonts } from "./look/fonts.ts";
+import { injectPhoneStyle } from "./look/phone-style.ts";
 
 // One fixed colour per ghost index. They are distinct and are not theme colours.
 export const GHOST_COLOURS: readonly string[] = ["#e4572e", "#29b6f6", "#9ccc65", "#ffca28"];
+
+/**
+ * Prepares the Ghost Run phone page once, before the Phone_Shell starts: loads the fonts and adds
+ * the Phone_Style. The page entry calls it, so the start and join views are styled too.
+ */
+export function preparePhonePage(doc: Document): void {
+  // ensureFonts never rejects. A failed font load keeps the fallback stacks.
+  void ensureFonts(doc);
+  injectPhoneStyle(doc);
+}
 
 export type GhostRunPhoneParts = {
   doc: Document;

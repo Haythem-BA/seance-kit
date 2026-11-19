@@ -17,7 +17,7 @@ The Round_Host, the rules and the Screen are not changed by this spec. The phone
   - Create `games/ghost-run/phone/text.test.ts` with examples: `positionText` for 0 to 3, `formatRoundEnd` for finite numbers, `NaN`, strings and missing fields.
   - _Requirements: 1.2, 3.3, 4.1, 4.2, 4.7, 6.4, 6.5_
 
-- [ ] 2. Phone style and page preparation
+- [x] 2. Phone style and page preparation
   - Create `games/ghost-run/look/phone-style.ts` with `phoneStyleText` and `injectPhoneStyle(doc)`. The CSS sets the body background to `#2B3F73` and the body text colour to `#F3E7CF`, with the Figtree body stack from `FONTS`. Titles and buttons use the Londrina Solid stack. The CSS styles `#app > section`, `.ghost-run-view`, `.join-form` and `button`. Buttons are mustard with ink text, a 2 px ink outline and a minimum height of 56 px. The view size is fixed at 390 x 664 px, and `.ghost-run-view` has a minimum height of 100vh.
   - Create `games/ghost-run/look/phone-style.test.ts` with examples: the CSS text contains those values, and calling `injectPhoneStyle` twice adds one style element.
   - Export `preparePhonePage(doc)` from `games/ghost-run/phone.ts`. It calls `ensureFonts(doc)` from `look/fonts.ts` and then `injectPhoneStyle(doc)`. Add the test to `games/ghost-run/phone.test.ts` with both modules spied, checking that each is called once with that document.
