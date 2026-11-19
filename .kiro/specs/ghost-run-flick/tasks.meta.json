@@ -1,0 +1,13 @@
+{
+  "pbtResults": {},
+  "executionHistory": {},
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["2.1"] },
+    { "id": 2, "tasks": ["2.2"] },
+    { "id": 3, "tasks": ["3.1"] },
+    { "id": 4, "tasks": ["3.2"] },
+    { "id": 5, "tasks": ["4.1"] },
+    { "id": 6, "tasks": ["5"] }
+  ]
+}
