@@ -24,6 +24,18 @@
         "chatSessionId": "sess_6d218b63-c3f5-46eb-8311-7476221e8117",
         "timestamp": 1795053033020
       }
+    ],
+    "3. Round_Host with a fake link": [
+      {
+        "executionId": "50784450-eedb-4573-a801-928020b47bf8",
+        "chatSessionId": "sess_61131d11-6397-48f6-b7e9-c74b07c807e4",
+        "timestamp": 1795053110098
+      },
+      {
+        "executionId": "50784450-eedb-4573-a801-928020b47bf8",
+        "chatSessionId": "sess_61131d11-6397-48f6-b7e9-c74b07c807e4",
+        "timestamp": 1795053350801
+      }
     ]
   }
 }

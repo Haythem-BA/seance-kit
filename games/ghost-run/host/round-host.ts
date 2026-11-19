@@ -1,0 +1,297 @@
+// The Round_Host (screen side) for Ghost Run. It owns the lobby, the Start flow,
+// the round loop, the Phantom seats and the messages. The link, clock, scheduler,
+// random source and Phantom factory come in through deps, so a test can run a
+// whole round in Node. It holds no socket, timer or page code.
+
+import type { Phantom } from "../../../kit/phantoms/phantom.ts";
+import type { Cancel, Ms, PlayerId } from "../../../kit/sync/messages.ts";
+import type { PlayerEntry, ScreenLink } from "../../../kit/sync/screen-link.ts";
+import { newRound, step } from "../rules/step.ts";
+import type { RoundResult, RoundState } from "../rules/step.ts";
+import type { JumpEvent } from "../rules/wave.ts";
+import { DT_S, HOST_TICK_MS, PHANTOM_JOIN_LIMIT_MS, SEATS } from "./host-constants.ts";
+import { countJumps, startCounters, storeBaseline, validCounter } from "./jump-input.ts";
+import type { Counters } from "./jump-input.ts";
+import { schedulePhantomJumps, takeDue } from "./phantom-jumps.ts";
+
+const PHANTOM_NAMES: readonly string[] = ["Beatrice", "Cornelius", "Dorothea", "Ezra"];
+
+/** The name of the Phantom for ghost index k (Requirement 2.5). */
+export function phantomName(k: number): string {
+  const name = PHANTOM_NAMES[k];
+  if (name === undefined) throw new RangeError(`No Phantom name for ghost index ${String(k)}`);
+  return name;
+}
+
+export type HostLink = Pick<
+  ScreenLink,
+  | "onInput"
+  | "onPlayers"
+  | "players"
+  | "room"
+  | "status"
+  | "sendPrivate"
+  | "broadcast"
+  | "lock"
+  | "unlock"
+  | "kick"
+>;
+
+export type PhantomSeat = Pick<Phantom, "join" | "close" | "id">;
+
+export type RoundHostDeps = {
+  link: HostLink;
+  now: () => Ms; // used only for the Phantom join limit
+  every: (ms: Ms, fn: () => void) => Cancel; // the kit Scheduler shape, called with HOST_TICK_MS
+  random: () => number; // [0, 1)
+  newPhantom: () => PhantomSeat; // one fresh Phantom per call
+};
+
+export type HostPhase = "lobby" | "playing" | "ended";
+
+export type HostView = {
+  phase: HostPhase;
+  waiting: boolean; // Phantoms of a Start press are joining
+  joinFailed: boolean; // the Phantoms failed to join, until the next Start press
+  humans: number; // connected human Phones
+  state: RoundState | null;
+};
+
+export type RoundHost = {
+  start(): "started" | "waiting" | "ignored";
+  playAgain(): void; // the Another run button, Ended only
+  readonly view: HostView;
+  onChange(fn: () => void): Cancel;
+  dispose(): void;
+};
+
+type Seat = { id: PlayerId; slot: number };
+
+type Waiting = { pressedAt: Ms; snapshot: Seat[]; seats: PhantomSeat[] };
+
+export function createRoundHost(deps: RoundHostDeps): RoundHost {
+  const { link } = deps;
+  const changeListeners = new Set<() => void>();
+  let state: RoundState | null = null; // null in the Lobby
+  let disposed = false;
+  let joinFailed = false;
+  let waiting: Waiting | null = null;
+  let roundSeats: PhantomSeat[] = [];
+  let ghostIds: PlayerId[] = []; // ghostIds[k] is the Human_Ghost at index k
+  let counters: Counters = new Map();
+  let pendingJumps: JumpEvent[] = [];
+  let phantomJumps: JumpEvent[] = [];
+  let cursor = 0;
+
+  function phaseOf(): HostPhase {
+    if (state === null) return "lobby";
+    return state.result === null ? "playing" : "ended";
+  }
+
+  function notify(): void {
+    for (const fn of [...changeListeners]) fn();
+  }
+
+  function isOwnPhantom(id: PlayerId): boolean {
+    return [...(waiting?.seats ?? []), ...roundSeats].some((seat) => seat.id === id);
+  }
+
+  /** Connected Players that are not own Phantoms. */
+  function humans(): PlayerEntry[] {
+    return link.players.filter((p) => p.st === "connected" && !isOwnPhantom(p.id));
+  }
+
+  function connectedSeat(seat: PhantomSeat): boolean {
+    const id = seat.id;
+    return id !== null && link.players.some((p) => p.id === id && p.st === "connected");
+  }
+
+  /** Kick every seat that has an id, then close every seat. */
+  function releaseSeats(seats: readonly PhantomSeat[]): void {
+    for (const seat of seats) {
+      if (seat.id !== null) link.kick(seat.id);
+    }
+    for (const seat of seats) seat.close();
+  }
+
+  function deal(snapshot: readonly Seat[], seats: readonly PhantomSeat[]): void {
+    const h = Math.min(snapshot.length, SEATS);
+    const seed = Math.floor(deps.random() * 2 ** 32); // the first random draw of the round
+    state = newRound(SEATS, seed);
+    link.lock();
+    ghostIds = snapshot.slice(0, h).map((s) => s.id);
+    counters = startCounters(counters, new Set(ghostIds));
+    roundSeats = [...seats];
+    const phantomGhosts = seats.map((_, i) => h + i);
+    phantomJumps = schedulePhantomJumps(state.course, phantomGhosts, deps.random);
+    cursor = 0;
+    pendingJumps = [];
+
+    ghostIds.forEach((id, k) => {
+      link.sendPrivate(id, { k: "ghost-index", ghost: k, seats: SEATS });
+    });
+    if (humans().length > SEATS) {
+      for (const p of humans()) {
+        if (!ghostIds.includes(p.id)) link.sendPrivate(p.id, { k: "watch" });
+      }
+    }
+  }
+
+  function failJoin(w: Waiting): void {
+    waiting = null;
+    releaseSeats(w.seats);
+    joinFailed = true;
+    notify();
+  }
+
+  function tick(): void {
+    if (disposed) return;
+
+    if (waiting !== null) {
+      const w = waiting;
+      if (w.seats.every(connectedSeat)) {
+        waiting = null;
+        deal(w.snapshot, w.seats);
+      } else if (deps.now() - w.pressedAt >= PHANTOM_JOIN_LIMIT_MS) {
+        failJoin(w);
+        return;
+      } else {
+        return;
+      }
+      notify();
+      return;
+    }
+
+    if (state === null || state.result !== null) return;
+
+    const end = state.time + DT_S;
+    const due = takeDue(phantomJumps, cursor, end);
+    cursor = due.cursor;
+    const jumps = [...pendingJumps, ...due.due];
+    pendingJumps = [];
+
+    const prev = state;
+    const prevResolved = prev.resolved;
+    const next = step(prev, DT_S, jumps);
+    state = next;
+
+    for (let i = prevResolved; i < next.resolved; i += 1) {
+      for (let k = 0; k < ghostIds.length; k += 1) {
+        if (next.credits[i]?.[k] !== true) {
+          link.sendPrivate(ghostIds[k], { k: "snag" });
+        }
+      }
+    }
+
+    if (next.result !== null) {
+      const r: RoundResult = next.result;
+      link.broadcast({
+        k: "round-end",
+        outcome: r.outcome,
+        distance: r.distance,
+        cleanWaves: r.cleanWaves,
+        snags: r.snags,
+      });
+    }
+    notify();
+  }
+
+  const cancelTick = deps.every(HOST_TICK_MS, tick);
+  const cancels: Cancel[] = [
+    link.onInput((from, v) => onInput(from, v)),
+    link.onPlayers(() => notify()),
+  ];
+
+  function onInput(from: PlayerId, v: readonly number[]): void {
+    if (disposed) return;
+    const n = validCounter(v);
+    if (n === null) return;
+    if (isOwnPhantom(from)) return;
+
+    if (state === null || state.result !== null) {
+      counters = storeBaseline(counters, from, n);
+      return;
+    }
+    const k = ghostIds.indexOf(from);
+    if (k < 0) return; // a Watcher: no event, no change
+    const r = countJumps(counters, from, n, k, state.time);
+    counters = r.counters;
+    pendingJumps.push(...r.events);
+  }
+
+  return {
+    start() {
+      if (disposed || state !== null || waiting !== null) return "ignored";
+      const room = link.room;
+      if (link.status !== "ready" || room === null) return "ignored";
+      const snapshot: Seat[] = humans()
+        .map((p) => ({ id: p.id, slot: p.slot }))
+        .sort((a, b) => a.slot - b.slot);
+      if (snapshot.length === 0) return "ignored";
+
+      joinFailed = false;
+      const h = Math.min(snapshot.length, SEATS);
+      if (h === SEATS) {
+        deal(snapshot, []);
+        notify();
+        return "started";
+      }
+
+      const seats: PhantomSeat[] = [];
+      for (let k = h; k < SEATS; k += 1) {
+        const seat = deps.newPhantom();
+        seats.push(seat);
+        try {
+          seat.join(room.code, phantomName(k));
+        } catch {
+          // A join that throws counts as not joined. The wait still runs the full limit.
+        }
+      }
+      waiting = { pressedAt: deps.now(), snapshot, seats };
+      notify();
+      return "waiting";
+    },
+
+    playAgain() {
+      if (disposed || state === null || state.result === null) return;
+      releaseSeats(roundSeats);
+      roundSeats = [];
+      state = null;
+      ghostIds = [];
+      pendingJumps = [];
+      phantomJumps = [];
+      cursor = 0;
+      link.unlock();
+      link.broadcast({ k: "phase", ph: "lobby" });
+      notify();
+    },
+
+    get view(): HostView {
+      return {
+        phase: phaseOf(),
+        waiting: waiting !== null,
+        joinFailed,
+        humans: humans().length,
+        state,
+      };
+    },
+
+    onChange(fn) {
+      changeListeners.add(fn);
+      return () => {
+        changeListeners.delete(fn);
+      };
+    },
+
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelTick();
+      for (const cancel of cancels) cancel();
+      for (const seat of [...(waiting?.seats ?? []), ...roundSeats]) seat.close();
+      waiting = null;
+      roundSeats = [];
+      changeListeners.clear();
+    },
+  };
+}
