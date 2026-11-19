@@ -60,6 +60,66 @@
         "chatSessionId": "sess_cdbce83d-01c4-4260-b5e5-392f6c8715b9",
         "timestamp": 1795131415858
       }
+    ],
+    "6.1 Create the Kiro MCP config": [
+      {
+        "executionId": "27393d5d-482f-4770-9b75-7ba4ef2850fc",
+        "chatSessionId": "sess_f3ba9b00-2453-485a-b566-fbc25bea588c",
+        "timestamp": 1795131510264
+      },
+      {
+        "executionId": "27393d5d-482f-4770-9b75-7ba4ef2850fc",
+        "chatSessionId": "sess_f3ba9b00-2453-485a-b566-fbc25bea588c",
+        "timestamp": 1795131529324
+      },
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131587701
+      }
+    ],
+    "6.2 Check the Kiro server list": [
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131589917
+      },
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131605699
+      }
+    ],
+    "6.3 Add the README section": [
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131606052
+      },
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131634453
+      }
+    ],
+    "6.4 Update the steering files": [
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131634688
+      },
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131653418
+      }
+    ],
+    "6. Kiro wiring and docs": [
+      {
+        "executionId": "03aa366c-3f71-4f42-836e-c22e78c7b1f7",
+        "chatSessionId": "sess_2ae553e2-1909-4e32-a808-d685ba47e1dc",
+        "timestamp": 1795131653421
+      }
     ]
   }
 }

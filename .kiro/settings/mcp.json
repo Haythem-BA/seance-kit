@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "seance-kit": {
+      "command": "node",
+      "args": ["tools/mcp/server.ts"],
+      "cwd": ".",
+      "disabled": false
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.86"],
+      "disabled": false
+    }
+  }
+}

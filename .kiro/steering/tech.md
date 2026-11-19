@@ -29,6 +29,7 @@ inclusion: always
 - License: AGPL-3.0 (see `LICENSE`).
 - Pin exact dependency versions (`"ws": "8.22.2"`, not `"^8.22.2"`).
 - Commit the lockfile.
+- The MCP server for the Kiro Tools lives in `tools/mcp/`; its only allowed new dependency is `@modelcontextprotocol/sdk`, whose required peer is `zod`.
 
 ## Spike results (`spike/`)
 

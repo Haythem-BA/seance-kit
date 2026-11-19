@@ -36,6 +36,7 @@ games/
     look/            look, fonts, motion, flash guard
   ghost-run/         same shape as spirit-board/
 tests/               tests that play whole games with Phantoms
+tools/mcp/           MCP server for the Kiro Tools
 spike/               throwaway; will be deleted
 ```
 

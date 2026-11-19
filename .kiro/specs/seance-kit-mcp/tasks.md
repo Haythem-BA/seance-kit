@@ -55,20 +55,20 @@ All tests are example tests. The plan has no property-based tests (Requirement 6
   - Create `tools/mcp/server.test.ts`. First check that `node --version` starts with `v25.`. Then start `node tools/mcp/server.ts` with `StdioClientTransport`, with the working directory set to the workspace root. Check that `tools/list` returns exactly the four Tool names and not `phantoms_join_room`. Call `ghost_run_simulate` twice with `ghosts` 2, `rounds` 20, `skill` `{missRate: 0.1, timingErrorMs: 50}` and `seed` 42, and check that both results have identical text. Call `get_game_settings` and check that no "override" marker appears. Use a 60 s test timeout.
   - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 4.10, 6.1, 6.2_
 
-- [ ] 6. Kiro wiring and docs
-  - [ ] 6.1 Create the Kiro MCP config
+- [x] 6. Kiro wiring and docs
+  - [x] 6.1 Create the Kiro MCP config
     - Create `.kiro/settings/mcp.json`. It defines `seance-kit` with command `node`, args `["tools/mcp/server.ts"]` and cwd `"."`. It defines `playwright` with command `npx` and args `["-y", "@playwright/mcp@0.0.86"]`. The file is new, so no existing entry is kept.
     - _Requirements: 5.1, 5.2, 5.3_
 
-  - [ ] 6.2 Check the Kiro server list
+  - [x] 6.2 Check the Kiro server list
     - Run `kiro-cli mcp list` from the workspace root. The output must show `seance-kit` and `playwright`. If it does not, stop and report the full output in the final message. Do not change the config to hide the problem.
     - _Requirements: 5.4_
 
-  - [ ] 6.3 Add the README section
+  - [x] 6.3 Add the README section
     - In `README.md`, add a section titled "Kiro MCP tools". It names each of the four Tools (`ghost_run_simulate`, `ghost_run_balance_report`, `get_game_settings`, `set_game_setting`) in one sentence each.
     - _Requirements: 5.5_
 
-  - [ ] 6.4 Update the steering files
+  - [x] 6.4 Update the steering files
     - In `.kiro/steering/tech.md`, add one line that names the MCP server in `tools/mcp/` and says that `@modelcontextprotocol/sdk` is the allowed new dependency. Note that zod is its required peer.
     - In `.kiro/steering/structure.md`, add `tools/mcp/` to the layout.
     - _Requirements: 5.6, 5.7_
