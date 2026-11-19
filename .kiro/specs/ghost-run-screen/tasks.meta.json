@@ -24,6 +24,18 @@
         "chatSessionId": "sess_c8933d6b-40f6-4b81-8552-fcd31a4e056d",
         "timestamp": 1795055142492
       }
+    ],
+    "3. Frame maths: smoothing, clock, positions and label text": [
+      {
+        "executionId": "17065287-5787-4b7b-995b-f4256a589003",
+        "chatSessionId": "sess_eb408f5d-6f68-4c29-82ad-1b3859107bb3",
+        "timestamp": 1795055204329
+      },
+      {
+        "executionId": "17065287-5787-4b7b-995b-f4256a589003",
+        "chatSessionId": "sess_eb408f5d-6f68-4c29-82ad-1b3859107bb3",
+        "timestamp": 1795055354986
+      }
     ]
   }
 }

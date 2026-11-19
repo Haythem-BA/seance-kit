@@ -23,7 +23,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
   - In the same test file, add the flash safety test (Requirement 8.8). Feed a worst case of one snag every 50 ms for 10 seconds, gate each snag with `snagStartsFlash`, sample `flashLevel` every 16 ms, count the rises through 0.05, and assert that the count is 3 or fewer in any 1 second window and that the peak is 0.25 or less.
   - _Requirements: 5.6, 8.1, 8.2, 8.3, 8.4, 8.7, 8.8_
 
-- [ ] 3. Frame maths: smoothing, clock, positions and label text
+- [x] 3. Frame maths: smoothing, clock, positions and label text
   - Create `games/ghost-run/screen/frame.ts` with the pure functions from the design: `frameDeltaMs`, `smoothStep`, `scrollStep`, `clockText`, `tapeMarkerX`, `obstacleX`, `obstacleVisible`, `ghostX`, `jumpOf`, `snagOf`, `gapLabel`, `ghostNames`, `lobbyStatusText` and `endLabels`, with the `JumpState` type. The file imports only `theme.ts`, `look/motion.ts`, `constants.ts` and the rules types, and has no DOM.
   - Use `smoothStep(drawn, target, frameMs)` as `drawn + (target - drawn) * (1 - 0.75 ** (frameMs / 16.67))`. When `drawn` is null, return the target. Cap `frameDeltaMs` at 100 ms.
   - Clamp `tapeMarkerX` as `290 + clamp(gap, 0, 20) * 24`.
