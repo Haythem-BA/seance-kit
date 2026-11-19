@@ -124,6 +124,25 @@
         "chatSessionId": "sess_0512977a-e11a-4de8-9a80-6112c8ee98bf",
         "timestamp": 1795046015359
       }
+    ],
+    "5.2 Test the root mapping": [
+      {
+        "executionId": "ebf819b6-9945-4297-8c4b-d12f7f79aaf3",
+        "chatSessionId": "sess_bf80b1f5-36dc-4fdb-be1d-2564d2886dd8",
+        "timestamp": 1795047227123
+      },
+      {
+        "executionId": "ebf819b6-9945-4297-8c4b-d12f7f79aaf3",
+        "chatSessionId": "sess_bf80b1f5-36dc-4fdb-be1d-2564d2886dd8",
+        "timestamp": 1795047265619
+      }
+    ],
+    "5. Server and dev root mapping": [
+      {
+        "executionId": "ebf819b6-9945-4297-8c4b-d12f7f79aaf3",
+        "chatSessionId": "sess_bf80b1f5-36dc-4fdb-be1d-2564d2886dd8",
+        "timestamp": 1795047265621
+      }
     ]
   }
 }

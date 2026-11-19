@@ -32,7 +32,8 @@ function send(path: string, method = "GET"): Promise<Reply> {
 beforeAll(async () => {
   tmp = mkdtempSync(join(tmpdir(), "static-files-"));
   root = join(tmp, "dist");
-  for (const dir of ["screen", "phone", "assets", "spirit-board/phone"]) mkdirSync(join(root, dir), { recursive: true });
+  for (const dir of ["picker", "screen", "phone", "assets", "spirit-board/phone"]) mkdirSync(join(root, dir), { recursive: true });
+  writeFileSync(join(root, "picker", "index.html"), "PICKER");
   writeFileSync(join(root, "screen", "index.html"), "SCREEN");
   writeFileSync(join(root, "spirit-board", "index.html"), "BOARD-SCREEN");
   writeFileSync(join(root, "spirit-board", "phone", "index.html"), "BOARD-PHONE");
@@ -54,15 +55,24 @@ afterAll(async () => {
 });
 
 describe("serveStatic", () => {
-  it("serves screen/index.html at /", async () => {
+  it("serves picker/index.html at / (Requirement 5.5)", async () => {
     const r = await send("/");
     expect(r.status).toBe(200);
-    expect(r.body).toBe("SCREEN");
+    expect(r.body).toBe("PICKER");
     expect(r.headers["content-type"]).toBe("text/html; charset=utf-8");
   });
 
-  it("ignores the query string", async () => {
-    expect((await send("/?room=ABCD")).body).toBe("SCREEN");
+  it("ignores the query string at / (Requirement 5.5)", async () => {
+    expect((await send("/?room=ABCD")).body).toBe("PICKER");
+  });
+
+  it("serves screen/index.html at /screen/ and phone/index.html at /phone/ (Requirement 5.6)", async () => {
+    const screen = await send("/screen/");
+    expect(screen.status).toBe(200);
+    expect(screen.body).toBe("SCREEN");
+    const phone = await send("/phone/");
+    expect(phone.status).toBe(200);
+    expect(phone.body).toBe("PHONE");
   });
 
   it("redirects /phone to /phone/ with 301", async () => {
