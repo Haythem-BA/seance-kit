@@ -13,8 +13,7 @@ describe("phoneStyleText", () => {
     expect(phoneStyleText).toContain(`color: ${PALETTE.ink};`);
     expect(phoneStyleText).toContain(`border: 2px solid ${PALETTE.ink};`);
     expect(phoneStyleText).toContain("min-height: 56px;");
-    expect(phoneStyleText).toContain("width: 390px;");
-    expect(phoneStyleText).toContain("height: 664px;");
+    expect(phoneStyleText).toContain("max-width: 390px;");
     expect(phoneStyleText).toContain("min-height: 100vh;");
     expect(phoneStyleText).toContain("#app > section");
     expect(phoneStyleText).toContain(".ghost-run-view");

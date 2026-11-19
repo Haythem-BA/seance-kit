@@ -51,7 +51,7 @@ The Round_Host, the rules and the Screen are not changed by this spec. The phone
   - Run `npx tsc --noEmit` and `npx vitest --run`. Fix any failure in the phone files.
   - _Requirements: 2.5, 3.1, 5.1, 6.2, 6.8_
 
-- [ ] 7. Checkpoint
+- [x] 7. Checkpoint
   - Ensure all tests pass. Run `npx tsc --noEmit` and `npx vitest --run`. Fix any failure before stopping. Do not ask questions.
   - _Requirements: 1.1, 1.8, 6.6_
 
