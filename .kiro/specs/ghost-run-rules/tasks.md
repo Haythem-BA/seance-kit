@@ -23,7 +23,7 @@ The rules have no DOM, timers, network calls or `Math.random`. All tests are exa
   - Create `games/ghost-run/rules/wave.test.ts` with the examples from the design: clamping of the ghost count, arrival and window values, close times for 1 and 4 ghosts, a jump on a window edge, a repeated jump in one window, a jump for a ghost outside the count, and a jump in an obstacle below `openFrom`.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 4. Round step function (rules/step.ts)
+- [x] 4. Round step function (rules/step.ts)
   - Create `games/ghost-run/rules/step.ts` with the `RoundResult` and `RoundState` types, `newRound(seats, seed)` and `step(state, dt, jumps)`. Follow the step order in the design: credit jumps, resolve open Waves in index order, advance distance at the speed from the start of the step, check LOST, place the Door, check ESCAPED. Return the input object unchanged once a result is set.
   - Create `games/ghost-run/rules/step.test.ts` with one test per numbered example in Requirement 4 (gap changes, clean pass, slow period start and extension, distance at normal and slow speed) and per example in Requirement 5 (LOST, Door placement, Door visibility at 54.99 s and 55 s, ESCAPED at 44.9 m and 45.0 m, the `result` shape, and an ended round returning the same state).
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
