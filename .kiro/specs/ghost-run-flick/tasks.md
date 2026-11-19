@@ -45,7 +45,7 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
     - _Requirements: 1.5, 1.6, 1.7, 3.4, 5.5_
 
 - [ ] 3. Flick_Input wrapper
-  - [ ] 3.1 Build the Flick_Input wrapper (kit/inputs/flick-input.ts)
+  - [x] 3.1 Build the Flick_Input wrapper (kit/inputs/flick-input.ts)
     - Create `kit/inputs/flick-input.ts` with the `FlickMode` type (`"flick" | "tap"`), the `FlickInputDeps` type (`grant`, `now`, `setTimer: Timer`, `motion: SensorSource<MotionLike>`, `pageTap`, `setInput`) and the `FlickInput` type (`mode`, `stop()`). Reuse `SensorSource` and `MotionLike` from `tilt-input.ts` and `shake.ts`, and `Timer` from `kit/outputs/flash.ts`
     - Implement `createFlickInput(deps)`:
       - Start: set `jump = 0` and call `setInput([0, modeCode])`, where `modeCode` is 0 for "flick" and 1 for "tap"
