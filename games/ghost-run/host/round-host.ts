@@ -28,6 +28,7 @@ export type HostLink = Pick<
   ScreenLink,
   | "onInput"
   | "onPlayers"
+  | "onStatus"
   | "players"
   | "room"
   | "status"
@@ -54,6 +55,7 @@ export type RoundHostDeps = {
   random: () => number; // [0, 1)
   newPhantom: () => PhantomSeat; // one fresh Phantom per call
   phantomJumps?: PhantomJumps; // optional; defaults to schedulePhantomJumps
+  phantoms?: number | undefined; // the Phantoms_Option; only an integer 1 to 3 is used
 };
 
 export type HostPhase = "lobby" | "playing" | "ended";
@@ -63,6 +65,8 @@ export type HostView = {
   waiting: boolean; // Phantoms of a Start press are joining
   joinFailed: boolean; // the Phantoms failed to join, until the next Start press
   humans: number; // connected human Phones
+  phantoms: number; // the Phantoms_Option value; 0 when absent
+  names: readonly string[]; // lobby: human names in slot order. Round: one per ghost, "Phantom" for Phantom seats
   state: RoundState | null;
   /** One entry per seat: the round time of the last counted human Jump of that ghost, or null. */
   lastJump: readonly (number | null)[];
@@ -76,13 +80,16 @@ export type RoundHost = {
   dispose(): void;
 };
 
-type Seat = { id: PlayerId; slot: number };
+type Seat = { id: PlayerId; slot: number; name: string };
 
 type Waiting = { pressedAt: Ms; snapshot: Seat[]; seats: PhantomSeat[] };
 
 export function createRoundHost(deps: RoundHostDeps): RoundHost {
   const { link } = deps;
   const scheduleJumps = deps.phantomJumps ?? schedulePhantomJumps;
+  // Checked once here. Any value other than an integer 1 to 3 counts as 0.
+  const rawPhantoms = deps.phantoms;
+  const phantoms = rawPhantoms !== undefined && Number.isInteger(rawPhantoms) && rawPhantoms >= 1 && rawPhantoms <= 3 ? rawPhantoms : 0;
   const changeListeners = new Set<() => void>();
   let state: RoundState | null = null; // null in the Lobby
   let disposed = false;
@@ -90,6 +97,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   let waiting: Waiting | null = null;
   let roundSeats: PhantomSeat[] = [];
   let ghostIds: PlayerId[] = []; // ghostIds[k] is the Human_Ghost at index k
+  let roundNames: readonly string[] = []; // roundNames[k] names ghost k for the current round
   let counters: Counters = new Map();
   let pendingJumps: JumpEvent[] = [];
   let phantomJumps: JumpEvent[] = [];
@@ -115,6 +123,13 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     return [...(waiting?.seats ?? []), ...roundSeats].some((seat) => seat.id === id);
   }
 
+  /** Names of the human Players in slot order. Own Phantoms are left out. */
+  function lobbyNames(): string[] {
+    return humans()
+      .sort((a, b) => a.slot - b.slot)
+      .map((p) => p.name);
+  }
+
   /** Connected Players that are not own Phantoms. */
   function humans(): PlayerEntry[] {
     return link.players.filter((p) => p.st === "connected" && !isOwnPhantom(p.id));
@@ -135,10 +150,12 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
 
   function deal(snapshot: readonly Seat[], seats: readonly PhantomSeat[]): void {
     const h = Math.min(snapshot.length, SEATS);
+    const ghostCount = h + seats.length; // 1 to 4
     const seed = Math.floor(deps.random() * 2 ** 32); // the first random draw of the round
-    state = newRound(SEATS, seed);
+    state = newRound(ghostCount, seed);
     link.lock();
     ghostIds = snapshot.slice(0, h).map((s) => s.id);
+    roundNames = [...snapshot.slice(0, h).map((s) => s.name), ...seats.map(() => "Phantom")];
     counters = startCounters(counters, new Set(ghostIds));
     roundSeats = [...seats];
     const phantomGhosts = seats.map((_, i) => h + i);
@@ -148,7 +165,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     lastJump = noJumps();
 
     ghostIds.forEach((id, k) => {
-      link.sendPrivate(id, { k: "ghost-index", ghost: k, seats: SEATS });
+      link.sendPrivate(id, { k: "ghost-index", ghost: k, seats: ghostCount });
     });
     if (humans().length > SEATS) {
       for (const p of humans()) {
@@ -216,11 +233,20 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     notify();
   }
 
+  // Unlock the room while in the lobby (Requirements 5.1, 5.2). deal() locks it again.
+  function unlockInLobby(): void {
+    if (!disposed && state === null && link.status === "ready") link.unlock();
+  }
+
   const cancelTick = deps.every(HOST_TICK_MS, tick);
   const cancels: Cancel[] = [
     link.onInput((from, v) => onInput(from, v)),
     link.onPlayers(() => notify()),
+    link.onStatus((s) => {
+      if (s === "ready") unlockInLobby();
+    }),
   ];
+  unlockInLobby();
 
   function onInput(from: PlayerId, v: readonly number[]): void {
     if (disposed) return;
@@ -249,20 +275,21 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       const room = link.room;
       if (link.status !== "ready" || room === null) return "ignored";
       const snapshot: Seat[] = humans()
-        .map((p) => ({ id: p.id, slot: p.slot }))
+        .map((p) => ({ id: p.id, slot: p.slot, name: p.name }))
         .sort((a, b) => a.slot - b.slot);
-      if (snapshot.length === 0) return "ignored";
+      const h = Math.min(snapshot.length, SEATS);
+      if (h === 0 && phantoms === 0) return "ignored";
 
       joinFailed = false;
-      const h = Math.min(snapshot.length, SEATS);
-      if (h === SEATS) {
+      const count = Math.min(phantoms, SEATS - h); // 0 when the option is absent
+      if (count === 0) {
         deal(snapshot, []);
         notify();
         return "started";
       }
 
       const seats: PhantomSeat[] = [];
-      for (let k = h; k < SEATS; k += 1) {
+      for (let k = h; k < h + count; k += 1) {
         const seat = deps.newPhantom();
         seats.push(seat);
         try {
@@ -296,6 +323,8 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
         waiting: waiting !== null,
         joinFailed,
         humans: humans().length,
+        phantoms,
+        names: state === null ? lobbyNames() : roundNames,
         state,
         lastJump,
       };

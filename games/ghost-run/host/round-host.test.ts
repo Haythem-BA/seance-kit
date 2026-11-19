@@ -43,6 +43,7 @@ type FakeLink = HostLink & {
   unlocks: number;
   setPlayer(id: PlayerId, slot: number, st: PlayerEntry["st"]): void;
   emitInput(from: PlayerId, v: number[]): void;
+  emitStatus(s: ScreenStatus): void;
 };
 
 /** A link in memory. The test drives the players and the inputs by hand. */
@@ -50,6 +51,7 @@ function fakeLink(): FakeLink {
   const players: PlayerEntry[] = [];
   const inputListeners = new Set<(from: PlayerId, v: readonly number[], t: number) => void>();
   const playerListeners = new Set<(list: readonly PlayerEntry[]) => void>();
+  const statusListeners = new Set<(s: ScreenStatus) => void>();
   const notifyPlayers = (): void => {
     for (const fn of [...playerListeners]) fn(players);
   };
@@ -73,6 +75,12 @@ function fakeLink(): FakeLink {
       playerListeners.add(fn);
       return () => {
         playerListeners.delete(fn);
+      };
+    },
+    onStatus(fn) {
+      statusListeners.add(fn);
+      return () => {
+        statusListeners.delete(fn);
       };
     },
     sendPrivate(to, msg) {
@@ -108,6 +116,9 @@ function fakeLink(): FakeLink {
     emitInput(from, v) {
       for (const fn of [...inputListeners]) fn(from, v, 0);
     },
+    emitStatus(s) {
+      for (const fn of [...statusListeners]) fn(s);
+    },
   };
   return link;
 }
@@ -121,8 +132,8 @@ type Env = {
   scheduledMs(): number | null;
 };
 
-/** Build a host with a fake clock, a scheduler the test calls by hand, and a fake factory. */
-function makeEnv(random: () => number = () => 0.5): Env {
+/** Build a host with a fake clock, a scheduler the test calls by hand, and a fake factory. The option is passed as phantoms. */
+function makeEnv(random: () => number = () => 0.5, phantoms?: number): Env {
   const link = fakeLink();
   const sched: { fn: (() => void) | null; ms: number | null } = { fn: null, ms: null };
   const clock = { t: 0 };
@@ -139,6 +150,7 @@ function makeEnv(random: () => number = () => 0.5): Env {
       };
     },
     random,
+    phantoms,
     newPhantom: () => {
       const seat = fakeSeat(() => {
         const id = nextId;
@@ -204,7 +216,7 @@ function runUntilEnded(env: Env, cap = 5000): void {
 
 describe("Round_Host: Start and the Phantom seats", () => {
   it("one human and a Start press gives three Phantom seats and waiting; the round starts once every seat connects", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 3);
     addHumans(env.link, [1]);
 
     expect(env.host.start()).toBe("waiting");
@@ -247,7 +259,7 @@ describe("Round_Host: Start and the Phantom seats", () => {
   });
 
   it("with human Phones in slots 5 and 2, the slot 2 Phone is ghost 0 and the slot 5 Phone is ghost 1", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 2);
     addHumans(env.link, [5, 2]); // id 1 is in slot 5, id 2 is in slot 2
     env.host.start();
     connectPhantoms(env);
@@ -260,7 +272,7 @@ describe("Round_Host: Start and the Phantom seats", () => {
   });
 
   it("Phantom names come from phantomName(k) for each missing ghost index", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 3);
     addHumans(env.link, [1]);
     env.host.start();
 
@@ -269,7 +281,7 @@ describe("Round_Host: Start and the Phantom seats", () => {
   });
 
   it("with the clock past the join limit and a Phantom not connected, the seats are kicked and closed, the phase stays lobby, and joinFailed is true until the next Start", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 3);
     addHumans(env.link, [1]);
     env.host.start();
     const ids = env.seats.map((s) => s.id);
@@ -298,7 +310,7 @@ describe("Round_Host: Start and the Phantom seats", () => {
   });
 
   it("a second Start while waiting is ignored", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 3);
     addHumans(env.link, [1]);
 
     expect(env.host.start()).toBe("waiting");
@@ -313,7 +325,7 @@ describe("Round_Host: round clock, seed and ends", () => {
     const env = makeEnv(() => {
       calls += 1;
       return calls === 1 ? 0.25 : 0.75;
-    });
+    }, 3);
     startOneHumanRound(env);
 
     const state = env.host.view.state;
@@ -341,7 +353,7 @@ describe("Round_Host: round clock, seed and ends", () => {
   });
 
   it("a Human_Ghost's snag goes only to that Phone, and a Phantom ghost gets none", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 3);
     startOneHumanRound(env);
     const phantomIds = env.seats.map((s) => s.id);
 
@@ -357,7 +369,7 @@ describe("Round_Host: round clock, seed and ends", () => {
   });
 
   it("round-end is broadcast once with the four Round_Result fields", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 3);
     startOneHumanRound(env);
     runUntilEnded(env);
 
@@ -383,7 +395,7 @@ describe("Round_Host: round clock, seed and ends", () => {
 
   it("a Phantom's input does not change the round", () => {
     const run = (phantomInputs: boolean): unknown => {
-      const env = makeEnv(() => 0.5);
+      const env = makeEnv(() => 0.5, 3);
       startOneHumanRound(env);
       const ids = env.seats.map((s) => s.id);
       for (let i = 0; i < 400; i += 1) {
@@ -400,14 +412,15 @@ describe("Round_Host: round clock, seed and ends", () => {
   });
 
   it("playAgain unlocks, broadcasts the lobby phase, and removes the round's Phantoms", () => {
-    const env = makeEnv();
+    const env = makeEnv(undefined, 3);
     startOneHumanRound(env);
     const phantomIds = env.seats.map((s) => s.id);
     runUntilEnded(env);
+    const unlocksBefore = env.link.unlocks; // the host unlocks once when it is made
 
     env.host.playAgain();
 
-    expect(env.link.unlocks).toBe(1);
+    expect(env.link.unlocks).toBe(unlocksBefore + 1);
     expect(env.link.broadcasts.at(-1)).toEqual({ k: "phase", ph: "lobby" });
     expect(env.link.kicks).toEqual(expect.arrayContaining(phantomIds));
     expect(env.seats.every((s) => s.closed)).toBe(true);
@@ -416,7 +429,7 @@ describe("Round_Host: round clock, seed and ends", () => {
 
   it("a send that returns not sent is not repeated, and the Round_State matches a run where it succeeds", () => {
     const run = (privateResult: "sent" | "not sent") => {
-      const env = makeEnv(() => 0.5);
+      const env = makeEnv(() => 0.5, 3);
       env.link.privateResult = privateResult;
       startOneHumanRound(env);
       for (let i = 0; i < 300; i += 1) {
@@ -468,5 +481,115 @@ describe("Round_Host: round clock, seed and ends", () => {
     expect(a?.result).toEqual(b?.result);
     const roundEnds = (env: Env) => env.link.broadcasts.filter((m) => kindOf(m) === "round-end");
     expect(roundEnds(jumped.env)).toEqual(roundEnds(control.env));
+  });
+});
+
+describe("Round_Host: Phantoms option, ghost count, names and unlock", () => {
+  it("Requirements 1.1 and 1.2: with no option and one human, the round has one ghost and ghost-index says seats 1", () => {
+    const env = makeEnv();
+    addHumans(env.link, [1]);
+
+    expect(env.host.start()).toBe("started");
+    expect(env.host.view.state?.ghostCount).toBe(1);
+    expect(privatesOfKind(env.link, "ghost-index")).toEqual([
+      { to: 1, msg: { k: "ghost-index", ghost: 0, seats: 1 } },
+    ]);
+  });
+
+  it("Requirement 1.3: with no option, no Phantom seat is created in a round", () => {
+    const env = makeEnv();
+    addHumans(env.link, [1]);
+
+    expect(env.host.start()).toBe("started");
+    expect(env.seats).toHaveLength(0);
+    expect(env.host.view.phantoms).toBe(0);
+  });
+
+  it("Requirements 3.3 and 3.4: option 3 with four humans starts at once with no Phantom seat", () => {
+    const env = makeEnv(undefined, 3);
+    addHumans(env.link, [1, 2, 3, 4]);
+
+    expect(env.host.start()).toBe("started");
+    expect(env.seats).toHaveLength(0);
+    expect(env.host.view.state?.ghostCount).toBe(4);
+  });
+
+  it("Requirements 3.3 and 3.4: option 2 with two humans creates two Phantom seats, and ghost-index says seats 4", () => {
+    const env = makeEnv(undefined, 2);
+    addHumans(env.link, [1, 2]);
+
+    expect(env.host.start()).toBe("waiting");
+    expect(env.seats).toHaveLength(2);
+    connectPhantoms(env);
+    env.tick();
+
+    expect(env.host.view.phase).toBe("playing");
+    expect(privatesOfKind(env.link, "ghost-index")).toEqual([
+      { to: 1, msg: { k: "ghost-index", ghost: 0, seats: 4 } },
+      { to: 2, msg: { k: "ghost-index", ghost: 1, seats: 4 } },
+    ]);
+  });
+
+  it("Requirements 3.5 and 3.6: option 3 with no human returns waiting, then the round starts with 3 ghosts once the seats connect", () => {
+    const env = makeEnv(undefined, 3);
+
+    expect(env.host.start()).toBe("waiting");
+    expect(env.seats).toHaveLength(3);
+    connectPhantoms(env);
+    env.tick();
+
+    expect(env.host.view.phase).toBe("playing");
+    expect(env.host.view.state?.ghostCount).toBe(3);
+    // No human Phone is in the round, so no ghost-index is sent.
+    expect(privatesOfKind(env.link, "ghost-index")).toEqual([]);
+  });
+
+  it("Requirement 1.7: names lists the human names in slot order, adds Phantom for each Phantom seat, and never lists own Phantoms", () => {
+    const env = makeEnv(undefined, 3);
+    addHumans(env.link, [5, 2]); // id 1 is in slot 5 (P1), id 2 is in slot 2 (P2)
+
+    expect(env.host.view.names).toEqual(["P2", "P1"]);
+    expect(env.host.start()).toBe("waiting");
+    connectPhantoms(env);
+    expect(env.host.view.names).toEqual(["P2", "P1"]);
+
+    env.tick();
+    expect(env.host.view.names).toEqual(["P2", "P1", "Phantom", "Phantom"]);
+  });
+
+  it("Requirement 5.1: a ready link unlocks the room once when the host is made, and does not lock it", () => {
+    const env = makeEnv();
+
+    expect(env.host.view.phase).toBe("lobby");
+    expect(env.link.unlocks).toBe(1);
+    expect(env.link.locks).toBe(0);
+  });
+
+  it("Requirement 5.6: a Reused_Room is unlocked when the lobby starts, before any Start press", () => {
+    const env = makeEnv(undefined, 3);
+
+    expect(env.host.view.phase).toBe("lobby");
+    expect(env.link.unlocks).toBe(1);
+    expect(env.link.locks).toBe(0);
+  });
+
+  it("Requirement 5.2: a link that is not ready yet is unlocked only when onStatus reports ready", () => {
+    const link = fakeLink();
+    link.status = "connecting";
+    const host = createRoundHost({
+      link,
+      now: () => 0,
+      every: () => () => {},
+      random: () => 0.5,
+      newPhantom: () => {
+        throw new Error("no Phantom is expected in this test");
+      },
+    });
+
+    expect(link.unlocks).toBe(0);
+    link.status = "ready";
+    link.emitStatus("ready");
+    expect(link.unlocks).toBe(1);
+    host.dispose();
   });
 });

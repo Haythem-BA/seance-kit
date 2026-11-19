@@ -46,6 +46,7 @@ function playRound(): RoundRecord {
     every: scheduler.every,
     random: seededRandom(SEED),
     newPhantom: createFakePhantomFactory(fake),
+    phantoms: 3,
   });
 
   if (host.start() !== "waiting") throw new Error("Start with one human should wait for Phantoms");

@@ -18,6 +18,13 @@ function roundWith(
 // With 4 ghosts an obstacle at t0 = 8.8 closes at 10.3 s (window 0.45 s).
 const CLOSE_10_3_T0 = 8.8;
 
+describe("newRound: Requirement 1.5 seats clamp", () => {
+  it("clamps the seat count to 1..4 for the round's ghost count", () => {
+    expect(newRound(0, 1).ghostCount).toBe(1);
+    expect(newRound(9, 1).ghostCount).toBe(4);
+  });
+});
+
 describe("step: Requirement 4 wave resolution, gap and slow period", () => {
   // Requirement 4.1: a wave closing at 10.3 s is resolved by a step ending at 10.5 s.
   it("resolves a wave in the step where it closes, with 2 snags for 2 missed ghosts", () => {

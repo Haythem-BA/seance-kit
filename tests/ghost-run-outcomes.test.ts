@@ -60,6 +60,7 @@ function createEnv(phantomJumps: PhantomJumps): Env {
     every: scheduler.every,
     random: seededRandom(SEED),
     newPhantom: createFakePhantomFactory(fake),
+    phantoms: 3,
     phantomJumps,
   });
   return { fake, clock, scheduler, host };

@@ -22,6 +22,7 @@ function makeLink(): FakeLink {
         listeners.delete(fn);
       };
     },
+    onStatus: () => () => {},
     sendPrivate: () => "sent",
     broadcast: () => "sent",
     lock: () => "sent",

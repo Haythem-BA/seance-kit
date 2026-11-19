@@ -46,6 +46,9 @@ export function createFakeLink(roomCode: string, humans: readonly PlayerEntry[])
         playerListeners.delete(fn);
       };
     },
+    onStatus() {
+      return () => {};
+    },
     sendPrivate(to, msg) {
       privates.push({ to, msg });
       return "sent";

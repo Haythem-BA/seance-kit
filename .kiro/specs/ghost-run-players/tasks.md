@@ -8,7 +8,7 @@ The design has no Correctness Properties section, so no property-based tests are
 
 ## Tasks
 
-- [ ] 1. Round_Host phantoms option, ghost count, names and unlock
+- [x] 1. Round_Host phantoms option, ghost count, names and unlock
   - In `games/ghost-run/host/round-host.ts`, add `phantoms?: number | undefined` to `RoundHostDeps`. Only an integer from 1 to 3 is used. Any other value counts as 0.
   - Add `onStatus` to `HostLink`. Keep the existing `phantomJumps` dependency as it is.
   - In `start()`, count the connected human Phones, capped at 4. Return "ignored" only when there are no humans and the option is 0. Create `min(phantoms, 4 - humans)` Phantom seats. When that count is above 0, return "waiting". Otherwise deal at once.
