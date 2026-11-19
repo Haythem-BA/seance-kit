@@ -1,3 +1,4 @@
+
 // Whole-game test for Ghost Run (ghost-run-host Requirements 3.4, 6.1, 6.2, 6.3, 7.8, 7.9).
 // One human in ghost seat 0 and three Phantom seats play a full round in Node. The
 // link, clock, scheduler, random source and Phantom factory are all fakes, so no
@@ -5,19 +6,23 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createRng } from "../games/ghost-run/rules/course.ts";
-import { HOST_TICK_MS, SEATS } from "../games/ghost-run/host/host-constants.ts";
+import { SEATS } from "../games/ghost-run/host/host-constants.ts";
 import { createRoundHost } from "../games/ghost-run/host/round-host.ts";
-import type { HostLink, PhantomSeat } from "../games/ghost-run/host/round-host.ts";
 import type { RoundResult } from "../games/ghost-run/rules/step.ts";
-import type { Json, PlayerId } from "../kit/sync/messages.ts";
-import type { PlayerEntry } from "../kit/sync/screen-link.ts";
+import type { Json } from "../kit/sync/messages.ts";
+import {
+  createFakeClock,
+  createFakeLink,
+  createFakePhantomFactory,
+  createFakeScheduler,
+  runRound,
+  seededRandom,
+} from "./helpers/ghost-run-fakes.ts";
+import type { Sent } from "./helpers/ghost-run-fakes.ts";
 
 const MAX_TICKS = 10_000;
 const HUMAN_ID = 1;
 const SEED = 20261204;
-
-type Sent = { to: PlayerId; msg: Json };
 
 type RoundRecord = {
   ticks: number;
@@ -32,105 +37,34 @@ function kindOf(msg: Json): Json | undefined {
 
 /** Plays one full round: one fake human in ghost seat 0 and three Phantom seats. */
 function playRound(): RoundRecord {
-  const players: PlayerEntry[] = [{ id: HUMAN_ID, name: "Ana", slot: 1, st: "connected" }];
-  const privates: Sent[] = [];
-  const broadcasts: Json[] = [];
-  const inputListeners = new Set<(from: PlayerId, v: readonly number[], t: number) => void>();
-  const playerListeners = new Set<(list: readonly PlayerEntry[]) => void>();
-
-  const link: HostLink = {
-    players,
-    room: { code: "GHOST1", base: null, lost: false },
-    status: "ready",
-    onInput(fn) {
-      inputListeners.add(fn);
-      return () => {
-        inputListeners.delete(fn);
-      };
-    },
-    onPlayers(fn) {
-      playerListeners.add(fn);
-      return () => {
-        playerListeners.delete(fn);
-      };
-    },
-    sendPrivate(to, msg) {
-      privates.push({ to, msg });
-      return "sent";
-    },
-    broadcast(msg) {
-      broadcasts.push(msg);
-      return "sent";
-    },
-    lock() {
-      return "sent";
-    },
-    unlock() {
-      return "sent";
-    },
-    kick() {
-      return "sent";
-    },
-  };
-
-  // A fake Phantom seat. join() must name the fake room, then the Phantom is connected.
-  let nextPhantomId = 100;
-  const newPhantom = (): PhantomSeat => {
-    let id: PlayerId | null = null;
-    return {
-      get id() {
-        return id;
-      },
-      join(room: string, name: string) {
-        if (room !== link.room?.code) throw new Error(`Unknown room ${room}`);
-        const assigned = nextPhantomId;
-        nextPhantomId += 1;
-        id = assigned;
-        players.push({ id: assigned, name, slot: 10 + assigned - 100, st: "connected" });
-      },
-      close() {},
-    };
-  };
-
-  const clock = { t: 0 };
-  const sched: { fn: (() => void) | null } = { fn: null };
-  const rng = createRng(SEED);
+  const fake = createFakeLink("GHOST1", [{ id: HUMAN_ID, name: "Ana", slot: 1, st: "connected" }]);
+  const clock = createFakeClock();
+  const scheduler = createFakeScheduler();
   const host = createRoundHost({
-    link,
-    now: () => clock.t,
-    every: (ms, fn) => {
-      if (ms !== HOST_TICK_MS) throw new Error(`Tick period must be ${HOST_TICK_MS} ms, got ${ms}`);
-      sched.fn = fn;
-      return () => {
-        sched.fn = null;
-      };
-    },
-    random: () => rng.next(),
-    newPhantom,
+    link: fake.link,
+    now: clock.now,
+    every: scheduler.every,
+    random: seededRandom(SEED),
+    newPhantom: createFakePhantomFactory(fake),
   });
-
-  const tick = (): void => {
-    if (sched.fn === null) throw new Error("No Tick is scheduled");
-    sched.fn();
-  };
 
   if (host.start() !== "waiting") throw new Error("Start with one human should wait for Phantoms");
 
-  let ticks = 0;
+  // The human's Jump_Counter rises by 1 on each Tick.
   let counter = 0;
-  for (;;) {
-    const state = host.view.state;
-    if (state !== null && state.result !== null) break;
-    if (ticks >= MAX_TICKS) throw new Error(`The round did not end within ${MAX_TICKS} Ticks`);
-    // The human's Jump_Counter rises by 1 on each Tick.
-    counter += 1;
-    for (const fn of [...inputListeners]) fn(HUMAN_ID, [counter, 0], clock.t);
-    clock.t += HOST_TICK_MS;
-    tick();
-    ticks += 1;
-  }
+  const run = runRound({
+    host,
+    fake,
+    clock,
+    scheduler,
+    maxTicks: MAX_TICKS,
+    beforeTick: (t) => {
+      counter += 1;
+      fake.sendInput(HUMAN_ID, [counter, 0], t);
+    },
+  });
 
-  return { ticks, privates, broadcasts, result: host.view.state?.result ?? null };
+  return { ticks: run.ticks, privates: run.messages.privates, broadcasts: run.messages.broadcasts, result: run.result };
 }
 
 describe("Ghost Run whole game with Phantoms", () => {

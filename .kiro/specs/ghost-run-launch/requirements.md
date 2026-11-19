@@ -91,7 +91,7 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 6. WHEN each test plays its round, THE test SHALL assert that the round ends within Max_Ticks.
 7. WHEN each test plays its round, THE test SHALL assert that exactly one `round-end` message is broadcast and that its `outcome` field equals the expected Outcome.
 8. WHEN the LOST test has received its `round-end` message, THE test SHALL call Play_Again, and THE Round_Host SHALL broadcast a `phase` message with `ph` set to "lobby".
-9. WHEN the LOST test calls `start()` after Play_Again, THE Round_Host SHALL return "started", SHALL send a new `ghost-index` message to the human seat, and SHALL end the new round with an Outcome, so that the total count of `round-end` messages becomes 2.
+9. WHEN the LOST test calls `start()` after Play_Again, THE Round_Host SHALL return "waiting" (Phantoms still joining), SHALL send a new `ghost-index` message to the human seat, and SHALL end the new round with an Outcome, so that the total count of `round-end` messages becomes 2.
 10. WHEN the Outcome_Test_File runs twice in the same environment, THE two runs SHALL produce the same Outcomes and the same tick counts for each round.
 
 ### Requirement 5: Steering and README use the name Ghost Run

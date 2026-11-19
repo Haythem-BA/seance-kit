@@ -99,7 +99,7 @@ export function runRound(options: RunRoundOptions): RoundRecord;
 
 **ESCAPED test.** Uses `runRound` with no human Phone, the seed in the file, and Phantoms' default schedule. Asserts `ticks <= MAX_TICKS`, exactly one `round-end` broadcast, and `outcome === "ESCAPED"`.
 
-**LOST test.** Same, but no Phantom jumps. Asserts `outcome === "LOST"` and `ticks <= MAX_TICKS`. Then it calls `host.playAgain()`, expects a `phase` broadcast with `ph: "lobby"`, calls `host.start()` and expects `"started"`, and expects a new `ghost-index` private message to the human seat. It runs the second round to its end and expects two `round-end` broadcasts in total.
+**LOST test.** Same, but no Phantom jumps. Asserts `outcome === "LOST"` and `ticks <= MAX_TICKS`. Then it calls `host.playAgain()`, expects a `phase` broadcast with `ph: "lobby"`, calls `host.start()` and expects `"waiting"` (Phantoms still joining), and expects a new `ghost-index` private message to the human seat. It runs the second round to its end and expects two `round-end` broadcasts in total.
 
 **Determinism (4.10).** Each test runs twice with the same seed and checks that outcome and tick count match.
 

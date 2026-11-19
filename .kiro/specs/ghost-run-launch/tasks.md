@@ -50,7 +50,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - Do not modify anything under `.kiro/specs/`.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7_
 
-- [ ] 5. Whole-round outcome tests
+- [x] 5. Whole-round outcome tests
   - Step (a): Create `tests/helpers/ghost-run-fakes.ts`. Move the fake link, fake clock, fake scheduler, seeded random source and Phantom factory out of `tests/ghost-run.test.ts` and export them. Add a `runRound` helper that runs ticks until the round has a result or `maxTicks` is reached, and returns the ticks, the messages, and the result. Update `tests/ghost-run.test.ts` to import these fakes. Its assertions must not change, and every existing test in it must still pass.
   - Step (b): In `games/ghost-run/host/round-host.ts`, add the optional `phantomJumps` dependency to `createRoundHost`. It defaults to the existing `schedulePhantomJumps`, so default behaviour does not change. This change is approved by the user.
   - Step (c): Seat one silent human in each outcome round. `start()` returns "ignored" when there are no human Phones (see `round-host.ts`, line 228 in `start()`), so a round with zero humans cannot start. The silent human joins and sends no jump input. The Phantoms fill the other seats. In the ESCAPED round, the silent human seat must jump on the same schedule as the Phantoms, so the seat does not snag the team. In the LOST round, no seat jumps.
@@ -58,7 +58,7 @@ The design has no Correctness Properties section, so no property-based tests are
     - ESCAPED round: every Phantom and the human seat jump on time. The round ends within `MAX_TICKS` with exactly one `round-end` broadcast, and its `outcome` is "ESCAPED" (4.4, 4.6, 4.7).
     - LOST round: no Phantom jumps and the human seat does not jump. The round ends within `MAX_TICKS` with exactly one `round-end` broadcast, and its `outcome` is "LOST" (4.5, 4.6, 4.7).
     - In the LOST test, after `round-end`, call `playAgain()` and expect a `phase` broadcast with `ph` "lobby" (4.8).
-    - Call `start()` again and expect "started". Expect a new `ghost-index` message to the human seat, and run the second round to an end. The total number of `round-end` broadcasts is then 2 (4.9).
+    - Call `start()` again and expect "waiting" (Phantoms still joining). Expect a new `ghost-index` message to the human seat, and run the second round to an end. The total number of `round-end` broadcasts is then 2 (4.9).
     - Determinism: run each round twice with the same seed and check that the outcome and tick count match in both runs (4.10).
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10_
 

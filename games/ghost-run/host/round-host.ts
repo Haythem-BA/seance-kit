@@ -6,6 +6,7 @@
 import type { Phantom } from "../../../kit/phantoms/phantom.ts";
 import type { Cancel, Ms, PlayerId } from "../../../kit/sync/messages.ts";
 import type { PlayerEntry, ScreenLink } from "../../../kit/sync/screen-link.ts";
+import type { Course } from "../rules/course.ts";
 import { newRound, step } from "../rules/step.ts";
 import type { RoundResult, RoundState } from "../rules/step.ts";
 import type { JumpEvent } from "../rules/wave.ts";
@@ -39,12 +40,20 @@ export type HostLink = Pick<
 
 export type PhantomSeat = Pick<Phantom, "join" | "close" | "id">;
 
+/** Builds the Phantom jump schedule of a round. The default is schedulePhantomJumps. */
+export type PhantomJumps = (
+  course: Course,
+  phantomGhosts: readonly number[],
+  random: () => number,
+) => JumpEvent[];
+
 export type RoundHostDeps = {
   link: HostLink;
   now: () => Ms; // used only for the Phantom join limit
   every: (ms: Ms, fn: () => void) => Cancel; // the kit Scheduler shape, called with HOST_TICK_MS
   random: () => number; // [0, 1)
   newPhantom: () => PhantomSeat; // one fresh Phantom per call
+  phantomJumps?: PhantomJumps; // optional; defaults to schedulePhantomJumps
 };
 
 export type HostPhase = "lobby" | "playing" | "ended";
@@ -71,6 +80,7 @@ type Waiting = { pressedAt: Ms; snapshot: Seat[]; seats: PhantomSeat[] };
 
 export function createRoundHost(deps: RoundHostDeps): RoundHost {
   const { link } = deps;
+  const scheduleJumps = deps.phantomJumps ?? schedulePhantomJumps;
   const changeListeners = new Set<() => void>();
   let state: RoundState | null = null; // null in the Lobby
   let disposed = false;
@@ -123,7 +133,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     counters = startCounters(counters, new Set(ghostIds));
     roundSeats = [...seats];
     const phantomGhosts = seats.map((_, i) => h + i);
-    phantomJumps = schedulePhantomJumps(state.course, phantomGhosts, deps.random);
+    phantomJumps = scheduleJumps(state.course, phantomGhosts, deps.random);
     cursor = 0;
     pendingJumps = [];
 

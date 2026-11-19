@@ -48,6 +48,18 @@
         "chatSessionId": "sess_ad263f73-dc95-4790-8a7d-b0fa2c1363d4",
         "timestamp": 1795061197401
       }
+    ],
+    "5. Whole-round outcome tests": [
+      {
+        "executionId": "274591ae-ef2a-4804-84ab-ea0c2837cae1",
+        "chatSessionId": "sess_0131260f-c2ad-47e4-9e1b-9464b0afa4d2",
+        "timestamp": 1795061241714
+      },
+      {
+        "executionId": "274591ae-ef2a-4804-84ab-ea0c2837cae1",
+        "chatSessionId": "sess_0131260f-c2ad-47e4-9e1b-9464b0afa4d2",
+        "timestamp": 1795061423692
+      }
     ]
   }
 }
