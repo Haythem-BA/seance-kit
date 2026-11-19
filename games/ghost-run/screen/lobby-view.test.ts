@@ -28,7 +28,7 @@ describe("lobby Start button", () => {
       shell: shellWith(null),
       host: { start: vi.fn(() => "started" as const) },
     });
-    lobby.update({ humans: 0, waiting: false, joinFailed: false }, NAMES);
+    lobby.update({ phantoms: 0, humans: 0, waiting: false, joinFailed: false }, NAMES);
 
     expect(startButton(lobby.element).disabled).toBe(true);
     expect(startButton(lobby.element).textContent).toBe("Waiting for a phone...");
@@ -43,7 +43,7 @@ describe("lobby Start button", () => {
       shell: shellWith(null),
       host: { start },
     });
-    lobby.update({ humans: 1, waiting: false, joinFailed: false }, NAMES);
+    lobby.update({ phantoms: 0, humans: 1, waiting: false, joinFailed: false }, NAMES);
 
     startButton(lobby.element).click();
     expect(start).toHaveBeenCalledTimes(1);
@@ -59,7 +59,7 @@ describe("lobby notices", () => {
       shell: shellWith(null),
       host: { start: vi.fn(() => "waiting" as const) },
     });
-    lobby.update({ humans: 1, waiting: true, joinFailed: false }, NAMES);
+    lobby.update({ phantoms: 0, humans: 1, waiting: true, joinFailed: false }, NAMES);
 
     expect(lobby.element.textContent).toContain("The ghosts are joining...");
     lobby.dispose();
@@ -72,7 +72,7 @@ describe("lobby notices", () => {
       shell: shellWith(null),
       host: { start: vi.fn(() => "started" as const) },
     });
-    lobby.update({ humans: 1, waiting: false, joinFailed: true }, NAMES);
+    lobby.update({ phantoms: 0, humans: 1, waiting: false, joinFailed: true }, NAMES);
 
     expect(lobby.element.textContent).toContain(
       "The ghosts could not join. Press Start to try again.",
@@ -89,7 +89,7 @@ describe("lobby decoration", () => {
       shell: shellWith(null),
       host: { start: vi.fn(() => "started" as const) },
     });
-    lobby.update({ humans: 0, waiting: false, joinFailed: false }, NAMES);
+    lobby.update({ phantoms: 0, humans: 0, waiting: false, joinFailed: false }, NAMES);
 
     const starPaths = lobby.element.querySelectorAll('path[d="M1,1 L13,13 M13,1 L1,13"]');
     expect(starPaths.length).toBe(0);
@@ -105,7 +105,7 @@ describe("lobby room code", () => {
       shell: shellWith({ code: "ABCD", url: "http://localhost/ghost-run/phone/?room=ABCD" }),
       host: { start: vi.fn(() => "started" as const) },
     });
-    lobby.update({ humans: 0, waiting: false, joinFailed: false }, NAMES);
+    lobby.update({ phantoms: 0, humans: 0, waiting: false, joinFailed: false }, NAMES);
 
     expect(lobby.element.textContent).toContain("Room ABCD");
     lobby.dispose();

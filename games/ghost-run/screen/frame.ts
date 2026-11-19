@@ -6,7 +6,6 @@ import {
   BASE_SPEED_MPS,
   GHOST_SPACING_S,
   JUMP_WINDOW_S,
-  MAX_GHOSTS,
   ROUND_S,
   SNAG_SLOW_S,
 } from "../constants.ts";
@@ -145,28 +144,16 @@ export function gapLabel(gap: number, distance: number, doorDistance: number | n
 }
 
 /**
- * The name of each ghost, in ghost index order. The connected human players are sorted by slot,
- * and the first `humans` of them name the first ghosts. Every other ghost is "Phantom". The list
- * always has MAX_GHOSTS entries.
+ * The lobby Start button and notice text. Start is enabled when a human phone is connected or when
+ * Phantoms are on (`phantoms` above 0). The `waiting` notice takes priority over the `joinFailed`
+ * notice. No notice text mentions Phantoms.
  */
-export function ghostNames(
-  connected: readonly { name: string; slot: number }[],
-  humans: number,
-): string[] {
-  const bySlot = [...connected].sort((a, b) => a.slot - b.slot);
-  const names: string[] = [];
-  for (let k = 0; k < MAX_GHOSTS; k += 1) {
-    const player = bySlot[k];
-    names.push(k < humans && player !== undefined ? player.name : "Phantom");
-  }
-  return names;
-}
-
-/**
- * The lobby Start button and notice text. With no human phone the button is disabled. The
- * `waiting` notice takes priority over the `joinFailed` notice.
- */
-export function lobbyStatusText(view: { humans: number; waiting: boolean; joinFailed: boolean }): {
+export function lobbyStatusText(view: {
+  humans: number;
+  phantoms: number;
+  waiting: boolean;
+  joinFailed: boolean;
+}): {
   startLabel: string;
   startDisabled: boolean;
   notice: string | null;
@@ -177,9 +164,10 @@ export function lobbyStatusText(view: { humans: number; waiting: boolean; joinFa
   } else if (view.joinFailed) {
     notice = "The ghosts could not join. Press Start to try again.";
   }
+  const canStart = view.humans > 0 || view.phantoms > 0;
   return {
-    startLabel: view.humans === 0 ? "Waiting for a phone..." : "Start",
-    startDisabled: view.humans === 0,
+    startLabel: canStart ? "Start" : "Waiting for a phone...",
+    startDisabled: !canStart,
     notice,
   };
 }

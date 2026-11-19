@@ -54,6 +54,7 @@ function manualWindow(): { win: Window; tick(): void } {
     innerWidth: 960,
     innerHeight: 540,
     devicePixelRatio: 1,
+    location: { search: "" },
     setInterval: (fn: () => void) => {
       const id = next++;
       timers.set(id, fn);

@@ -15,9 +15,10 @@ import { drawBackdrop, makeFeltTile } from "./screen/draw-scene.ts";
 import { drawGhosts, drawThread } from "./screen/draw-ghosts.ts";
 import { drawHud, drawObstacles, drawSnagTint } from "./screen/draw-hud.ts";
 import { drawBigShroud } from "./screen/draw-shroud.ts";
-import { frameDeltaMs, ghostNames, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
+import { frameDeltaMs, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
 import { createEndView } from "./screen/end-view.ts";
 import { createLobbyView } from "./screen/lobby-view.ts";
+import { phantomsOption } from "./screen/phantoms-param.ts";
 import { fitScene } from "./screen/stage.ts";
 import { SCENE } from "./theme.ts";
 
@@ -57,6 +58,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     },
     random: Math.random,
     newPhantom: () => new Phantom({ url: parts.wsUrl }),
+    phantoms: phantomsOption(win.location.search),
   });
 
   const canvas = doc.createElement("canvas");
@@ -88,23 +90,15 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   }
 
   // The name of each ghost, taken once when the phase becomes `playing` (design, Decision 1).
-  let ghostNameList: string[] = [];
+  let ghostNameList: readonly string[] = [];
   // The phase the DOM shows. app.replaceChildren runs only when this changes.
   let shownPhase: HostPhase | null = null;
-
-  /** The ghost names for the connected Players, one entry per seat (Requirement 6.7). */
-  function seatNames(v: HostView): string[] {
-    return ghostNames(
-      link.players.filter((p) => p.st === "connected"),
-      v.humans,
-    );
-  }
 
   function render(v: HostView): void {
     if (v.phase !== shownPhase) {
       shownPhase = v.phase;
       if (v.phase === "playing") {
-        ghostNameList = seatNames(v);
+        ghostNameList = v.names;
         fitCanvas();
         app.replaceChildren(canvas);
       } else if (v.phase === "lobby") {
@@ -115,7 +109,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     }
 
     if (v.phase === "lobby") {
-      lobby.update(v, seatNames(v));
+      lobby.update(v, v.names);
     } else if (v.phase === "ended" && v.state !== null && v.state.result !== null) {
       end.update(v.state.result);
     }

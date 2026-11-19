@@ -4,7 +4,6 @@ import {
   endLabels,
   frameDeltaMs,
   gapLabel,
-  ghostNames,
   jumpOf,
   lobbyStatusText,
   obstacleVisible,
@@ -102,36 +101,46 @@ describe("gapLabel", () => {
   });
 });
 
-describe("ghostNames", () => {
-  it("gives the human names in slot order, then Phantom for the other ghosts", () => {
-    const names = ghostNames(
-      [
-        { name: "Bea", slot: 1 },
-        { name: "Ann", slot: 0 },
-      ],
-      2,
-    );
-    expect(names).toEqual(["Ann", "Bea", "Phantom", "Phantom"]);
-  });
-});
-
 describe("lobbyStatusText", () => {
-  it("waits for a phone and disables Start with no human", () => {
-    expect(lobbyStatusText({ humans: 0, waiting: false, joinFailed: false })).toEqual({
+  it("waits for a phone and disables Start with no human and no Phantoms", () => {
+    expect(lobbyStatusText({ humans: 0, phantoms: 0, waiting: false, joinFailed: false })).toEqual({
       startLabel: "Waiting for a phone...",
       startDisabled: true,
       notice: null,
     });
   });
 
+  it("enables Start with no human when Phantoms are on", () => {
+    const status = lobbyStatusText({ humans: 0, phantoms: 3, waiting: false, joinFailed: false });
+    expect(status.startLabel).toBe("Start");
+    expect(status.startDisabled).toBe(false);
+  });
+
+  it("enables Start with a human", () => {
+    const status = lobbyStatusText({ humans: 1, phantoms: 0, waiting: false, joinFailed: false });
+    expect(status.startLabel).toBe("Start");
+    expect(status.startDisabled).toBe(false);
+  });
+
+  it("never mentions Phantoms in a notice when Phantoms are off", () => {
+    for (const humans of [0, 1]) {
+      for (const waiting of [false, true]) {
+        for (const joinFailed of [false, true]) {
+          const status = lobbyStatusText({ humans, phantoms: 0, waiting, joinFailed });
+          expect(status.notice ?? "").not.toContain("Phantom");
+        }
+      }
+    }
+  });
+
   it("shows the joining notice while the Phantoms are waiting", () => {
-    const status = lobbyStatusText({ humans: 1, waiting: true, joinFailed: false });
+    const status = lobbyStatusText({ humans: 1, phantoms: 0, waiting: true, joinFailed: false });
     expect(status.startDisabled).toBe(false);
     expect(status.notice).toBe("The ghosts are joining...");
   });
 
   it("shows the join-failed notice after the Phantoms fail to join", () => {
-    const status = lobbyStatusText({ humans: 1, waiting: false, joinFailed: true });
+    const status = lobbyStatusText({ humans: 1, phantoms: 0, waiting: false, joinFailed: true });
     expect(status.notice).toBe("The ghosts could not join. Press Start to try again.");
   });
 });

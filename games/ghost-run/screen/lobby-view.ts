@@ -23,7 +23,7 @@ export type LobbyViewParts = {
 };
 
 /** The Host_View fields the lobby reads. */
-export type LobbyViewState = Pick<HostView, "humans" | "waiting" | "joinFailed">;
+export type LobbyViewState = Pick<HostView, "humans" | "phantoms" | "waiting" | "joinFailed">;
 
 export type LobbyView = {
   /** The stage div. The screen attaches it while the phase is `lobby`. */

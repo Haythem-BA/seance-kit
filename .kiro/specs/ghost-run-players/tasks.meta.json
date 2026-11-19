@@ -12,6 +12,18 @@
         "chatSessionId": "sess_7fd8486a-f40d-4dca-8385-df5cdd8db8c9",
         "timestamp": 1795124860288
       }
+    ],
+    "2. Screen wiring, phantoms parameter and frame": [
+      {
+        "executionId": "d721101e-af31-47a6-88c9-757895e1d17f",
+        "chatSessionId": "sess_8128de6f-da93-4fc3-adf5-ec72354c8582",
+        "timestamp": 1795124918380
+      },
+      {
+        "executionId": "d721101e-af31-47a6-88c9-757895e1d17f",
+        "chatSessionId": "sess_8128de6f-da93-4fc3-adf5-ec72354c8582",
+        "timestamp": 1795125061178
+      }
     ]
   }
 }

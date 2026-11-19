@@ -21,7 +21,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - In `tests/ghost-run.test.ts`, the host gets `phantoms: 3`. In `tests/ghost-run-outcomes.test.ts`, `createEnv` gets `phantoms: 3`. No assertion in either file changes.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 3.3, 3.4, 3.5, 3.6, 3.7, 5.1, 5.2, 5.3, 5.6_
 
-- [ ] 2. Screen wiring, phantoms parameter and frame
+- [x] 2. Screen wiring, phantoms parameter and frame
   - Create `games/ghost-run/screen/phantoms-param.ts`. It exports `phantomsOption(search)`, which returns the integer 1 to 3 for a valid `phantoms` value and `undefined` otherwise.
   - Create `games/ghost-run/screen/phantoms-param.test.ts`. Test the valid values 1, 2 and 3. Test the invalid values 0, 4, `x`, an empty value, `2.0`, and a missing key.
   - In `games/ghost-run/screen.ts`, pass `phantoms: phantomsOption(win.location.search)` to `createRoundHost`. Set `ghostNameList` from `v.names`. Remove `seatNames` and the `ghostNames` import. Call `lobby.update(v, v.names)` for now. Task 3 removes the second argument.
