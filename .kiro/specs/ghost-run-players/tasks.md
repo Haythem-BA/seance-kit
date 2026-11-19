@@ -45,7 +45,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - Run `git diff --stat -- games/ghost-run/constants.ts` and confirm it prints nothing.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-- [ ] 5. Reload unlock check
+- [x] 5. Reload unlock check
   - Read `kit/lobby/lobby.ts` and use its exported pure functions: `emptyLobby`, `createRoom`, `lock`, `unlock` and `join`, plus the screen rejoin function that the file exports (look up its exact name there).
   - Create `tests/ghost-run-reload.test.ts`. Create a Room with a screen connection, then `lock` it. Rejoin with a new screen connection to simulate the reload, and check that a phone `join` into the locked Room is refused, using the result shape that `lobby.ts` returns.
   - Call `unlock` for the rejoined screen connection, and check that the same phone `join` is now accepted.
