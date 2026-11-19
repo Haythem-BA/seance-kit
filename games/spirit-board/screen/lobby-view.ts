@@ -5,6 +5,11 @@ import type { SeatRow } from "../host/seat-rows.ts";
 
 export const LOBBY_TITLE_TEXT = "Spirit Board";
 export const LOBBY_TASK_TEXT = "A spirit is here. Find its name before the candle dies.";
+export const RULE_LINE_TEXTS = [
+  "One of you reads the signs aloud.",
+  "Another moves the pointer from what is said.",
+  "Spell the ghost's name before the candle dies.",
+] as const;
 export const SCAN_TEXT = "Scan to join";
 export const ROOM_CODE_LABEL = "Room code";
 export const EMPTY_SEAT_TEXT = "Empty seat";
@@ -47,6 +52,14 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   // ---- left column ----
   const title = el("h1", "title", LOBBY_TITLE_TEXT);
   const task = el("p", "task", LOBBY_TASK_TEXT);
+  // Same font family and size as `.task` in look.ts: the family is inherited there, so it is set here to the same var.
+  const ruleLines = RULE_LINE_TEXTS.map((text) => {
+    const p = el("p", "rule-line", text);
+    p.style.color = "var(--c-gold)";
+    p.style.fontFamily = "var(--f-body)";
+    p.style.fontSize = "clamp(1rem, 1.25vw, 1.5rem)";
+    return p;
+  });
   const qrCard = el("div", "qr-card");
   qrCard.style.transform = "rotate(var(--m-qr-turn))";
   const joinUrl = el("p", "join-url");
@@ -59,7 +72,7 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   retryBtn.addEventListener("click", () => shell.retry());
   statusLine.append(statusText, retryBtn);
   const left = el("div", "lobby-left");
-  left.append(title, task, qrCard, joinUrl, warnings, statusLine);
+  left.append(title, task, ...ruleLines, qrCard, joinUrl, warnings, statusLine);
 
   // ---- middle column ----
   const seatList = el("ul", "seat-rows");

@@ -26,7 +26,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - Requirement 2.4 (the existing redirects) is covered by the existing tests. Do not change them.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
-- [ ] 3. Spirit Board rule lines and test
+- [x] 3. Spirit Board rule lines and test
   - Read the `.task` rule in the Spirit Board stylesheet and note its font family and font size. Copy those values; do not guess them.
   - In `games/spirit-board/screen/lobby-view.ts`, add three paragraphs with class `rule-line` to the left column. Place them after the task paragraph and before the QR card. The texts, in order, are:
     - "One of you reads the signs aloud."

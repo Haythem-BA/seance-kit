@@ -176,4 +176,24 @@ describe("Lobby_Screen DOM", () => {
     t.view.update(null);
     expect((t.root as FakeEl).hidden).toBe(true);
   });
+
+  it("the three Rule_Lines are in the left column in order, after the Task_Paragraph and before the QR_Card, with class rule-line and never task (3.1, 3.2, 3.4)", () => {
+    const t = setup();
+    t.view.update(data());
+    const children = t.find("lobby-left")[0]!.children;
+    const ruleLines = children.filter((c) => c.has("rule-line"));
+    const taskIndex = children.findIndex((c) => c.has("task"));
+    const qrIndex = children.findIndex((c) => c.has("qr-card"));
+    expect(ruleLines.map((c) => c.textContent)).toEqual([
+      "One of you reads the signs aloud.",
+      "Another moves the pointer from what is said.",
+      "Spell the ghost's name before the candle dies.",
+    ]);
+    expect(ruleLines.every((c) => c.tag === "p" && !c.has("task"))).toBe(true);
+    expect(children.indexOf(ruleLines[0]!)).toBe(taskIndex + 1);
+    expect(children.indexOf(ruleLines[1]!)).toBe(taskIndex + 2);
+    expect(children.indexOf(ruleLines[2]!)).toBe(taskIndex + 3);
+    expect(qrIndex).toBeGreaterThan(children.indexOf(ruleLines[2]!));
+    expect(t.find("task")).toHaveLength(1);
+  });
 });
