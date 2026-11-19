@@ -22,7 +22,7 @@ All tests are example tests. The plan has no property-based tests (Requirement 6
   - Create `tools/mcp/override-hook.test.ts`. Start a child with `--import` that prints `JUMP_WINDOW_S`. With no overrides the output is `0.45`. With `{"JUMP_WINDOW_S":0.2}` the output is `0.2`. With `{"NOPE":1}` the child exits non-zero and stderr contains `NOPE`. With `{"JUMP_WINDOW_S":"x"}` the child exits non-zero and stderr names `JUMP_WINDOW_S`.
   - _Requirements: 1.6, 4.8_
 
-- [ ] 3. Jump plan, worker and simulation runner
+- [x] 3. Jump plan, worker and simulation runner
   - Create `tools/mcp/jump-plan.ts`. `planJumps` draws, for each ghost in index order and then for each obstacle in order, one miss draw. A timing draw follows only when the jump is not missed. The timing error is `(2u - 1) * timingErrorMs`, where `u` is in [0, 1).
   - Create `tools/mcp/jump-plan.test.ts`. Test that `missRate` 1 gives no jumps. Test that `missRate` 0 with `timingErrorMs` 0 gives `arrivalTime` for each ghost and obstacle. Test the fixed draw count and order.
   - Create `tools/mcp/sim-worker.ts`. It takes the `SimParams` JSON as its argument. It runs `rounds` Rounds through `createRoundHost` with the fakes in `tests/helpers/ghost-run-fakes.ts`, seeding Round `r` with `seed + r`. On success it prints one JSON line with the four `SimResult` fields on stdout. On failure it writes a message to stderr and sets `process.exitCode = 1`. It never calls `process.exit`.

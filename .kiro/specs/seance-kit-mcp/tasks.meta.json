@@ -24,6 +24,18 @@
         "chatSessionId": "sess_b05bb99e-13f6-43a4-81c7-fd7d3fd19c81",
         "timestamp": 1795130781025
       }
+    ],
+    "3. Jump plan, worker and simulation runner": [
+      {
+        "executionId": "08f56a77-88ba-4c26-afdd-ef3e40cbe2d9",
+        "chatSessionId": "sess_5535d767-ff3a-4a4a-b1e8-9b5bd613e97e",
+        "timestamp": 1795130832195
+      },
+      {
+        "executionId": "08f56a77-88ba-4c26-afdd-ef3e40cbe2d9",
+        "chatSessionId": "sess_5535d767-ff3a-4a4a-b1e8-9b5bd613e97e",
+        "timestamp": 1795131018320
+      }
     ]
   }
 }
