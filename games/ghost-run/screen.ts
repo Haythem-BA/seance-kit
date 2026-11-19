@@ -1,8 +1,8 @@
-// Ghost Run Game_Screen. It runs a Round_Host and shows the state. The lobby and end screens are
-// still text and buttons (stubs until tasks 7 and 8). The play view draws the scene on a canvas that
-// is letterboxed to the window. A requestAnimationFrame loop runs only while the phase is `playing`.
-// The shell draws the room code and QR code. This is the only file in games/ghost-run/ that imports
-// kit/phantoms (as a value).
+// Ghost Run Game_Screen. It runs a Round_Host and shows the state. The lobby is the DOM view in
+// screen/lobby-view.ts. The end screen is still text and buttons (a stub until task 8). The play view
+// draws the scene on a canvas that is fitted to the window. A requestAnimationFrame loop runs only
+// while the phase is `playing`. The shell draws the room code and QR code. This is the only file in
+// games/ghost-run/ that imports kit/phantoms (as a value).
 
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import { createRoundHost } from "./host/round-host.ts";
@@ -16,6 +16,8 @@ import { drawGhosts, drawThread } from "./screen/draw-ghosts.ts";
 import { drawHud, drawObstacles, drawSnagTint } from "./screen/draw-hud.ts";
 import { drawBigShroud } from "./screen/draw-shroud.ts";
 import { frameDeltaMs, ghostNames, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
+import { createLobbyView } from "./screen/lobby-view.ts";
+import { fitScene } from "./screen/stage.ts";
 import { SCENE } from "./theme.ts";
 
 /** The part of the Screen_Shell this game uses. A structural copy of the shell's own type. */
@@ -60,6 +62,8 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   canvas.style.position = "fixed";
   const felt = makeFeltTile(doc);
 
+  const lobby = createLobbyView({ doc, win, shell: parts.shell, host });
+
   // The overlay holds the lobby and end text and buttons. The play view does not use it.
   const overlay = doc.createElement("div");
   overlay.style.position = "relative";
@@ -84,13 +88,13 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
    * the window shows the denim page background. The pixel size follows the device pixel ratio.
    */
   function fitCanvas(): void {
-    const scale = Math.min(win.innerWidth / SCENE.width, win.innerHeight / SCENE.height);
-    const cssW = SCENE.width * scale;
-    const cssH = SCENE.height * scale;
+    const fit = fitScene(win.innerWidth, win.innerHeight);
+    const cssW = SCENE.width * fit.scale;
+    const cssH = SCENE.height * fit.scale;
     canvas.style.width = `${String(cssW)}px`;
     canvas.style.height = `${String(cssH)}px`;
-    canvas.style.left = `${String((win.innerWidth - cssW) / 2)}px`;
-    canvas.style.top = `${String((win.innerHeight - cssH) / 2)}px`;
+    canvas.style.left = `${String(fit.left)}px`;
+    canvas.style.top = `${String(fit.top)}px`;
     const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
     const pw = Math.round(cssW * dpr);
     const ph = Math.round(cssH * dpr);
@@ -100,15 +104,10 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     }
   }
 
-  /** The lobby and end stub nodes for the current view. */
+  /** The end stub nodes for the current view. The end view replaces them in task 8. */
   function stubNodes(v: HostView): HTMLElement[] {
     const nodes: HTMLElement[] = [];
-    if (v.phase === "lobby") {
-      nodes.push(text(`Phones connected: ${v.humans}`));
-      nodes.push(button("Start", () => void host.start()));
-      if (v.waiting) nodes.push(text("Waiting for the ghosts to join."));
-      if (v.joinFailed) nodes.push(text("The ghosts could not join. Press Start to try again."));
-    } else if (v.phase === "ended" && v.state !== null && v.state.result !== null) {
+    if (v.phase === "ended" && v.state !== null && v.state.result !== null) {
       const r = v.state.result;
       nodes.push(text(`Outcome: ${r.outcome}`));
       nodes.push(text(`Distance: ${r.distance.toFixed(1)} m`));
@@ -124,23 +123,32 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   // The phase the DOM shows. app.replaceChildren runs only when this changes.
   let shownPhase: HostPhase | null = null;
 
+  /** The ghost names for the connected Players, one entry per seat (Requirement 6.7). */
+  function seatNames(v: HostView): string[] {
+    return ghostNames(
+      link.players.filter((p) => p.st === "connected"),
+      v.humans,
+    );
+  }
+
   function render(v: HostView): void {
     if (v.phase !== shownPhase) {
       shownPhase = v.phase;
       if (v.phase === "playing") {
-        ghostNameList = ghostNames(
-          link.players.filter((p) => p.st === "connected"),
-          v.humans,
-        );
+        ghostNameList = seatNames(v);
         overlay.replaceChildren();
         fitCanvas();
         app.replaceChildren(canvas);
+      } else if (v.phase === "lobby") {
+        app.replaceChildren(lobby.element);
       } else {
         app.replaceChildren(overlay);
       }
     }
 
-    if (v.phase !== "playing") {
+    if (v.phase === "lobby") {
+      lobby.update(v, seatNames(v));
+    } else if (v.phase === "ended") {
       overlay.replaceChildren(...stubNodes(v));
     }
   }
@@ -246,6 +254,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
       stopLoop();
       cancel();
       win.removeEventListener("resize", onResize);
+      lobby.dispose();
       host.dispose();
       app.replaceChildren();
     },

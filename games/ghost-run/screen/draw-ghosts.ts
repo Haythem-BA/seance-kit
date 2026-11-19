@@ -194,12 +194,17 @@ function drawBody(ctx: Ctx2D, pose: GhostPose): void {
   ctx.restore();
 }
 
+/** The width of a name tag: 12 + 5.5 per character, with a minimum of 34 (Requirement 3.6). */
+export function nameTagWidth(name: string): number {
+  return Math.max(TAG.minWidth, TAG.basePad + TAG.perChar * [...name].length);
+}
+
 /**
- * The name tag above the ghost (Requirement 3.6). The width is 12 + 5.5 per character, with a
- * minimum of 34. The tag is not rotated, so the name stays readable during a lean.
+ * The name tag above the ghost (Requirement 3.6). The tag is not rotated, so the name stays
+ * readable during a lean.
  */
 function drawNameTag(ctx: Ctx2D, pose: GhostPose, name: string): void {
-  const width = Math.max(TAG.minWidth, TAG.basePad + TAG.perChar * [...name].length);
+  const width = nameTagWidth(name);
   const left = pose.pivotX - width / 2;
   const top = pose.pivotY - BODY_HEIGHT_PX - TAG.gapAboveBody;
   ctx.save();

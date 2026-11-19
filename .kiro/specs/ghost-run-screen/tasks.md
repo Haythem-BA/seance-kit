@@ -53,7 +53,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
   - Optional extras are listed in task 10. They are not part of this task.
   - _Requirements: 2.1, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 5.1, 5.2, 5.6, 8.1, 8.2, 8.5, 8.6_
 
-- [ ] 7. Lobby view
+- [x] 7. Lobby view
   - Create `games/ghost-run/screen/lobby-view.ts` with the DOM lobby from Requirement 6. Build the title, tagline, QR card (a 196 px canvas drawn with `shell.drawQr`), the room code, the three rule lines, the seat row with the wavy thread and the ghost slots, the hint and the Start button. Take all text and the disabled state from `lobbyStatusText`. Redraw the QR and the room code on `shell.onInfo`.
   - Show each connected human in its slot as a solid ghost in its Seat_Colour with a name tag. Show each empty slot as a dashed linen outline with the text "Phantom".
   - Replace the stub lobby in `screen.ts` with `lobby-view.ts`. Keep the Start button calling `host.start()`, and do nothing when it is disabled.

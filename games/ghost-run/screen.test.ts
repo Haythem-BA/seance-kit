@@ -91,15 +91,18 @@ function buttonByLabel(app: HTMLElement, label: string): HTMLButtonElement {
 }
 
 describe("mountGhostRunScreen", () => {
-  it("the lobby shows the human Phone count and updates when a Phone connects", () => {
+  it("the lobby waits for a Phone, then enables Start when one connects", () => {
     const link = makeLink();
     const { win } = manualWindow();
     const app = document.createElement("div");
     const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
 
-    expect(app.textContent).toContain("Phones connected: 0");
+    const start = app.querySelector("button");
+    expect(start?.textContent).toBe("Waiting for a phone...");
+    expect(start?.disabled).toBe(true);
     link.join(1);
-    expect(app.textContent).toContain("Phones connected: 1");
+    expect(app.querySelector("button")?.textContent).toBe("Start");
+    expect(app.querySelector("button")?.disabled).toBe(false);
     screen.dispose();
   });
 
@@ -163,8 +166,8 @@ describe("mountGhostRunScreen", () => {
     expect(ticks).toBeLessThan(cap);
 
     buttonByLabel(app, "Another run").click();
-    expect(app.querySelectorAll("canvas")).toHaveLength(0);
-    expect(app.textContent).toContain("Phones connected: 4");
+    expect(app.textContent).toContain("GHOST RUN");
+    expect(buttonByLabel(app, "Start").disabled).toBe(false);
     screen.dispose();
   });
 });
