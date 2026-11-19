@@ -22,7 +22,7 @@ The design has no property-based tests, so none are added. Every criterion is co
   - In `games/ghost-run/screen/lobby-view.test.ts`, change any assertion that expects stars so it expects none. Keep the other assertions.
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-- [ ] 3. Add eyes to the Phone ghost badge
+- [x] 3. Add eyes to the Phone ghost badge
   - In `games/ghost-run/phone/views.ts`, make `ghostBadge(doc, fill)` append one `g` element after the body path. The `g` holds two ink circles and four linen dots:
     - ink circles: radius 5.6, centred at (21, 29) and (39, 29);
     - linen dots: radius 1, two on each ink circle, at 1.7 units to the left and to the right of its centre, at y = 29, in the order `drawEyes` uses.

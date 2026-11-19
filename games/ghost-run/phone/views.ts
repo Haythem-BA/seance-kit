@@ -22,8 +22,39 @@ function ghostBadge(doc: Document, fill: string): SVGSVGElement {
   body.setAttribute("fill", fill);
   body.setAttribute("stroke", PALETTE.ink);
   body.setAttribute("stroke-width", "2");
-  svg.append(body);
+  svg.append(body, badgeEyes(doc));
   return svg;
+}
+
+/** Eye centres on the x axis, the same as drawEyes in screen/draw-ghosts.ts. */
+const EYE_X = [21, 39];
+const EYE_Y = 29;
+const EYE_RADIUS = 5.6;
+const PUPIL_RADIUS = 1;
+/** The two linen dots sit this far to the left and right of each eye centre. */
+const PUPIL_OFFSET = 1.7;
+
+/** The two ink eyes with their two linen dots each, in the same order drawEyes uses. */
+function badgeEyes(doc: Document): SVGGElement {
+  const eyes = doc.createElementNS(SVG_NS, "g");
+  eyes.setAttribute("class", "ghost-badge-eyes");
+  for (const eyeX of EYE_X) {
+    const eye = doc.createElementNS(SVG_NS, "circle");
+    eye.setAttribute("cx", String(eyeX));
+    eye.setAttribute("cy", String(EYE_Y));
+    eye.setAttribute("r", String(EYE_RADIUS));
+    eye.setAttribute("fill", PALETTE.ink);
+    eyes.append(eye);
+    for (const dx of [-PUPIL_OFFSET, PUPIL_OFFSET]) {
+      const pupil = doc.createElementNS(SVG_NS, "circle");
+      pupil.setAttribute("cx", String(eyeX + dx));
+      pupil.setAttribute("cy", String(EYE_Y));
+      pupil.setAttribute("r", String(PUPIL_RADIUS));
+      pupil.setAttribute("fill", PALETTE.linen);
+      eyes.append(pupil);
+    }
+  }
+  return eyes;
 }
 
 /** A linen up-arrow for the flick prompt. */

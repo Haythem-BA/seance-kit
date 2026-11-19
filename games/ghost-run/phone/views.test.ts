@@ -26,6 +26,27 @@ describe("showReady", () => {
     expect(path).not.toBeNull();
     expect(path?.getAttribute("fill")).toBe(PALETTE.linen);
   });
+
+  it("draws two ink eyes with two linen dots each in the badge", () => {
+    const view = newView();
+    showReady(view);
+    const eyes = view.querySelector("svg.ghost-badge g");
+    expect(eyes).not.toBeNull();
+    const circles = Array.from(eyes?.querySelectorAll("circle") ?? []).map((c) => ({
+      cx: Number(c.getAttribute("cx")),
+      cy: Number(c.getAttribute("cy")),
+      r: Number(c.getAttribute("r")),
+      fill: c.getAttribute("fill"),
+    }));
+    expect(circles).toEqual([
+      { cx: 21, cy: 29, r: 5.6, fill: PALETTE.ink },
+      { cx: 19.3, cy: 29, r: 1, fill: PALETTE.linen },
+      { cx: 22.7, cy: 29, r: 1, fill: PALETTE.linen },
+      { cx: 39, cy: 29, r: 5.6, fill: PALETTE.ink },
+      { cx: 37.3, cy: 29, r: 1, fill: PALETTE.linen },
+      { cx: 40.7, cy: 29, r: 1, fill: PALETTE.linen },
+    ]);
+  });
 });
 
 describe("showPlay", () => {
