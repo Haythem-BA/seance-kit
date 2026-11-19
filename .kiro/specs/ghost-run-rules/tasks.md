@@ -8,7 +8,7 @@ The rules have no DOM, timers, network calls or `Math.random`. All tests are exa
 
 ## Tasks
 
-- [ ] 1. Balance constants (constants.ts)
+- [x] 1. Balance constants (constants.ts)
   - Create `games/ghost-run/constants.ts` with the 18 named values from Requirement 1.1, plus `RNG_MULTIPLIER`, `RNG_INCREMENT` and `RNG_RANGE` from the design's Decisions. The file imports nothing.
   - Create `games/ghost-run/constants.test.ts`. Check each name with `===` against its stated value, and check that the source has no line starting with `import` or containing `require(`.
   - _Requirements: 1.1, 1.2, 1.3, 1.5_
