@@ -25,7 +25,7 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 - **Ghost_Count**: The number of ghosts in a Round. It is an integer from 1 to 4.
 - **Skill**: The input model for a Simulation. It has a `missRate` and a `timingErrorMs`.
 - **Miss_Rate**: The chance that a ghost skips its jump for one obstacle. It is a number from 0 to 1.
-- **Timing_Error_Ms**: The largest timing error, in milliseconds, of a jump. A jump lands at the ghost's arrival time plus a seeded random error in the range minus Timing_Error_Ms to plus Timing_Error_Ms.
+- **Timing_Error_Ms**: The largest timing error, in milliseconds, of a jump. A jump lands at the ghost's arrival time plus a seeded random error in the range that includes minus Timing_Error_Ms and excludes plus Timing_Error_Ms.
 - **Arrival_Time**: The time at which a ghost reaches an obstacle. The MCP_Server computes it with `arrivalTime` from `games/ghost-run/rules/wave.ts`, as `tests/ghost-run-counts.test.ts` does.
 - **Seed**: An integer from 0 to 4294967295. Each Round in a Simulation uses the Seed plus its Round index.
 - **Escape_Rate**: The share of Rounds that end with Outcome "ESCAPED", as a number from 0 to 1.
@@ -75,7 +75,7 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 5. IF `skill.missRate` is not a Finite_Number from 0 to 1 inclusive, OR `skill.timingErrorMs` is not a Finite_Number from 0 to 450 inclusive, THEN THE `ghost_run_simulate` Tool SHALL return an error indicating the invalid field and its allowed range, and SHALL run no Round.
 6. IF `seed` is not an integer from 0 to 4294967295 inclusive, THEN THE `ghost_run_simulate` Tool SHALL return an error indicating `seed` and the allowed range 0 to 4294967295, and SHALL run no Round.
 7. WHEN a ghost is due to jump at an obstacle and the seeded random draw for that jump, a value from 0 inclusive to 1 exclusive, is below Miss_Rate, THE Simulation SHALL skip that ghost's jump for that obstacle.
-8. WHEN a ghost is due to jump at an obstacle and the seeded random draw for that jump is at or above Miss_Rate, THE Simulation SHALL send that ghost's jump at its Arrival_Time plus a seeded random error, drawn from a second seeded random draw, in milliseconds from minus Timing_Error_Ms to plus Timing_Error_Ms inclusive.
+8. WHEN a ghost is due to jump at an obstacle and the seeded random draw for that jump is at or above Miss_Rate, THE Simulation SHALL send that ghost's jump at its Arrival_Time plus a seeded random error, drawn from a second seeded random draw, in milliseconds from minus Timing_Error_Ms inclusive to plus Timing_Error_Ms exclusive.
 9. WHEN a Simulation runs, THE Simulation SHALL play each of the `rounds` Rounds through `createRoundHost` with the fake link, fake clock, fake scheduler and seeded random source from `tests/helpers/ghost-run-fakes.ts`, with the seeded random source seeded from `seed`, and SHALL create no real timer, socket or DOM object.
 10. WHEN a Simulation completes, THE `ghost_run_simulate` Tool SHALL return Escape_Rate, Average_End_Gap, Average_Snags and Average_Time_Caught as numbers, where Escape_Rate is the share of Rounds that end ESCAPED, from 0 to 1, Average_Time_Caught is averaged over the Rounds that end LOST, and Average_End_Gap and Average_Snags are each averaged over all Rounds.
 11. WHEN the same `ghosts`, `rounds`, `skill` and `seed` are given twice, THE `ghost_run_simulate` Tool SHALL return output that is identical in every field both times.
