@@ -45,7 +45,7 @@ The rules in `games/ghost-run/rules/` and `games/ghost-run/constants.ts` come fr
   - In the same file, add the whole-word scan: fail if any file in `games/ghost-run/host/` contains the word `document` or `window`. Scan `host/` only, as recorded in the Decisions.
   - _Requirements: 3.4, 6.1, 6.2, 6.3, 7.8, 7.9_
 
-- [ ] 6. Checkpoint - Ensure all tests pass, do not ask questions.
+- [x] 6. Checkpoint - Ensure all tests pass, do not ask questions.
   - Run `npx tsc --noEmit`, `npx vitest --run` and `npm run build`. Check that `dist/ghost-run/index.html` and `dist/ghost-run/phone/index.html` exist.
   - Run `git diff --quiet <base> -- clients/spirit-board clients/screen/spirit-board.ts clients/phone/spirit-board.ts clients/picker`, and `git diff --quiet <base> -- games/ghost-run/rules games/ghost-run/constants.ts`. Both must be empty. `<base>` is the commit that is HEAD when implementation starts.
   - _Requirements: 7.2, 7.7, 7.10_
