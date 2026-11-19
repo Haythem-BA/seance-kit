@@ -39,7 +39,7 @@ The rules in `games/ghost-run/rules/` and `games/ghost-run/constants.ts` come fr
   - Do not change `clients/spirit-board/`, `clients/screen/spirit-board.ts`, `clients/phone/spirit-board.ts` or `clients/picker/`.
   - _Requirements: 2.1, 2.6, 3.5, 3.6, 6.4, 6.5, 6.7, 6.8, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
 
-- [ ] 5. Whole-game test with Phantoms
+- [x] 5. Whole-game test with Phantoms
   - Create `tests/ghost-run.test.ts`. Use a fake link that records `sendPrivate` and `broadcast` calls, and delivers `onInput` calls in memory. Use a fake clock that advances by HOST_TICK_MS per Tick, a fake scheduler the test drives, `createRng` from `rules/course.ts` seeded by the test, and a factory of fake Phantom seats that join the fake room. Start with one fake human in ghost seat 0 and three Phantoms in seats 1 to 3. The fake human sends an increasing Jump_Counter on each Tick.
   - In the same file, run Ticks until the result is set, and fail if it takes more than 10,000 Ticks. Check that the outcome is ESCAPED or LOST, that exactly one `ghost-index` was sent to the human, that every `snag` went only to the human, and that exactly one `round-end` was broadcast.
   - In the same file, add the whole-word scan: fail if any file in `games/ghost-run/host/` contains the word `document` or `window`. Scan `host/` only, as recorded in the Decisions.

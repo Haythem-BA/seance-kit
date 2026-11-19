@@ -48,6 +48,18 @@
         "chatSessionId": "sess_5d987ecf-1226-43ef-b4b1-8a680b8c0cde",
         "timestamp": 1795053666657
       }
+    ],
+    "5. Whole-game test with Phantoms": [
+      {
+        "executionId": "f1ca9c58-a5e7-4a99-b8ea-4f1944d421c8",
+        "chatSessionId": "sess_f644e65d-d523-4c66-930a-4dc56613dcd2",
+        "timestamp": 1795053718583
+      },
+      {
+        "executionId": "f1ca9c58-a5e7-4a99-b8ea-4f1944d421c8",
+        "chatSessionId": "sess_f644e65d-d523-4c66-930a-4dc56613dcd2",
+        "timestamp": 1795053865008
+      }
     ]
   }
 }
