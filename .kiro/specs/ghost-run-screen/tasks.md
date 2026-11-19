@@ -67,7 +67,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
   - Create `games/ghost-run/screen/end-view.test.ts` (happy-dom) with these examples: the ESCAPED title and line for an ESCAPED result; the CAUGHT title for a LOST result; three Stat_Plates with the right numbers; the Another run button calls `host.playAgain()`.
   - _Requirements: 1.9, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9_
 
-- [ ] 9. Checkpoint
+- [x] 9. Checkpoint
   - Ensure all tests pass. Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Fix any failure before stopping. Do not ask questions.
   - _Requirements: 1.8, 8.7, 8.8_
 
