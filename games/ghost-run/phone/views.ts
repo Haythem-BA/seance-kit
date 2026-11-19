@@ -5,7 +5,7 @@
 import type { FlickMode } from "../../../kit/inputs/flick-input.ts";
 import { GHOST_BODY_PATH, PALETTE, SEAT_COLOURS } from "../theme.ts";
 import { TEXT, positionText } from "./text.ts";
-import type { GhostIndex } from "./text.ts";
+import type { GhostIndex, RoundEnd } from "./text.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -111,4 +111,30 @@ export function showPlay(view: HTMLElement, ghost: GhostIndex, mode: FlickMode):
   }
   children.push(prompt);
   view.replaceChildren(...children);
+}
+
+/** The Watch view for a Phone that is not in the round: "You are watching this round". */
+export function showWatch(view: HTMLElement): void {
+  const title = view.ownerDocument.createElement("h2");
+  title.textContent = TEXT.watching;
+  view.replaceChildren(title);
+}
+
+/**
+ * The End view: "ESCAPED!" or "CAUGHT!", the distance with "m run" and the snag count with "snags".
+ * The strings come already formatted by formatRoundEnd, so this view formats no numbers. A null
+ * title (an outcome other than ESCAPED or LOST) leaves the current view as it is.
+ */
+export function showEnd(view: HTMLElement, text: RoundEnd): void {
+  if (text.title === null) return;
+  const doc = view.ownerDocument;
+  const title = doc.createElement("h2");
+  title.textContent = text.title;
+  const distance = doc.createElement("p");
+  distance.className = "end-distance";
+  distance.textContent = `${text.distance} ${TEXT.metresLabel}`;
+  const snags = doc.createElement("p");
+  snags.className = "end-snags";
+  snags.textContent = `${text.snags} ${TEXT.snagsLabel}`;
+  view.replaceChildren(title, distance, snags);
 }

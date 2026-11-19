@@ -349,6 +349,65 @@ describe("snag and the Snagged view", () => {
   });
 });
 
+describe("watch and round end", () => {
+  it("a watch message shows the watch text", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "watch" });
+    expect(s.view.textContent).toBe("You are watching this round");
+    phone.dispose();
+  });
+
+  it("an ESCAPED round end shows ESCAPED! with the distance and snags", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    s.fake.emitPrivate({ k: "round-end", outcome: "ESCAPED", distance: 42.9, snags: 3 });
+    expect(s.view.querySelector("h2")?.textContent).toBe("ESCAPED!");
+    expect(s.view.querySelector(".end-distance")?.textContent).toBe("42 m run");
+    expect(s.view.querySelector(".end-snags")?.textContent).toBe("3 snags");
+    phone.dispose();
+  });
+
+  it("a LOST round end shows CAUGHT!", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "round-end", outcome: "LOST", distance: 7, snags: 0 });
+    expect(s.view.querySelector("h2")?.textContent).toBe("CAUGHT!");
+    phone.dispose();
+  });
+
+  it("NaN and string distance or snags values show 0", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "round-end", outcome: "ESCAPED", distance: Number.NaN, snags: "2" });
+    expect(s.view.querySelector(".end-distance")?.textContent).toBe("0 m run");
+    expect(s.view.querySelector(".end-snags")?.textContent).toBe("0 snags");
+    phone.dispose();
+  });
+
+  it("markup in a message is shown as literal text and creates no elements", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "round-end", outcome: "ESCAPED", distance: "<img src=x>", snags: "<b>1</b>" });
+    expect(s.view.querySelector(".end-distance")?.textContent).toBe("0 m run");
+    expect(s.view.querySelectorAll("img, b")).toHaveLength(0);
+    phone.dispose();
+  });
+
+  it("dispose after the End view clears it, and no view is drawn afterwards", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "round-end", outcome: "ESCAPED", distance: 5, snags: 1 });
+    phone.dispose();
+    expect(s.view.childElementCount).toBe(0);
+    s.fake.emitPrivate({ k: "watch" });
+    s.fake.emitPrivate({ k: "round-end", outcome: "LOST", distance: 1, snags: 1 });
+    s.fake.emitPrivate({ k: "snag" });
+    expect(s.view.childElementCount).toBe(0);
+  });
+});
+
 describe("preparePhonePage", () => {
   it("calls ensureFonts and injectPhoneStyle once each, with the document", () => {
     preparePhonePage(document);

@@ -38,7 +38,7 @@ The Round_Host, the rules and the Screen are not changed by this spec. The phone
   - Add the examples to `views.test.ts` and `phone.test.ts`: the knot SVG exists and no name is shown; `signal` is called exactly once per snag; the view returns to Play or Ready after 1000 ms with a fake `setTimer`; a second snag restarts the timer; a `ghost-index` during Snagged cancels the timer; `navigator.vibrate` is never called.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
 
-- [ ] 5. Watch and End views, and dispose
+- [x] 5. Watch and End views, and dispose
   - Add `showWatch(view)` with the text "You are watching this round" to `views.ts`.
   - Add `showEnd(view, text)` to `views.ts`. It takes the strings already formatted by `formatRoundEnd`, and shows "ESCAPED!" or "CAUGHT!", the distance with the label "m run", and the snag count with the label "snags". The view does no number formatting itself. An outcome other than ESCAPED or LOST is ignored, and the current view stays.
   - In `games/ghost-run/phone.ts`, a `watch` message shows Watch. A `round-end` message shows End with the output of `formatRoundEnd`. `dispose()` stops the Flick_Input, removes the message listener, cancels the snag timer and clears the view. No view is drawn after `dispose()`.

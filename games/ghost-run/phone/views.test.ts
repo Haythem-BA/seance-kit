@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { PALETTE, SEAT_COLOURS, SEAT_NAMES } from "../theme.ts";
-import { showPlay, showReady, showSnagged } from "./views.ts";
-import type { GhostIndex } from "./text.ts";
+import { showEnd, showPlay, showReady, showSnagged, showWatch } from "./views.ts";
+import type { GhostIndex, RoundEnd } from "./text.ts";
 
 const POSITIONS = ["1st in the row", "2nd in the row", "3rd in the row", "4th in the row"];
 
@@ -110,5 +110,53 @@ describe("message text is never set through innerHTML", () => {
     showPlay(view, 3, "tap");
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe("showWatch", () => {
+  it("shows the watch text", () => {
+    const view = newView();
+    showWatch(view);
+    expect(view.textContent).toBe("You are watching this round");
+  });
+});
+
+describe("showEnd", () => {
+  const escaped: RoundEnd = { title: "ESCAPED!", distance: "42", snags: "3" };
+  const caught: RoundEnd = { title: "CAUGHT!", distance: "7", snags: "0" };
+
+  it("shows the ESCAPED title", () => {
+    const view = newView();
+    showEnd(view, escaped);
+    expect(view.querySelector("h2")?.textContent).toBe("ESCAPED!");
+  });
+
+  it("shows the CAUGHT title", () => {
+    const view = newView();
+    showEnd(view, caught);
+    expect(view.querySelector("h2")?.textContent).toBe("CAUGHT!");
+  });
+
+  it("shows the distance with the m run label and the snags with the snags label", () => {
+    const view = newView();
+    showEnd(view, escaped);
+    expect(view.querySelector(".end-distance")?.textContent).toBe("42 m run");
+    expect(view.querySelector(".end-snags")?.textContent).toBe("3 snags");
+  });
+
+  it("with a null title (an unknown outcome) leaves the current view as it is", () => {
+    const view = newView();
+    showPlay(view, 0, "tap");
+    const before = view.innerHTML;
+    showEnd(view, { title: null, distance: "1", snags: "1" });
+    expect(view.innerHTML).toBe(before);
+  });
+
+  it("shows markup in the formatted strings as literal text and creates no elements", () => {
+    const view = newView();
+    showEnd(view, { title: "ESCAPED!", distance: "<b>9</b>", snags: "<img src=x>" });
+    expect(view.querySelector(".end-distance")?.textContent).toBe("<b>9</b> m run");
+    expect(view.querySelector(".end-snags")?.textContent).toBe("<img src=x> snags");
+    expect(view.querySelectorAll("b, img")).toHaveLength(0);
   });
 });

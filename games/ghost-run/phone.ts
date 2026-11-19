@@ -13,8 +13,9 @@ import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPhoneStyle } from "./look/phone-style.ts";
 import { SNAG_MS } from "./phone/constants.ts";
+import { formatRoundEnd } from "./phone/text.ts";
 import type { GhostIndex } from "./phone/text.ts";
-import { showPlay, showReady, showSnagged } from "./phone/views.ts";
+import { showEnd, showPlay, showReady, showSnagged, showWatch } from "./phone/views.ts";
 
 /**
  * Prepares the Ghost Run phone page once, before the Phone_Shell starts: loads the fonts and adds
@@ -87,6 +88,21 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
     });
   };
 
+  const showWatchView = (): void => {
+    stopSnagTimer();
+    playShown = false;
+    showWatch(view);
+  };
+
+  // An outcome other than ESCAPED or LOST leaves the current view and any running snag timer alone.
+  const showEndView = (f: Record<string, Json>): void => {
+    const text = formatRoundEnd(f);
+    if (text.title === null) return;
+    stopSnagTimer();
+    playShown = false;
+    showEnd(view, text);
+  };
+
   const flick = mountFlickInput(doc, parts.win, {
     grant: parts.grants.shake,
     now: parts.now,
@@ -121,6 +137,12 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
       case "snag":
         signal();
         showSnaggedView();
+        return;
+      case "watch":
+        showWatchView();
+        return;
+      case "round-end":
+        showEndView(f);
         return;
       case "phase":
         if (f.ph === "lobby") {

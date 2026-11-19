@@ -48,6 +48,18 @@
         "chatSessionId": "sess_4fbd63bd-68f0-4402-9d9d-7d14334080a1",
         "timestamp": 1795059448492
       }
+    ],
+    "5. Watch and End views, and dispose": [
+      {
+        "executionId": "0898cf83-99de-4d83-a0ec-73c4214ec41c",
+        "chatSessionId": "sess_acf35cb4-8d24-4151-a70b-f1622523b233",
+        "timestamp": 1795059490511
+      },
+      {
+        "executionId": "0898cf83-99de-4d83-a0ec-73c4214ec41c",
+        "chatSessionId": "sess_acf35cb4-8d24-4151-a70b-f1622523b233",
+        "timestamp": 1795059594557
+      }
     ]
   }
 }

@@ -40,11 +40,9 @@ export function positionText(ghost: GhostIndex): string {
  * outcome is neither "ESCAPED" nor "LOST". `distance` is whole metres (Math.floor). `snags` is a
  * whole number. A value that is not a finite number shows "0" (Requirement 6.5).
  */
-export function formatRoundEnd(p: Record<string, unknown>): {
-  title: string | null;
-  distance: string;
-  snags: string;
-} {
+export type RoundEnd = { title: string | null; distance: string; snags: string };
+
+export function formatRoundEnd(p: Record<string, unknown>): RoundEnd {
   const title = p.outcome === "ESCAPED" ? TEXT.escaped : p.outcome === "LOST" ? TEXT.caught : null;
   return { title, distance: wholeOrZero(p.distance), snags: wholeOrZero(p.snags) };
 }
