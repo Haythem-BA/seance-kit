@@ -25,6 +25,9 @@ export const SEAT_COLOURS: readonly string[] = [
   PALETTE.skyWhite,
 ];
 
+/** Seat names in ghost index order 0 to 3, matching SEAT_COLOURS. */
+export const SEAT_NAMES: readonly string[] = ["RED", "MUSTARD", "MINT", "SKY-WHITE"];
+
 /** Colours of the Shroud, the large dark pursuer and its mini copy on the gap tape. */
 export const SHROUD = {
   body: "#17132E",

@@ -8,7 +8,7 @@ The Round_Host, the rules and the Screen are not changed by this spec. The phone
 
 ## Tasks
 
-- [ ] 1. Theme, kit inputs, phone constants and text
+- [x] 1. Theme, kit inputs, phone constants and text
   - Add `SEAT_NAMES` to `games/ghost-run/theme.ts` as the list RED, MUSTARD, MINT and SKY-WHITE, in Ghost_Index order 0 to 3. Add the example test to `games/ghost-run/theme.test.ts`.
   - Add the optional `onMode` and `countTaps` dependencies to `kit/inputs/flick-input.ts`. `onMode` is called with the new mode only when the mode changes, and never after `stop()`. `countTaps` defaults to `() => true`, and a page tap is ignored when it returns false.
   - Add the kit examples to `kit/inputs/flick-input.test.ts`: `onMode` is called only on a change and not after `stop()`, and a page tap is ignored when `countTaps` returns false.

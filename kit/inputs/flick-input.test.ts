@@ -15,7 +15,7 @@ function vec(z: number, x = 0, y = 0): MotionLike {
 /** The z values of the recorded flick sample array: one Spike of 8 at k = 10 (t = 167 ms). */
 const FLICK_Z = Array.from({ length: 20 }, (_, k) => (k === 10 ? 17.8 : 9.8));
 
-function harness(grant: Grant) {
+function harness(grant: Grant, extra: Pick<FlickInputDeps, "onMode" | "countTaps"> = {}) {
   let clock = 0;
   let failNext = false;
   const timers: TimerSub[] = [];
@@ -23,6 +23,7 @@ function harness(grant: Grant) {
   const motions: Sub<(e: MotionLike) => void>[] = [];
   const sent: number[][] = [];
   const deps: FlickInputDeps = {
+    ...extra,
     grant,
     now: () => clock,
     setTimer: (ms, fn) => {
@@ -281,6 +282,58 @@ describe("createFlickInput: error handling", () => {
     for (let i = 1; i < jumps.length; i++) {
       expect(jumps[i]).toBeGreaterThanOrEqual(jumps[i - 1] ?? 0);
     }
+  });
+});
+
+describe("createFlickInput: onMode", () => {
+  it("is called with the new mode only when the mode changes", () => {
+    const modes: string[] = [];
+    const h = harness("granted", { onMode: (m) => modes.push(m) });
+    expect(modes).toEqual([]); // the starting mode is not a change
+    h.advanceTo(1000);
+    expect(modes).toEqual(["tap"]);
+    h.reading(vec(9.8));
+    expect(modes).toEqual(["tap", "flick"]);
+    h.reading(vec(9.8));
+    h.reading(vec(9.8));
+    expect(modes).toEqual(["tap", "flick"]);
+  });
+
+  it("is not called after stop(), even when a late reading or timer arrives", () => {
+    const modes: string[] = [];
+    const h = harness("granted", { onMode: (m) => modes.push(m) });
+    h.advanceTo(1000);
+    expect(modes).toEqual(["tap"]);
+    h.input.stop();
+    h.reading(vec(9.8)); // a late motion callback would switch to flick
+    h.timers[0]?.fn(); // a late timer callback
+    expect(modes).toEqual(["tap"]);
+    expect(h.input.mode).toBe("tap");
+  });
+});
+
+describe("createFlickInput: countTaps", () => {
+  it("ignores a page tap while countTaps returns false, and counts again when it returns true", () => {
+    let open = true;
+    const h = harness("denied", { countTaps: () => open });
+    h.tap();
+    open = false;
+    h.tap();
+    h.tap();
+    expect(h.sent).toEqual([
+      [0, 1],
+      [1, 1],
+    ]);
+    open = true;
+    h.tap();
+    expect(h.last()).toEqual([2, 1]);
+  });
+
+  it("counts every tap when countTaps is not given", () => {
+    const h = harness("denied");
+    h.tap();
+    h.tap();
+    expect(h.last()).toEqual([2, 1]);
   });
 });
 

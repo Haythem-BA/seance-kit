@@ -19,6 +19,8 @@ export type FlickInputDeps = {
   motion: SensorSource<MotionLike>; // only subscribed when grant is "granted"
   pageTap: (fn: () => void) => Cancel; // pointerdown on the page
   setInput: (v: readonly number[]) => void; // Phone_Link.setInput
+  onMode?: (mode: FlickMode) => void; // called with the new mode only when the mode changes, never after stop()
+  countTaps?: () => boolean; // a page tap counts only while this returns true; default () => true
 };
 export type FlickInput = { readonly mode: FlickMode; stop(): void };
 
@@ -41,6 +43,8 @@ function readVec(e: MotionLike): Vec3 | null {
 
 export function createFlickInput(deps: FlickInputDeps): FlickInput {
   const { grant, now, setTimer, motion, pageTap, setInput } = deps;
+  const onMode = deps.onMode ?? (() => {});
+  const countTaps = deps.countTaps ?? (() => true);
   let mode: FlickMode = grant === "granted" ? "flick" : "tap";
   let jump = 0;
   // The Flick_Value last sent successfully. A throw leaves it unchanged, so the next send carries the full total.
@@ -62,17 +66,25 @@ export function createFlickInput(deps: FlickInputDeps): FlickInput {
     }
   }
 
+  // Changes the mode and reports the change. Callers check `stopped` first, so onMode never runs after stop().
+  function setMode(next: FlickMode) {
+    if (next === mode) return;
+    mode = next;
+    onMode(next);
+  }
+
   function onWaitEnd() {
     if (stopped) return;
     cancelTimer = null;
     if (seenValid) return; // a valid reading came first
-    mode = "tap";
+    setMode("tap");
     send();
   }
 
   function onPageTap() {
     if (stopped) return;
     if (mode !== "tap") return; // page taps count only in tap mode
+    if (!countTaps()) return; // taps on Join, the name field and similar do not count
     jump += 1;
     send();
   }
@@ -83,7 +95,7 @@ export function createFlickInput(deps: FlickInputDeps): FlickInput {
     if (v === null) return; // not a valid Motion_Reading: it does not reach the detector
     seenValid = true;
     // A valid reading ends tap mode for good. This happens before the detector runs, so a Flick on this reading counts.
-    mode = "flick";
+    setMode("flick");
     const r = detectFlick(detector, now(), v);
     detector = r.state;
     // The detector runs only in flick mode, so a Flick always counts here.

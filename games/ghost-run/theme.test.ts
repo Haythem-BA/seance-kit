@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FONTS, PALETTE, SEAT_COLOURS, SHROUD } from "./theme.ts";
+import { FONTS, PALETTE, SEAT_COLOURS, SEAT_NAMES, SHROUD } from "./theme.ts";
 
 describe("Theme palette (Requirement 1.1)", () => {
   it("has each palette value from the spec", () => {
@@ -21,6 +21,12 @@ describe("Theme palette (Requirement 1.1)", () => {
 describe("SEAT_COLOURS (Requirement 1.2)", () => {
   it("lists red, mustard, mint and sky-white in ghost index order", () => {
     expect([...SEAT_COLOURS]).toEqual(["#D63A45", "#F6BC3A", "#35B39A", "#D3EAFF"]);
+  });
+});
+
+describe("SEAT_NAMES (Requirement 1.2)", () => {
+  it("lists RED, MUSTARD, MINT and SKY-WHITE in ghost index order 0 to 3", () => {
+    expect([...SEAT_NAMES]).toEqual(["RED", "MUSTARD", "MINT", "SKY-WHITE"]);
   });
 });
 
