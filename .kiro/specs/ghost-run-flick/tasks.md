@@ -12,8 +12,8 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
 
 ## Tasks
 
-- [ ] 1. Tunable numbers
-  - [ ] 1.1 Create the flick constants (kit/inputs/flick-constants.ts)
+- [x] 1. Tunable numbers
+  - [x] 1.1 Create the flick constants (kit/inputs/flick-constants.ts)
     - Create `kit/inputs/flick-constants.ts` with `FLICK_THRESHOLD = 6`, `FLICK_REARM_RATIO = 0.3`, `FLICK_DOWN_SPIKE_RATIO = 0.8`, `FLICK_COOLDOWN_MS = 350`, `FLICK_DOWN_GUARD_MS = 150`, `FLICK_SENSOR_WAIT_MS = 1000` and `FLICK_GRAVITY_TIME_CONSTANT_S = 0.4`, as in the design section "Constants in flick-constants.ts"
     - The file imports nothing and holds no enums
     - Run `vitest --run kit/inputs` to confirm the existing input tests still load

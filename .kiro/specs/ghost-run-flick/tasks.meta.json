@@ -1,13 +1,68 @@
 {
   "pbtResults": {},
-  "executionHistory": {},
+  "executionHistory": {
+    "1.1 Create the flick constants (kit/inputs/flick-constants.ts)": [
+      {
+        "executionId": "e456bafc-a482-47ff-894f-947b7f8527df",
+        "chatSessionId": "sess_b7639286-54fd-4f34-b625-14bfd17d5401",
+        "timestamp": 1795049267685
+      },
+      {
+        "executionId": "e456bafc-a482-47ff-894f-947b7f8527df",
+        "chatSessionId": "sess_b7639286-54fd-4f34-b625-14bfd17d5401",
+        "timestamp": 1795049309721
+      }
+    ],
+    "1. Tunable numbers": [
+      {
+        "executionId": "e456bafc-a482-47ff-894f-947b7f8527df",
+        "chatSessionId": "sess_b7639286-54fd-4f34-b625-14bfd17d5401",
+        "timestamp": 1795049309724
+      }
+    ]
+  },
   "waves": [
-    { "id": 0, "tasks": ["1.1"] },
-    { "id": 1, "tasks": ["2.1"] },
-    { "id": 2, "tasks": ["2.2"] },
-    { "id": 3, "tasks": ["3.1"] },
-    { "id": 4, "tasks": ["3.2"] },
-    { "id": 5, "tasks": ["4.1"] },
-    { "id": 6, "tasks": ["5"] }
+    {
+      "id": 0,
+      "tasks": [
+        "1.1"
+      ]
+    },
+    {
+      "id": 1,
+      "tasks": [
+        "2.1"
+      ]
+    },
+    {
+      "id": 2,
+      "tasks": [
+        "2.2"
+      ]
+    },
+    {
+      "id": 3,
+      "tasks": [
+        "3.1"
+      ]
+    },
+    {
+      "id": 4,
+      "tasks": [
+        "3.2"
+      ]
+    },
+    {
+      "id": 5,
+      "tasks": [
+        "4.1"
+      ]
+    },
+    {
+      "id": 6,
+      "tasks": [
+        "5"
+      ]
+    }
   ]
 }
