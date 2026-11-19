@@ -43,6 +43,44 @@ function upArrow(doc: Document): SVGSVGElement {
   return svg;
 }
 
+/** A tangled-thread knot: a linen thread with an ink outline, drawn with inline SVG. */
+function knot(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "snag-knot");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("width", "120");
+  svg.setAttribute("height", "120");
+  svg.setAttribute("aria-hidden", "true");
+  const d = "M12,70 C30,20 62,96 50,50 S20,12 46,28 S86,40 70,62 S34,86 58,80 S92,30 84,22";
+  const outline = doc.createElementNS(SVG_NS, "path");
+  outline.setAttribute("d", d);
+  outline.setAttribute("fill", "none");
+  outline.setAttribute("stroke", PALETTE.ink);
+  outline.setAttribute("stroke-width", "11");
+  outline.setAttribute("stroke-linecap", "round");
+  const thread = doc.createElementNS(SVG_NS, "path");
+  thread.setAttribute("d", d);
+  thread.setAttribute("fill", "none");
+  thread.setAttribute("stroke", PALETTE.linen);
+  thread.setAttribute("stroke-width", "6");
+  thread.setAttribute("stroke-linecap", "round");
+  svg.append(outline, thread);
+  return svg;
+}
+
+/**
+ * The Snagged view: "SNAGGED!", "The team is hauling you over" and the knot. It shows no name, and
+ * it is the same for every Phone.
+ */
+export function showSnagged(view: HTMLElement): void {
+  const doc = view.ownerDocument;
+  const title = doc.createElement("h2");
+  title.textContent = TEXT.snagged;
+  const hauling = doc.createElement("p");
+  hauling.textContent = TEXT.snagHauling;
+  view.replaceChildren(knot(doc), title, hauling);
+}
+
 /** The Ready view: a linen ghost, "YOU ARE A GHOST" and a non-interactive "I'M READY" badge. */
 export function showReady(view: HTMLElement): void {
   const doc = view.ownerDocument;

@@ -36,6 +36,18 @@
         "chatSessionId": "sess_baaa50c9-ca69-4ba7-81eb-bd75d8f28486",
         "timestamp": 1795059270210
       }
+    ],
+    "4. Snagged view": [
+      {
+        "executionId": "33d91e05-bad4-45bb-b2bd-0a20467d43d2",
+        "chatSessionId": "sess_4fbd63bd-68f0-4402-9d9d-7d14334080a1",
+        "timestamp": 1795059316952
+      },
+      {
+        "executionId": "33d91e05-bad4-45bb-b2bd-0a20467d43d2",
+        "chatSessionId": "sess_4fbd63bd-68f0-4402-9d9d-7d14334080a1",
+        "timestamp": 1795059448492
+      }
     ]
   }
 }

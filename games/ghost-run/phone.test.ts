@@ -4,6 +4,7 @@ import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPhoneStyle } from "./look/phone-style.ts";
+import { SNAG_MS } from "./phone/constants.ts";
 import { mountGhostRunPhone, preparePhonePage } from "./phone.ts";
 import type { GhostRunPhoneParts } from "./phone.ts";
 import { SEAT_COLOURS } from "./theme.ts";
@@ -44,16 +45,31 @@ function fakeLink() {
   };
 }
 
-// A fake timer that keeps each scheduled callback so the test can fire it.
+// A fake timer with a clock. advance(ms) moves the clock and runs each live timer that is due.
+// A cancelled timer never runs.
 function fakeTimer() {
-  const pending: Array<() => void> = [];
+  type Entry = { due: number; fn: () => void; live: boolean };
+  let now = 0;
+  const entries: Entry[] = [];
   return {
-    setTimer: (_ms: number, fn: () => void) => {
-      pending.push(fn);
-      return () => {};
+    setTimer: (ms: number, fn: () => void) => {
+      const entry: Entry = { due: now + ms, fn, live: true };
+      entries.push(entry);
+      return () => {
+        entry.live = false;
+      };
     },
-    fireAll() {
-      for (const fn of pending.splice(0)) fn();
+    advance(ms: number) {
+      now += ms;
+      for (const entry of entries.slice()) {
+        if (entry.live && entry.due <= now) {
+          entry.live = false;
+          entry.fn();
+        }
+      }
+    },
+    liveCount(): number {
+      return entries.filter((e) => e.live).length;
     },
   };
 }
@@ -174,7 +190,7 @@ describe("mountGhostRunPhone", () => {
     expect(promptOf(s.view)).toBe("FLICK UP to jump");
     expect(s.view.querySelector("svg.flick-arrow")).not.toBeNull();
     // No valid motion reading arrives, so the wait timer ends and the mode becomes tap.
-    s.timer.fireAll();
+    s.timer.advance(Number.POSITIVE_INFINITY);
     expect(promptOf(s.view)).toBe("TAP TO JUMP");
     expect(s.view.querySelector("svg.flick-arrow")).toBeNull();
     phone.dispose();
@@ -227,9 +243,108 @@ describe("mountGhostRunPhone", () => {
     phone.dispose();
     expect(s.view.childElementCount).toBe(0);
 
-    s.timer.fireAll(); // the flick wait timer would switch the mode, but dispose stopped it
+    s.timer.advance(Number.POSITIVE_INFINITY); // the flick wait timer would switch the mode, but dispose stopped it
     s.fake.emitJoined();
     s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    expect(s.view.childElementCount).toBe(0);
+  });
+});
+
+describe("snag and the Snagged view", () => {
+  it("shows the Snagged view with the knot and no name", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    s.fake.emitPrivate({ k: "snag" });
+    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(s.view.textContent).toContain("The team is hauling you over");
+    expect(s.view.querySelector("svg.snag-knot")).not.toBeNull();
+    for (const name of ["RED", "MUSTARD", "MINT", "SKY-WHITE"]) expect(s.view.textContent).not.toContain(name);
+    phone.dispose();
+  });
+
+  it("calls signal exactly once per snag", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "snag" });
+    expect(s.signal).toHaveBeenCalledTimes(1);
+    s.timer.advance(SNAG_MS);
+    s.fake.emitPrivate({ k: "snag" });
+    expect(s.signal).toHaveBeenCalledTimes(2);
+    phone.dispose();
+  });
+
+  it("returns to Play after 1000 ms when a Ghost_Index is held", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
+    s.fake.emitPrivate({ k: "snag" });
+    s.timer.advance(999);
+    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    s.timer.advance(1);
+    expect(positionOf(s.view)).toBe("3rd in the row");
+    phone.dispose();
+  });
+
+  it("returns to Ready after 1000 ms when no Ghost_Index is held", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "snag" });
+    s.timer.advance(999);
+    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    s.timer.advance(1);
+    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    expect(s.view.textContent).toContain("I'M READY");
+    phone.dispose();
+  });
+
+  it("a second snag cancels the first timer and restarts the 1000 ms wait", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    s.fake.emitPrivate({ k: "snag" });
+    s.timer.advance(600);
+    s.fake.emitPrivate({ k: "snag" });
+    expect(s.signal).toHaveBeenCalledTimes(2);
+    s.timer.advance(600); // 1200 ms after the first snag, 600 ms after the second
+    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    s.timer.advance(400);
+    expect(positionOf(s.view)).toBe("1st in the row");
+    phone.dispose();
+  });
+
+  it("a ghost-index during Snagged shows Play and cancels the timer", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    s.fake.emitPrivate({ k: "snag" });
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 1 });
+    expect(positionOf(s.view)).toBe("2nd in the row");
+    s.timer.advance(SNAG_MS);
+    expect(positionOf(s.view)).toBe("2nd in the row");
+    expect(s.view.textContent).not.toContain("SNAGGED!");
+    expect(s.timer.liveCount()).toBe(0);
+    phone.dispose();
+  });
+
+  it("a lobby phase during Snagged cancels the timer and keeps Ready", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "snag" });
+    s.fake.emitPrivate({ k: "phase", ph: "lobby" });
+    s.timer.advance(SNAG_MS);
+    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    expect(s.view.textContent).not.toContain("SNAGGED!");
+    phone.dispose();
+  });
+
+  it("dispose cancels the snag timer, so no view is drawn afterwards", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "snag" });
+    phone.dispose();
+    expect(s.timer.liveCount()).toBe(0);
+    s.timer.advance(SNAG_MS);
     expect(s.view.childElementCount).toBe(0);
   });
 });

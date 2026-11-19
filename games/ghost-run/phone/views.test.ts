@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { PALETTE, SEAT_COLOURS } from "../theme.ts";
-import { showPlay, showReady } from "./views.ts";
+import { PALETTE, SEAT_COLOURS, SEAT_NAMES } from "../theme.ts";
+import { showPlay, showReady, showSnagged } from "./views.ts";
 import type { GhostIndex } from "./text.ts";
 
 const POSITIONS = ["1st in the row", "2nd in the row", "3rd in the row", "4th in the row"];
@@ -65,6 +65,39 @@ describe("showPlay", () => {
     showPlay(view, 2, "tap");
     expect(view.textContent).not.toContain("YOU ARE A GHOST");
     expect(view.querySelectorAll("svg.ghost-badge")).toHaveLength(1);
+  });
+});
+
+describe("showSnagged", () => {
+  it("shows SNAGGED! and the hauling text", () => {
+    const view = newView();
+    showSnagged(view);
+    expect(view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(view.querySelector("p")?.textContent).toBe("The team is hauling you over");
+  });
+
+  it("shows an inline SVG knot in linen and ink", () => {
+    const view = newView();
+    showSnagged(view);
+    const knot = view.querySelector("svg.snag-knot");
+    expect(knot).not.toBeNull();
+    const colours = Array.from(knot?.querySelectorAll("path") ?? []).map((p) => p.getAttribute("stroke"));
+    expect(colours).toEqual([PALETTE.ink, PALETTE.linen]);
+  });
+
+  it("shows no seat name and no buttons", () => {
+    const view = newView();
+    showSnagged(view);
+    for (const name of SEAT_NAMES) expect(view.textContent).not.toContain(name);
+    expect(view.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("replaces the Play view content", () => {
+    const view = newView();
+    showPlay(view, 0, "tap");
+    showSnagged(view);
+    expect(view.textContent).not.toContain("TAP TO JUMP");
+    expect(view.querySelectorAll("svg.ghost-badge")).toHaveLength(0);
   });
 });
 

@@ -8,12 +8,13 @@ import type { FlickMode } from "../../kit/inputs/flick-input.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
-import type { Json, Ms } from "../../kit/sync/messages.ts";
+import type { Cancel, Json, Ms } from "../../kit/sync/messages.ts";
 import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPhoneStyle } from "./look/phone-style.ts";
+import { SNAG_MS } from "./phone/constants.ts";
 import type { GhostIndex } from "./phone/text.ts";
-import { showPlay, showReady } from "./phone/views.ts";
+import { showPlay, showReady, showSnagged } from "./phone/views.ts";
 
 /**
  * Prepares the Ghost Run phone page once, before the Phone_Shell starts: loads the fonts and adds
@@ -53,15 +54,37 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
   let ghostIndex: GhostIndex | null = null;
   let playShown = false;
   let flickMode: FlickMode = "tap";
+  // The pending end of the Snagged view. Only one snag timer runs at a time.
+  let cancelSnagTimer: Cancel | null = null;
+
+  // Any view change ends a running snag timer, so the timer never draws over a newer view.
+  const stopSnagTimer = (): void => {
+    cancelSnagTimer?.();
+    cancelSnagTimer = null;
+  };
 
   const showReadyView = (): void => {
+    stopSnagTimer();
     playShown = false;
     showReady(view);
   };
 
   const showPlayView = (ghost: GhostIndex): void => {
+    stopSnagTimer();
     playShown = true;
     showPlay(view, ghost, flickMode);
+  };
+
+  // After SNAG_MS the view returns to Play if a Ghost_Index is held, and to Ready otherwise.
+  const showSnaggedView = (): void => {
+    stopSnagTimer();
+    playShown = false;
+    showSnagged(view);
+    cancelSnagTimer = parts.setTimer(SNAG_MS, () => {
+      cancelSnagTimer = null;
+      if (ghostIndex !== null) showPlayView(ghostIndex);
+      else showReadyView();
+    });
   };
 
   const flick = mountFlickInput(doc, parts.win, {
@@ -97,6 +120,7 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
       }
       case "snag":
         signal();
+        showSnaggedView();
         return;
       case "phase":
         if (f.ph === "lobby") {
@@ -121,6 +145,7 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
   return {
     dispose() {
       cancel();
+      stopSnagTimer();
       flick.stop();
       playShown = false;
       view.replaceChildren();

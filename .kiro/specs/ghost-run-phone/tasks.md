@@ -32,7 +32,7 @@ The Round_Host, the rules and the Screen are not changed by this spec. The phone
   - Create `games/ghost-run/phone/views.test.ts` (happy-dom) with examples: the Ready text and no buttons, the Play position text for indexes 0 to 3, the flick text and arrow against the tap text, the SVG badge present, and message data never set through `innerHTML`.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 4.3, 4.5, 4.6_
 
-- [ ] 4. Snagged view
+- [x] 4. Snagged view
   - Add `showSnagged(view)` to `games/ghost-run/phone/views.ts`. It shows "SNAGGED!", "The team is hauling you over", and an inline SVG tangled-thread knot in linen and ink. No name is shown.
   - In `games/ghost-run/phone.ts`, a `snag` message calls `signal()` once, cancels any running timer, shows Snagged, and starts a `SNAG_MS` timer on the injected `setTimer`. When the timer ends, the view shows Play if an index is held, and Ready otherwise. Any other view-changing message cancels the timer. A second `snag` cancels the old timer and starts a new one. `dispose()` cancels the timer as well.
   - Add the examples to `views.test.ts` and `phone.test.ts`: the knot SVG exists and no name is shown; `signal` is called exactly once per snag; the view returns to Play or Ready after 1000 ms with a fake `setTimer`; a second snag restarts the timer; a `ghost-index` during Snagged cancels the timer; `navigator.vibrate` is never called.
