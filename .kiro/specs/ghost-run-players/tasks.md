@@ -37,7 +37,7 @@ The design has no Correctness Properties section, so no property-based tests are
   - In `games/ghost-run/screen/lobby-view.test.ts`, add cases for: the hint with `phantoms` 0 and with `phantoms` 3; a seat row of 4 seats; no "Phantom" label when `phantoms` is 0; "Phantom" labels on the right seats when `phantoms` is 2 and `humans` is 1; and the Start state. Set the fixture `names` to the human names only.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8_
 
-- [ ] 4. Whole-round count tests
+- [x] 4. Whole-round count tests
   - Create `tests/ghost-run-counts.test.ts` with four whole-round tests, one each for 1, 2, 3 and 4 humans. Use no Phantoms option.
   - Each test uses the fakes in `tests/helpers/ghost-run-fakes.ts`: a fake link, a fake clock, a fake scheduler and a seeded random source. The test uses no real timers, sockets or DOM.
   - Each human sends a jump input at the arrival time of each ghost for each obstacle, using the arrival-time function in `games/ghost-run/rules/`. Each jump input carries the next counter value.
