@@ -16,7 +16,7 @@ All tests are example tests. The plan has no property-based tests (Requirement 6
   - Create `tools/mcp/settings.test.ts`. Test the parser on sample lines: `NAME = 5;`, `NAME = -3;`, `NAME = 180_000; // comment`, and skipped lines for a string and a `{ min, max }` object. Test that the whitelist has exactly eight names with their ranges. Test the parser on the real `games/ghost-run/constants.ts` (`RNG_RANGE` is 4294967296) and on the real `games/spirit-board/constants.ts` (`CANDLE_START_MS` is 180000).
   - _Requirements: 1.4, 1.9, 2.2, 2.3, 2.5, 2.6, 4.1, 4.2, 4.3_
 
-- [ ] 2. Override seam
+- [x] 2. Override seam
   - Create `tools/mcp/override-hook.ts`. It exports `initialize`, `load` and the pure function `rewriteConstants`. `load` rewrites the source of `games/ghost-run/constants.ts` only. Every other URL passes through `nextLoad` unchanged.
   - Create `tools/mcp/register-overrides.ts`. It reads `SEANCE_OVERRIDES` on the main thread and calls `register` with the parsed object as `data`.
   - Create `tools/mcp/override-hook.test.ts`. Start a child with `--import` that prints `JUMP_WINDOW_S`. With no overrides the output is `0.45`. With `{"JUMP_WINDOW_S":0.2}` the output is `0.2`. With `{"NOPE":1}` the child exits non-zero and stderr contains `NOPE`. With `{"JUMP_WINDOW_S":"x"}` the child exits non-zero and stderr names `JUMP_WINDOW_S`.

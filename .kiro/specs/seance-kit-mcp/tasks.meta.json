@@ -12,6 +12,18 @@
         "chatSessionId": "sess_d5d38555-1a89-4ab9-be08-c059a1bdcb66",
         "timestamp": 1795130646086
       }
+    ],
+    "2. Override seam": [
+      {
+        "executionId": "9282c4ae-5bce-4257-b876-cbb0face3efd",
+        "chatSessionId": "sess_b05bb99e-13f6-43a4-81c7-fd7d3fd19c81",
+        "timestamp": 1795130695624
+      },
+      {
+        "executionId": "9282c4ae-5bce-4257-b876-cbb0face3efd",
+        "chatSessionId": "sess_b05bb99e-13f6-43a4-81c7-fd7d3fd19c81",
+        "timestamp": 1795130781025
+      }
     ]
   }
 }
