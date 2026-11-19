@@ -44,7 +44,7 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
     - Run `vitest --run kit/inputs/flick.test.ts`
     - _Requirements: 1.5, 1.6, 1.7, 3.4, 5.5_
 
-- [ ] 3. Flick_Input wrapper
+- [x] 3. Flick_Input wrapper
   - [x] 3.1 Build the Flick_Input wrapper (kit/inputs/flick-input.ts)
     - Create `kit/inputs/flick-input.ts` with the `FlickMode` type (`"flick" | "tap"`), the `FlickInputDeps` type (`grant`, `now`, `setTimer: Timer`, `motion: SensorSource<MotionLike>`, `pageTap`, `setInput`) and the `FlickInput` type (`mode`, `stop()`). Reuse `SensorSource` and `MotionLike` from `tilt-input.ts` and `shake.ts`, and `Timer` from `kit/outputs/flash.ts`
     - Implement `createFlickInput(deps)`:
@@ -61,7 +61,7 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
     - Run `tsc --noEmit`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2, 5.3, 5.4_
 
-  - [ ] 3.2 Test the Flick_Input wrapper (kit/inputs/flick-input.test.ts)
+  - [x] 3.2 Test the Flick_Input wrapper (kit/inputs/flick-input.test.ts)
     - Create `kit/inputs/flick-input.test.ts` with fake ports: a `pageTap` that records its callback, a `setTimer` that records its callback, a `motion` source that records its callback, a `setInput` that records each array, and a fake `win` and `doc` for the mount
     - Tap-mode start: with grant "denied" and with "not supported", the mode is "tap", `setInput` is first called with `[0, 1]`, no `motion` subscription is made, and each tap gives `[n, 1]`. Two taps at the same time count 2. The counter only grows across the recorded calls
     - Granted, no reading: the mode is "flick" at 999 ms and "tap" at 1000 ms, and taps then count
