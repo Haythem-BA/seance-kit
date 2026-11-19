@@ -1,5 +1,5 @@
 // Ghost Run Game_Screen. It runs a Round_Host and shows the state. The lobby is the DOM view in
-// screen/lobby-view.ts. The end screen is still text and buttons (a stub until task 8). The play view
+// screen/lobby-view.ts, and the end screen is the DOM view in screen/end-view.ts. The play view
 // draws the scene on a canvas that is fitted to the window. A requestAnimationFrame loop runs only
 // while the phase is `playing`. The shell draws the room code and QR code. This is the only file in
 // games/ghost-run/ that imports kit/phantoms (as a value).
@@ -16,6 +16,7 @@ import { drawGhosts, drawThread } from "./screen/draw-ghosts.ts";
 import { drawHud, drawObstacles, drawSnagTint } from "./screen/draw-hud.ts";
 import { drawBigShroud } from "./screen/draw-shroud.ts";
 import { frameDeltaMs, ghostNames, scrollStep, smoothStep, snagOf } from "./screen/frame.ts";
+import { createEndView } from "./screen/end-view.ts";
 import { createLobbyView } from "./screen/lobby-view.ts";
 import { fitScene } from "./screen/stage.ts";
 import { SCENE } from "./theme.ts";
@@ -63,25 +64,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   const felt = makeFeltTile(doc);
 
   const lobby = createLobbyView({ doc, win, shell: parts.shell, host });
-
-  // The overlay holds the lobby and end text and buttons. The play view does not use it.
-  const overlay = doc.createElement("div");
-  overlay.style.position = "relative";
-  overlay.style.zIndex = "1";
-
-  const text = (line: string): HTMLElement => {
-    const p = doc.createElement("p");
-    p.textContent = line;
-    return p;
-  };
-
-  const button = (label: string, onPress: () => void): HTMLButtonElement => {
-    const b = doc.createElement("button");
-    b.type = "button";
-    b.textContent = label;
-    b.addEventListener("click", onPress);
-    return b;
-  };
+  const end = createEndView({ doc, win, host });
 
   /**
    * Fits the canvas to the window. The 960 x 540 scene is scaled to fit, centred, and the rest of
@@ -104,20 +87,6 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     }
   }
 
-  /** The end stub nodes for the current view. The end view replaces them in task 8. */
-  function stubNodes(v: HostView): HTMLElement[] {
-    const nodes: HTMLElement[] = [];
-    if (v.phase === "ended" && v.state !== null && v.state.result !== null) {
-      const r = v.state.result;
-      nodes.push(text(`Outcome: ${r.outcome}`));
-      nodes.push(text(`Distance: ${r.distance.toFixed(1)} m`));
-      nodes.push(text(`Clean waves: ${r.cleanWaves}`));
-      nodes.push(text(`Snags: ${r.snags}`));
-      nodes.push(button("Another run", () => host.playAgain()));
-    }
-    return nodes;
-  }
-
   // The name of each ghost, taken once when the phase becomes `playing` (design, Decision 1).
   let ghostNameList: string[] = [];
   // The phase the DOM shows. app.replaceChildren runs only when this changes.
@@ -136,20 +105,19 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
       shownPhase = v.phase;
       if (v.phase === "playing") {
         ghostNameList = seatNames(v);
-        overlay.replaceChildren();
         fitCanvas();
         app.replaceChildren(canvas);
       } else if (v.phase === "lobby") {
         app.replaceChildren(lobby.element);
       } else {
-        app.replaceChildren(overlay);
+        app.replaceChildren(end.element);
       }
     }
 
     if (v.phase === "lobby") {
       lobby.update(v, seatNames(v));
-    } else if (v.phase === "ended") {
-      overlay.replaceChildren(...stubNodes(v));
+    } else if (v.phase === "ended" && v.state !== null && v.state.result !== null) {
+      end.update(v.state.result);
     }
   }
 
@@ -255,6 +223,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
       cancel();
       win.removeEventListener("resize", onResize);
       lobby.dispose();
+      end.dispose();
       host.dispose();
       app.replaceChildren();
     },

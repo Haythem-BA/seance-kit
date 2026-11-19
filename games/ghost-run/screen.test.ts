@@ -138,9 +138,9 @@ describe("mountGhostRunScreen", () => {
       ticks += 1;
     }
     expect(ticks).toBeLessThan(cap);
-    expect(app.textContent).toMatch(/Outcome: (ESCAPED|LOST)/);
-    expect(app.textContent).toContain("Clean waves:");
-    expect(app.textContent).toContain("Snags:");
+    expect(app.textContent).toMatch(/ESCAPED!|CAUGHT!/);
+    expect(app.textContent).toContain("clean waves");
+    expect(app.textContent).toContain("snags");
     screen.dispose();
   });
 

@@ -107,6 +107,34 @@ function ghostIcon(doc: Document, colour: string | null): SVGSVGElement {
   return svg;
 }
 
+/**
+ * A Start-style button (Requirement 6.9): mustard, ink text in Londrina Solid at 32 px, radius 6,
+ * and a dashed ink inner outline. The caller places it and sets its colours. The lobby and the end
+ * view both use it, so their buttons match (Requirement 7.7). It has no click handler.
+ */
+export function makeStartButton(doc: Document): HTMLButtonElement {
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.style.height = "52px";
+  button.style.minWidth = "300px";
+  button.style.padding = "0 18px";
+  button.style.border = "none";
+  button.style.borderRadius = "6px";
+  button.style.font = `32px ${FONTS.titleStack}`;
+  button.style.whiteSpace = "nowrap";
+  const inner = doc.createElement("span");
+  inner.style.position = "absolute";
+  inner.style.left = "5px";
+  inner.style.top = "5px";
+  inner.style.right = "5px";
+  inner.style.bottom = "5px";
+  inner.style.border = `1.5px dashed ${PALETTE.ink}`;
+  inner.style.borderRadius = "3px";
+  inner.style.pointerEvents = "none";
+  button.append(inner);
+  return button;
+}
+
 export function createLobbyView(parts: LobbyViewParts): LobbyView {
   const { doc, win, shell, host } = parts;
   const stage = createStage(doc);
@@ -221,24 +249,8 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   notice.style.whiteSpace = "nowrap";
   stage.append(notice);
 
-  // Start button: a real <button>, mustard with a dashed inner outline (Requirement 6.9).
-  const start = doc.createElement("button");
-  start.type = "button";
+  const start = makeStartButton(doc);
   place(start, 56, 462);
-  start.style.height = "52px";
-  start.style.minWidth = "300px";
-  start.style.padding = "0 18px";
-  start.style.border = "none";
-  start.style.borderRadius = "6px";
-  start.style.font = `32px ${FONTS.titleStack}`;
-  start.style.whiteSpace = "nowrap";
-  const startInner = place(doc.createElement("span"), 5, 5);
-  startInner.style.right = "5px";
-  startInner.style.bottom = "5px";
-  startInner.style.border = `1.5px dashed ${PALETTE.ink}`;
-  startInner.style.borderRadius = "3px";
-  startInner.style.pointerEvents = "none";
-  start.append(startInner);
   start.addEventListener("click", () => {
     // A disabled button ignores presses. This check also stops a click that reaches it anyway.
     if (start.disabled) return;

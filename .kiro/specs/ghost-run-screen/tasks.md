@@ -60,7 +60,7 @@ The rules in `games/ghost-run/rules/`, `games/ghost-run/constants.ts` and the Ro
   - Create `games/ghost-run/screen/lobby-view.test.ts` (happy-dom, as in `clients/screen/room-view.test.ts`) with these examples: the Start button is disabled with the text "Waiting for a phone..." when `humans` is 0; the waiting text shows when `waiting` is set; the join-failed text shows when `joinFailed` is set; the Start button calls `host.start()` when enabled; the room code text reads "Room" and the code.
   - _Requirements: 1.9, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13_
 
-- [ ] 8. End view
+- [x] 8. End view
   - Create `games/ghost-run/screen/end-view.ts` with the DOM end screen from Requirement 7. For ESCAPED, show the title, the line, the pocket with four ghosts in their Seat_Colours, and the top band with the dashed stitch. For LOST, show the title, the line and the Shroud at scale 1.5 with its reaching hands.
   - Show three Stat_Plates (distance in whole metres with the label "run", clean waves with the label "clean waves", and snags in mustard with the label "snags") and the Another run button with the hint "Start for another run". Take the text from `endLabels`.
   - Replace the stub end text in `screen.ts` with `end-view.ts`. Keep the Another run button calling `host.playAgain()`. Do not start any Snag_Flash in this view.
