@@ -1,0 +1,81 @@
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from "vitest";
+import { PALETTE, SEAT_COLOURS } from "../theme.ts";
+import { showPlay, showReady } from "./views.ts";
+import type { GhostIndex } from "./text.ts";
+
+const POSITIONS = ["1st in the row", "2nd in the row", "3rd in the row", "4th in the row"];
+
+function newView(): HTMLElement {
+  return document.createElement("div");
+}
+
+describe("showReady", () => {
+  it("shows the ghost text and the I'M READY badge, and no button", () => {
+    const view = newView();
+    showReady(view);
+    expect(view.textContent).toContain("YOU ARE A GHOST");
+    expect(view.textContent).toContain("I'M READY");
+    expect(view.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("shows an inline SVG ghost badge in linen", () => {
+    const view = newView();
+    showReady(view);
+    const path = view.querySelector("svg.ghost-badge path");
+    expect(path).not.toBeNull();
+    expect(path?.getAttribute("fill")).toBe(PALETTE.linen);
+  });
+});
+
+describe("showPlay", () => {
+  it.each([0, 1, 2, 3] as const)("shows the position text for ghost %i", (ghost: GhostIndex) => {
+    const view = newView();
+    showPlay(view, ghost, "tap");
+    expect(view.querySelector("h2")?.textContent).toBe(POSITIONS[ghost]);
+  });
+
+  it.each([0, 1, 2, 3] as const)("fills the ghost badge with the seat colour for ghost %i", (ghost: GhostIndex) => {
+    const view = newView();
+    showPlay(view, ghost, "flick");
+    expect(view.querySelector("svg.ghost-badge path")?.getAttribute("fill")).toBe(SEAT_COLOURS[ghost]);
+  });
+
+  it("in flick mode shows the flick text and a linen up-arrow", () => {
+    const view = newView();
+    showPlay(view, 0, "flick");
+    expect(view.textContent).toContain("FLICK UP to jump");
+    expect(view.textContent).not.toContain("TAP TO JUMP");
+    const arrow = view.querySelector("svg.flick-arrow polygon");
+    expect(arrow).not.toBeNull();
+    expect(arrow?.getAttribute("fill")).toBe(PALETTE.linen);
+  });
+
+  it("in tap mode shows TAP TO JUMP and no arrow or flick text", () => {
+    const view = newView();
+    showPlay(view, 0, "tap");
+    expect(view.textContent).toContain("TAP TO JUMP");
+    expect(view.textContent).not.toContain("FLICK UP");
+    expect(view.querySelector("svg.flick-arrow")).toBeNull();
+  });
+
+  it("replaces the previous view content instead of adding to it", () => {
+    const view = newView();
+    showReady(view);
+    showPlay(view, 2, "tap");
+    expect(view.textContent).not.toContain("YOU ARE A GHOST");
+    expect(view.querySelectorAll("svg.ghost-badge")).toHaveLength(1);
+  });
+});
+
+describe("message text is never set through innerHTML", () => {
+  it("showReady and showPlay set text with textContent only", () => {
+    const view = newView();
+    const spy = vi.spyOn(view, "innerHTML", "set");
+    showReady(view);
+    showPlay(view, 1, "flick");
+    showPlay(view, 3, "tap");
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});

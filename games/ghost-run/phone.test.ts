@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPhoneStyle } from "./look/phone-style.ts";
-import { GHOST_COLOURS, mountGhostRunPhone, preparePhonePage } from "./phone.ts";
+import { mountGhostRunPhone, preparePhonePage } from "./phone.ts";
 import type { GhostRunPhoneParts } from "./phone.ts";
+import { SEAT_COLOURS } from "./theme.ts";
 
 // The two page-prep modules are replaced by mocks so the test can check how preparePhonePage calls them.
 vi.mock("./look/fonts.ts", async (importOriginal) => ({
@@ -37,6 +38,23 @@ function fakeLink() {
     emitPrivate(p: Json) {
       for (const fn of listeners) fn({ e: "private", p });
     },
+    emitJoined() {
+      for (const fn of listeners) fn({ e: "joined", room: "R", id: 1, name: "Ann", slot: 0 });
+    },
+  };
+}
+
+// A fake timer that keeps each scheduled callback so the test can fire it.
+function fakeTimer() {
+  const pending: Array<() => void> = [];
+  return {
+    setTimer: (_ms: number, fn: () => void) => {
+      pending.push(fn);
+      return () => {};
+    },
+    fireAll() {
+      for (const fn of pending.splice(0)) fn();
+    },
   };
 }
 
@@ -44,7 +62,8 @@ function setup(grant: GhostRunPhoneParts["grants"]["shake"]) {
   const fake = fakeLink();
   const view = document.createElement("div");
   const signal = vi.fn();
-  return { fake, view, signal, grant };
+  const timer = fakeTimer();
+  return { fake, view, signal, grant, timer };
 }
 
 function mountWith(s: ReturnType<typeof setup>) {
@@ -56,27 +75,122 @@ function mountWith(s: ReturnType<typeof setup>) {
     grants: { shake: s.grant },
     signal: s.signal,
     now: () => performance.now(),
-    setTimer: () => () => {},
+    setTimer: s.timer.setTimer,
   });
 }
 
+// The Play position text and the jump prompt, read from the view.
+function positionOf(view: HTMLElement): string | null {
+  return view.querySelector("h2")?.textContent ?? null;
+}
+function promptOf(view: HTMLElement): string | null {
+  return view.querySelector(".jump-text")?.textContent ?? null;
+}
+
+// A devicemotion stand-in so the flick input runs in flick mode with the motion grant.
+function withMotionSupport(): () => void {
+  Object.defineProperty(window, "DeviceMotionEvent", { value: function DeviceMotionEvent() {}, configurable: true });
+  return () => Reflect.deleteProperty(window, "DeviceMotionEvent");
+}
+
 describe("mountGhostRunPhone", () => {
-  it("ghost-index for indexes 0 to 3 shows the number and a box, and the four colours differ", () => {
+  let cleanup: Array<() => void> = [];
+  afterEach(() => {
+    for (const fn of cleanup) fn();
+    cleanup = [];
+  });
+
+  it("joined with no ghost index shows the Ready view with the ghost text and no buttons", () => {
     const s = setup("denied");
     const phone = mountWith(s);
-    const colours: string[] = [];
+    s.fake.emitJoined();
+    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    expect(s.view.textContent).toContain("I'M READY");
+    expect(s.view.querySelectorAll("button")).toHaveLength(0);
+    expect(s.view.classList.contains("ghost-run-view")).toBe(true);
+    phone.dispose();
+  });
 
+  it("ghost-index for indexes 0 to 3 shows the Play view with the position text and the seat colour", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    const positions = ["1st in the row", "2nd in the row", "3rd in the row", "4th in the row"];
     for (let ghost = 0; ghost < 4; ghost += 1) {
       s.fake.emitPrivate({ k: "ghost-index", ghost, seats: 4 });
-      const box = s.view.querySelector<HTMLElement>(".ghost-box");
-      expect(box, `box for ghost ${ghost}`).not.toBeNull();
-      expect(box?.textContent).toBe(String(ghost));
-      expect(box?.style.backgroundColor).not.toBe("");
-      colours.push(box?.style.backgroundColor ?? "");
+      expect(positionOf(s.view), `position for ghost ${ghost}`).toBe(positions[ghost]);
+      expect(s.view.querySelector("path")?.getAttribute("fill")).toBe(SEAT_COLOURS[ghost]);
     }
+    phone.dispose();
+  });
 
-    expect(new Set(colours).size).toBe(4);
-    expect(new Set(GHOST_COLOURS).size).toBe(4);
+  it("ghost-index with a value that is not 0 to 3 is ignored and the current view stays", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 1 });
+    const before = s.view.innerHTML;
+    for (const ghost of [4, -1, 1.5, "2", null]) {
+      s.fake.emitPrivate({ k: "ghost-index", ghost: ghost as Json });
+      expect(s.view.innerHTML, `ghost ${String(ghost)}`).toBe(before);
+    }
+    expect(positionOf(s.view)).toBe("2nd in the row");
+    phone.dispose();
+  });
+
+  it("a lobby phase clears the held index and shows Ready, so a rejoin shows Ready", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    s.fake.emitPrivate({ k: "phase", ph: "lobby" });
+    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    s.fake.emitJoined();
+    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    phone.dispose();
+  });
+
+  it("a rejoin during a round shows Play again with the held index", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 3 });
+    s.fake.emitJoined();
+    expect(positionOf(s.view)).toBe("4th in the row");
+    phone.dispose();
+  });
+
+  it("with no motion grant the Play view shows TAP TO JUMP and no flick text or arrow", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    expect(promptOf(s.view)).toBe("TAP TO JUMP");
+    expect(s.view.querySelector("svg.flick-arrow")).toBeNull();
+    expect(s.view.textContent).not.toContain("FLICK UP");
+    phone.dispose();
+  });
+
+  it("onMode re-renders Play in the new mode when the flick input falls back to tap mode", () => {
+    cleanup.push(withMotionSupport());
+    const s = setup("granted");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 1 });
+    expect(promptOf(s.view)).toBe("FLICK UP to jump");
+    expect(s.view.querySelector("svg.flick-arrow")).not.toBeNull();
+    // No valid motion reading arrives, so the wait timer ends and the mode becomes tap.
+    s.timer.fireAll();
+    expect(promptOf(s.view)).toBe("TAP TO JUMP");
+    expect(s.view.querySelector("svg.flick-arrow")).toBeNull();
+    phone.dispose();
+  });
+
+  it("taps count as Jumps only while Play is shown", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    expect(s.fake.inputs).toEqual([[0, 1]]);
+
+    document.dispatchEvent(new Event("pointerdown"));
+    expect(s.fake.inputs).toEqual([[0, 1]]); // Ready view: not counted
+
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    document.dispatchEvent(new Event("pointerdown"));
+    expect(s.fake.inputs).toContainEqual([1, 1]);
     phone.dispose();
   });
 
@@ -95,17 +209,28 @@ describe("mountGhostRunPhone", () => {
     }
   });
 
-  it("setInput is not called before the mount, and is called with [jump, modeCode] after the input moves", () => {
+  it("setInput is not called before the mount, and starts at [0, 1] with no motion grant", () => {
     const s = setup("denied");
     expect(s.fake.inputs).toEqual([]);
 
     const phone = mountWith(s);
     // With no motion grant the flick input runs in tap mode (modeCode 1) and starts at jump 0.
     expect(s.fake.inputs[0]).toEqual([0, 1]);
-
-    document.dispatchEvent(new Event("pointerdown"));
-    expect(s.fake.inputs).toContainEqual([1, 1]);
     phone.dispose();
+  });
+
+  it("dispose clears the view and no view is drawn after it", () => {
+    cleanup.push(withMotionSupport());
+    const s = setup("granted");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
+    phone.dispose();
+    expect(s.view.childElementCount).toBe(0);
+
+    s.timer.fireAll(); // the flick wait timer would switch the mode, but dispose stopped it
+    s.fake.emitJoined();
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    expect(s.view.childElementCount).toBe(0);
   });
 });
 

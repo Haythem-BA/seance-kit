@@ -25,7 +25,7 @@ The Round_Host, the rules and the Screen are not changed by this spec. The phone
   - In `clients/ghost-run/phone/index.html`, replace the body background `#07060a` with `#2B3F73`.
   - _Requirements: 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11_
 
-- [ ] 3. Ready and Play views, and phone wiring
+- [x] 3. Ready and Play views, and phone wiring
   - Create `games/ghost-run/phone/views.ts` with `showReady(view)` and `showPlay(view, ghost, mode)`. `showReady` draws an inline SVG ghost badge in linen from `GHOST_BODY_PATH`, the text "YOU ARE A GHOST", a non-interactive "I'M READY" badge, and no buttons. `showPlay` draws an inline SVG ghost badge in the Seat_Colour of the index, the text from `positionText`, and in flick mode a linen up-arrow with "FLICK UP to jump". In tap mode it shows "TAP TO JUMP" and no arrow or flick text. All text is set with `textContent`.
   - Rewrite `mountGhostRunPhone` in `games/ghost-run/phone.ts`. Remove `GHOST_COLOURS`. Store the Ghost_Index. Ignore a `ghost-index` whose value is not a number from 0 to 3. A lobby `phase` clears the index and shows Ready. `onMode` re-renders Play in the current mode. `countTaps` returns true only while Play is shown. The joined view element gets the class `ghost-run-view`. Keep the Flick_Input start and the `setInput` expectation of `[0, 1]` with no motion grant.
   - Rewrite `games/ghost-run/phone.test.ts`. Its stub `.ghost-box` assertions are replaced by view assertions.
