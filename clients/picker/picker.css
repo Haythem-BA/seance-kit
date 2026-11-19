@@ -43,7 +43,7 @@ body {
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 360px;
+  max-width: 520px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -60,9 +60,11 @@ body {
 }
 
 .card {
-  display: flex;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 12px;
+  align-content: center;
   align-items: center;
-  gap: 12px;
   width: 100%;
   min-width: 0;
   padding: 12px;
@@ -91,11 +93,13 @@ body {
 
 .card h2,
 .card p {
+  grid-column: 2;
   min-width: 0;
 }
 
 .picture {
-  flex: 0 0 56px;
+  grid-column: 1;
+  grid-row: 1 / span 3;
   width: 56px;
   height: 56px;
 }
