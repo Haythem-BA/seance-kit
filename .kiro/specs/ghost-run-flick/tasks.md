@@ -75,14 +75,14 @@ Each sub-task is its own wave and runs after the wave before it. No task depends
     - Run `vitest --run kit/inputs/flick-input.test.ts`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2, 5.3, 5.4_
 
-- [ ] 4. Regression and checks
-  - [ ] 4.1 Confirm the existing inputs are unchanged
+- [x] 4. Regression and checks
+  - [x] 4.1 Confirm the existing inputs are unchanged
     - Check that `kit/inputs/shake.ts`, `shake-input.ts`, `tilt-input.ts`, `tilt.ts`, `tap-input.ts`, `events.ts` and `input-mode.ts` and their test files have no diff from the commit before this feature
     - Run `vitest --run kit/inputs/shake kit/inputs/tilt kit/inputs/tap` and check that every existing test passes without any change, including the shake patterns in `kit/inputs/shake.test.ts`
     - Run `tsc --noEmit`
     - _Requirements: 5.5, 5.6_
 
-- [ ] 5. Checkpoint - Flick_Input complete
+- [x] 5. Checkpoint - Flick_Input complete
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

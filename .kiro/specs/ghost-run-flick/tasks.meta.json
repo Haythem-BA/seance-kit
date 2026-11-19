@@ -81,6 +81,37 @@
         "chatSessionId": "sess_bc436a34-bfd6-4653-9e3a-d00ae5b9c61d",
         "timestamp": 1795049899027
       }
+    ],
+    "4.1 Confirm the existing inputs are unchanged": [
+      {
+        "executionId": "f176a960-24c6-4cf0-ac97-df1865eb8964",
+        "chatSessionId": "sess_5c8bec9d-bcc3-481e-a7f2-ad947d01a924",
+        "timestamp": 1795049942981
+      },
+      {
+        "executionId": "f176a960-24c6-4cf0-ac97-df1865eb8964",
+        "chatSessionId": "sess_5c8bec9d-bcc3-481e-a7f2-ad947d01a924",
+        "timestamp": 1795049985122
+      }
+    ],
+    "4. Regression and checks": [
+      {
+        "executionId": "f176a960-24c6-4cf0-ac97-df1865eb8964",
+        "chatSessionId": "sess_5c8bec9d-bcc3-481e-a7f2-ad947d01a924",
+        "timestamp": 1795049985125
+      }
+    ],
+    "5. Checkpoint - Flick_Input complete": [
+      {
+        "executionId": "f176a960-24c6-4cf0-ac97-df1865eb8964",
+        "chatSessionId": "sess_5c8bec9d-bcc3-481e-a7f2-ad947d01a924",
+        "timestamp": 1795049987153
+      },
+      {
+        "executionId": "f176a960-24c6-4cf0-ac97-df1865eb8964",
+        "chatSessionId": "sess_5c8bec9d-bcc3-481e-a7f2-ad947d01a924",
+        "timestamp": 1795050007396
+      }
     ]
   },
   "waves": [
