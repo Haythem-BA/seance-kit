@@ -50,7 +50,7 @@ All tests are example tests. The plan has no property-based tests (Requirement 6
     - the snapshot test: the runner receives a copy of the overrides, and a `set_game_setting` call made while the runner promise is pending does not change what the runner received
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.10, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.4, 4.5, 4.6, 4.7, 4.9, 6.6, 6.7_
 
-- [ ] 5. MCP server and smoke test
+- [x] 5. MCP server and smoke test
   - Create `tools/mcp/server.ts`. It creates an `McpServer` named `seance-kit`. It registers the four Tools with `z.unknown()` inputs and `.describe()` text that gives each type and range. It connects a `StdioServerTransport`. The overrides map starts empty. `readSettingsFile` reads `games/<game>/constants.ts` as text. The server writes nothing to stdout except protocol messages, and it logs nothing.
   - Create `tools/mcp/server.test.ts`. First check that `node --version` starts with `v25.`. Then start `node tools/mcp/server.ts` with `StdioClientTransport`, with the working directory set to the workspace root. Check that `tools/list` returns exactly the four Tool names and not `phantoms_join_room`. Call `ghost_run_simulate` twice with `ghosts` 2, `rounds` 20, `skill` `{missRate: 0.1, timingErrorMs: 50}` and `seed` 42, and check that both results have identical text. Call `get_game_settings` and check that no "override" marker appears. Use a 60 s test timeout.
   - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 4.10, 6.1, 6.2_

@@ -48,6 +48,18 @@
         "chatSessionId": "sess_210b3ae8-bf06-4fac-8b24-90568b7c8efc",
         "timestamp": 1795131254964
       }
+    ],
+    "5. MCP server and smoke test": [
+      {
+        "executionId": "b07000b4-ae81-4ed9-924f-b7ac56fe21f2",
+        "chatSessionId": "sess_cdbce83d-01c4-4260-b5e5-392f6c8715b9",
+        "timestamp": 1795131314865
+      },
+      {
+        "executionId": "b07000b4-ae81-4ed9-924f-b7ac56fe21f2",
+        "chatSessionId": "sess_cdbce83d-01c4-4260-b5e5-392f6c8715b9",
+        "timestamp": 1795131415858
+      }
     ]
   }
 }
