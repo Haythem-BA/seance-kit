@@ -41,7 +41,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
     - Keep the whole file at most 60 lines.
     - _Requirements: 6.4_
 
-- [ ] 3. Write the Check_Hook file
+- [x] 3. Write the Check_Hook file
   - Create `.kiro/hooks/new-game-check.json` with the content in design section 3: one hook named "New game check", trigger `PostToolUse`, matcher `write`, one command action running `bash .kiro/hooks/new-game-check.sh --hook`, and timeout 60.
   - The file has one action and no agent action (Requirement 6.5).
   - Check that the file parses as JSON. Do not edit `.kiro/hooks/auto-commit.json`.

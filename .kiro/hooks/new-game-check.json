@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "New game check",
+      "trigger": "PostToolUse",
+      "matcher": "write",
+      "description": "After a write tool call, run the new-game check in hook mode. Prints output only when the path is games/<id>/game.yaml.",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/new-game-check.sh --hook"
+      },
+      "timeout": 60
+    }
+  ]
+}
