@@ -8,7 +8,7 @@ This spec records the Ghost Run balance work. It changes no code, no constant an
 2. `balance-search.md` records the numbers that were tried, and who tried them. Kiro searched 1 ghost through the MCP tools. A script that uses the same simulate code searched the other counts.
 3. `balance-after.md` records three options for the next balance pass. It states that the constants in `games/ghost-run/constants.ts` did not change.
 
-This spec does not change `games/ghost-run/constants.ts`, the rules in `games/ghost-run/rules/`, or any other file outside `.kiro/specs/ghost-run-balance/`. The only file this spec writes is `requirements.md`. The three `balance-*.md` files already exist and this spec only describes them.
+This spec does not change `games/ghost-run/constants.ts`, the rules in `games/ghost-run/rules/`, or any other file outside `.kiro/specs/ghost-run-balance/`. The three `balance-*.md` files already exist and this spec only describes them; they may get wording fixes only.
 
 The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` both pass from the workspace root.
 
@@ -68,7 +68,7 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 
 ## Decisions
 
-- **Records only.** This spec changes no code, no constant and no rule. The only file it writes is `requirements.md`, and the three `balance-*.md` files are read and left as they are.
+- **Records only.** This spec changes no code, no constant and no rule. It writes the spec files, and the three `balance-*.md` files may get wording fixes only.
 - **No option is picked.** `balance-after.md` leaves the choice to the play-tester, and this spec does not override that.
 - **Kiro searched only Ghost_Count 1 through the MCP.** The other counts came from a script with the same Simulate_Code. The MCP route stopped at about 38 simulate calls, before counts 2 to 4 were tried.
 - **Numbers are taken as recorded.** The figures in the balance files are copied as written. They are not re-run in this spec.
