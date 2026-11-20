@@ -24,6 +24,25 @@
         "chatSessionId": "sess_84089d46-6f61-47ea-a687-78ebaae66856",
         "timestamp": 1795215523940
       }
+    ],
+    "3.1 Write `tests/kiro-agents-power.test.ts` with the required example tests": [
+      {
+        "executionId": "cdbbf761-e38a-416c-9742-cd5f20cb416e",
+        "chatSessionId": "sess_29e4b68e-44a8-4999-aeb5-3ed0bad92365",
+        "timestamp": 1795215573564
+      },
+      {
+        "executionId": "cdbbf761-e38a-416c-9742-cd5f20cb416e",
+        "chatSessionId": "sess_29e4b68e-44a8-4999-aeb5-3ed0bad92365",
+        "timestamp": 1795215628614
+      }
+    ],
+    "3. Write the config tests": [
+      {
+        "executionId": "cdbbf761-e38a-416c-9742-cd5f20cb416e",
+        "chatSessionId": "sess_29e4b68e-44a8-4999-aeb5-3ed0bad92365",
+        "timestamp": 1795215628617
+      }
     ]
   }
 }

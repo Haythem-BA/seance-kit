@@ -27,7 +27,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
 - [ ] 3. Write the config tests
-  - [ ] 3.1 Write `tests/kiro-agents-power.test.ts` with the required example tests
+  - [x] 3.1 Write `tests/kiro-agents-power.test.ts` with the required example tests
     - Read the two agent files and the Power files with `readFileSync`, and parse the JSON with `JSON.parse`. The test must not call the CLI.
     - For each agent, assert non-empty `name`, `description`, `model` and `prompt`, and that `tools` is an array.
     - For the Look_Checker, assert that `tools` includes `fs_write`, that no tool is `shell`, and that `allowedTools` includes neither `fs_write` nor `shell`.
