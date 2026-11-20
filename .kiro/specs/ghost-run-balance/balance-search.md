@@ -9,8 +9,10 @@
 | 3 | not tuned | not tuned | 0.54 (baseline) | 0.005 (baseline) | not in range |
 | 4 | not tuned | not tuned | 0.26 (baseline) | 0.00 (baseline) | not in range |
 
+"Not tuned" in this table means only that the Kiro MCP search did not tune that count. The wider search tuned all four counts; its final numbers per Ghost_Count are in "Best numbers" below.
+
 Targets: good 0.55-0.75, casual 0.25-0.50, perfect 1.00.
-Settings: seed 1, 200 rounds, timingErrorMs 0. Skill missRate: good 0.1, casual 0.25, perfect 0.
+Settings: seed 1, 200 rounds, timingErrorMs 0. Miss rate per skill: good 0.1, casual 0.25, perfect 0.
 CLEAN_PASS_GAP_M stayed at 1. Perfect escape was not re-checked after changes.
 
 Search stopped at about 38 simulate calls, before ghosts 2-4 were tried.
@@ -58,7 +60,7 @@ good 0.1 and casual 0.25 miss rate, perfect re-checked at the end). Findings:
   in total misses: any setting with casual 0.25 or more gives good 0.85 or more.
 - Seeds 2 and 7 gave the same numbers at 1000 rounds, so the seed matters little at that size.
 
-Best numbers (1000 rounds, seed 1; escape rates perfect / good / casual):
+Best numbers, the final numbers for Ghost_Count 1 to 4 (1000 rounds, seed 1; escape rates perfect / good / casual):
 
 | ghosts | START_GAP_M | SNAG_GAP_M | CLEAN_PASS_GAP_M | perfect | good | casual |
 |--------|-------------|------------|------------------|---------|------|--------|
@@ -67,7 +69,7 @@ Best numbers (1000 rounds, seed 1; escape rates perfect / good / casual):
 | 3 | 1   | -0.7 | 2.5  | 1.00 | 0.900 | 0.491 |
 | 4 | 1.5 | -0.8 | 5    | 1.00 | 0.852 | 0.391 |
 
-### Search with START_GAP_M of 6 m or more (400 rounds per sample, 1000 rounds to verify)
+### Search with START_GAP_M of 6 m or more (400 rounds per sample; verified at 1000 rounds)
 
 The lead asked for a start gap of at least 6 m so the HUD marker does not start at the hands.
 Targets for this search: good 0.75-0.90, casual 0.30-0.60, perfect 1.00.

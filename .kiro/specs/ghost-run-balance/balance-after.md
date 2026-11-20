@@ -1,6 +1,6 @@
 # Ghost Run balance proposal (no code change)
 
-No constant or rule has been changed. The numbers in `games/ghost-run/constants.ts` are the ones in `balance-before.md`.
+No constant and no rule in `games/ghost-run/` has been changed. The numbers in `games/ghost-run/constants.ts` are the ones in `balance-before.md`.
 This file lists three options for the person who play-tests. All numbers come from `balance-search.md`
 (seed 1, 1000 rounds). Escape rates are perfect / good (10 % miss) / casual (25 % miss).
 

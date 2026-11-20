@@ -1,6 +1,6 @@
 # Ghost Run balance report (before)
 
-- Tool: seance-kit / ghost_run_balance_report
+- Produced by: the MCP tool `ghost_run_balance_report` (server `seance-kit`)
 - seed: 1
 - rounds: 200
 

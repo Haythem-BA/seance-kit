@@ -8,13 +8,13 @@ No optional tasks are listed. The design has no Correctness Properties section, 
 
 ## Tasks
 
-- [ ] 1. Check the balance records against the requirements
+- [x] 1. Check the balance records against the requirements
   - Check `balance-before.md`, `balance-search.md` and `balance-after.md` against `requirements.md`.
   - Fix wording only. No number, no table value, no row and no decision in those files may change.
   - If a file lacks a statement that a requirement asks for, add the wording only when it is a plain restatement of a number or setting already in that file.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5_
 
-- [ ] 2. Checkpoint - Ensure all tests pass
+- [x] 2. Checkpoint - Ensure all tests pass
   - Run `npx tsc --noEmit` from the workspace root. It must pass.
   - Run `npx vitest --run` from the workspace root. It must pass. Do not use watch mode.
   - Ensure all tests pass.
