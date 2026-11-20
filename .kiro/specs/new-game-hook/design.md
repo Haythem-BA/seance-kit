@@ -11,8 +11,6 @@ The design rests on three facts from kiro.dev:
 1. The steering docs (kiro.dev/docs/steering) say manual steering files also appear as slash commands. So `.kiro/steering/new-game.md` gives the `/new-game` command. The docs do not document how an id typed after the command reaches the steering file. That point is an open item (see Open items).
 2. Hook files in this repo use the `trigger`, `matcher`, `action` and `timeout` fields (`.kiro/hooks/auto-commit.json`, `.kiro/hooks/trademark-guard.json`). The Check_Hook follows that shape. The repo's `trademark-guard.json` uses `PreToolUse`, so `PostToolUse` is not proven in this repo. The Dry_Run checks it.
 
-Requirements Decision "Manual steering file for the Checklist" says the file is invoked with `#`. The steering docs say manual steering files also appear as slash commands. This design uses `/new-game`, which the user asked for. The requirements text should be corrected to match (see Decisions).
-
 ## Architecture
 
 ```mermaid
@@ -232,7 +230,6 @@ Steps 5 and 6 delete files and a branch. The Dry_Run asks the developer to confi
 ## Open items
 
 - **Argument passing.** The steering docs say manual steering files also appear as slash commands. The id after `/new-game <id>` is not documented, so it may not reach Kiro. If it does not, the steps in section 1 ask for the id (Req 1.3). The developer can then send the id in the next message.
-- **Requirements correction.** The requirements' Decisions section says the steering file is invoked with `#`. The steering docs say manual steering files also appear as slash commands. The requirements should say `/new-game` (the file `new-game.md`) and drop the `#` note. This design does not edit `requirements.md`.
 
 ## Decisions
 
