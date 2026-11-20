@@ -144,7 +144,7 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   stage.append(title);
 
   const tagline = place(doc.createElement("div"), 56, 104);
-  tagline.textContent = "Four little ghosts. One thread. Run.";
+  tagline.textContent = "Little ghosts. One thread. Run.";
   tagline.style.font = `600 22px ${FONTS.textStack}`;
   tagline.style.lineHeight = "28px";
   tagline.style.color = PALETTE.linen;

@@ -8,7 +8,7 @@ No property-based tests are used, because the requirements name fixed strings. N
 
 ## Tasks
 
-- [ ] 1. Lobby tagline text
+- [x] 1. Lobby tagline text
   - In `games/ghost-run/screen/lobby-view.ts` line 147, change the text to `"Little ghosts. One thread. Run."`. Leave the font, line height and position (lines 146 to 149) unchanged
   - Run `vitest --run games/ghost-run` and confirm that no test changes result. No existing test checks the tagline, so no test is added
   - Search `games/ghost-run/` for `Four little ghosts` and confirm there is no match

@@ -1,9 +1,37 @@
 {
   "pbtResults": {},
-  "executionHistory": {},
+  "executionHistory": {
+    "1. Lobby tagline text": [
+      {
+        "executionId": "a2080e4f-b112-44cc-9247-8bfb21ceae54",
+        "chatSessionId": "sess_19ff089e-a532-4dca-a4cd-471302c9a1cf",
+        "timestamp": 1795134182562
+      },
+      {
+        "executionId": "a2080e4f-b112-44cc-9247-8bfb21ceae54",
+        "chatSessionId": "sess_19ff089e-a532-4dca-a4cd-471302c9a1cf",
+        "timestamp": 1795134208511
+      }
+    ]
+  },
   "waves": [
-    { "id": 0, "tasks": ["1"] },
-    { "id": 1, "tasks": ["2"] },
-    { "id": 2, "tasks": ["3"] }
+    {
+      "id": 0,
+      "tasks": [
+        "1"
+      ]
+    },
+    {
+      "id": 1,
+      "tasks": [
+        "2"
+      ]
+    },
+    {
+      "id": 2,
+      "tasks": [
+        "3"
+      ]
+    }
   ]
 }
