@@ -85,7 +85,7 @@ No task writes code. The steering files are docs, so no test is property-based (
   - Write in your own words. Quote at most 30 consecutive words from any source.
   - _Requirements: 1.8, 2.2, 2.3, 2.4, 6.5, 6.6, 6.7, 6.8_
 
-- [ ] 7. Add the "Steering" section to `README.md`
+- [x] 7. Add the "Steering" section to `README.md`
   - Add an H2 titled "Steering" at the end of `README.md`.
   - Add one line for each of the six Steering_Files, in this order: `controller-protocol.md`, `look-and-motion.md`, `mcp-usage.md`, `lib-vite.md`, `lib-ws.md`, `lib-vitest.md`. Each line names the file in backticks and states its topic in one sentence.
   - _Requirements: 1.9_
