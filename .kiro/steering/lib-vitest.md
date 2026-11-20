@@ -30,4 +30,4 @@ Browser-like DOM tests: the first line of `clients/picker/picker.test.ts` is `//
 - Name test files `*.test.ts`, next to the code they test. Do not use `*.spec.ts`.
 - Import test helpers and code with the `.ts` extension, as the test files do.
 
-Context7 check: library ID `/vitest-dev/vitest`. Checked with Context7 for `defineConfig`, `test.environment`, `test.exclude`, the `vitest` imports and the hook pattern. The returned docs did not cover `test.passWithNoTests`.
+Context7 check: library ID `/vitest-dev/vitest`. Checked with Context7 for `defineConfig`, `test.environment`, `test.exclude` and the `vitest` imports. `test.passWithNoTests` comes from the repo config only.

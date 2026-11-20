@@ -45,11 +45,11 @@ Source: `kit/lobby/lobby.ts`, called from `server/relay.ts`.
 - Join: a Phone sends `join`. `join` checks in this order: `too-many-tries`, `no-such-room`, `room-locked`, `room-full`, `bad-name`, `name-taken`. On success the Phone gets `joined` with its Rejoin_Token.
 - Reuse on reload: a Phone sends `rejoin` with the room and token, and `rejoin` links the same Player again. The Screen sends `screen-rejoin` with its Screen_Token, and `screenRejoin` links it again. If the Screen stayed away past the grace period, the Room is deleted and a new one is created.
 - Drop: a closed socket marks the Player or Screen dropped. Slot and name stay until the grace period ends, and `tick` then removes the Player.
-- Close and kick: `close-room` deletes the Room and its tokens. `kick` removes a Player, which gets `kicked` and is closed.
+- Close and kick: `close-room` deletes the Room and its tokens, then `closeRoom` makes a new Room for the same Screen connection. `kick` removes a Player, which gets `kicked` and is closed.
 
 ## Phantoms
 
-`games/ghost-run/screen/phantoms-param.ts` (`phantomsOption`) reads `?phantoms=N` from the Screen URL. Only the integers 1, 2 and 3 count. Any other value, including 0, 4, text and an empty value, is treated as absent.
+`games/ghost-run/screen/phantoms-param.ts` (`phantomsOption`) reads `?phantoms=N` from the Screen URL. `games/ghost-run/screen.ts` passes it to the host, which makes N Phantoms (`new Phantom({ url })`) that join the Room like Phones. Only the integers 1, 2 and 3 count. Any other value, including 0, 4, text and an empty value, is treated as absent.
 
 ## Timing
 

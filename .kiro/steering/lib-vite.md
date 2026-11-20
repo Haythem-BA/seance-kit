@@ -18,7 +18,7 @@ Config: `vite.config.ts`, which imports `defineConfig` from `vite`.
 - `build.emptyOutDir: true`: set in the config, so a build empties `dist/` first.
 - `build.rolldownOptions.input`: seven HTML entries, one per page (picker, screen, phone, the two Spirit Board pages and the two Ghost Run pages).
 - `server.host: true`: the dev server listens on all network addresses.
-- `server.allowedHosts: [".trycloudflare.com"]`: lets the cloudflared tunnel reach the dev server. Localhost is allowed by default.
+- `server.allowedHosts: [".trycloudflare.com"]`: lets the cloudflared tunnel reach the dev server.
 - `server.proxy` for `/ws` with `ws: true`: WebSocket upgrades go to the game server at `ws://localhost:3000`.
 - `plugins` with `configureServer(server)`: the `picker-at-root` plugin adds a middleware through `server.middlewares.use`. It sends `/` to the picker page.
 

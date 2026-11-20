@@ -90,7 +90,7 @@ No task writes code. The steering files are docs, so no test is property-based (
   - Add one line for each of the six Steering_Files, in this order: `controller-protocol.md`, `look-and-motion.md`, `mcp-usage.md`, `lib-vite.md`, `lib-ws.md`, `lib-vitest.md`. Each line names the file in backticks and states its topic in one sentence.
   - _Requirements: 1.9_
 
-- [ ] 8. Checkpoint - Ensure all checks pass, ask the user if questions arise.
+- [x] 8. Checkpoint - Ensure all checks pass, ask the user if questions arise.
   - Read the first 12 lines of each file. Confirm each starts with `---`, and that `inclusion` and the globs match Requirement 1.
   - Run `wc -l` on each file. The three main docs must be at most 60 lines. The three library docs must be at most 40 lines.
   - Run `grep -n -i -E "robust|seamless|leverage" .kiro/steering/*.md` and confirm there is no match.

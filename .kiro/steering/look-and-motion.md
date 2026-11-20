@@ -28,7 +28,7 @@ Each limit has a guard file and a test file next to it.
 ## Phone layout
 
 - Ghost Run: the game view has a maximum width of 390 px. Source: `games/ghost-run/look/phone-style.ts` (`.ghost-run-view`) and `games/ghost-run/phone/constants.ts` (`PHONE_VIEWPORT`).
-- Spirit Board: the phone page uses a fluid width with 16 px page padding on `#app`, and has no width breakpoint. Source: `games/spirit-board/look/look.ts` (`PHONE_CSS`).
+- Spirit Board: the phone page uses a fluid width with at least 16 px page padding on `#app` (more where the device safe area needs it), and has no width breakpoint. Source: `games/spirit-board/look/look.ts` (`PHONE_CSS`).
 - No `@media` rule exists in `clients/`, `games/` or `kit/`.
 
 ## Decisions

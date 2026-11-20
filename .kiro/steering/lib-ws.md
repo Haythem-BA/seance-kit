@@ -7,10 +7,10 @@ fileMatchPattern:
 
 # ws
 
-Version: `ws` 8.23.0, pinned in the root `package.json`. Server-only: `server/` uses it. `kit/` and `games/` never import it. `kit/` source files import no packages at all.
-The test "follows the dependency table and ends every relative import in .ts" in `tests/imports.test.ts` enforces this. `server/` may import only `ws` and `node:*`.
+Version: `ws` 8.23.0, pinned in the root `package.json`. Server-only: `server/` uses it. `kit/` and `games/` never import it. The dependency rule in the test says `kit/` imports no packages.
+The test "follows the dependency table and ends every relative import in .ts" in `tests/imports.test.ts` enforces this. `server/` may import only `ws`, `node:*`, `kit/lobby` and `kit/sync`.
 
-Context7 check: library ID `/websockets/ws`. The orchestrator ran `resolve-library-id` and then `query-docs` before this file was written.
+Context7 check: library ID `/websockets/ws`. Checked with Context7 (`resolve-library-id`, then `query-docs`) before this file was written.
 
 ## APIs the repo uses
 
