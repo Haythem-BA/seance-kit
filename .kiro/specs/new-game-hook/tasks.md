@@ -10,7 +10,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
 
 ## Tasks
 
-- [ ] 1. Write the Checklist steering file
+- [x] 1. Write the Checklist steering file
   - Create `.kiro/steering/new-game.md` with the front-matter `inclusion: manual` and no `fileMatchPattern`.
   - Write at most 120 lines, following the outline in design section 1.
   - Write the input step: the Game_Id must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` and be at most 40 characters. If the id is missing or blank, ask for one line and run nothing. If the id is not exact, stop and reply with the pattern and the limit (Requirements 1.1 to 1.3).
