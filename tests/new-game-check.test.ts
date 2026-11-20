@@ -1,4 +1,4 @@
-// Plain-mode tests for .kiro/hooks/new-game-check.sh (new-game-hook, task 4 Cases A and B).
+// Tests for .kiro/hooks/new-game-check.sh (new-game-hook, task 4 Cases A, B and C).
 // Each case builds a temporary games/ folder and points the script at it with NEW_GAME_ROOT.
 
 import { spawnSync } from "node:child_process";
@@ -56,5 +56,27 @@ describe("new-game-check.sh plain mode", () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout.split("\n")).toContain("FAIL theme.ts");
+  });
+
+  it("Case C: hook mode checks games/<id>/game.yaml and prints nothing for other paths", () => {
+    const base = makeGame("sample-game");
+    const runHook = (filePath: string) =>
+      spawnSync("bash", [script, "--hook"], {
+        env: { ...process.env, NEW_GAME_ROOT: base },
+        input: JSON.stringify({ tool_input: { path: filePath } }),
+        encoding: "utf8",
+      });
+
+    const checked = runHook("games/sample-game/game.yaml");
+    expect(checked.status).toBe(0);
+    const lines = checked.stdout.trimEnd().split("\n");
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(line.startsWith("PASS ") || line.startsWith("FAIL ")).toBe(true);
+    }
+
+    const ignored = runHook("clients/picker/games.ts");
+    expect(ignored.status).toBe(0);
+    expect(ignored.stdout).toBe("");
   });
 });

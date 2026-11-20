@@ -47,7 +47,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
   - Check that the file parses as JSON. Do not edit `.kiro/hooks/auto-commit.json`.
   - _Requirements: 6.4, 6.5, 6.6_
 
-- [ ] 4. Write the Vitest tests in `tests/new-game-check.test.ts`
+- [x] 4. Write the Vitest tests in `tests/new-game-check.test.ts`
   - Use `spawnSync("bash", [script, ...args], { env, input })` for every case. Create a temp folder with `mkdtempSync` for each case and set `NEW_GAME_ROOT` to it. Remove the folder in `afterEach`.
   - Case A: create all ten Required_Entries for `sample-game` (ten files and folders). Run plain mode. Assert exit code 0, exactly ten output lines, and that every line starts with `PASS`.
   - Case B: create the same ten entries but leave out `theme.ts`. Run plain mode. Assert exit code 1 and that the output contains the line `FAIL theme.ts`.
