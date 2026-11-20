@@ -18,7 +18,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
   - Run `kiro-cli agent validate --path .kiro/agents/look-checker.json` and `kiro-cli agent validate --path .kiro/agents/reviewer.json`. Both must exit 0.
   - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.8_
 
-- [ ] 2. Create the Power folder
+- [x] 2. Create the Power folder
   - Create `powers/seance-kit/plugin.json` with `name` `seance-kit`, `version` `1.0.0`, a one-line `description`, `author` with `name` set, `keywords` including `party game`, `phone controller` and `new game`, and `license` `AGPL-3.0`.
   - Create `powers/seance-kit/mcp.json` with one server `seance-kit`, `type` `stdio`, `command` `node`, and `args` `["tools/mcp/server.ts"]`.
   - Create `powers/seance-kit/steering/` and copy in the three files with `cp`: `.kiro/steering/new-game.md`, `.kiro/steering/controller-protocol.md` and `.kiro/steering/look-and-motion.md`. Use `cp` so the copies are byte-identical.

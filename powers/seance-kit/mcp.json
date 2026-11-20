@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "seance-kit": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["tools/mcp/server.ts"]
+    }
+  }
+}
