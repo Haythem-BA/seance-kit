@@ -40,7 +40,7 @@ No task writes code. The steering files are docs, so no test is property-based (
     - The result does not change the range in the look doc. The doc states the 390 px maximum only.
     - _Requirements: 5.6_
 
-- [ ] 3. Write `mcp-usage.md`
+- [x] 3. Write `mcp-usage.md`
   - Create `.kiro/steering/mcp-usage.md` with the front-matter from design section 1: `inclusion: always` and no globs.
   - Write at most 60 lines, following the outline in design section 4.
   - Read `.kiro/settings/mcp.json`. Name the three servers (`context7`, `seance-kit`, `playwright`) with their pinned versions. State the `seance-kit` entry as the file has it, with no `cwd` key.
