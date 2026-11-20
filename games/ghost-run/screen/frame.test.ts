@@ -151,7 +151,7 @@ describe("endLabels", () => {
     expect(labels.title).toBe("ESCAPED!");
     expect(labels.line).toBe("All four in the pocket. Still tied.");
     expect(labels.plates).toEqual([
-      { value: "120", label: "run" },
+      { value: "120", label: "m run" },
       { value: "5", label: "clean waves" },
       { value: "2", label: "snags" },
     ]);

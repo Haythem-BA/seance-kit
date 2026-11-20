@@ -46,7 +46,7 @@ describe("end view stat plates", () => {
     end.update(ESCAPED);
 
     expect(plateTexts(end.element)).toEqual([
-      { value: "42", label: "run" },
+      { value: "42", label: "m run" },
       { value: "7", label: "clean waves" },
       { value: "2", label: "snags" },
     ]);

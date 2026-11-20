@@ -183,7 +183,7 @@ export function endLabels(result: RoundResult): {
     title: escaped ? "ESCAPED!" : "CAUGHT!",
     line: escaped ? "All four in the pocket. Still tied." : "The Shroud got the last ghost.",
     plates: [
-      { value: String(Math.round(result.distance)), label: "run" },
+      { value: String(Math.round(result.distance)), label: "m run" },
       { value: String(result.cleanWaves), label: "clean waves" },
       { value: String(result.snags), label: "snags" },
     ],

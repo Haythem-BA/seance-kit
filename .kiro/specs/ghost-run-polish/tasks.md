@@ -14,7 +14,7 @@ No property-based tests are used, because the requirements name fixed strings. N
   - Search `games/ghost-run/` for `Four little ghosts` and confirm there is no match
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-- [ ] 2. End_View distance label
+- [x] 2. End_View distance label
   - In `games/ghost-run/screen/frame.ts` line 186, change the first Stat_Plate label from `"run"` to `"m run"`. Keep the value as `String(Math.round(result.distance))`
   - In `games/ghost-run/screen/frame.test.ts` line 154, change the expectation from `{ value: "120", label: "run" }` to `{ value: "120", label: "m run" }`
   - In `games/ghost-run/screen/end-view.test.ts` line 49, change the expectation from `{ value: "42", label: "run" }` to `{ value: "42", label: "m run" }`

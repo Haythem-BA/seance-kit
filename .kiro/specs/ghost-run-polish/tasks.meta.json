@@ -12,6 +12,18 @@
         "chatSessionId": "sess_19ff089e-a532-4dca-a4cd-471302c9a1cf",
         "timestamp": 1795134208511
       }
+    ],
+    "2. End_View distance label": [
+      {
+        "executionId": "df666011-36e0-4848-8920-ffbdef42fb4d",
+        "chatSessionId": "sess_254077e7-b13f-4613-b53d-a0cc3e495608",
+        "timestamp": 1795134256327
+      },
+      {
+        "executionId": "df666011-36e0-4848-8920-ffbdef42fb4d",
+        "chatSessionId": "sess_254077e7-b13f-4613-b53d-a0cc3e495608",
+        "timestamp": 1795134290492
+      }
     ]
   },
   "waves": [
