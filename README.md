@@ -13,6 +13,22 @@ Jump scare image made with an AI image tool
 
 Kiro starts the server from `.kiro/settings/mcp.json` (server `seance-kit`, next to the pinned Playwright MCP). It needs Node 25. Run `kiro-cli mcp list` in the repo to check both servers show. The tools write no files; `set_game_setting` only changes numbers inside the running server.
 
+## Kiro agents and Power
+
+- `look-checker` opens a game page at 320 px and 390 px and writes a look report to `.kiro/reports/`.
+- `reviewer` checks one spec task's uncommitted diff against the task text and the spec requirements, and gives its findings in chat only.
+- The `seance-kit` Power bundles the `seance-kit` MCP server config and the three steering files, so another Kiro project can use them.
+
+To install the Power, run this command from the workspace root:
+
+```text
+kiro-cli powers install ./powers/seance-kit
+```
+
+The Power's MCP server path, `tools/mcp/server.ts`, resolves from the repo root, so the server starts only from this repo.
+
+The two agents are project agents in `.kiro/agents/`. Run `kiro-cli agent list` in the repo to see them.
+
 ## Steering
 
 - `controller-protocol.md`: The message types, the message flow between Screen, server and Phones, and the life cycle of a Room.

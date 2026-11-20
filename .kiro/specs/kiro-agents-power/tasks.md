@@ -43,7 +43,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
     - Assert that `toolsSettings.fs_write.allowedPaths` equals `[".kiro/reports/**"]`.
     - _Requirements: 1.6_
 
-- [ ] 4. Add the README section
+- [x] 4. Add the README section
   - Add a section titled "Kiro agents and Power" directly after the "Kiro MCP tools" section in `README.md`.
   - Add one sentence each for the look-checker, the reviewer and the Power.
   - Add the install command `kiro-cli powers install ./powers/seance-kit`, to be run from the workspace root.
