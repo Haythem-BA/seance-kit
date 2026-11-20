@@ -19,7 +19,7 @@ No task writes code. The steering files are docs, so no test is property-based (
   - _Requirements: 1.3, 2.1, 2.3, 2.4, 2.5, 3.1, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5_
 
 - [ ] 2. Write `look-and-motion.md` and check the layout in Chrome
-  - [ ] 2.1 Write the look doc
+  - [x] 2.1 Write the look doc
     - Create `.kiro/steering/look-and-motion.md` with the front-matter from design section 1: `inclusion: fileMatch` and the three globs as a YAML list.
     - Write at most 60 lines, following the outline in design section 3.
     - Read `games/spirit-board/constants.ts` and `games/spirit-board/look/flash-guard.ts`. State the flash rule: a span of 1000 ms holds at most 3 Flash_Cycles and Red_Flash_Cycles, and a change counts when Relative_Luminance changes by 0.1 or more. Name `games/spirit-board/look/flash-guard.test.ts`.
