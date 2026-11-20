@@ -24,7 +24,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
   - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 7.5, 7.6_
 
 - [ ] 2. Write the Check_Script
-  - [ ] 2.1 Write plain mode in `.kiro/hooks/new-game-check.sh`
+  - [x] 2.1 Write plain mode in `.kiro/hooks/new-game-check.sh`
     - Create the file as an executable bash script. Read `.kiro/hooks/trademark-guard.sh` first and keep the style of that file.
     - Take one Game_Id argument. If it is missing or does not match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, print one usage line to stderr, print no PASS or FAIL line, and exit 1.
     - Set the root from `NEW_GAME_ROOT` when it is set. Otherwise find the repo root from the script location with `$(cd "$(dirname "$0")/../.." && pwd)`.

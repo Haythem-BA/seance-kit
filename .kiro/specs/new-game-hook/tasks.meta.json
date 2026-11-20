@@ -12,6 +12,18 @@
         "chatSessionId": "sess_5942fe75-8de5-42a7-bbf0-5e81ba5a0bc4",
         "timestamp": 1795171464030
       }
+    ],
+    "2.1 Write plain mode in `.kiro/hooks/new-game-check.sh`": [
+      {
+        "executionId": "515359fc-f4ed-4a3a-bb97-b5f4062e7778",
+        "chatSessionId": "sess_ca6902e1-a052-4cd1-af7e-eb5e253048e8",
+        "timestamp": 1795171515399
+      },
+      {
+        "executionId": "515359fc-f4ed-4a3a-bb97-b5f4062e7778",
+        "chatSessionId": "sess_ca6902e1-a052-4cd1-af7e-eb5e253048e8",
+        "timestamp": 1795171597056
+      }
     ]
   }
 }
