@@ -64,7 +64,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
   - Write the Spirit Board name only as lowercase `spirit board`, and use no name from `.kiro/trademarks.txt`.
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
 
-- [ ] 6. Checkpoint - Ensure all tests pass, ask the user if questions arise.
+- [x] 6. Checkpoint - Ensure all tests pass, ask the user if questions arise.
   - Run `npx vitest --run tests/new-game-check.test.ts`. All three cases must pass.
   - Run `bash .kiro/hooks/new-game-check.sh bad_id`. It must print one usage line to stderr, print no PASS or FAIL line, and exit 1.
   - Run `bash .kiro/hooks/new-game-check.sh ghost-run` in the repo. It must print ten PASS lines and exit 0.
