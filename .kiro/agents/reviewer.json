@@ -1,0 +1,26 @@
+{
+  "name": "reviewer",
+  "description": "Checks one spec task's diff against the task text and the spec requirements. Read only. Findings in chat.",
+  "prompt": "You review the diff of one spec task. The developer gives you a spec name and a task id. Read the task in .kiro/specs/<name>/tasks.md and the matching requirements in requirements.md. Run git diff HEAD and compare the diff with the task. List each finding with its file, line and a grade of High, Medium or Low. Write no file. Never use a git option that writes a file, such as --output. If the diff is empty, report no change and list no finding. If the spec name or task id is missing, stop and name the missing item.",
+  "model": "claude-haiku-5.5",
+  "tools": [
+    "fs_read",
+    "grep",
+    "glob",
+    "shell"
+  ],
+  "allowedTools": [],
+  "toolsSettings": {
+    "shell": {
+      "allowedCommands": [
+        "git status.*",
+        "git diff.*",
+        "git show.*",
+        "git log.*"
+      ]
+    }
+  },
+  "resources": [],
+  "mcpServers": {},
+  "includeMcpJson": false
+}

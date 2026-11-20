@@ -1,0 +1,49 @@
+{
+  "name": "look-checker",
+  "description": "Opens a game page at 320 px and 390 px and writes a look report to .kiro/reports/.",
+  "prompt": "You check one game page for look problems. The developer gives you a URL on localhost:5173. Open that URL only, at 320 px and 390 px wide. Check the layout, the theme colours, the flash rule, the phone width and the console errors. Write one report to .kiro/reports/look-<slug>.md, where the slug is the URL path in lower case with each run of characters outside a-z0-9 replaced by one hyphen. Mark each of the five checks pass or fail with a short note. Keep the report to at most 60 lines. Write no other file and run no shell command.",
+  "model": "claude-haiku-5.5",
+  "tools": [
+    "fs_read",
+    "grep",
+    "glob",
+    "fs_write",
+    "@playwright/browser_navigate",
+    "@playwright/browser_resize",
+    "@playwright/browser_snapshot",
+    "@playwright/browser_take_screenshot",
+    "@playwright/browser_console_messages",
+    "@playwright/browser_close"
+  ],
+  "allowedTools": [
+    "@playwright/browser_navigate",
+    "@playwright/browser_resize",
+    "@playwright/browser_snapshot",
+    "@playwright/browser_take_screenshot",
+    "@playwright/browser_console_messages",
+    "@playwright/browser_close"
+  ],
+  "toolsSettings": {
+    "fs_write": {
+      "allowedPaths": [
+        ".kiro/reports/**"
+      ]
+    }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/reports/**"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "resources": [
+    "file://.kiro/steering/look-and-motion.md"
+  ],
+  "mcpServers": {},
+  "includeMcpJson": true
+}

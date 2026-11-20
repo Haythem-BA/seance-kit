@@ -10,7 +10,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
 
 ## Tasks
 
-- [ ] 1. Create the two agent configs
+- [x] 1. Create the two agent configs
   - Run `kiro-cli agent create look-checker -d .kiro/agents` and `kiro-cli agent create reviewer -d .kiro/agents`. Run it with `EDITOR=true` in front, so no editor opens.
   - Edit `.kiro/agents/look-checker.json` to the content in `design.md` section 1. Set `model` to `claude-haiku-5.5`. Set `tools`, `allowedTools`, `toolsSettings.fs_write.allowedPaths`, `permissions.rules` and `resources` as the design gives them. Keep `fs_write` out of `allowedTools`, and keep `shell` out of the tool list.
   - Edit `.kiro/agents/reviewer.json` to the content in `design.md` section 2. Set `model` to `claude-haiku-5.5`. Set `tools` to `fs_read`, `grep`, `glob` and `shell`. Set `toolsSettings.shell.allowedCommands` to the four `git <cmd>.*` patterns. Keep `shell` out of `allowedTools`.
