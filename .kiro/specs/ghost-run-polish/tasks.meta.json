@@ -24,6 +24,18 @@
         "chatSessionId": "sess_254077e7-b13f-4613-b53d-a0cc3e495608",
         "timestamp": 1795134290492
       }
+    ],
+    "3. Checkpoint - ghost-run-polish complete": [
+      {
+        "executionId": "296a8dfd-9555-4b27-96cb-dafb5e820c89",
+        "chatSessionId": "sess_e2b07a7b-8b3b-467b-9769-6e0466b4d1da",
+        "timestamp": 1795134348765
+      },
+      {
+        "executionId": "296a8dfd-9555-4b27-96cb-dafb5e820c89",
+        "chatSessionId": "sess_e2b07a7b-8b3b-467b-9769-6e0466b4d1da",
+        "timestamp": 1795134377729
+      }
     ]
   },
   "waves": [

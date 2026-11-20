@@ -23,7 +23,7 @@ No property-based tests are used, because the requirements name fixed strings. N
   - Search `games/ghost-run/` for `label: "run"` and confirm there is no match
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
 
-- [ ] 3. Checkpoint - ghost-run-polish complete
+- [x] 3. Checkpoint - ghost-run-polish complete
   - Run `vitest --run` and confirm all tests pass
   - Run `tsc --noEmit` and confirm no type errors
   - Confirm that both searches from tasks 1 and 2 return no match
