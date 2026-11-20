@@ -62,7 +62,7 @@ No task writes code. The steering files are docs, so no test is property-based (
   - Write in your own words. Quote at most 30 consecutive words from any source.
   - _Requirements: 1.6, 2.2, 2.3, 2.4, 6.5, 6.6, 6.7, 6.8_
 
-- [ ] 5. Write `lib-ws.md`
+- [x] 5. Write `lib-ws.md`
   - Make the Context7 calls first (Requirement 6.5). Call `tool::context7::resolve-library-id` with `ws` and record the library ID. Then call `tool::context7::query-docs` with that ID and these topics from design section 5: `WebSocketServer`, `WebSocket` on the client side, `on("message")`, `on("error")`, `on("close")`, `once("close")`, `ping(data, mask, cb)`, `terminate()` and the `RawData` type.
   - Do not write any line of the doc until both calls have returned.
   - Create `.kiro/steering/lib-ws.md` with the front-matter: `inclusion: fileMatch` and the globs `server/**/*.ts` and `kit/sync/**/*.ts`.
