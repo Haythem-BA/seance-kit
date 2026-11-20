@@ -75,15 +75,15 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
   - Check that the steering file is at most 120 lines and the script is at most 60 lines.
   - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 7.5, 7.6_
 
-- [ ] 7. Dry_Run on the throwaway id `dry-run-test`
-  - [ ] 7.1 Record the starting state and back up the files the Dry_Run may change
+- [x] 7. Dry_Run on the throwaway id `dry-run-test`
+  - [x] 7.1 Record the starting state and back up the files the Dry_Run may change
     - Run `git status --porcelain` and save the output to a temp file. This is the starting state, because the workspace may already hold uncommitted spec files.
     - Run `git diff --stat` and save the output.
     - Copy each file that already has uncommitted changes and that is a Registration_Point (`clients/picker/games.ts`, `server/static-files.ts`, `vite.config.ts` and any other file the search in step 5 finds) to a backup folder under the system temp directory. Do not use `git checkout` to undo these files later, because that would discard the developer's uncommitted work.
     - Create a scratch branch `dry-run-new-game` from HEAD with `git switch -c dry-run-new-game`. Make no commit on it.
     - _Requirements: 6.8_
 
-  - [ ] 7.2 Run the Checklist on `dry-run-test` and record the results
+  - [x] 7.2 Run the Checklist on `dry-run-test` and record the results
     - Follow `.kiro/steering/new-game.md` for the id `dry-run-test`, as if the developer had sent `/new-game dry-run-test`.
     - Record a pass or fail result for each item in Requirements 3, 4 and 5.
     - Record whether the Check_Hook printed output when `games/dry-run-test/game.yaml` was written. If it printed nothing, record "did not fire" and confirm that the Checklist still ran step 4 by calling the script directly.
@@ -92,7 +92,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
     - Put the results in the final message to the parent agent. Do not write a results file into the repo.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 6.8_
 
-  - [ ] 7.3 Clean up the throwaway files and the scratch branch
+  - [x] 7.3 Clean up the throwaway files and the scratch branch
     - Ask the developer to confirm before any deletion, with `user_input`. Stop if the answer is no.
     - Delete only the paths the Dry_Run created: `games/dry-run-test/`, `.kiro/specs/dry-run-test/` and `clients/dry-run-test/`, using their exact paths.
     - Restore each registration file that the Dry_Run changed from the backup copy made in task 7.1. For files that had no uncommitted changes at the start, use `git checkout -- <file>`.
