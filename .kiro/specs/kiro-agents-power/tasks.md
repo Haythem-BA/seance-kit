@@ -26,7 +26,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
   - Do not run `kiro-cli powers install` and do not touch `~/.kiro/`.
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-- [ ] 3. Write the config tests
+- [x] 3. Write the config tests
   - [x] 3.1 Write `tests/kiro-agents-power.test.ts` with the required example tests
     - Read the two agent files and the Power files with `readFileSync`, and parse the JSON with `JSON.parse`. The test must not call the CLI.
     - For each agent, assert non-empty `name`, `description`, `model` and `prompt`, and that `tools` is an array.
@@ -52,7 +52,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
   - Write the Spirit Board name only as lowercase `spirit board`, and use no name from `.kiro/trademarks.txt`.
   - _Requirements: 4.1, 4.2, 4.3, 4.4_
 
-- [ ] 5. Checkpoint - Ensure all tests pass, ask the user if questions arise.
+- [x] 5. Checkpoint - Ensure all tests pass, ask the user if questions arise.
   - Run `npx tsc --noEmit`, `npx vitest --run tests/kiro-agents-power.test.ts` and `bash .kiro/hooks/check.sh`. All three must pass.
   - If a check fails, fix the cause in the file that owns it, then run the failing check again.
   - Do not run proof runs. Do not install the Power.
