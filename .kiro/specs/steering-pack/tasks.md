@@ -8,7 +8,7 @@ No task writes code. The steering files are docs, so no test is property-based (
 
 ## Tasks
 
-- [ ] 1. Write `controller-protocol.md`
+- [x] 1. Write `controller-protocol.md`
   - Create `.kiro/steering/controller-protocol.md` with the front-matter from design section 1: `inclusion: fileMatch` and the four globs as a YAML list.
   - Write at most 60 lines, following the outline in design section 2.
   - Read `kit/sync/messages.ts`. List the 21 `MESSAGES` type names, grouped by `by` (phone 5, screen 9, client 1, server 6). Name the reject reasons and notice values from the type unions in the same file.
