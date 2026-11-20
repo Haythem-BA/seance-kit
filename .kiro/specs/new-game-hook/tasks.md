@@ -23,7 +23,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
   - Use the words "spirit board" only in lowercase, and no name from `.kiro/trademarks.txt` (Requirements 7.5 and 7.6).
   - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 7.5, 7.6_
 
-- [ ] 2. Write the Check_Script
+- [x] 2. Write the Check_Script
   - [x] 2.1 Write plain mode in `.kiro/hooks/new-game-check.sh`
     - Create the file as an executable bash script. Read `.kiro/hooks/trademark-guard.sh` first and keep the style of that file.
     - Take one Game_Id argument. If it is missing or does not match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, print one usage line to stderr, print no PASS or FAIL line, and exit 1.
@@ -33,7 +33,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
     - Keep the file at most 60 lines. Do not check the 40-character limit here; the Checklist does that.
     - _Requirements: 6.1, 6.2, 6.3_
 
-  - [ ] 2.2 Add hook mode to the Check_Script
+  - [x] 2.2 Add hook mode to the Check_Script
     - When the only argument is `--hook`, read one JSON object from stdin. Take the path from the first non-empty value of `tool_input.path`, `tool_input.file_path` or `tool_input.targetFile`, using the same parsing as `.kiro/hooks/trademark-guard.sh`.
     - If the path is exactly `games/<Game_Id>/game.yaml`, run the ten-entry check from task 2.1 for that id and print the same PASS and FAIL lines.
     - For any other path, print nothing.
