@@ -51,7 +51,7 @@ No task writes code. The steering files are docs, so no test is property-based (
   - State that Kiro uses `tool::playwright::browser_take_screenshot` and `tool::playwright::browser_console_messages` on pages at `localhost:5173`.
   - _Requirements: 1.5, 2.1, 2.3, 2.4, 6.1, 6.2, 6.3, 6.4_
 
-- [ ] 4. Write `lib-vite.md`
+- [x] 4. Write `lib-vite.md`
   - Make the Context7 calls first (Requirement 6.5). Call `tool::context7::resolve-library-id` with `vite` and record the library ID. Then call `tool::context7::query-docs` with that ID and these topics from design section 5: `defineConfig`, `root`, `build.outDir`, `build.emptyOutDir`, `build.rolldownOptions.input`, `server.host`, `server.allowedHosts`, `server.proxy` with `ws: true`, and plugin `configureServer`.
   - Do not write any line of the doc until both calls have returned.
   - Create `.kiro/steering/lib-vite.md` with the front-matter: `inclusion: fileMatch` and the globs `vite.config.*` and `clients/**/*.ts`.
