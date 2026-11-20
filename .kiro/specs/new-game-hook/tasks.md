@@ -56,7 +56,7 @@ The Dry_Run in task 7 is a set of scripted steps in the workspace. It deletes on
   - Run the file with `npx vitest --run tests/new-game-check.test.ts`. Do not use watch mode.
   - _Requirements: 6.7_
 
-- [ ] 5. Add the "Build your own game" section to `README.md`
+- [x] 5. Add the "Build your own game" section to `README.md`
   - Add one heading with the exact text `Build your own game`. The section ends at the next heading of the same or higher level.
   - Add one ordered list of 5 to 8 numbered steps. Nested items do not count toward that limit.
   - Add exactly one fenced code block containing `/new-game my-game <theme>`, where `<theme>` is one line of 1 to 15 words.

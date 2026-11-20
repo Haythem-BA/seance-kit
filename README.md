@@ -21,3 +21,22 @@ Kiro starts the server from `.kiro/settings/mcp.json` (server `seance-kit`, next
 - `lib-vite.md`: How this repo configures Vite, including its build inputs, dev server and WebSocket proxy.
 - `lib-ws.md`: How the server uses the `ws` package, which APIs it calls, and the rules for sockets and payload size.
 - `lib-vitest.md`: How this repo configures Vitest, which test APIs it uses, and how tests are run.
+
+## Build your own game
+
+Send one command in the Kiro chat to start a new game. Use a new id in place of `my-game`, and a short theme of up to 15 words:
+
+```text
+/new-game my-game haunted lighthouse keepers at midnight
+```
+
+Running the Checklist does not change the spirit board game or the Ghost Run game.
+
+1. Send the command above. The id must be kebab-case, start with a letter, and be at most 40 characters.
+2. Kiro stops and changes no file if `games/my-game/` or `.kiro/specs/my-game/` already exists.
+3. Kiro creates `games/my-game/` from the layout of `games/ghost-run/` and writes its own `theme.ts`.
+4. Kiro runs `bash .kiro/hooks/new-game-check.sh my-game` and fixes each FAIL line, with at most 3 rounds of fixes.
+5. Kiro registers the game where Ghost Run is registered, with picker status `coming-soon`.
+6. Kiro creates the three spec stubs in `.kiro/specs/my-game/`.
+7. Review the uncommitted changes, then write the game's requirements, design and tasks with the spec workflow.
+8. Build the game's rules, screens and phone views, and commit when you are ready.
