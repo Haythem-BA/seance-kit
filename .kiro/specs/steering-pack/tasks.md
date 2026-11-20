@@ -73,7 +73,7 @@ No task writes code. The steering files are docs, so no test is property-based (
   - Write in your own words. Quote at most 30 consecutive words from any source.
   - _Requirements: 1.7, 2.2, 2.3, 2.4, 6.5, 6.6, 6.7, 6.8_
 
-- [ ] 6. Write `lib-vitest.md`
+- [x] 6. Write `lib-vitest.md`
   - Make the Context7 calls first (Requirement 6.5). Call `tool::context7::resolve-library-id` with `vitest` and record the library ID. Then call `tool::context7::query-docs` with that ID and these topics from design section 5: `describe`, `it`, `expect`, `vi`, `beforeEach` and `afterEach` from `vitest`, `defineConfig` from `vitest/config`, `test.environment`, `test.passWithNoTests` and `test.exclude`.
   - Do not write any line of the doc until both calls have returned.
   - Create `.kiro/steering/lib-vitest.md` with the front-matter: `inclusion: fileMatch` and the glob `**/*.test.ts`.
