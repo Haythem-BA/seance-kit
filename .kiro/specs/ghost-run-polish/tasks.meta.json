@@ -1,0 +1,9 @@
+{
+  "pbtResults": {},
+  "executionHistory": {},
+  "waves": [
+    { "id": 0, "tasks": ["1"] },
+    { "id": 1, "tasks": ["2"] },
+    { "id": 2, "tasks": ["3"] }
+  ]
+}
