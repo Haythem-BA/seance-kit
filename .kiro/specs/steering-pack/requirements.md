@@ -128,5 +128,5 @@ The existing `realtime.md` steering file covers timing and the 30 Hz send rate. 
 - **Always-on MCP usage doc.** `mcp-usage.md` uses `inclusion: always` so Kiro sees the MCP rules in every session.
 - **Realtime rules are not repeated.** `realtime.md` stays the one source for timing and send rules. The controller protocol doc links to it.
 - **Phone width target.** The 320 px to 390 px range is a target to verify, not a stated fact. Requirement 5.5 allows the Look_Doc to state it only when the code confirms it.
-- **Chrome check.** The Look_Doc check uses Playwright_MCP at `localhost:5173` at 320 px and 390 px. The result is recorded in this Decisions section when the doc is written.
+- **Chrome check.** Checked with Playwright_MCP at `localhost:5173/ghost-run/phone/`. At 320 px (viewport 320 x 640) and at 390 px (viewport 390 x 844), the start screen shows one yellow "Touch to start" button, centred, with its text on one line and about 20 px of space on each side. Both widths show no clipping or overflow. The console has one error at each width: a 404 for `/favicon.ico`, which is not a layout problem. The check does not change the look doc range, which states the 390 px maximum only.
 - **Trademark rule.** The steering files use "spirit board" and never trademarked game names, as the product rules require.

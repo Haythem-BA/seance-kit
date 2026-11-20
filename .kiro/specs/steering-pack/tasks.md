@@ -18,7 +18,7 @@ No task writes code. The steering files are docs, so no test is property-based (
   - Link to `realtime.md` for timing. Do not write any timing number or send rate.
   - _Requirements: 1.3, 2.1, 2.3, 2.4, 2.5, 3.1, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [ ] 2. Write `look-and-motion.md` and check the layout in Chrome
+- [x] 2. Write `look-and-motion.md` and check the layout in Chrome
   - [x] 2.1 Write the look doc
     - Create `.kiro/steering/look-and-motion.md` with the front-matter from design section 1: `inclusion: fileMatch` and the three globs as a YAML list.
     - Write at most 60 lines, following the outline in design section 3.
@@ -32,7 +32,7 @@ No task writes code. The steering files are docs, so no test is property-based (
     - Do not write the Chrome result into the doc. That result goes in task 2.2.
     - _Requirements: 1.4, 2.1, 2.3, 2.4, 2.5, 3.2, 3.3, 3.4, 3.5, 5.1, 5.2, 5.3, 5.4, 5.5_
 
-  - [ ] 2.2 Check the phone layout in Chrome
+  - [x] 2.2 Check the phone layout in Chrome
     - Confirm the dev server is reachable at `localhost:5173`. The user starts it with `npm run dev`. Kiro does not start it.
     - If the server is not reachable, write "not run: dev server not reachable" in the Chrome check bullet and report this in the final message. Do not start the server.
     - If it is reachable, open `localhost:5173/ghost-run/phone/` with `tool::playwright::browser_navigate`. Set the width to 320 px with `tool::playwright::browser_resize`. Take a screenshot with `tool::playwright::browser_take_screenshot` and read the console with `tool::playwright::browser_console_messages`. Repeat at 390 px.
