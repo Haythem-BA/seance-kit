@@ -1801,3 +1801,102 @@ describe("Requirements 5.1-5.6, 5.10, 5.12: Locks match the hold model", () => {
     expect(seen.darkLocks).toBeGreaterThan(0);
   });
 });
+
+// Golden values recorded from the Rules as they are before task 1.2 (sub-task 1.1).
+// They pin the one-Guide deal and the Pointer motion, so later changes can be checked
+// against the old behaviour. Row: [Seat_Mode, humans, seed, holders, rng after the deal].
+describe("Requirements 2.6, 3.5, 5.5: golden values of the current Rules", () => {
+  const DEAL_GOLDEN: readonly {
+    mode: SeatMode;
+    humans: number;
+    seed: number;
+    holders: Record<Role, PlayerId>;
+    rng: number;
+  }[] = [
+    // share, 1 human: Medium and Keeper are the Phantoms, no draw
+    { mode: "share", humans: 1, seed: 1, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 1 },
+    { mode: "share", humans: 1, seed: 7, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 7 },
+    { mode: "share", humans: 1, seed: 42, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 42 },
+    { mode: "share", humans: 1, seed: 2026, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 2026 },
+    // share, 2 humans
+    { mode: "share", humans: 2, seed: 1, holders: { guide: 1, seer: 1, medium: 2, keeper: 2 }, rng: 1831565814 },
+    { mode: "share", humans: 2, seed: 7, holders: { guide: 2, seer: 2, medium: 1, keeper: 1 }, rng: 1831565820 },
+    { mode: "share", humans: 2, seed: 42, holders: { guide: 1, seer: 1, medium: 2, keeper: 2 }, rng: 1831565855 },
+    { mode: "share", humans: 2, seed: 2026, holders: { guide: 2, seer: 2, medium: 1, keeper: 1 }, rng: 1831567839 },
+    // share, 3 humans
+    { mode: "share", humans: 3, seed: 1, holders: { medium: 3, keeper: 3, guide: 1, seer: 2 }, rng: 3663131627 },
+    { mode: "share", humans: 3, seed: 7, holders: { medium: 2, keeper: 2, guide: 3, seer: 1 }, rng: 3663131633 },
+    { mode: "share", humans: 3, seed: 42, holders: { medium: 3, keeper: 3, guide: 1, seer: 2 }, rng: 3663131668 },
+    { mode: "share", humans: 3, seed: 2026, holders: { medium: 3, keeper: 3, guide: 1, seer: 2 }, rng: 3663133652 },
+    // share, 4 humans
+    { mode: "share", humans: 4, seed: 1, holders: { guide: 4, seer: 2, medium: 1, keeper: 3 }, rng: 1199730144 },
+    { mode: "share", humans: 4, seed: 7, holders: { guide: 3, seer: 2, medium: 4, keeper: 1 }, rng: 1199730150 },
+    { mode: "share", humans: 4, seed: 42, holders: { guide: 1, seer: 4, medium: 2, keeper: 3 }, rng: 1199730185 },
+    { mode: "share", humans: 4, seed: 2026, holders: { guide: 3, seer: 4, medium: 1, keeper: 2 }, rng: 1199732169 },
+    // fill, 1 human
+    { mode: "fill", humans: 1, seed: 1, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 1 },
+    { mode: "fill", humans: 1, seed: 7, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 7 },
+    { mode: "fill", humans: 1, seed: 42, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 42 },
+    { mode: "fill", humans: 1, seed: 2026, holders: { guide: 1, seer: 1, medium: 101, keeper: 102 }, rng: 2026 },
+    // fill, 2 humans: the Phantoms take Medium and Keeper
+    { mode: "fill", humans: 2, seed: 1, holders: { guide: 1, seer: 2, medium: 101, keeper: 102 }, rng: 1831565814 },
+    { mode: "fill", humans: 2, seed: 7, holders: { guide: 2, seer: 1, medium: 101, keeper: 102 }, rng: 1831565820 },
+    { mode: "fill", humans: 2, seed: 42, holders: { guide: 1, seer: 2, medium: 101, keeper: 102 }, rng: 1831565855 },
+    { mode: "fill", humans: 2, seed: 2026, holders: { guide: 2, seer: 1, medium: 101, keeper: 102 }, rng: 1831567839 },
+    // fill, 3 humans: one Phantom takes Medium or Keeper
+    { mode: "fill", humans: 3, seed: 1, holders: { guide: 3, seer: 1, keeper: 2, medium: 101 }, rng: 1199730144 },
+    { mode: "fill", humans: 3, seed: 7, holders: { guide: 2, seer: 3, keeper: 1, medium: 101 }, rng: 1199730150 },
+    { mode: "fill", humans: 3, seed: 42, holders: { guide: 3, seer: 1, keeper: 2, medium: 101 }, rng: 1199730185 },
+    { mode: "fill", humans: 3, seed: 2026, holders: { guide: 3, seer: 1, keeper: 2, medium: 101 }, rng: 1199732169 },
+    // fill, 4 humans: no Phantom
+    { mode: "fill", humans: 4, seed: 1, holders: { guide: 4, seer: 2, medium: 1, keeper: 3 }, rng: 1199730144 },
+    { mode: "fill", humans: 4, seed: 7, holders: { guide: 3, seer: 2, medium: 4, keeper: 1 }, rng: 1199730150 },
+    { mode: "fill", humans: 4, seed: 42, holders: { guide: 1, seer: 4, medium: 2, keeper: 3 }, rng: 1199730185 },
+    { mode: "fill", humans: 4, seed: 2026, holders: { guide: 3, seer: 4, medium: 1, keeper: 2 }, rng: 1199732169 },
+  ];
+
+  it.each(DEAL_GOLDEN)(
+    "2.6: the deal for $humans human(s), $mode, seed $seed gives the recorded Roles and draw",
+    ({ mode, humans, seed, holders, rng }) => {
+      const phantoms = PHANTOM_IDS.slice(0, phantomsNeeded(humans, mode));
+      const r = dealRoles(seats(humans), phantoms, mode, seedRng(seed));
+      expect(r).not.toBeNull();
+      expect(r?.holders).toEqual(holders);
+      expect(r?.rng).toBe(rng);
+    },
+  );
+
+  it("3.5, 5.5: the Pointer motion for a fixed tilt sequence matches the recorded positions", () => {
+    // Two humans, Share: the Guide is Player 2. Seed 7 fixes the Drift angle.
+    let s = start(2, "share", 7, 5000);
+    expect(s.holders.guide).toBe(2);
+    expect(s.pointer).toEqual({ x: 500, y: 300 });
+    const tilts: readonly [number, number][] = [
+      [30, 0],
+      [30, 0],
+      [0, 0],
+      [-60, 45],
+      [-60, 45],
+      [0, -90],
+      [0, 0],
+    ];
+    const golden: readonly [number, number][] = [
+      [540.2236063178616, 297.0083449038012],
+      [580.4472126357232, 294.01668980760235],
+      [580.6708189535848, 291.0250347114035],
+      [548.8944252714464, 312.0333796152047],
+      [517.118031589308, 333.04172451900587],
+      [517.3416379071696, 290.05006942280704],
+      [517.5652442250312, 287.0584143266082],
+    ];
+    let now = 5000;
+    tilts.forEach((tilt, i) => {
+      s = applyTilt(s, s.holders.guide as PlayerId, tilt);
+      now += 100;
+      s = step(s, now, 100).state;
+      const [gx, gy] = golden[i] as [number, number];
+      expect(s.pointer.x).toBeCloseTo(gx, 6);
+      expect(s.pointer.y).toBeCloseTo(gy, 6);
+    });
+  });
+});

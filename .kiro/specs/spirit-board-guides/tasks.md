@@ -7,7 +7,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
 ## Tasks
 
 - [ ] 1. Rules: Guide_Holders, the Tilt_Average and Guides who leave
-  - [ ] 1.1 Record golden values of the current Rules
+  - [x] 1.1 Record golden values of the current Rules
     - Before any change to `games/spirit-board/rules/rules.ts`, write literal expected values in `games/spirit-board/rules/rules.test.ts`: the Roles and the random draws of the deal for a Guide_Count of One over several seeds and both Seat_Modes, and the Pointer motion for a fixed tilt sequence
     - Record the values from the code as it is now. The new tests must pass before task 1.2 starts
     - _Requirements: 2.6, 3.5, 5.5_
