@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createInfoStore, createStore, readStoredGame, roomInfo, startModeFor } from "./shell.ts";
 import type { ShellInfo } from "./shell.ts";
-import { STORE_KEY } from "./end-stored-room.ts";
+import { STORE_KEY } from "../../kit/sync/end-stored-room.ts";
 import { HTTPS_WARNING, LOCALHOST_WARNING } from "./room-view.ts";
 
 const EMPTY: ShellInfo = { status: "", retry: false, room: null, serverFull: false };

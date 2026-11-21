@@ -57,6 +57,25 @@
         "chatSessionId": "sess_a03ba1d3-5c4f-433c-b57d-76ee0f939ad3",
         "timestamp": 1795295531568
       }
+    ],
+    "4.1 Add endStoredRoom and call it from the Picker": [
+      {
+        "executionId": "79cb49dc-eb30-47fd-b7ae-20806f041807",
+        "chatSessionId": "sess_81c3e5ae-1bb5-401a-ba2f-1ac143e44ff6",
+        "timestamp": 1795295591074
+      },
+      {
+        "executionId": "79cb49dc-eb30-47fd-b7ae-20806f041807",
+        "chatSessionId": "sess_81c3e5ae-1bb5-401a-ba2f-1ac143e44ff6",
+        "timestamp": 1795295683778
+      }
+    ],
+    "4. Picker ends a stored room": [
+      {
+        "executionId": "79cb49dc-eb30-47fd-b7ae-20806f041807",
+        "chatSessionId": "sess_81c3e5ae-1bb5-401a-ba2f-1ac143e44ff6",
+        "timestamp": 1795295683780
+      }
     ]
   }
 }

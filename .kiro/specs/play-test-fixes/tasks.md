@@ -41,8 +41,8 @@ No property-based tests are used, because the requirements name fixed values and
     - Run `vitest --run clients/screen` and confirm the tests pass
     - _Requirements: 1.1, 1.2, 1.3_
 
-- [ ] 4. Picker ends a stored room
-  - [ ] 4.1 Add endStoredRoom and call it from the Picker
+- [x] 4. Picker ends a stored room
+  - [x] 4.1 Add endStoredRoom and call it from the Picker
     - In `clients/screen/end-stored-room.ts`, add `endStoredRoom({ storage, url, openSocket })`. Read `STORE_KEY`. If there is no valid stored room, return. Remove the key at once. Open one socket. On `open`, send `close-room` with the stored token from `kit/sync/messages.ts`, then close the socket. Catch storage and socket errors
     - In `clients/picker/main.ts`, call `endStoredRoom` before `renderPicker`, so the game cards show without waiting for the socket. Import from `../screen/end-stored-room.ts`. Do not import from `games/`
     - Add `clients/picker/end-stored-room.test.ts`. Cover removal of the key before the socket opens, the `close-room` message with the stored token, the socket close, and a socket that never opens with the cards still shown

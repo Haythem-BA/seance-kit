@@ -4,8 +4,8 @@ import type { SocketLike } from "../../kit/sync/phone-link.ts";
 import { createPlayerListView } from "./player-list-view.ts";
 import { createRoomView, drawQr, joinUrl, warnings } from "./room-view.ts";
 import type { PageLocation } from "./room-view.ts";
-import { STORE_KEY } from "./end-stored-room.ts";
-import type { StoredRoom } from "./end-stored-room.ts";
+import { STORE_KEY } from "../../kit/sync/end-stored-room.ts";
+import type { StoredRoom } from "../../kit/sync/end-stored-room.ts";
 
 export const REPLACED_TEXT = "This room is now shown in another tab or window. Reload this page to show it here again.";
 export const ROOM_CLOSED_TEXT = "This room was closed. Press \"New room\" to start another.";
