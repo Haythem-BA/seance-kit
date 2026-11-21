@@ -78,7 +78,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
 
   - Manual step, not a task checkbox: start the dev server yourself and check the Guides_Option_Row by hand at `localhost:5173` in Chrome. The user runs this check. Kiro does not start the server.
 
-- [ ] 4. Checkpoint - Guides setting
+- [x] 4. Checkpoint - Guides setting
   - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
   - Run `git diff 78cc279` (the commit before this spec). Confirm that the server room code, the kit room life and `games/ghost-run/` are unchanged (5.7).
   - Confirm that `games/spirit-board/rules/rules.ts` and the existing flash tests differ from that commit only by the Guide additions (5.6).
