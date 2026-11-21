@@ -52,7 +52,7 @@ export type RoundState = {
   dark: readonly string[]; // Dark_Letters, sorted
   litUntil: Ms;
   pointer: Vec;
-  tilt: readonly [number, number]; // the Guide's current tilt
+  tilt: readonly [number, number]; // the Tilt_Average of the Counted_Guides, or [0, 0]
   drift: { angle: number; nextAt: Ms };
   hold: { letter: string | null; ms: number };
   blocked: string | null; // last locked letter, until the Pointer leaves its field
@@ -314,13 +314,50 @@ function isTiltValue(v: unknown): v is [number, number] {
   );
 }
 
-/** Use a Tilt_Value from the Guide's Role_Holder. Anything else changes nothing. */
+/** The Tilt_Average of the Counted_Guides: componentwise mean, [0, 0] when there are none. */
+export function averageTilt(counted: readonly (readonly [number, number])[]): [number, number] {
+  if (counted.length === 0) return [0, 0];
+  let x = 0;
+  let y = 0;
+  for (const [cx, cy] of counted) {
+    x += cx;
+    y += cy;
+  }
+  return [x / counted.length, y / counted.length];
+}
+
+/** The latest tilt of each Counted_Guide (a Guide with no tilt yet counts as [0, 0]). */
+function countedTilts(s: RoundState): (readonly [number, number])[] {
+  const rest: readonly [number, number] = [0, 0];
+  return s.guides
+    .filter((id) => !s.unlinked.includes(id))
+    .map((id) => s.tilts[id] ?? rest);
+}
+
+/** True when no Guide counts: every Guide in `guides` is unlinked, or there is none. */
+export function guideAway(s: RoundState): boolean {
+  return s.guides.every((id) => s.unlinked.includes(id));
+}
+
+/** The Tilt_Average for the state `s`, or [0, 0] when `guideAway`. */
+function tiltOf(s: RoundState): [number, number] {
+  return guideAway(s) ? [0, 0] : averageTilt(countedTilts(s));
+}
+
+/**
+ * Use a Tilt_Value from a Guide (a Player in `guides`). Anything else changes
+ * nothing. The Guide's latest tilt is stored and `tilt` becomes the Tilt_Average
+ * of the Counted_Guides.
+ */
 export function applyTilt(s: RoundState, from: PlayerId, v: unknown): RoundState {
   if (s.phase !== "playing") return s;
-  if (s.holders.guide !== from) return s;
+  if (!s.guides.includes(from)) return s;
   if (!isTiltValue(v)) return s;
-  if (s.tilt[0] === v[0] && s.tilt[1] === v[1]) return s;
-  return { ...s, tilt: [v[0], v[1]] };
+  const prev = s.tilts[from] ?? [0, 0];
+  if (prev[0] === v[0] && prev[1] === v[1]) return s;
+  const value: readonly [number, number] = [v[0], v[1]];
+  const next = { ...s, tilts: { ...s.tilts, [from]: value } };
+  return { ...next, tilt: tiltOf(next) };
 }
 
 /** Won before Lost: the Phase after a call that left the Round with this `spelled` and `candle`. */
@@ -543,38 +580,57 @@ function applyShake(s: RoundState, now: Ms): CallResult {
 
 /**
  * A Player list change while Playing. A Role whose holder is not in the list
- * becomes unheld (null) until the Round ends. If the Guide's holder is missing or
- * not "connected", the Guide's tilt is [0, 0]. A dropped holder keeps its Roles.
+ * becomes unheld (null) until the Round ends, except the Guide: when the Player
+ * `holders.guide` points at leaves, the Guide moves to the first remaining entry
+ * of `guides`, or becomes null when none is left. A Guide who leaves is removed
+ * from `guides`, `unlinked` and `tilts`. A listed Guide who is not connected is
+ * unlinked, and its Role stays. `tilt` is recomputed. A dropped holder keeps its Roles.
  */
 export function playersChanged(s: RoundState, list: readonly { id: PlayerId; st: string }[]): RoundState {
   if (s.phase !== "playing") return s;
   const listed = new Map<PlayerId, string>();
   for (const p of list) listed.set(p.id, p.st);
 
+  const guides = s.guides.filter((id) => listed.has(id));
+  const unlinked = guides.filter((id) => listed.get(id) !== "connected");
+  const tilts: Record<PlayerId, readonly [number, number]> = {};
+  for (const id of guides) {
+    const t = s.tilts[id];
+    if (t !== undefined && !unlinked.includes(id)) tilts[id] = t; // an unlinked Guide's tilt is forgotten
+  }
+
   let holders = s.holders;
   for (const role of ROLES) {
     const holder = holders[role];
-    if (holder !== null && !listed.has(holder)) holders = { ...holders, [role]: null };
+    if (holder === null || listed.has(holder)) continue;
+    holders = { ...holders, [role]: role === "guide" ? (guides[0] ?? null) : null };
   }
 
-  const guide = holders.guide;
-  const guideAway = guide === null || listed.get(guide) !== "connected";
-  const resetTilt = guideAway && (s.tilt[0] !== 0 || s.tilt[1] !== 0);
-
-  if (holders === s.holders && !resetTilt) return s;
-  return { ...s, holders, tilt: resetTilt ? [0, 0] : s.tilt };
+  const next: RoundState = { ...s, holders, guides, unlinked, tilts };
+  const tilt = tiltOf(next);
+  const tiltSame = tilt[0] === s.tilt[0] && tilt[1] === s.tilt[1];
+  const tiltsChanged = Object.keys(tilts).length !== Object.keys(s.tilts).length;
+  if (holders === s.holders && sameIds(guides, s.guides) && sameIds(unlinked, s.unlinked) && !tiltsChanged && tiltSame) {
+    return s;
+  }
+  return { ...next, tilt: tiltSame ? s.tilt : tilt };
 }
 
-/** The Screen_Link lost its connection: the Guide's tilt becomes [0, 0]. */
+/** Two lists of Player_Ids with the same entries in the same order. */
+function sameIds(a: readonly PlayerId[], b: readonly PlayerId[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
+/** The Screen_Link lost its connection: no tilts are kept, and the Guide's tilt becomes [0, 0]. */
 export function linkDown(s: RoundState): RoundState {
   if (s.phase !== "playing") return s;
-  if (s.tilt[0] === 0 && s.tilt[1] === 0) return s;
-  return { ...s, tilt: [0, 0] };
+  if (Object.keys(s.tilts).length === 0 && s.tilt[0] === 0 && s.tilt[1] === 0) return s;
+  return { ...s, tilts: {}, tilt: [0, 0] };
 }
 
-/** The Roles a Player holds, in ROLES order. */
+/** The Roles a Player holds, in ROLES order. A Guide Role counts for every Guide in `guides`. */
 export function rolesOf(s: RoundState, id: PlayerId): Role[] {
-  return ROLES.filter((r) => s.holders[r] === id);
+  return ROLES.filter((r) => (r === "guide" ? s.guides.includes(id) : s.holders[r] === id));
 }
 
 /** The current Clue_Set in order: the Real_Clue, with the Fake_Clue before or after it once shown. */

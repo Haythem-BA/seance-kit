@@ -18,7 +18,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - The golden tests of 1.1 must still pass without change
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-  - [ ] 1.3 Add the Tilt_Average and the Guide changes
+  - [x] 1.3 Add the Tilt_Average and the Guide changes
     - In `games/spirit-board/rules/rules.ts`: add `averageTilt`, `applyTilt`, `playersChanged`, `linkDown`, `rolesOf` and `guideAway`, as in the design section "rules.ts". `tilt` becomes the Tilt_Average of the Counted_Guides
     - `playersChanged` moves `holders.guide` to the first remaining entry of `guides` when the Player it points at leaves, and sets it to null when `guides` is empty
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 4.4, 4.5_
