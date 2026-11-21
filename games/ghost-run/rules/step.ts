@@ -3,19 +3,38 @@
 
 import {
   BASE_SPEED_MPS,
-  CLEAN_PASS_GAP_M,
+  CLEAN_PASS_GAP_M_1,
+  CLEAN_PASS_GAP_M_2,
+  CLEAN_PASS_GAP_M_3,
+  CLEAN_PASS_GAP_M_4,
   DOOR_LEAD_M,
   DOOR_SHOW_S,
   ROUND_S,
-  SNAG_GAP_M,
+  SNAG_GAP_M_1,
+  SNAG_GAP_M_2,
+  SNAG_GAP_M_3,
+  SNAG_GAP_M_4,
   SNAG_SLOW_S,
   SNAG_SPEED_FACTOR,
-  START_GAP_M,
+  START_GAP_M_1,
+  START_GAP_M_2,
+  START_GAP_M_3,
+  START_GAP_M_4,
 } from "../constants.ts";
 import { buildCourse } from "./course.ts";
 import type { Course } from "./course.ts";
 import { closeTime, creditJump, ghostCount } from "./wave.ts";
 import type { Credits, JumpEvent } from "./wave.ts";
+
+// Per-count lookups. Index with ghostCount - 1.
+const START_GAP_BY_COUNT = [START_GAP_M_1, START_GAP_M_2, START_GAP_M_3, START_GAP_M_4];
+const SNAG_GAP_BY_COUNT = [SNAG_GAP_M_1, SNAG_GAP_M_2, SNAG_GAP_M_3, SNAG_GAP_M_4];
+const CLEAN_PASS_GAP_BY_COUNT = [
+  CLEAN_PASS_GAP_M_1,
+  CLEAN_PASS_GAP_M_2,
+  CLEAN_PASS_GAP_M_3,
+  CLEAN_PASS_GAP_M_4,
+];
 
 export type RoundResult = {
   readonly outcome: "ESCAPED" | "LOST";
@@ -48,7 +67,7 @@ export function newRound(seats: number, seed: number): RoundState {
   const credits = course.map(() => Array.from({ length: count }, () => false));
   return {
     time: 0,
-    gap: START_GAP_M,
+    gap: START_GAP_BY_COUNT[count - 1],
     distance: 0,
     ghostCount: count,
     course,
@@ -102,10 +121,10 @@ export function step(
     }
     if (missed === 0) {
       clean += 1;
-      gap += CLEAN_PASS_GAP_M;
+      gap += CLEAN_PASS_GAP_BY_COUNT[state.ghostCount - 1];
     } else {
       snags += missed;
-      gap += SNAG_GAP_M * missed;
+      gap += SNAG_GAP_BY_COUNT[state.ghostCount - 1] * missed;
       slowUntil = close + SNAG_SLOW_S;
     }
     resolved += 1;

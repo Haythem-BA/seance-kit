@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Obstacle } from "./course.ts";
 import type { RoundState } from "./step.ts";
 import { newRound, step } from "./step.ts";
+import {
+  CLEAN_PASS_GAP_M_1,
+  SNAG_GAP_M_1,
+  SNAG_GAP_M_4,
+  START_GAP_M_1,
+  START_GAP_M_2,
+  START_GAP_M_3,
+  START_GAP_M_4,
+} from "../constants.ts";
 
 // A round with a chosen course and state fields. Each obstacle starts with
 // no credited jumps unless the patch sets credits.
@@ -25,6 +34,25 @@ describe("newRound: Requirement 1.5 seats clamp", () => {
   });
 });
 
+// Requirement 6.4: a new round starts with the Gap set to START_GAP_M_n for its Ghost_Count n.
+describe("newRound: Requirement 6.4 start gap per ghost count", () => {
+  it("starts a 1-ghost round at START_GAP_M_1", () => {
+    expect(newRound(1, 1).gap).toBe(START_GAP_M_1);
+  });
+
+  it("starts a 2-ghost round at START_GAP_M_2", () => {
+    expect(newRound(2, 1).gap).toBe(START_GAP_M_2);
+  });
+
+  it("starts a 3-ghost round at START_GAP_M_3", () => {
+    expect(newRound(3, 1).gap).toBe(START_GAP_M_3);
+  });
+
+  it("starts a 4-ghost round at START_GAP_M_4", () => {
+    expect(newRound(4, 1).gap).toBe(START_GAP_M_4);
+  });
+});
+
 describe("step: Requirement 4 wave resolution, gap and slow period", () => {
   // Requirement 4.1: a wave closing at 10.3 s is resolved by a step ending at 10.5 s.
   it("resolves a wave in the step where it closes, with 2 snags for 2 missed ghosts", () => {
@@ -43,8 +71,8 @@ describe("step: Requirement 4 wave resolution, gap and slow period", () => {
     expect(atClose.snags).toBe(2);
   });
 
-  // Requirement 4.2: gap 10 m with 2 snags becomes 4 m.
-  it("adds SNAG_GAP_M once per snag: gap 10 with 2 snags becomes 4", () => {
+  // Requirements 4.2 and 6.5: gap 10 with 2 snags on a 4-ghost round becomes 10 + 2 × SNAG_GAP_M_4, which is 7.
+  it("adds SNAG_GAP_M_4 once per snag on a 4-ghost round: gap 10 with 2 snags becomes 7", () => {
     const course = [{ t0: CLOSE_10_3_T0, type: "pin" as const }];
     const start = roundWith(course, 4, {
       time: 10,
@@ -52,7 +80,8 @@ describe("step: Requirement 4 wave resolution, gap and slow period", () => {
       credits: [[true, false, true, false]],
     });
     const next = step(start, 0.5, []);
-    expect(next.gap).toBe(4);
+    expect(next.gap).toBeCloseTo(10 + 2 * SNAG_GAP_M_4, 9);
+    expect(next.gap).toBeCloseTo(7, 9);
   });
 
   // Requirement 4.3: a snag wave closing at 12.15 s (window 0.45 s) starts a slow period 12.15 to 13.15 s.
@@ -79,21 +108,21 @@ describe("step: Requirement 4 wave resolution, gap and slow period", () => {
     expect(next.slowUntil).toBeCloseTo(13.65, 9);
   });
 
-  // Requirement 4.5: a clean wave adds CLEAN_PASS_GAP_M and counts one clean wave.
-  it("adds CLEAN_PASS_GAP_M and counts one clean wave for a wave with no snag", () => {
+  // Requirement 4.5: a clean wave adds CLEAN_PASS_GAP_M_1 and counts one clean wave.
+  it("adds CLEAN_PASS_GAP_M_1 and counts one clean wave for a 1-ghost wave with no snag", () => {
     const course = [{ t0: 11.7, type: "pin" as const }];
     const start = roundWith(course, 1, { time: 11.5, gap: 10, credits: [[true]] });
     const next = step(start, 1, []);
-    expect(next.gap).toBe(11);
+    expect(next.gap).toBeCloseTo(10 + CLEAN_PASS_GAP_M_1, 9);
     expect(next.cleanWaves).toBe(1);
   });
 
-  // Requirement 4.6: a wave with 1 snag makes gap 7 m and does not change the clean wave count.
-  it("adds no CLEAN_PASS_GAP_M and counts no clean wave for a wave with a snag", () => {
+  // Requirement 4.6: a 1-ghost wave with 1 snag adds SNAG_GAP_M_1 and does not change the clean wave count.
+  it("adds SNAG_GAP_M_1 and counts no clean wave for a 1-ghost wave with a snag", () => {
     const course = [{ t0: 11.7, type: "pin" as const }];
     const start = roundWith(course, 1, { time: 11.5, gap: 10, credits: [[false]] });
     const next = step(start, 1, []);
-    expect(next.gap).toBe(7);
+    expect(next.gap).toBeCloseTo(10 + SNAG_GAP_M_1, 9);
     expect(next.cleanWaves).toBe(0);
   });
 
@@ -113,13 +142,14 @@ describe("step: Requirement 4 wave resolution, gap and slow period", () => {
 });
 
 describe("step: Requirement 5 win, lose and round result", () => {
-  // Requirement 5.1: gap 2 m with one snag (-3 m) gives LOST in that step.
+  // Requirement 5.1: gap 2 m with one snag of SNAG_GAP_M_1 gives LOST in that step.
   it("sets LOST at the step's round time when the gap reaches 0 or less", () => {
     const course = [{ t0: 0.1, type: "pin" as const }];
     // The window now closes at 0.55 s, so the step runs to 0.6 s to reach it.
     const start = roundWith(course, 1, { time: 0, gap: 2, credits: [[false]] });
     const next = step(start, 0.6, []);
-    expect(next.gap).toBeCloseTo(-1, 9);
+    expect(next.gap).toBeCloseTo(2 + SNAG_GAP_M_1, 9);
+    expect(next.gap).toBeLessThanOrEqual(0);
     expect(next.result?.outcome).toBe("LOST");
     expect(next.endedAt).toBe(0.6);
   });
