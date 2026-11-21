@@ -140,7 +140,7 @@ export type PhoneShellParts = {
   /** Tells `fn` true when the Flash layer shows and false when it hides. */
   onFlash: (fn: (lit: boolean) => void) => Cancel;
   /** Runs the Signal_Output with the given sound and applies `signal-not-running` to the Sound_Status. */
-  signal: (sound?: SoundSpec) => void;
+  signal: (sound?: SoundSpec | null) => void;
   now: () => Ms;
   setTimer: Timer;
 };

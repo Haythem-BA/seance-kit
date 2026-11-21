@@ -93,6 +93,7 @@ function mountWith(s: ReturnType<typeof setup>) {
     view: s.view,
     grants: { shake: s.grant },
     signal: s.signal,
+    moments: { buzz: () => {}, sound: () => {} },
     audio: { isRunning: () => false, play: () => {} },
     now: () => performance.now(),
     setTimer: s.timer.setTimer,

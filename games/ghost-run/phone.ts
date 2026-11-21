@@ -1,12 +1,15 @@
 // Ghost Run Game_Phone. It shows the Ready and Play views and starts the Flick_Input.
 // It starts the flick input with the shake grant, so nothing is sent before the page's
 // "Touch to start" tap (the shell calls mountGhostRunPhone only after that tap).
-// Snag feedback is one signal() call, which plays a sound and shows a flash. It never vibrates.
+// Snag feedback: the flash comes from signal(null) (no sound), and the thud and the buzz come from
+// moments. Clean, round-end and snag buzzes and sounds all go through moments, which is muted by the Mute_Toggle.
 
 import { mountFlickInput } from "../../kit/inputs/flick-input.ts";
 import type { FlickMode } from "../../kit/inputs/flick-input.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
+import type { Feedback } from "../../kit/outputs/feedback.ts";
+import { HAPPY_BUZZ_PATTERN, LOW_BUZZ_PATTERN, SNAG_BUZZ_PATTERN } from "../../kit/outputs/feedback-sounds.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
 import type { Cancel, Json, Ms } from "../../kit/sync/messages.ts";
 import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
@@ -36,7 +39,8 @@ export type GhostRunPhoneParts = {
   link: Pick<PhoneLink, "on" | "setInput">;
   view: HTMLElement; // the shell's joined section
   grants: { shake: Grant }; // from the page's one Start_Tap
-  signal: (sound?: SoundSpec) => void; // shell: Signal_Output (sound and flash, no haptics)
+  signal: (sound?: SoundSpec | null) => void; // shell: Signal_Output. signal(null) is flash only.
+  moments: Feedback; // shell: buzz and sound for game moments, silent while muted
   audio: Pick<AudioOut, "isRunning" | "play">; // the page's AudioOut; the flick sound uses it
   now: () => Ms;
   setTimer: Timer;
@@ -52,7 +56,7 @@ function ghostIndexOf(v: Json | undefined): GhostIndex | null {
 }
 
 export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void } {
-  const { doc, link, view, signal } = parts;
+  const { doc, link, view, signal, moments } = parts;
   view.classList.add("ghost-run-view");
 
   // The held Ghost_Index survives a reconnect in the same page. Only a lobby phase clears it.
@@ -159,13 +163,25 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
         return;
       }
       case "snag":
-        signal();
+        moments.buzz(SNAG_BUZZ_PATTERN);
+        moments.sound("thud");
+        signal(null); // the existing flash, with no signal chime
         showSnaggedView();
+        return;
+      case "clean":
+        moments.sound("tick"); // a clean wave: a tick and no vibration
         return;
       case "watch":
         showWatchView();
         return;
       case "round-end":
+        if (f.outcome === "ESCAPED") {
+          moments.buzz(HAPPY_BUZZ_PATTERN);
+          moments.sound("chime");
+        } else if (f.outcome === "LOST") {
+          moments.buzz(LOW_BUZZ_PATTERN);
+          moments.sound("moan");
+        }
         showEndView(f);
         return;
       case "phase":

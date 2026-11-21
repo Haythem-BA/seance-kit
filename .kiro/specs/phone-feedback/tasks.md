@@ -57,7 +57,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
 - [ ] 3. Ghost Run moments
-  - [ ] 3.1 Add the phone feedback for snag, clean and round end
+  - [x] 3.1 Add the phone feedback for snag, clean and round end
     - Change `games/ghost-run/phone.ts`:
       - `snag` calls `feedback.buzz([100])` and `feedback.sound("thud")` in the same handler, and keeps its existing flash. The old signal chime is not played for snag.
       - `clean` calls `feedback.sound("tick")` and makes no vibration.
