@@ -19,7 +19,7 @@ export const TOGGLE_CSS =
   "position:fixed;" +
   "right:max(8px, env(safe-area-inset-right));" +
   "bottom:max(8px, env(safe-area-inset-bottom));" +
-  "min-width:44px;min-height:44px;padding:0 12px;" +
+  "width:auto;left:auto;margin:0;min-width:44px;min-height:44px;padding:0 12px;" +
   "font-size:16px;white-space:nowrap;z-index:20;" +
   "background:rgba(7,6,10,0.85);color:#eadfc4;" +
   "border:1px solid #a8833f;border-radius:6px;";
