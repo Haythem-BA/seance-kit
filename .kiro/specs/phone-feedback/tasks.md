@@ -10,7 +10,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 
 ## Tasks
 
-- [ ] 1. Kit feedback module and mute state
+- [x] 1. Kit feedback module and mute state
   - [x] 1.1 Add the sounds, the buzz patterns and the Feedback_Module
     - Create `kit/outputs/feedback-sounds.ts` with the four Sound_Name specs (`thud`, `tick`, `chime`, `moan`) from the design section "Sounds and patterns". Each sound's total length is under 1000 ms. Add the four Buzz_Pattern constants from the same section, including `SCARE_BUZZ_PATTERN` = `[200, 100, 400]`.
     - Create `kit/outputs/feedback.ts` with `createFeedback(deps)`, which returns `{ buzz, sound }`, as in the design section "Feedback and mute modules". `buzz` makes no call when the total length is above 1000 ms, and calls `vibrate` inside try/catch. `sound` calls `audio.play` only when `audio.isRunning()` is true. Both do nothing while `muted()` is true. The module does not import anything from `games/` or `clients/`.
@@ -25,7 +25,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - every sound and pattern total is under 1000 ms (5.1)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.3, 5.1, 5.3_
 
-  - [ ] 1.2 Add the Mute module
+  - [x] 1.2 Add the Mute module
     - Create `kit/outputs/mute.ts` with `MUTE_KEY = "seance-sound-muted"`, `createMute(storage)`, and `createGatedAudio(audio, mute)`, as in the design section "Feedback and mute modules".
     - `createMute` reads the key once. A `null` storage, or a throw from `getItem` or `setItem`, keeps the state in a variable for the page load.
     - `createGatedAudio` returns the same shape as the existing `AudioOut` (read `kit/outputs/audio.ts` for the types). `play` does nothing while muted. `loop` keeps the live loops in a Set. On each toggle, every live loop gets `setLevel(level * (muted ? 0 : 1), ramp)`, using the ramp time that `audio.ts` already uses. `isRunning` passes through unchanged.
