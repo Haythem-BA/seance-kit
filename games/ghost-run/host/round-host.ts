@@ -216,6 +216,8 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       for (let k = 0; k < ghostIds.length; k += 1) {
         if (next.credits[i]?.[k] !== true) {
           link.sendPrivate(ghostIds[k], { k: "snag" });
+        } else {
+          link.sendPrivate(ghostIds[k], { k: "clean" });
         }
       }
     }

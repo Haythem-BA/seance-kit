@@ -56,7 +56,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Manual check, not a Vitest test: at 320 and 390 CSS px in portrait, the text shows in full and does not overlap another part of the view (2.7). Use the Playwright tools on `localhost:5173` (`.kiro/steering/mcp-usage.md`). The user starts the dev server.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
-- [ ] 3. Ghost Run moments
+- [x] 3. Ghost Run moments
   - [x] 3.1 Add the phone feedback for snag, clean and round end
     - Change `games/ghost-run/phone.ts`:
       - `snag` calls `feedback.buzz([100])` and `feedback.sound("thud")` in the same handler, and keeps its existing flash. The old signal chime is not played for snag.
@@ -72,7 +72,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - any other outcome plays nothing (3.5)
     - _Requirements: 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 5.4_
 
-  - [ ] 3.2 Send the clean message from the Round_Host
+  - [x] 3.2 Send the clean message from the Round_Host
     - Change `games/ghost-run/host/round-host.ts`: in the wave loop, the empty `else` branch sends `{ k: "clean" }` privately to that ghost. It sends one message per ghost per clean wave. Non-ghosts and Phantoms get nothing, because Phantom ghosts are not in `ghostIds`.
     - `kit/sync/messages.ts` does not change.
     - Create `kit/sync/messages.test.ts` (new, since the file does not exist yet). It checks that `MESSAGES` keeps its 21 existing types and has no `clean` key.

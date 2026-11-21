@@ -62,6 +62,25 @@
         "chatSessionId": "sess_cb7321da-e3b2-4ed0-8e58-edbd06872f89",
         "timestamp": 1795297928909
       }
+    ],
+    "3.2 Send the clean message from the Round_Host": [
+      {
+        "executionId": "2e0a85a3-f051-408d-9d65-56235d26b236",
+        "chatSessionId": "sess_32e177c1-b3fe-4b71-b367-bc9c3e1b4d08",
+        "timestamp": 1795298001263
+      },
+      {
+        "executionId": "2e0a85a3-f051-408d-9d65-56235d26b236",
+        "chatSessionId": "sess_32e177c1-b3fe-4b71-b367-bc9c3e1b4d08",
+        "timestamp": 1795298135304
+      }
+    ],
+    "3. Ghost Run moments": [
+      {
+        "executionId": "2e0a85a3-f051-408d-9d65-56235d26b236",
+        "chatSessionId": "sess_32e177c1-b3fe-4b71-b367-bc9c3e1b4d08",
+        "timestamp": 1795298135308
+      }
     ]
   }
 }
