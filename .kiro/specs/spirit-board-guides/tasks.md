@@ -12,7 +12,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - Record the values from the code as it is now. The new tests must pass before task 1.2 starts
     - _Requirements: 2.6, 3.5, 5.5_
 
-  - [ ] 1.2 Add the Guide fields and the deal with several Guides
+  - [x] 1.2 Add the Guide fields and the deal with several Guides
     - In `games/spirit-board/rules/rules.ts`: add `GuideCount`, the RoundState fields `guides`, `unlinked` and `tilts`, and the cap and extra-Guide deal in `dealRoles` and `startRound`, as in the design section "rules.ts"
     - The count is `Math.min(guides, humans.length)`. Extra Guides come from the deal order of Human_Players, with no random draw
     - The golden tests of 1.1 must still pass without change

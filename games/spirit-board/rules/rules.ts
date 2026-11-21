@@ -38,6 +38,7 @@ export type Phase = "lobby" | "playing" | "won" | "lost";
 export type SeatMode = "share" | "fill";
 export type Seat = { id: PlayerId; slot: number };
 export type Holders = Readonly<Record<Role, PlayerId | null>>; // null: unheld
+export type GuideCount = 1 | 2 | 3; // the Guides_Setting
 
 export type Vec = { x: number; y: number };
 export type ShownClue = { text: string; letters: readonly string[]; fake: boolean };
@@ -73,6 +74,9 @@ export type RoundState = {
     madeAt: Ms;
   };
   holders: Holders;
+  guides: readonly PlayerId[]; // Guide_Holders in deal order; guides[0] is holders.guide
+  unlinked: readonly PlayerId[]; // Guides listed but not connected (subset of guides)
+  tilts: Readonly<Record<PlayerId, readonly [number, number]>>; // latest Tilt_Value per Guide
 };
 
 export type Report = {
@@ -111,15 +115,34 @@ export function phantomsNeeded(humans: number, mode: SeatMode): 0 | 1 | 2 {
 }
 
 /**
- * Deal the 4 Roles. Returns null when there are no humans or when the number of
- * Phantom ids is not `phantomsNeeded`.
+ * The Guide_Holders: `first` (the Player who holds the Guide Role in the Roles),
+ * then the Human_Players in `order` until `want` are listed. No random draw.
+ */
+function guideList(first: PlayerId, order: readonly PlayerId[], want: number): PlayerId[] {
+  const list: PlayerId[] = [first];
+  for (const id of order) {
+    if (list.length >= want) break;
+    if (!list.includes(id)) list.push(id);
+  }
+  return list;
+}
+
+/**
+ * Deal the 4 Roles and the Guide_Holders. Returns null when there are no humans or
+ * when the number of Phantom ids is not `phantomsNeeded`.
+ *
+ * `guides` is the Guides_Setting. The Guide_Count is `Math.min(guides, humans)`.
+ * Extra Guides go to the first Human_Players in the deal order that do not hold
+ * the Guide Role yet. No random value is drawn for them, so a count of One draws
+ * exactly as before. Phantoms are never listed.
  */
 export function dealRoles(
   humans: readonly Seat[],
   phantoms: readonly PlayerId[],
   mode: SeatMode,
   rng: Rng,
-): { holders: Holders; rng: Rng } | null {
+  guides: GuideCount = 1,
+): { holders: Holders; guides: PlayerId[]; rng: Rng } | null {
   const count = humans.length;
   if (count === 0) return null;
   if (phantoms.length !== phantomsNeeded(count, mode)) return null;
@@ -130,34 +153,38 @@ export function dealRoles(
   if (count === 1) {
     const [human] = seated as [PlayerId];
     const [p0, p1] = phantoms as [PlayerId, PlayerId];
-    return { holders: { guide: human, seer: human, medium: p0, keeper: p1 }, rng };
+    return { holders: { guide: human, seer: human, medium: p0, keeper: p1 }, guides: [human], rng };
   }
 
   const order = shuffle(rng, seated);
-  const [h0, h1, h2, h3] = order.value as PlayerId[];
+  const ids = order.value as PlayerId[];
+  const [h0, h1, h2, h3] = ids;
   let next = order.rng;
+  const want = Math.min(guides, count);
+  const done = (holders: Holders, after: Rng) => ({
+    holders,
+    guides: guideList(holders.guide as PlayerId, ids, want),
+    rng: after,
+  });
 
   if (count === 2) {
     if (mode === "share") {
-      return {
-        holders: { guide: h0 as PlayerId, seer: h0 as PlayerId, medium: h1 as PlayerId, keeper: h1 as PlayerId },
-        rng: next,
-      };
+      return done(
+        { guide: h0 as PlayerId, seer: h0 as PlayerId, medium: h1 as PlayerId, keeper: h1 as PlayerId },
+        next,
+      );
     }
     const [p0, p1] = phantoms as [PlayerId, PlayerId];
-    return {
-      holders: { guide: h0 as PlayerId, seer: h1 as PlayerId, medium: p0, keeper: p1 },
-      rng: next,
-    };
+    return done({ guide: h0 as PlayerId, seer: h1 as PlayerId, medium: p0, keeper: p1 }, next);
   }
 
   if (count === 3) {
     if (mode === "share") {
       // Medium and Keeper always stay together; no draw of a pair.
-      return {
-        holders: { medium: h0 as PlayerId, keeper: h0 as PlayerId, guide: h1 as PlayerId, seer: h2 as PlayerId },
-        rng: next,
-      };
+      return done(
+        { medium: h0 as PlayerId, keeper: h0 as PlayerId, guide: h1 as PlayerId, seer: h2 as PlayerId },
+        next,
+      );
     }
     const pick = randomInt(next, 2);
     next = pick.rng;
@@ -166,14 +193,14 @@ export function dealRoles(
       pick.value === 0
         ? { guide: h0 as PlayerId, seer: h1 as PlayerId, medium: h2 as PlayerId, keeper: p0 }
         : { guide: h0 as PlayerId, seer: h1 as PlayerId, keeper: h2 as PlayerId, medium: p0 };
-    return { holders, rng: next };
+    return done(holders, next);
   }
 
   // 4 to 8 humans: the 4 lowest Slots, one Role each in ROLES order.
-  return {
-    holders: { guide: h0 as PlayerId, seer: h1 as PlayerId, medium: h2 as PlayerId, keeper: h3 as PlayerId },
-    rng: next,
-  };
+  return done(
+    { guide: h0 as PlayerId, seer: h1 as PlayerId, medium: h2 as PlayerId, keeper: h3 as PlayerId },
+    next,
+  );
 }
 
 /** The first Clue_Set of a Real_Clue for `letter`, and maybe a pending Fake_Clue. */
@@ -209,9 +236,10 @@ export function startRound(a: {
   mode: SeatMode;
   seed: number;
   now: Ms;
+  guides?: GuideCount; // the Guides_Setting; default One
 }): { ok: true; state: RoundState } | { ok: false; why: "no-players" | "phantom-count" } {
   if (a.humans.length === 0) return { ok: false, why: "no-players" };
-  const dealt = dealRoles(a.humans, a.phantoms, a.mode, seedRng(a.seed));
+  const dealt = dealRoles(a.humans, a.phantoms, a.mode, seedRng(a.seed), a.guides ?? 1);
   if (dealt === null) return { ok: false, why: "phantom-count" };
 
   const nameDraw = randomInt(dealt.rng, NAME_LIST.length);
@@ -250,6 +278,9 @@ export function startRound(a: {
       shake: { open: null, nextAt: a.now + gap.value, offFlash: 0 },
       clues: made.clues,
       holders: dealt.holders,
+      guides: dealt.guides,
+      unlinked: [],
+      tilts: {},
     },
   };
 }
