@@ -78,7 +78,7 @@ No property-based tests are used, because the requirements name fixed values and
     - Run `vitest --run server` and confirm the tests pass
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-- [ ] 8. Checkpoint
+- [x] 8. Checkpoint
   - Run `npx tsc --noEmit` and confirm no type errors
   - Run `npx vitest --run` and confirm all tests pass
   - Ask the user if questions arise.
