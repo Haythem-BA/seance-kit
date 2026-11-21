@@ -11,7 +11,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 ## Tasks
 
 - [ ] 1. Kit feedback module and mute state
-  - [ ] 1.1 Add the sounds, the buzz patterns and the Feedback_Module
+  - [x] 1.1 Add the sounds, the buzz patterns and the Feedback_Module
     - Create `kit/outputs/feedback-sounds.ts` with the four Sound_Name specs (`thud`, `tick`, `chime`, `moan`) from the design section "Sounds and patterns". Each sound's total length is under 1000 ms. Add the four Buzz_Pattern constants from the same section, including `SCARE_BUZZ_PATTERN` = `[200, 100, 400]`.
     - Create `kit/outputs/feedback.ts` with `createFeedback(deps)`, which returns `{ buzz, sound }`, as in the design section "Feedback and mute modules". `buzz` makes no call when the total length is above 1000 ms, and calls `vibrate` inside try/catch. `sound` calls `audio.play` only when `audio.isRunning()` is true. Both do nothing while `muted()` is true. The module does not import anything from `games/` or `clients/`.
     - Test in `kit/outputs/feedback.test.ts`:
