@@ -4,8 +4,9 @@ import type { SocketLike } from "../../kit/sync/phone-link.ts";
 import { createPlayerListView } from "./player-list-view.ts";
 import { createRoomView, drawQr, joinUrl, warnings } from "./room-view.ts";
 import type { PageLocation } from "./room-view.ts";
+import { STORE_KEY } from "./end-stored-room.ts";
+import type { StoredRoom } from "./end-stored-room.ts";
 
-export const STORE_KEY = "seance-screen";
 export const REPLACED_TEXT = "This room is now shown in another tab or window. Reload this page to show it here again.";
 export const ROOM_CLOSED_TEXT = "This room was closed. Press \"New room\" to start another.";
 export const ROOM_LOST_TEXT = "Room lost \u2014 start a new room";
@@ -16,25 +17,33 @@ export const NEW_ROOM_LOST_MS = 10_000;
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-/** sessionStorage-backed token store. A missing or broken value counts as none. */
-function createStore(storage: StorageLike): ScreenStore {
+/** Parses the stored value. A missing or broken value counts as none. */
+function readStored(storage: StorageLike): Partial<StoredRoom> | null {
+  try {
+    const raw = storage.getItem(STORE_KEY);
+    if (raw === null) return null;
+    const v: unknown = JSON.parse(raw);
+    if (typeof v !== "object" || v === null) return null;
+    return v as Partial<StoredRoom>;
+  } catch {
+    return null;
+  }
+}
+
+/** sessionStorage-backed token store. `set` also writes this page's Game_Id as `game`. */
+export function createStore(storage: StorageLike, gameId: string): ScreenStore {
   return {
     get() {
-      try {
-        const raw = storage.getItem(STORE_KEY);
-        if (raw === null) return null;
-        const v: unknown = JSON.parse(raw);
-        if (typeof v !== "object" || v === null) return null;
-        const { tok, room } = v as { tok?: unknown; room?: unknown };
-        if (typeof tok !== "string" || typeof room !== "string" || tok === "" || room === "") return null;
-        return { tok, room };
-      } catch {
-        return null;
-      }
+      const v = readStored(storage);
+      if (v === null) return null;
+      const { tok, room } = v;
+      if (typeof tok !== "string" || typeof room !== "string" || tok === "" || room === "") return null;
+      return { tok, room };
     },
     set(v) {
       try {
-        storage.setItem(STORE_KEY, JSON.stringify({ tok: v.tok, room: v.room }));
+        const stored: StoredRoom = { tok: v.tok, room: v.room, game: gameId };
+        storage.setItem(STORE_KEY, JSON.stringify(stored));
       } catch {
         // storage unavailable: the link still works for this page load
       }
@@ -47,6 +56,21 @@ function createStore(storage: StorageLike): ScreenStore {
       }
     },
   };
+}
+
+/** The stored Game_Id, or null when there is no stored value or no `game` field. */
+export function readStoredGame(storage: StorageLike): string | null {
+  const v = readStored(storage);
+  if (v === null || typeof v.game !== "string") return null;
+  return v.game;
+}
+
+/**
+ * "auto" rejoins the stored Room. Only a stored Room of this same game is rejoined;
+ * a missing or other Game_Id starts a new Room.
+ */
+export function startModeFor(storedGame: string | null, gameId: string): "auto" | "new" {
+  return storedGame === gameId ? "auto" : "new";
 }
 
 /** Minimal in-memory stand-in used when sessionStorage is blocked. */
@@ -145,11 +169,16 @@ export function startScreenShell(opts: {
   win: Window;
   /** "/phone/" or "/spirit-board/phone/". */
   phonePath: string;
+  /** This page's Game_Id: "spirit-board", "ghost-run" or "demo". */
+  gameId: string;
   /** Optional node appended to a Player's row (the demo's debug "Signal" button). */
   playerExtra?: (p: PlayerEntry) => Node | null;
 }): ScreenShell {
-  const { doc, win, phonePath, playerExtra } = opts;
+  const { doc, win, phonePath, playerExtra, gameId } = opts;
   const loc = win.location;
+  const storage = pickStorage(win);
+  // Read before the link can write the store.
+  const storedGame = readStoredGame(storage);
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string): HTMLElementTagNameMap[K] => {
     const e = doc.createElement(tag);
@@ -187,7 +216,7 @@ export function startScreenShell(opts: {
         win.removeEventListener("online", fn);
       };
     },
-    store: createStore(pickStorage(win)),
+    store: createStore(storage, gameId),
   });
 
   const roomView = createRoomView(roomEl);
@@ -281,7 +310,7 @@ export function startScreenShell(opts: {
     const qs = params.toString();
     win.history.replaceState(null, "", loc.pathname + (qs === "" ? "" : `?${qs}`) + loc.hash);
   } else {
-    link.start("auto");
+    link.start(startModeFor(storedGame, gameId));
   }
   render();
 

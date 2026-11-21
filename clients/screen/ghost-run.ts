@@ -11,6 +11,7 @@ function main(): void {
     doc: document,
     win: window,
     phonePath: "/ghost-run/phone/",
+    gameId: "ghost-run",
   });
 
   // The page placeholder text is replaced by the game.

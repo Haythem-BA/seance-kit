@@ -38,6 +38,25 @@
         "chatSessionId": "sess_010676e5-9176-4265-804b-bd71c2341cdf",
         "timestamp": 1795295358563
       }
+    ],
+    "3.1 Store the Game_Id in the stored room and start a new room on a game change": [
+      {
+        "executionId": "e5204abc-45d2-4a8f-914f-ce0182bd0670",
+        "chatSessionId": "sess_a03ba1d3-5c4f-433c-b57d-76ee0f939ad3",
+        "timestamp": 1795295430892
+      },
+      {
+        "executionId": "e5204abc-45d2-4a8f-914f-ce0182bd0670",
+        "chatSessionId": "sess_a03ba1d3-5c4f-433c-b57d-76ee0f939ad3",
+        "timestamp": 1795295531566
+      }
+    ],
+    "3. Screen room per game": [
+      {
+        "executionId": "e5204abc-45d2-4a8f-914f-ce0182bd0670",
+        "chatSessionId": "sess_a03ba1d3-5c4f-433c-b57d-76ee0f939ad3",
+        "timestamp": 1795295531568
+      }
     ]
   }
 }

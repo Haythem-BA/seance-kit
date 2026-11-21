@@ -30,8 +30,8 @@ No property-based tests are used, because the requirements name fixed values and
     - Run `vitest --run tools/mcp` and confirm the tests pass
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.8, 7.9_
 
-- [ ] 3. Screen room per game
-  - [ ] 3.1 Store the Game_Id in the stored room and start a new room on a game change
+- [x] 3. Screen room per game
+  - [x] 3.1 Store the Game_Id in the stored room and start a new room on a game change
     - Create `clients/screen/end-stored-room.ts` that exports `STORE_KEY` and the `StoredRoom` type with the fields `tok`, `room` and `game`
     - In `clients/screen/shell.ts`, import `STORE_KEY` and `StoredRoom` from `end-stored-room.ts`. Add a `gameId` option to `startScreenShell`. Make `createStore(storage, gameId)` write `game` on `set` and still return `{ tok, room }` from `get`. Add `readStoredGame(storage)` that returns the stored `game` value or null
     - In `startScreenShell`, when the stored `game` is not the own `gameId`, or is missing, call `link.start("new")`. Otherwise call `link.start("auto")`. Keep the existing `?new=1` path

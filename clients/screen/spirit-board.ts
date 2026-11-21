@@ -20,6 +20,7 @@ function main(): void {
     doc: document,
     win: window,
     phonePath: "/spirit-board/phone/",
+    gameId: "spirit-board",
   });
 
   // The page placeholder text is replaced by the game.

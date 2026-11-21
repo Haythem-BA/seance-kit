@@ -23,6 +23,7 @@ function main(): void {
     doc: document,
     win: window,
     phonePath: "/phone/",
+    gameId: "demo",
     playerExtra: (p) => debugControls?.extra(p) ?? null,
   });
   const link = shell.link;
