@@ -96,7 +96,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - `wrong`, `beat`, `signal` and `intensity` make no buzz call (4.3)
     - _Requirements: 4.1, 4.2, 4.3, 5.4_
 
-- [ ] 5. Checkpoint - phone feedback
+- [x] 5. Checkpoint - phone feedback
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 ## Decisions
