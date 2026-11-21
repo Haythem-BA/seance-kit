@@ -172,8 +172,30 @@ export function lobbyStatusText(view: {
   };
 }
 
-/** The title, line and three stat plates of the end screen (Requirements 7.1, 7.3, 7.5, 7.6). */
-export function endLabels(result: RoundResult): {
+/** The ESCAPED End line for a round with the given ghost count (Requirements 4.1, 4.2). */
+function escapedLine(ghostCount: number): string {
+  switch (ghostCount) {
+    case 1:
+      return "The ghost is in the pocket. Still tied.";
+    case 2:
+      return "Both are in the pocket. Still tied.";
+    case 3:
+      return "All three in the pocket. Still tied.";
+    case 4:
+      return "All four in the pocket. Still tied.";
+    default:
+      throw new RangeError(`No End line for ghost count ${String(ghostCount)}`);
+  }
+}
+
+/**
+ * The title, line and three stat plates of the end screen (Requirements 4.1 to 4.3, 7.1, 7.3, 7.5,
+ * 7.6). The line depends on the round's ghost count, which the caller passes in.
+ */
+export function endLabels(
+  result: RoundResult,
+  ghostCount: number,
+): {
   title: string;
   line: string;
   plates: { value: string; label: string }[];
@@ -181,7 +203,7 @@ export function endLabels(result: RoundResult): {
   const escaped = result.outcome === "ESCAPED";
   return {
     title: escaped ? "ESCAPED!" : "CAUGHT!",
-    line: escaped ? "All four in the pocket. Still tied." : "The Shroud got the last ghost.",
+    line: escaped ? escapedLine(ghostCount) : "The Shroud got the last ghost.",
     plates: [
       { value: String(Math.round(result.distance)), label: "m run" },
       { value: String(result.cleanWaves), label: "clean waves" },

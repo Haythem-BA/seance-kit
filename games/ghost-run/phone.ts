@@ -184,6 +184,13 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
       onJoined();
       return;
     }
+    // The Phone_Shell reports ended (Requirement 3.3). The held index is dropped, so the next
+    // joined view is Ready.
+    if (ev.e === "ended") {
+      ghostIndex = null;
+      stopSnagTimer();
+      return;
+    }
     // Game messages come as private (one Phone) or broadcast (all Phones).
     if (ev.e === "private" || ev.e === "broadcast") onMessage(ev.p);
   });

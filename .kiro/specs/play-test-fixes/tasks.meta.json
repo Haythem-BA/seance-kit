@@ -95,6 +95,25 @@
         "chatSessionId": "sess_8e055689-c0eb-4c20-998d-430532186c7b",
         "timestamp": 1795295845609
       }
+    ],
+    "6.1 Broadcast the lobby phase at first ready, clear the index on ended, and set the End line by count": [
+      {
+        "executionId": "843acf8c-84e9-465f-9089-897719967bc0",
+        "chatSessionId": "sess_7dda89e4-1ee7-4ac3-b671-b6500d2763a0",
+        "timestamp": 1795295948261
+      },
+      {
+        "executionId": "843acf8c-84e9-465f-9089-897719967bc0",
+        "chatSessionId": "sess_7dda89e4-1ee7-4ac3-b671-b6500d2763a0",
+        "timestamp": 1795296076918
+      }
+    ],
+    "6. Ghost Run lobby broadcast, phone reset and End line by ghost count": [
+      {
+        "executionId": "843acf8c-84e9-465f-9089-897719967bc0",
+        "chatSessionId": "sess_7dda89e4-1ee7-4ac3-b671-b6500d2763a0",
+        "timestamp": 1795296076922
+      }
     ]
   }
 }

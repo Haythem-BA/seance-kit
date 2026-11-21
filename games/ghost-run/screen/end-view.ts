@@ -19,7 +19,7 @@ export type EndView = {
   /** The stage div. The screen attaches it while the phase is `ended`. */
   element: HTMLElement;
   /** Shows the result. Calling it again with the same result object does nothing. */
-  update(result: RoundResult): void;
+  update(result: RoundResult, ghostCount: number): void;
   dispose(): void;
 };
 
@@ -290,10 +290,10 @@ export function createEndView(parts: EndViewParts): EndView {
 
   let shown: RoundResult | null = null;
 
-  function update(result: RoundResult): void {
+  function update(result: RoundResult, ghostCount: number): void {
     if (result === shown) return;
     shown = result;
-    const labels = endLabels(result);
+    const labels = endLabels(result, ghostCount);
     art.replaceChildren(
       ...(result.outcome === "ESCAPED" ? escapedArt(doc) : lostArt(doc)),
     );

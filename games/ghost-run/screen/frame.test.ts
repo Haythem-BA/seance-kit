@@ -147,7 +147,7 @@ describe("lobbyStatusText", () => {
 
 describe("endLabels", () => {
   it("gives the ESCAPED title, line and stat plates", () => {
-    const labels = endLabels({ outcome: "ESCAPED", distance: 120.4, cleanWaves: 5, snags: 2 });
+    const labels = endLabels({ outcome: "ESCAPED", distance: 120.4, cleanWaves: 5, snags: 2 }, 4);
     expect(labels.title).toBe("ESCAPED!");
     expect(labels.line).toBe("All four in the pocket. Still tied.");
     expect(labels.plates).toEqual([
@@ -157,8 +157,20 @@ describe("endLabels", () => {
     ]);
   });
 
+  it("gives the End line for ghost count 1", () => {
+    const labels = endLabels({ outcome: "ESCAPED", distance: 60, cleanWaves: 1, snags: 0 }, 1);
+    expect(labels.line).toBe("The ghost is in the pocket. Still tied.");
+  });
+
+  it("gives the End line for ghost counts 2 to 4", () => {
+    const result = { outcome: "ESCAPED", distance: 60, cleanWaves: 1, snags: 0 } as const;
+    expect(endLabels(result, 2).line).toBe("Both are in the pocket. Still tied.");
+    expect(endLabels(result, 3).line).toBe("All three in the pocket. Still tied.");
+    expect(endLabels(result, 4).line).toBe("All four in the pocket. Still tied.");
+  });
+
   it("gives the CAUGHT title and line for a LOST round", () => {
-    const labels = endLabels({ outcome: "LOST", distance: 60, cleanWaves: 1, snags: 4 });
+    const labels = endLabels({ outcome: "LOST", distance: 60, cleanWaves: 1, snags: 4 }, 4);
     expect(labels.title).toBe("CAUGHT!");
     expect(labels.line).toBe("The Shroud got the last ghost.");
   });

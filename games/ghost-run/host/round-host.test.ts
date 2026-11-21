@@ -243,7 +243,7 @@ describe("Round_Host: Start and the Phantom seats", () => {
     expect(env.host.start()).toBe("ignored");
     expect(env.seats).toHaveLength(0);
     expect(env.link.privates).toHaveLength(0);
-    expect(env.link.broadcasts).toHaveLength(0);
+    expect(env.link.broadcasts).toEqual([{ k: "phase", ph: "lobby" }]);
     expect(env.host.view.phase).toBe("lobby");
   });
 
@@ -255,7 +255,7 @@ describe("Round_Host: Start and the Phantom seats", () => {
     expect(env.host.start()).toBe("ignored");
     expect(env.seats).toHaveLength(0);
     expect(env.link.privates).toHaveLength(0);
-    expect(env.link.broadcasts).toHaveLength(0);
+    expect(env.link.broadcasts).toEqual([{ k: "phase", ph: "lobby" }]);
   });
 
   it("with human Phones in slots 5 and 2, the slot 2 Phone is ghost 0 and the slot 5 Phone is ghost 1", () => {
@@ -571,6 +571,27 @@ describe("Round_Host: Phantoms option, ghost count, names and unlock", () => {
     expect(env.host.view.phase).toBe("lobby");
     expect(env.link.unlocks).toBe(1);
     expect(env.link.locks).toBe(0);
+  });
+
+  it("Requirement 3.1: the first ready broadcasts the lobby phase once, and later ready reports do not", () => {
+    const link = fakeLink();
+    link.status = "connecting";
+    const host = createRoundHost({
+      link,
+      now: () => 0,
+      every: () => () => {},
+      random: () => 0.5,
+      newPhantom: () => {
+        throw new Error("no Phantom is expected in this test");
+      },
+    });
+
+    expect(link.broadcasts).toHaveLength(0);
+    link.status = "ready";
+    link.emitStatus("ready");
+    link.emitStatus("ready");
+    expect(link.broadcasts).toEqual([{ k: "phase", ph: "lobby" }]);
+    host.dispose();
   });
 
   it("Requirement 5.2: a link that is not ready yet is unlocked only when onStatus reports ready", () => {

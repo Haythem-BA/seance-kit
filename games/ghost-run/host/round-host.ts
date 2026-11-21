@@ -238,15 +238,28 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     if (!disposed && state === null && link.status === "ready") link.unlock();
   }
 
+  // The lobby phase is broadcast once, at the first ready link (Requirement 3.1). Later ready
+  // reports do not send it again.
+  let lobbyBroadcast = false;
+  function broadcastLobbyOnce(): void {
+    if (disposed || lobbyBroadcast) return;
+    lobbyBroadcast = true;
+    link.broadcast({ k: "phase", ph: "lobby" });
+  }
+
   const cancelTick = deps.every(HOST_TICK_MS, tick);
   const cancels: Cancel[] = [
     link.onInput((from, v) => onInput(from, v)),
     link.onPlayers(() => notify()),
     link.onStatus((s) => {
-      if (s === "ready") unlockInLobby();
+      if (s === "ready") {
+        unlockInLobby();
+        broadcastLobbyOnce();
+      }
     }),
   ];
   unlockInLobby();
+  if (link.status === "ready") broadcastLobbyOnce();
 
   function onInput(from: PlayerId, v: readonly number[]): void {
     if (disposed) return;

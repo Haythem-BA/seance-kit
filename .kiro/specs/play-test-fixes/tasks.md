@@ -58,8 +58,8 @@ No property-based tests are used, because the requirements name fixed values and
     - Run `vitest --run clients/phone` and confirm the tests pass
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 4.4, 4.5, 4.6_
 
-- [ ] 6. Ghost Run lobby broadcast, phone reset and End line by ghost count
-  - [ ] 6.1 Broadcast the lobby phase at first ready, clear the index on ended, and set the End line by count
+- [x] 6. Ghost Run lobby broadcast, phone reset and End line by ghost count
+  - [x] 6.1 Broadcast the lobby phase at first ready, clear the index on ended, and set the End line by count
     - In `games/ghost-run/host/round-host.ts`, add a flag and a helper that broadcasts `{ k: "phase", ph: "lobby" }` once. Call it when the link status is `ready` at creation and in the `onStatus` handler for `ready`. `start()` does not change
     - In `games/ghost-run/phone.ts`, in the `link.on` handler, on the `ended` event set the held Ghost_Index to null and stop the snag timer
     - In `games/ghost-run/screen/frame.ts`, change `endLabels` to take the ghost count. For ESCAPED return "The ghost is in the pocket. Still tied." for 1, "Both are in the pocket. Still tied." for 2, "All three in the pocket. Still tied." for 3, and "All four in the pocket. Still tied." for 4. Keep "The Shroud got the last ghost." for LOST. The frame passes the round's ghost count. `games/ghost-run/screen/end-view.ts` shows the text only

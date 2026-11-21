@@ -42,6 +42,9 @@ function fakeLink() {
     emitJoined() {
       for (const fn of listeners) fn({ e: "joined", room: "R", id: 1, name: "Ann", slot: 0 });
     },
+    emitEnded() {
+      for (const fn of listeners) fn({ e: "ended", why: "rejoin-failed" });
+    },
   };
 }
 
@@ -296,6 +299,17 @@ describe("snag and the Snagged view", () => {
     s.timer.advance(1);
     expect(s.view.textContent).toContain("YOU ARE A GHOST");
     expect(s.view.textContent).toContain("I'M READY");
+    phone.dispose();
+  });
+
+  it("ended clears the held index, so the next joined view is Ready", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
+    s.fake.emitEnded();
+    s.fake.emitJoined();
+    expect(s.view.textContent).toContain("I'M READY");
+    expect(positionOf(s.view)).not.toBe("3rd in the row");
     phone.dispose();
   });
 
