@@ -76,6 +76,25 @@
         "chatSessionId": "sess_81c3e5ae-1bb5-401a-ba2f-1ac143e44ff6",
         "timestamp": 1795295683780
       }
+    ],
+    "5.1 Change the room-closed ended view and hide grant lines unless debug is on": [
+      {
+        "executionId": "ea955306-7fca-42a8-a753-9e3d65e29f2e",
+        "chatSessionId": "sess_8e055689-c0eb-4c20-998d-430532186c7b",
+        "timestamp": 1795295736141
+      },
+      {
+        "executionId": "ea955306-7fca-42a8-a753-9e3d65e29f2e",
+        "chatSessionId": "sess_8e055689-c0eb-4c20-998d-430532186c7b",
+        "timestamp": 1795295845607
+      }
+    ],
+    "5. Phone shell text, button and debug grant lines": [
+      {
+        "executionId": "ea955306-7fca-42a8-a753-9e3d65e29f2e",
+        "chatSessionId": "sess_8e055689-c0eb-4c20-998d-430532186c7b",
+        "timestamp": 1795295845609
+      }
     ]
   }
 }

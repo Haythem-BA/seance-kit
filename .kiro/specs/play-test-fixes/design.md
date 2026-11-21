@@ -7,12 +7,12 @@ This design covers the seven requirements in `requirements.md`. It changes no Sp
 Main decisions:
 
 - **Game_Id joins the Stored_Room.** The Screen decides between a rejoin and a new room from the stored `game` field. No kit code changes for this.
-- **One helper ends a stored room.** `endStoredRoom` in `clients/screen/end-stored-room.ts` is used by the Picker only.
+- **One helper ends a stored room.** `endStoredRoom` in `kit/sync/end-stored-room.ts` is used by the Picker only.
 - **Per-count balance constants are scalar lines.** `step.ts` picks the constant by Ghost_Count, so the override hook keeps working.
 
 ## Architecture
 
-No new packages. Changes touch the Picker and Screen clients (`clients/picker`, `clients/screen`), the Phone shell (`clients/phone`), the Ghost Run game (`games/ghost-run`), the MCP tools (`tools/mcp`), and the static file server (`server/`). Each game stays in its own folder, and `kit/` does not change.
+No new packages. Changes touch the Picker and Screen clients (`clients/picker`, `clients/screen`), the Phone shell (`clients/phone`), the Ghost Run game (`games/ghost-run`), the MCP tools (`tools/mcp`), and the static file server (`server/`). Each game stays in its own folder. `kit/` gets one new file, `kit/sync/end-stored-room.ts`, because `clients/picker` may import only `kit/` and its own folder (`tests/imports.test.ts`).
 
 ## Components and Interfaces
 
@@ -32,7 +32,7 @@ type StoredRoom = {
 };
 ```
 
-The key and the type live in `clients/screen/end-stored-room.ts` as `STORE_KEY` and `StoredRoom`. `clients/screen/shell.ts` imports them, so the Picker can import them without pulling in the Screen shell.
+The key and the type live in `kit/sync/end-stored-room.ts` as `STORE_KEY` and `StoredRoom`. `clients/screen/shell.ts` imports them, so the Picker can import them without pulling in the Screen shell.
 
 Changes in `clients/screen/shell.ts`:
 
@@ -42,7 +42,7 @@ Changes in `clients/screen/shell.ts`:
 
 ## Helper: endStoredRoom
 
-File: `clients/screen/end-stored-room.ts`.
+File: `kit/sync/end-stored-room.ts`.
 
 ```ts
 export function endStoredRoom(opts: {
@@ -69,7 +69,7 @@ Files and functions:
 - `clients/screen/shell.ts`, `createStore`: write `game` on `set` (see the data shape above).
 - `clients/screen/main.ts` and the two game screen entries (`clients/screen/spirit-board.ts`, and the Ghost Run screen entry): pass `gameId`.
 - `clients/picker/main.ts`: call `endStoredRoom` before `renderPicker`. `renderPicker` runs at once, so the cards show without waiting for the socket (criteria 4 to 6).
-- `clients/picker/main.ts` imports `endStoredRoom` from `../screen/end-stored-room.ts`. It imports nothing from `games/`.
+- `clients/picker/main.ts` imports `endStoredRoom` from `../../kit/sync/end-stored-room.ts`. It imports nothing from `games/`.
 
 Criterion 6 needs no code: if the socket never opens, the cards stay and the server grace period removes the room.
 
@@ -172,9 +172,9 @@ Example-based Vitest tests only. Each requirement lists the test files to change
 ## Decisions
 
 1. **Game_Id goes in the same sessionStorage value.** The field is `game`, next to `tok` and `room`. A Stored_Room with no `game` counts as another game, so it is ended.
-2. **A mismatched Stored_Room calls `start("new")`.** That already sends `close-room` with the stored token, then creates a room (`kit/sync/screen-link.test.ts`). `kit/sync` does not change, so the `game` field is written by the shell, not the kit.
+2. **A mismatched Stored_Room calls `start("new")`.** That already sends `close-room` with the stored token, then creates a room (`kit/sync/screen-link.test.ts`). `kit/sync/screen-link.ts` does not change, so the `game` field is written by the shell, not the kit.
 3. **The End line text lives in `games/ghost-run/screen/frame.ts`.** `endLabels` returns `line` (`"All four in the pocket. Still tied."` for ESCAPED). It takes the Ghost_Count, and the frame code that calls it passes the round's ghost count. `end-view.ts` only shows the text, and its test names the old line.
-4. **The helper lives in `clients/screen/end-stored-room.ts`.** The Picker imports it. `STORE_KEY` moves there from `clients/screen/shell.ts`, so the Picker does not import the Screen shell.
+4. **The helper lives in `kit/sync/end-stored-room.ts`.** The Picker imports it. `STORE_KEY` moves there from `clients/screen/shell.ts`, so the Picker does not import the Screen shell.
 5. **Only the grant text lines follow `debug=1`.** The grant dots of a game's `grantDots` option (Spirit Board) stay as they are. The phone shell gets its own `isDebugOn` copy, so `clients/phone` does not import `clients/screen`.
 6. **The twelve constants are scalar lines.** `override-hook.ts` only rewrites scalar lines. The per-count lookup arrays live in `step.ts`, not in `constants.ts`, so the constants module keeps one value per line.
 7. **The lobby phase broadcast happens once per Round_Host.** The `phase` message already reaches a Phone that rejoins. This adds one broadcast at the first `ready`, so a Phone that rejoins after a Screen reload gets the lobby view.

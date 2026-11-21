@@ -32,8 +32,8 @@ No property-based tests are used, because the requirements name fixed values and
 
 - [x] 3. Screen room per game
   - [x] 3.1 Store the Game_Id in the stored room and start a new room on a game change
-    - Create `clients/screen/end-stored-room.ts` that exports `STORE_KEY` and the `StoredRoom` type with the fields `tok`, `room` and `game`
-    - In `clients/screen/shell.ts`, import `STORE_KEY` and `StoredRoom` from `end-stored-room.ts`. Add a `gameId` option to `startScreenShell`. Make `createStore(storage, gameId)` write `game` on `set` and still return `{ tok, room }` from `get`. Add `readStoredGame(storage)` that returns the stored `game` value or null
+    - Create `kit/sync/end-stored-room.ts` that exports `STORE_KEY` and the `StoredRoom` type with the fields `tok`, `room` and `game`
+    - In `clients/screen/shell.ts`, import `STORE_KEY` and `StoredRoom` from `kit/sync/end-stored-room.ts`. Add a `gameId` option to `startScreenShell`. Make `createStore(storage, gameId)` write `game` on `set` and still return `{ tok, room }` from `get`. Add `readStoredGame(storage)` that returns the stored `game` value or null
     - In `startScreenShell`, when the stored `game` is not the own `gameId`, or is missing, call `link.start("new")`. Otherwise call `link.start("auto")`. Keep the existing `?new=1` path
     - In `clients/screen/main.ts`, `clients/screen/spirit-board.ts` and the Ghost Run screen entry, pass the Game_Id as `gameId`
     - `kit/sync/screen-link.ts` does not change
@@ -43,14 +43,14 @@ No property-based tests are used, because the requirements name fixed values and
 
 - [x] 4. Picker ends a stored room
   - [x] 4.1 Add endStoredRoom and call it from the Picker
-    - In `clients/screen/end-stored-room.ts`, add `endStoredRoom({ storage, url, openSocket })`. Read `STORE_KEY`. If there is no valid stored room, return. Remove the key at once. Open one socket. On `open`, send `close-room` with the stored token from `kit/sync/messages.ts`, then close the socket. Catch storage and socket errors
-    - In `clients/picker/main.ts`, call `endStoredRoom` before `renderPicker`, so the game cards show without waiting for the socket. Import from `../screen/end-stored-room.ts`. Do not import from `games/`
+    - In `kit/sync/end-stored-room.ts`, add `endStoredRoom({ storage, url, openSocket })`. Read `STORE_KEY`. If there is no valid stored room, return. Remove the key at once. Open one socket. On `open`, send `close-room` with the stored token from `kit/sync/messages.ts`, then close the socket. Catch storage and socket errors
+    - In `clients/picker/main.ts`, call `endStoredRoom` before `renderPicker`, so the game cards show without waiting for the socket. Import from `../../kit/sync/end-stored-room.ts`. Do not import from `games/`
     - Add `clients/picker/end-stored-room.test.ts`. Cover removal of the key before the socket opens, the `close-room` message with the stored token, the socket close, and a socket that never opens with the cards still shown
     - Run `vitest --run clients/picker clients/screen` and confirm the tests pass
     - _Requirements: 1.4, 1.5, 1.6_
 
-- [ ] 5. Phone shell text, button and debug grant lines
-  - [ ] 5.1 Change the room-closed ended view and hide grant lines unless debug is on
+- [x] 5. Phone shell text, button and debug grant lines
+  - [x] 5.1 Change the room-closed ended view and hide grant lines unless debug is on
     - In `clients/phone/shell.ts`, set `ROOM_CLOSED_TEXT` to "The game ended"
     - In `showEnded`, add a parameter that selects `front-page` or `join-again`. For `room-closed`, show the button "Back to the front page", which sets the location to `/`, and no "Join again" button. For `kicked` and `replaced`, keep the text and the "Join again" button as they are
     - Add `isDebugOn(search)` that returns true when the `debug` query value is `1`. Set the hidden state of the grant line element from it, so the four grant lines at about lines 375 to 377 show only with `debug=1`. The grant dots of `grantDots` do not change
@@ -92,7 +92,7 @@ No property-based tests are used, because the requirements name fixed values and
 
 ## Decisions
 
-1. Group 3 creates `clients/screen/end-stored-room.ts` with only `STORE_KEY` and `StoredRoom`. Group 4 adds `endStoredRoom` to the same file. The Picker then imports the helper without importing the Screen shell, and the group order stays 3 then 4.
+1. Group 3 creates `kit/sync/end-stored-room.ts` with only `STORE_KEY` and `StoredRoom`. Group 4 adds `endStoredRoom` to the same file. The Picker then imports the helper without importing the Screen shell, and the group order stays 3 then 4.
 2. The twelve per-count lookup arrays live in `games/ghost-run/rules/step.ts`, not in `constants.ts`. This keeps `constants.ts` to one scalar line per name, so the override hook still works.
 3. The Picker helper test goes in a new file `clients/picker/end-stored-room.test.ts`. This keeps the helper tests apart from the existing picker tests.
 4. The favicon server test goes in `server/static-files.test.ts`. The task creates the file when it does not exist.

@@ -121,7 +121,7 @@ This spec changes no Spirit Board rule and adds no npm package. Existing tests t
 
 1. The Game_Id goes into the same sessionStorage value as a field `game`, next to `tok` and `room`. A Stored_Room with no `game` field counts as another game, so it is ended.
 2. A Screen with a Stored_Room from another game calls the screen link's `start("new")`. That call already sends `close-room` with the stored token and then creates a new Room (`kit/sync/screen-link.test.ts`). `kit/sync` does not change.
-3. The Picker reads the stored token and removes the Stored_Room in `clients/picker/main.ts`, through a helper in `clients/screen/end-stored-room.ts`. The Picker imports nothing from `games/`.
+3. The Picker reads the stored token and removes the Stored_Room in `clients/picker/main.ts`, through a helper in `kit/sync/end-stored-room.ts`. The Picker imports nothing from `games/`.
 4. The Phone ended view changes only the room-closed text and button. `ROOM_CLOSED_TEXT` keeps its name and gets the value "The game ended". The "Back to the front page" button sets the location to `/`. Kicked and replaced stay as they are.
 5. The Round_Host broadcasts the lobby phase once, at the first `ready` status after creation. That reaches the Phones that rejoined the Room after a Screen reload. `playAgain` already sends the same message.
 6. The Game_Phone also clears its held Ghost_Index on the `ended` event. This stops a Phone that moves to a new Room from opening the Play view with an old index.

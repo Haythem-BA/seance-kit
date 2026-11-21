@@ -25,8 +25,17 @@ export const JOINING_TEXT = "Joining\u2026";
 export const RECONNECTING_TEXT = "Reconnecting\u2026";
 export const KICKED_TEXT = "You were removed by the screen.";
 export const REPLACED_TEXT = "You are now playing from another tab or device.";
-export const ROOM_CLOSED_TEXT = "The room was closed.";
+export const ROOM_CLOSED_TEXT = "The game ended";
 export const JOIN_AGAIN_TEXT = "Join again";
+export const FRONT_PAGE_TEXT = "Back to the front page";
+
+/** Where the ended view's button leads: back to the front page, or to the join form. */
+export type EndedNext = "front-page" | "join-again";
+
+/** True when the `debug` query value is "1". Shows the grant lines (the debug view). */
+export function isDebugOn(search: string): boolean {
+  return new URLSearchParams(search).get("debug") === "1";
+}
 
 type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -298,19 +307,26 @@ export function startPhoneShell(opts: {
   }
 
   /** Final view for kicked, replaced and room-closed. The token is already handled by the link. */
-  function showEnded(text: string, room: string | undefined): void {
+  function showEnded(text: string, room: string | undefined, next: EndedNext): void {
     setAway(false);
     const msg = doc.createElement("p");
     msg.textContent = text;
-    const again = doc.createElement("button");
-    again.type = "button";
-    again.textContent = JOIN_AGAIN_TEXT;
-    again.addEventListener("click", () => {
-      if (room !== undefined) form.setRoom(room);
-      form.clearMessage();
-      showJoin();
-    });
-    sections.ended.replaceChildren(msg, again);
+    const button = doc.createElement("button");
+    button.type = "button";
+    if (next === "front-page") {
+      button.textContent = FRONT_PAGE_TEXT;
+      button.addEventListener("click", () => {
+        loc.href = "/";
+      });
+    } else {
+      button.textContent = JOIN_AGAIN_TEXT;
+      button.addEventListener("click", () => {
+        if (room !== undefined) form.setRoom(room);
+        form.clearMessage();
+        showJoin();
+      });
+    }
+    sections.ended.replaceChildren(msg, button);
     show("ended");
   }
 
@@ -336,9 +352,9 @@ export function startPhoneShell(opts: {
         else if (ev.status === "connected") setAway(false);
         return;
       case "ended":
-        if (ev.why === "kicked") showEnded(KICKED_TEXT, link.player?.room);
-        else if (ev.why === "replaced") showEnded(REPLACED_TEXT, link.player?.room);
-        else if (ev.why === "room-closed") showEnded(ROOM_CLOSED_TEXT, undefined);
+        if (ev.why === "kicked") showEnded(KICKED_TEXT, link.player?.room, "join-again");
+        else if (ev.why === "replaced") showEnded(REPLACED_TEXT, link.player?.room, "join-again");
+        else if (ev.why === "room-closed") showEnded(ROOM_CLOSED_TEXT, undefined, "front-page");
         else if (ev.why === "join-failed") {
           showJoin();
           form.showJoinFailed();
@@ -376,7 +392,7 @@ export function startPhoneShell(opts: {
         shakeEl.textContent = grantLine("Shake", g.shake);
         soundEl.textContent = grantLine("Sound", g.sound);
         wakeEl.textContent = grantLine("Wake lock", g.wakeLock);
-        grantsEl.hidden = false;
+        grantsEl.hidden = !isDebugOn(loc.search);
         keepWakeLock((w) => {
           wakeEl.textContent = grantLine("Wake lock", w);
         });

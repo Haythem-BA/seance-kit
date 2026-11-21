@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startPhoneShell } from "./shell.ts";
+import { startPhoneShell, KICKED_TEXT, REPLACED_TEXT, ROOM_CLOSED_TEXT, FRONT_PAGE_TEXT, JOIN_AGAIN_TEXT } from "./shell.ts";
 import type { GrantDotsView, PhoneShellParts } from "./shell.ts";
 
 // Minimal fake DOM: enough for startPhoneShell and the pieces it builds. No cascade, no layout.
@@ -81,7 +81,12 @@ type FakeAudioCtx = {
   createGain(): object;
 };
 
-function boot(opts: { grantDots?: (doc: Document) => GrantDotsView; joinHeader?: (doc: Document) => HTMLElement }) {
+function boot(opts: {
+  grantDots?: (doc: Document) => GrantDotsView;
+  joinHeader?: (doc: Document) => HTMLElement;
+  search?: string;
+  storedTokens?: Record<string, string>;
+}) {
   const app = makeEl("div");
   const body = makeEl("body");
   const docListeners = new Map<string, Handler[]>();
@@ -113,8 +118,9 @@ function boot(opts: { grantDots?: (doc: Document) => GrantDotsView; joinHeader?:
   };
   const winListeners = new Map<string, Handler[]>();
   const memory = new Map<string, string>();
+  for (const [room, tok] of Object.entries(opts.storedTokens ?? {})) memory.set(`seance-tok-${room}`, tok);
   const win = {
-    location: { protocol: "http:", host: "h", search: "" },
+    location: { protocol: "http:", host: "h", search: opts.search ?? "", href: "http://h/" },
     localStorage: {
       getItem: (k: string) => memory.get(k) ?? null,
       setItem: (k: string, v: string) => memory.set(k, v),
@@ -138,7 +144,8 @@ function boot(opts: { grantDots?: (doc: Document) => GrantDotsView; joinHeader?:
       parts = p;
       return { dispose() {} };
     },
-    ...opts,
+    grantDots: opts.grantDots,
+    joinHeader: opts.joinHeader,
   });
   const sections = app.children.filter((c) => c.tagName === "SECTION");
   const startBtn = sections[0]!.children.find((c) => c.tagName === "BUTTON")!;
@@ -147,6 +154,7 @@ function boot(opts: { grantDots?: (doc: Document) => GrantDotsView; joinHeader?:
     sections,
     startBtn,
     ctx,
+    location: win.location,
     getParts: () => parts,
     showVisible: () => docListeners.get("visibilitychange")?.forEach((fn) => fn({})),
     async tap() {
@@ -168,6 +176,53 @@ function fakeDots() {
   return { calls, view };
 }
 
+type FakeSocket = {
+  url: string;
+  sent: string[];
+  onopen: (() => void) | null;
+  onmessage: ((e: { data: unknown }) => void) | null;
+  onclose: (() => void) | null;
+  onerror: (() => void) | null;
+  close(): void;
+  send(text: string): void;
+};
+
+/** Stubs the global WebSocket. Each socket the shell opens is pushed to the returned list. */
+function stubWebSocket(): FakeSocket[] {
+  const made: FakeSocket[] = [];
+  class FakeWebSocket {
+    url: string;
+    sent: string[] = [];
+    onopen: (() => void) | null = null;
+    onmessage: ((e: { data: unknown }) => void) | null = null;
+    onclose: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor(url: string) {
+      this.url = url;
+      made.push(this as unknown as FakeSocket);
+    }
+    send(text: string): void {
+      this.sent.push(text);
+    }
+    close(): void {}
+  }
+  vi.stubGlobal("WebSocket", FakeWebSocket);
+  return made;
+}
+
+/** Boots the shell with a stored token, taps Start, and lets the rejoin reach `joined`. */
+async function linkedViaRejoin(search: string) {
+  vi.stubGlobal("navigator", {});
+  const sockets = stubWebSocket();
+  const h = boot({ search, storedTokens: { ABCD: "tok-1" } });
+  await h.tap();
+  const sock = sockets[0]!;
+  sock.onopen?.();
+  sock.onmessage?.({ data: JSON.stringify({ type: "joined", room: "ABCD", id: 1, name: "Ann", slot: 0, tok: "tok-2" }) });
+  const notify = (n: string) => sock.onmessage?.({ data: JSON.stringify({ type: "notice", n }) });
+  return { h, notify };
+}
+
 describe("startPhoneShell", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -178,14 +233,14 @@ describe("startPhoneShell", () => {
   });
 
   // Feature: spirit-board-look, Requirement 17.9 (example test)
-  it("without grantDots shows the four grant text lines after the Start_Tap", async () => {
+  it("without grantDots keeps the four grant text lines hidden after the Start_Tap unless debug=1", async () => {
     vi.stubGlobal("navigator", {});
     const h = boot({});
     const grants = h.app.children[h.app.children.length - 1]!;
     expect(grants.className).toBe("grants");
     expect(grants.hidden).toBe(true);
     await h.tap();
-    expect(grants.hidden).toBe(false);
+    expect(grants.hidden).toBe(true);
     expect(grants.children.map((c) => c.textContent)).toEqual([
       "Tilt: not supported",
       "Shake: not supported",
@@ -193,6 +248,50 @@ describe("startPhoneShell", () => {
       "Sound: granted",
     ]);
   });
+
+  it("without grantDots shows the four grant text lines after the Start_Tap when debug=1", async () => {
+    vi.stubGlobal("navigator", {});
+    const h = boot({ search: "?debug=1" });
+    const grants = h.app.children[h.app.children.length - 1]!;
+    await h.tap();
+    expect(grants.hidden).toBe(false);
+  });
+
+  it("room-closed shows The game ended and one Back to the front page button that goes to /", async () => {
+    const { h, notify } = await linkedViaRejoin("?room=ABCD");
+    notify("room-closed");
+    const ended = h.sections[5]!;
+    expect(ended.hidden).toBe(false);
+    expect(ended.children[0]!.textContent).toBe("The game ended");
+    const buttons = ended.children.filter((c) => c.tagName === "BUTTON");
+    expect(buttons.map((b) => b.textContent)).toEqual([FRONT_PAGE_TEXT]);
+    expect(buttons[0]!.textContent).not.toBe(JOIN_AGAIN_TEXT);
+    buttons[0]!.fire("click");
+    expect(h.location.href).toBe("/");
+  });
+
+  it("kicked shows its text and only a Join again button, which opens the join form", async () => {
+    const { h, notify } = await linkedViaRejoin("?room=ABCD");
+    notify("kicked");
+    const ended = h.sections[5]!;
+    expect(ended.hidden).toBe(false);
+    expect(ended.children[0]!.textContent).toBe(KICKED_TEXT);
+    const buttons = ended.children.filter((c) => c.tagName === "BUTTON");
+    expect(buttons.map((b) => b.textContent)).toEqual([JOIN_AGAIN_TEXT]);
+    buttons[0]!.fire("click");
+    expect(h.sections[1]!.hidden).toBe(false);
+    expect(ended.hidden).toBe(true);
+  });
+
+  it("replaced shows its text and only a Join again button", async () => {
+    const { h, notify } = await linkedViaRejoin("?room=ABCD");
+    notify("replaced");
+    const ended = h.sections[5]!;
+    expect(ended.children[0]!.textContent).toBe(REPLACED_TEXT);
+    const buttons = ended.children.filter((c) => c.tagName === "BUTTON");
+    expect(buttons.map((b) => b.textContent)).toEqual([JOIN_AGAIN_TEXT]);
+  });
+
 
   // Feature: spirit-board-look, Requirements 17.5, 17.10 (example test)
   it("with grantDots places the view after every section and sets four Grants only after the Start_Tap", async () => {
