@@ -38,8 +38,8 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - a running loop drops to level 0 on mute and returns on unmute (2.3)
     - _Requirements: 2.3, 2.5, 2.6_
 
-- [ ] 2. Mute toggle and shell wiring
-  - [ ] 2.1 Add the Mute_Toggle and wire the feedback into the phone shell
+- [x] 2. Mute toggle and shell wiring
+  - [x] 2.1 Add the Mute_Toggle and wire the feedback into the phone shell
     - Create `clients/phone/mute-toggle.ts` as in the design section "Mute toggle placement". It makes one `<button type="button">` with text "Sound on" or "Sound off", and sets `aria-pressed` to `"true"` while muted. It is fixed at the bottom right inside the safe area, at least 44 × 44 CSS px, with `white-space: nowrap` and `z-index: 20`.
     - Change `clients/phone/shell.ts`:
       - create `Mute` from `localStorage` (or `null`)

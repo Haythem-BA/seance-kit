@@ -17,6 +17,12 @@ import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
 import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
+import { createFeedback } from "../../kit/outputs/feedback.ts";
+import type { Feedback } from "../../kit/outputs/feedback.ts";
+import { createGatedAudio, createMute } from "../../kit/outputs/mute.ts";
+import type { Mute } from "../../kit/outputs/mute.ts";
+import { mountMuteToggle } from "./mute-toggle.ts";
+import type { MuteToggle } from "./mute-toggle.ts";
 import { createUprightNote } from "./upright-note.ts";
 
 export const TOKEN_PREFIX = "seance-tok-";
@@ -51,6 +57,15 @@ function createMemoryStorage(): KeyValueStorage {
       data.delete(k);
     },
   };
+}
+
+/** The page's localStorage, or null when the browser blocks it. */
+function storageOrNull(win: Window): Pick<Storage, "getItem" | "setItem"> | null {
+  try {
+    return win.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 /** Reading `localStorage` can throw when storage is blocked. */
@@ -115,8 +130,12 @@ export type PhoneShellParts = {
   view: HTMLElement;
   grants: StartGrants;
   feedback: TapFeedback;
+  /** Buzz and sound for game moments. Silent while muted. */
+  moments: Feedback;
+  /** The page's Mute state. Games read it; the Mute_Toggle changes it. */
+  mute: Mute;
   soundStatus: SoundStatus;
-  /** The page's one AudioOut. */
+  /** The page's AudioOut, silenced while muted. */
   audio: AudioOut;
   /** Tells `fn` true when the Flash layer shows and false when it hides. */
   onFlash: (fn: (lit: boolean) => void) => Cancel;
@@ -139,6 +158,8 @@ export function startPhoneShell(opts: {
   const { doc, win, createGame } = opts;
   const app = doc.getElementById("app");
   if (app === null) return;
+  // Room under the Mute_Toggle so no view sits beneath it (2.1).
+  app.style.paddingBottom = "64px";
 
   const sections = {
     start: doc.createElement("section"),
@@ -219,7 +240,18 @@ export function startPhoneShell(opts: {
   const AudioCtor: (new () => AudioContextLike) | undefined =
     (win as unknown as { AudioContext?: new () => AudioContextLike }).AudioContext ??
     (win as unknown as { webkitAudioContext?: new () => AudioContextLike }).webkitAudioContext;
-  const audio = createAudioOut(AudioCtor === undefined ? null : () => new AudioCtor());
+  const rawAudio = createAudioOut(AudioCtor === undefined ? null : () => new AudioCtor());
+
+  // Mute state from localStorage. A blocked or missing storage keeps it in memory (2.5, 2.6).
+  const mute = createMute(storageOrNull(win));
+  // Every game sound goes through the gate, so muting silences them all.
+  const audio = createGatedAudio(rawAudio, mute);
+  const nav = win.navigator;
+  const moments = createFeedback({
+    vibrate: typeof nav.vibrate === "function" ? nav.vibrate.bind(nav) : null,
+    audio,
+    muted: () => mute.isMuted(),
+  });
 
   const setTimer: Timer = (ms, fn) => {
     const id = setTimeout(fn, ms);
@@ -255,7 +287,6 @@ export function startPhoneShell(opts: {
   };
   const flash = createFlash(flashView, setTimer);
   const switchHaptic = mountSwitchHaptic(doc);
-  const nav = win.navigator;
   const tapHaptic = createTapHaptic({
     vibrate: typeof nav.vibrate === "function" ? nav.vibrate.bind(nav) : null,
     clickSwitch: () => switchHaptic.clickSwitch(),
@@ -263,6 +294,8 @@ export function startPhoneShell(opts: {
 
   // Created after the start tap.
   let game: { dispose(): void } | null = null;
+  // Created with the first Start_Tap result, once per page.
+  let muteToggle: MuteToggle | null = null;
 
   // Start view
   const startBtn = doc.createElement("button");
@@ -379,6 +412,8 @@ export function startPhoneShell(opts: {
       const soundStatus = createSoundStatus(g.sound);
       const feedback = createTapFeedback({ haptic: tapHaptic, audio, soundStatus });
       const signalOutput = createSignalOutput({ audio, flash });
+      // The Mute_Toggle shows from the Start_Tap on (2.1).
+      muteToggle ??= mountMuteToggle(doc, mute);
       if (dots !== null) {
         dots.set("tilt", g.tilt);
         dots.set("shake", g.shake);
@@ -405,6 +440,8 @@ export function startPhoneShell(opts: {
         view: sections.joined,
         grants: g,
         feedback,
+        moments,
+        mute,
         soundStatus,
         audio,
         onFlash,
@@ -431,6 +468,8 @@ export function startPhoneShell(opts: {
     uprightNote.dispose();
     game?.dispose();
     game = null;
+    muteToggle?.dispose();
+    muteToggle = null;
     flash.dispose();
     link.dispose();
   });
