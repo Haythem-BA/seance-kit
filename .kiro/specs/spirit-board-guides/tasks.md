@@ -70,7 +70,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - Update `games/spirit-board/screen/lobby-view.test.ts` for the new row, its default, its visibility and `guides()` (1.1, 1.2, 1.3, 1.4, 1.5, 1.6)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
 
-  - [ ] 3.2 Export GUIDE_OPTIONS and pass the setting on start
+  - [x] 3.2 Export GUIDE_OPTIONS and pass the setting on start
     - In `games/spirit-board/screen.ts`: export `GUIDE_OPTIONS` with One, Two and Three, pass `guideOptions` to the lobby view, and change `onStart` to call `host.start(lobbyView.mode(), lobbyView.guides())`
     - `lobbyView.guides()` comes from task 3.1
     - If `games/spirit-board/screen.test.ts` covers `onStart`, update it for the new argument

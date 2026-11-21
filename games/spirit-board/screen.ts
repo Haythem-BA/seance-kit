@@ -39,8 +39,7 @@ export const SEAT_OPTIONS: readonly { mode: SeatMode; label: string }[] = [
   { mode: "fill", label: "fill with Phantoms" },
 ];
 
-// Task 3.2 exports this and wires the Guides_Setting into onStart.
-const GUIDE_OPTIONS: readonly { count: GuideCount; label: string }[] = [
+export const GUIDE_OPTIONS: readonly { count: GuideCount; label: string }[] = [
   { count: 1, label: "One" },
   { count: 2, label: "Two" },
   { count: 3, label: "Three" },
@@ -182,7 +181,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
         // go on without the Ambience; the other sounds are not affected (Requirement 19.7)
       }
     }
-    host.start(lobbyView.mode());
+    host.start(lobbyView.mode(), lobbyView.guides());
   }
 
   /** Fit the jump scare canvas to its CSS size (in device pixels). */
