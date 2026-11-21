@@ -40,24 +40,40 @@ describe("parseNumericSettings", () => {
 });
 
 describe("BALANCE_WHITELIST", () => {
-  it("has exactly eight names with their Requirement 4.3 ranges", () => {
+  it("has exactly seventeen names with their Requirement 4.3 ranges", () => {
     expect(BALANCE_WHITELIST).toEqual({
       JUMP_WINDOW_S: { min: 0.1, max: 1 },
       GHOST_SPACING_S: { min: 0.1, max: 1 },
       BASE_SPEED_MPS: { min: 1, max: 30 },
       SNAG_SLOW_S: { min: 0, max: 5 },
       SNAG_SPEED_FACTOR: { min: 0.1, max: 1 },
-      START_GAP_M: { min: 1, max: 40 },
-      SNAG_GAP_M: { min: -10, max: 0 },
-      CLEAN_PASS_GAP_M: { min: 0, max: 5 },
+      START_GAP_M_1: { min: 1, max: 40 },
+      START_GAP_M_2: { min: 1, max: 40 },
+      START_GAP_M_3: { min: 1, max: 40 },
+      START_GAP_M_4: { min: 1, max: 40 },
+      SNAG_GAP_M_1: { min: -10, max: 0 },
+      SNAG_GAP_M_2: { min: -10, max: 0 },
+      SNAG_GAP_M_3: { min: -10, max: 0 },
+      SNAG_GAP_M_4: { min: -10, max: 0 },
+      CLEAN_PASS_GAP_M_1: { min: 0, max: 5 },
+      CLEAN_PASS_GAP_M_2: { min: 0, max: 5 },
+      CLEAN_PASS_GAP_M_3: { min: 0, max: 5 },
+      CLEAN_PASS_GAP_M_4: { min: 0, max: 5 },
     });
-    expect(Object.keys(BALANCE_WHITELIST)).toHaveLength(8);
+    expect(Object.keys(BALANCE_WHITELIST)).toHaveLength(17);
   });
 
   it("isBalanceName accepts a listed name and refuses others", () => {
     expect(isBalanceName("JUMP_WINDOW_S")).toBe(true);
+    expect(isBalanceName("START_GAP_M_1")).toBe(true);
     expect(isBalanceName("RNG_MULTIPLIER")).toBe(false);
     expect(isBalanceName("toString")).toBe(false);
+  });
+
+  it("refuses the three old gap names that were replaced by the numbered names", () => {
+    expect(isBalanceName("START_GAP_M")).toBe(false);
+    expect(isBalanceName("SNAG_GAP_M")).toBe(false);
+    expect(isBalanceName("CLEAN_PASS_GAP_M")).toBe(false);
   });
 });
 

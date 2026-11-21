@@ -15,16 +15,25 @@ export function parseNumericSettings(source: string): SettingValue[] {
   }));
 }
 
-// Requirement 4.3: the eight Settings that set_game_setting may change.
+// Requirement 4.3: the Settings that set_game_setting may change (17 names).
 export const BALANCE_WHITELIST = {
   JUMP_WINDOW_S: { min: 0.1, max: 1 },
   GHOST_SPACING_S: { min: 0.1, max: 1 },
   BASE_SPEED_MPS: { min: 1, max: 30 },
   SNAG_SLOW_S: { min: 0, max: 5 },
   SNAG_SPEED_FACTOR: { min: 0.1, max: 1 },
-  START_GAP_M: { min: 1, max: 40 },
-  SNAG_GAP_M: { min: -10, max: 0 },
-  CLEAN_PASS_GAP_M: { min: 0, max: 5 },
+  START_GAP_M_1: { min: 1, max: 40 },
+  START_GAP_M_2: { min: 1, max: 40 },
+  START_GAP_M_3: { min: 1, max: 40 },
+  START_GAP_M_4: { min: 1, max: 40 },
+  SNAG_GAP_M_1: { min: -10, max: 0 },
+  SNAG_GAP_M_2: { min: -10, max: 0 },
+  SNAG_GAP_M_3: { min: -10, max: 0 },
+  SNAG_GAP_M_4: { min: -10, max: 0 },
+  CLEAN_PASS_GAP_M_1: { min: 0, max: 5 },
+  CLEAN_PASS_GAP_M_2: { min: 0, max: 5 },
+  CLEAN_PASS_GAP_M_3: { min: 0, max: 5 },
+  CLEAN_PASS_GAP_M_4: { min: 0, max: 5 },
 } as const;
 
 export type BalanceName = keyof typeof BALANCE_WHITELIST;

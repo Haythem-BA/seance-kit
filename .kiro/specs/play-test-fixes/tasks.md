@@ -10,8 +10,8 @@ No property-based tests are used, because the requirements name fixed values and
 
 ## Tasks
 
-- [ ] 1. Balance constants per ghost count
-  - [ ] 1.1 Replace the three balance constants with twelve per-count constants and update their tests
+- [x] 1. Balance constants per ghost count
+  - [x] 1.1 Replace the three balance constants with twelve per-count constants and update their tests
     - In `games/ghost-run/constants.ts`, replace `START_GAP_M`, `SNAG_GAP_M` and `CLEAN_PASS_GAP_M` with the twelve scalar lines `START_GAP_M_1` to `START_GAP_M_4`, `SNAG_GAP_M_1` to `SNAG_GAP_M_4` and `CLEAN_PASS_GAP_M_1` to `CLEAN_PASS_GAP_M_4`. Each line is `export const NAME = number;`. Values: start gaps 6, 6, 7, 6; snag gaps -3.8, -3.4, -2.7, -1.5; clean pass gaps 0.75, 2.75, 4.75, 4.5
     - In `games/ghost-run/rules/step.ts`, import the twelve names and build three lookup arrays by ghost count, for example `const START_GAP_BY_COUNT = [START_GAP_M_1, START_GAP_M_2, START_GAP_M_3, START_GAP_M_4];`. Index them with `ghostCount - 1`. Use them for the start gap of a new round, the snag loop, and the clean wave gain
     - In `games/ghost-run/constants.test.ts`, replace the three old `expect` lines with the twelve names and check the values in Requirement 6.2
@@ -19,8 +19,8 @@ No property-based tests are used, because the requirements name fixed values and
     - Run `vitest --run games/ghost-run` and confirm the tests pass
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
-- [ ] 2. MCP whitelist and tool text for the twelve names
-  - [ ] 2.1 Replace the three old names in the MCP balance tools and their tests
+- [x] 2. MCP whitelist and tool text for the twelve names
+  - [x] 2.1 Replace the three old names in the MCP balance tools and their tests
     - In `tools/mcp/settings.ts`, replace the three old `BALANCE_WHITELIST` entries with twelve. The four start gap names use range 1 to 40, the four snag gap names use range -10 to 0, and the four clean pass names use range 0 to 5. Keep the other five entries unchanged
     - In `tools/mcp/server.ts`, change the `set_game_setting` tool text so it names the twelve names
     - In `tools/mcp/settings.test.ts`, change the count test to seventeen names and list the twelve new names with their ranges

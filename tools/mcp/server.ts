@@ -81,19 +81,19 @@ server.registerTool(
   "set_game_setting",
   {
     description:
-      "Change one of the eight balance settings in memory for later Simulations. The change lasts until the server restarts.",
+      "Change one of the seventeen balance settings in memory for later Simulations. The change lasts until the server restarts.",
     inputSchema: {
       name: z
         .unknown()
         .optional()
         .describe(
-          "one of JUMP_WINDOW_S, GHOST_SPACING_S, BASE_SPEED_MPS, SNAG_SLOW_S, SNAG_SPEED_FACTOR, START_GAP_M, SNAG_GAP_M, CLEAN_PASS_GAP_M",
+          "one of JUMP_WINDOW_S, GHOST_SPACING_S, BASE_SPEED_MPS, SNAG_SLOW_S, SNAG_SPEED_FACTOR, START_GAP_M_1 to START_GAP_M_4, SNAG_GAP_M_1 to SNAG_GAP_M_4, CLEAN_PASS_GAP_M_1 to CLEAN_PASS_GAP_M_4",
         ),
       value: z
         .unknown()
         .optional()
         .describe(
-          "number inside that setting's range, e.g. JUMP_WINDOW_S 0.1 to 1, BASE_SPEED_MPS 1 to 30, SNAG_GAP_M -10 to 0",
+          "number inside that setting's range, e.g. JUMP_WINDOW_S 0.1 to 1, BASE_SPEED_MPS 1 to 30, START_GAP_M_1 1 to 40, SNAG_GAP_M_1 -10 to 0, CLEAN_PASS_GAP_M_1 0 to 5",
         ),
     },
   },

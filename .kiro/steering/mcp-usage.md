@@ -19,7 +19,7 @@ The server registers four tools (`tools/mcp/server.ts`):
 - `ghost_run_simulate` runs Ghost Run Rounds for a team size and skill.
 - `ghost_run_balance_report` runs a fixed balance table.
 - `get_game_settings` lists the numeric Ghost Run settings and any overrides. It also lists the Spirit Board settings as read-only.
-- `set_game_setting` changes one of the eight balance settings.
+- `set_game_setting` changes one of the seventeen balance settings (the gap values have one per ghost count, e.g. START_GAP_M_1 to START_GAP_M_4).
 
 Before Kiro states any balance number, it calls `ghost_run_simulate` or `ghost_run_balance_report`. Kiro does not give a balance number from memory.
 

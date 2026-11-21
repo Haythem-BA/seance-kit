@@ -17,8 +17,8 @@ const GHOST_TEXT = [
   "export const OBSTACLE_COUNT = 20;",
   "export const GHOST_SPACING_S = 0.35;",
   "export const JUMP_WINDOW_S = 0.45;",
-  "export const START_GAP_M = 10;",
-  "export const SNAG_GAP_M = -3;",
+  "export const START_GAP_M_1 = 10;",
+  "export const SNAG_GAP_M_1 = -3;",
   'export const LABEL = "text";',
 ].join("\n");
 
@@ -272,8 +272,8 @@ describe("getGameSettings", () => {
       "OBSTACLE_COUNT = 20",
       "GHOST_SPACING_S = 0.35",
       "JUMP_WINDOW_S = 0.3 (override; file value 0.45)",
-      "START_GAP_M = 10",
-      "SNAG_GAP_M = -3",
+      "START_GAP_M_1 = 10",
+      "SNAG_GAP_M_1 = -3",
       "CANDLE_START_MS = 180000 (read-only)",
       "ROUND_TICKS = 12 (read-only)",
     ]);
@@ -309,6 +309,28 @@ describe("setGameSetting", () => {
     );
     expect(fake.deps.overrides).toEqual({ JUMP_WINDOW_S: 0.3 });
   });
+
+  it("stores a numbered gap name inside its range and reports the old and new values", async () => {
+    const fake = makeFake();
+    const result = await setGameSetting({ name: "START_GAP_M_1", value: 20 }, fake.deps);
+    expect(result.isError).toBeUndefined();
+    expect(textOf(result)).toBe(
+      "START_GAP_M_1 changed from 10 to 20. The change lasts until the server restarts.",
+    );
+    expect(fake.deps.overrides).toEqual({ START_GAP_M_1: 20 });
+  });
+
+  it.each(["START_GAP_M", "SNAG_GAP_M", "CLEAN_PASS_GAP_M"])(
+    "refuses the old name %s with an error and stores no override",
+    async (name) => {
+      const fake = makeFake();
+      const result = await setGameSetting({ name, value: 1 }, fake.deps);
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain(`"${name}" is not on the balance list`);
+      expect(fake.deps.overrides).toEqual({});
+      expect(fake.reads).toHaveLength(0);
+    },
+  );
 
   it("uses the current override as the old value on a second change", async () => {
     const fake = makeFake();

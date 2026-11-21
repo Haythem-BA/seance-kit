@@ -1,0 +1,43 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Replace the three balance constants with twelve per-count constants and update their tests": [
+      {
+        "executionId": "b4120118-8142-4a4b-99d6-afc383e50231",
+        "chatSessionId": "sess_7fecc7af-4617-4066-94ba-711d0eb23a07",
+        "timestamp": 1795295107468
+      },
+      {
+        "executionId": "b4120118-8142-4a4b-99d6-afc383e50231",
+        "chatSessionId": "sess_7fecc7af-4617-4066-94ba-711d0eb23a07",
+        "timestamp": 1795295222872
+      }
+    ],
+    "1. Balance constants per ghost count": [
+      {
+        "executionId": "b4120118-8142-4a4b-99d6-afc383e50231",
+        "chatSessionId": "sess_7fecc7af-4617-4066-94ba-711d0eb23a07",
+        "timestamp": 1795295222879
+      }
+    ],
+    "2.1 Replace the three old names in the MCP balance tools and their tests": [
+      {
+        "executionId": "c291a0dd-7779-4628-882d-f5db5e60e0c5",
+        "chatSessionId": "sess_010676e5-9176-4265-804b-bd71c2341cdf",
+        "timestamp": 1795295279280
+      },
+      {
+        "executionId": "c291a0dd-7779-4628-882d-f5db5e60e0c5",
+        "chatSessionId": "sess_010676e5-9176-4265-804b-bd71c2341cdf",
+        "timestamp": 1795295358558
+      }
+    ],
+    "2. MCP whitelist and tool text for the twelve names": [
+      {
+        "executionId": "c291a0dd-7779-4628-882d-f5db5e60e0c5",
+        "chatSessionId": "sess_010676e5-9176-4265-804b-bd71c2341cdf",
+        "timestamp": 1795295358563
+      }
+    ]
+  }
+}
