@@ -1374,3 +1374,76 @@ describe("Round_Host Phantom seats", () => {
     expect(playing.seats.every((s) => s.closed)).toBe(true);
   });
 });
+
+describe("Round_Host Guides", () => {
+  type Pair = [PlayerId, [number, number]];
+
+  const hasGuideRole = (e: ReturnType<typeof makeEnv>, id: PlayerId) =>
+    e
+      .privates(id)
+      .some((c) => Array.isArray((c.p as { r?: unknown }).r) && ((c.p as { r: string[] }).r).includes("guide"));
+
+  it("2.2: a start with two Guides sends the Guide Role to two Players and the Intensity_Notice to both", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    expect(e.host.start("share", 2)).toBe("started");
+    const guides = [...e.state().guides].sort((a, b) => a - b);
+    expect(guides).toHaveLength(2);
+
+    const withGuideRole = [1, 2, 3, 4].filter((id) => hasGuideRole(e, id as PlayerId));
+    expect(withGuideRole).toEqual(guides);
+
+    for (const id of [1, 2, 3, 4]) {
+      const notices = e.privates(id).filter((c) => kinds([c])[0] === "intensity");
+      if (guides.includes(id)) expect(notices.map((c) => c.p)).toEqual([{ k: "intensity", i: 0 }]);
+      else expect(notices).toEqual([]);
+    }
+  });
+
+  it("3.1, 3.2: two tilts from two Guides move the Pointer by their average", () => {
+    /** Start a Round with two Guides and apply the given tilts at once, then run one second. */
+    const tiltedRound = (pairs: (guides: readonly PlayerId[]) => Pair[]) => {
+      const e = makeEnv({ random: randomFor(0) });
+      e.host.start("share", 2);
+      for (const [id, v] of pairs(e.state().guides)) e.input(id, v);
+      const tiltNow = e.state().tilt;
+      e.run(1000);
+      return { tiltNow, pointer: e.state().pointer };
+    };
+
+    const none = tiltedRound(() => []);
+    // Guide A tilts [30, 0] and Guide B tilts [10, 0]: the average is [20, 0].
+    const apart = tiltedRound((g) => [
+      [g[0] as PlayerId, [30, 0]],
+      [g[1] as PlayerId, [10, 0]],
+    ]);
+    // Both Guides tilt [20, 0]: the same average, reached another way.
+    const same = tiltedRound((g) => [
+      [g[0] as PlayerId, [20, 0]],
+      [g[1] as PlayerId, [20, 0]],
+    ]);
+
+    expect(apart.tiltNow).toEqual([20, 0]);
+    expect(apart.pointer).toEqual(same.pointer);
+    expect(apart.pointer).not.toEqual(none.pointer);
+  });
+
+  it("4.1, 4.2: a Guide removed through the Player list stops pulling the Pointer, and the other Guide's tilt still counts", () => {
+    const e = makeEnv({ random: randomFor(0) });
+    e.host.start("share", 2);
+    const [stay, leave] = e.state().guides as [PlayerId, PlayerId];
+
+    e.input(stay, [10, 0]);
+    e.input(leave, [30, 0]);
+    expect(e.state().tilt).toEqual([20, 0]);
+
+    e.setPlayers(e.link.players.filter((p) => p.id !== leave));
+    expect(e.state().guides).toEqual([stay]);
+    expect(e.state().tilt).toEqual([10, 0]);
+
+    // The removed Guide's tilt is ignored; the remaining Guide's tilt is the whole average.
+    e.input(leave, [-40, 0]);
+    expect(e.state().tilt).toEqual([10, 0]);
+    e.input(stay, [14, 0]);
+    expect(e.state().tilt).toEqual([14, 0]);
+  });
+});

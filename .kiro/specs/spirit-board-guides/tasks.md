@@ -50,7 +50,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - The initial `notice` value does not change, and the wire types in `rules/wire.ts` do not change
     - _Requirements: 2.2, 2.4, 3.2_
 
-  - [ ] 2.3 Add the Round_Host tests
+  - [x] 2.3 Add the Round_Host tests
     - In `games/spirit-board/host/round-host.test.ts`, using the existing test clock and fake link:
       - a start with two Guides sends the Guide Role to two Players and the Intensity_Notice to both (2.2)
       - two tilts from two Guides move the Pointer by their average (3.1, 3.2)
