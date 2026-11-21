@@ -81,8 +81,8 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - the round state after a clean wave is the same with and without a listener on `clean` (5.4)
     - _Requirements: 3.6, 5.4, 5.5_
 
-- [ ] 4. Spirit Board moments
-  - [ ] 4.1 Add the win sound, the Scare_Buzz through feedback and the no-buzz cases
+- [x] 4. Spirit Board moments
+  - [x] 4.1 Add the win sound, the Scare_Buzz through feedback and the no-buzz cases
     - Change `games/spirit-board/phone/phone-view.ts`: `PhoneStep` gets `win: boolean`, set to `true` for `ph: "won"`.
     - Change `games/spirit-board/phone.ts`:
       - on `win`, call `feedback.sound("chime")` and the happy buzz in the same handler

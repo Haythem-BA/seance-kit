@@ -11,7 +11,7 @@ const keeper: PhoneView = { v: "roles", roles: ["keeper"], seer: null };
 const guide: PhoneView = { v: "roles", roles: ["guide"], seer: null };
 const watch: PhoneView = { v: "watch" };
 const end: PhoneView = { v: "end", res: "won", name: "OTTO" };
-const none = { rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, scareBuzz: false, intensity: null };
+const none = { rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, scareBuzz: false, win: false, intensity: null };
 
 describe("nextPhoneView", () => {
   it("joined: waiting and rebuild, from any view (10.1)", () => {

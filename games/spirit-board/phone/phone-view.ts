@@ -20,12 +20,13 @@ export type PhoneStep = {
   sting: boolean;
   whisper: boolean;
   scareBuzz: boolean; // true only for a Lost Phase that reaches a Role_View or the Watcher_View (21.7)
+  win: boolean; // true for a Won Phase (4.1)
   intensity: number | null; // 0 to 1, from a Guide's `i` twentieths
 };
 export type PhoneEvent = { e: "joined" } | { e: "private" | "broadcast"; p: Json };
 
 function step(view: PhoneView, flags: Partial<Omit<PhoneStep, "view">> = {}): PhoneStep {
-  return { view, rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, scareBuzz: false, intensity: null, ...flags };
+  return { view, rebuild: false, signal: false, pulse: false, blink: false, sting: false, whisper: false, scareBuzz: false, win: false, intensity: null, ...flags };
 }
 
 /** True when the received Clue_Set is not the shown one: nothing shown, another `n` or `m`, or another list (by value). */
@@ -64,7 +65,7 @@ export function nextPhoneView(view: PhoneView, ev: PhoneEvent): PhoneStep {
       if (msg.ph === "lobby") return step({ v: "waiting" }, { rebuild: true });
       // The Scare_Buzz needs a Lost that reaches a Role_View or the Watcher_View; a Waiting_View or End_View gets none.
       const scareBuzz = msg.ph === "lost" && (view.v === "roles" || view.v === "watch");
-      return step({ v: "end", res: msg.ph, name: msg.name }, { rebuild: true, scareBuzz });
+      return step({ v: "end", res: msg.ph, name: msg.name }, { rebuild: true, scareBuzz, win: msg.ph === "won" });
     }
     case "roles": {
       if (!isPrivate) return step(view);

@@ -81,6 +81,25 @@
         "chatSessionId": "sess_32e177c1-b3fe-4b71-b367-bc9c3e1b4d08",
         "timestamp": 1795298135308
       }
+    ],
+    "4.1 Add the win sound, the Scare_Buzz through feedback and the no-buzz cases": [
+      {
+        "executionId": "38bc290f-6025-4b2a-8a21-a174cea954d2",
+        "chatSessionId": "sess_2dc4015d-5bef-42c9-83e0-fe52d3c9eb63",
+        "timestamp": 1795298202981
+      },
+      {
+        "executionId": "38bc290f-6025-4b2a-8a21-a174cea954d2",
+        "chatSessionId": "sess_2dc4015d-5bef-42c9-83e0-fe52d3c9eb63",
+        "timestamp": 1795298387458
+      }
+    ],
+    "4. Spirit Board moments": [
+      {
+        "executionId": "38bc290f-6025-4b2a-8a21-a174cea954d2",
+        "chatSessionId": "sess_2dc4015d-5bef-42c9-83e0-fe52d3c9eb63",
+        "timestamp": 1795298387461
+      }
     ]
   }
 }

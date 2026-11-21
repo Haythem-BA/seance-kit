@@ -9,6 +9,10 @@ import type { LoopSpec, SoundSpec } from "../../kit/outputs/sounds.ts";
 import { TAP_HAPTIC_MS, createTapHaptic } from "../../kit/outputs/haptic.ts";
 import { createTapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
+import { createFeedback } from "../../kit/outputs/feedback.ts";
+import type { Feedback } from "../../kit/outputs/feedback.ts";
+import { HAPPY_BUZZ_PATTERN, SCARE_BUZZ_PATTERN } from "../../kit/outputs/feedback-sounds.ts";
+import type { BuzzPattern, SoundName } from "../../kit/outputs/feedback-sounds.ts";
 import { blend } from "./look/blend.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./look/motion.ts";
@@ -101,10 +105,26 @@ function fakeWin() {
 function setup(
   tiltGrant: PhoneParts["grants"]["tilt"] = "granted",
   shakeGrant: PhoneParts["grants"]["shake"] = "granted",
-  over: { audio?: AudioOut; feedback?: TapFeedback; signal?: (sound?: SoundSpec) => void; soundStatus?: Pick<SoundStatus, "get"> } = {},
+  over: {
+    audio?: AudioOut;
+    feedback?: TapFeedback;
+    moments?: Feedback;
+    signal?: (sound?: SoundSpec) => void;
+    soundStatus?: Pick<SoundStatus, "get">;
+  } = {},
 ) {
   const flashFns = new Set<(lit: boolean) => void>();
   const w = fakeWin();
+  // The shell's moments, recorded: every buzz pattern and sound name the game asks for.
+  const momentsLog = { buzzes: [] as BuzzPattern[], sounds: [] as SoundName[] };
+  const moments: Feedback = over.moments ?? {
+    buzz: (p) => {
+      momentsLog.buzzes.push(p);
+    },
+    sound: (name) => {
+      momentsLog.sounds.push(name);
+    },
+  };
   const doc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
   const root = new FakeEl("section");
   let handler: ((ev: LinkEvent) => void) | null = null;
@@ -144,6 +164,7 @@ function setup(
         taps += 1;
       },
     },
+    moments,
     signal: over.signal ?? (() => {
       signals += 1;
     }),
@@ -180,6 +201,7 @@ function setup(
     sent,
     timers,
     emit,
+    moments: momentsLog,
     signals: () => signals,
     taps: () => taps,
     // Runs the frame callbacks that are waiting now; the ones they schedule wait for the next call.
@@ -1351,66 +1373,74 @@ describe("haptics (21.1, 21.2, 21.3, 21.5, 21.6)", () => {
 describe("Scare_Buzz (21.7, 21.8)", () => {
   const lost: Json = { k: "phase", ph: "lost", name: "EDITH" };
   const won: Json = { k: "phase", ph: "won", name: "OTTO" };
+  const silentAudio = { isRunning: () => false, play: () => {} };
 
-  it("21.7: a Lost broadcast in a Role_View runs one vibrate of the Scare_Buzz pattern, with no sound", () => {
-    const t = setup(); // no Sound_Status and no audio: the buzz does not depend on sound
+  it("21.7: a Lost broadcast in a Role_View runs one buzz of the Scare_Buzz pattern through moments, with no sound", () => {
+    const t = setup();
     t.joined();
     t.priv(roles(["keeper"]));
     t.emit({ e: "broadcast", p: lost });
-    expect(t.w.vibrations).toEqual([[200, 100, 400]]);
+    expect(t.moments.buzzes).toEqual([SCARE_BUZZ_PATTERN]);
+    expect(t.moments.sounds).toEqual([]);
+    expect(t.w.vibrations).toEqual([]);
   });
 
-  it("21.7: a Lost broadcast in the Watcher_View runs one vibrate of the Scare_Buzz pattern, with no sound", () => {
+  it("21.7: a Lost broadcast in the Watcher_View runs one buzz of the Scare_Buzz pattern through moments, with no sound", () => {
     const t = setup();
     t.joined();
     t.priv(roles(["guide", "seer"]));
     t.priv({ k: "watch" });
     t.emit({ e: "broadcast", p: lost });
-    expect(t.w.vibrations).toEqual([[200, 100, 400]]);
+    expect(t.moments.buzzes).toEqual([SCARE_BUZZ_PATTERN]);
+    expect(t.moments.sounds).toEqual([]);
   });
 
-  it("21.7: a Won broadcast in a Role_View runs no vibrate", () => {
+  it("21.7: a Won broadcast in a Role_View runs no Scare_Buzz", () => {
     const t = setup();
     t.joined();
     t.priv(roles(["keeper"]));
     t.emit({ e: "broadcast", p: won });
+    expect(t.moments.buzzes).not.toContainEqual(SCARE_BUZZ_PATTERN);
     expect(t.w.vibrations).toEqual([]);
   });
 
-  it("21.7: a Lost broadcast in the Waiting_View runs no vibrate, before or after the join", () => {
+  it("21.7: a Lost broadcast in the Waiting_View runs no buzz, before or after the join", () => {
     const before = setup();
     before.emit({ e: "broadcast", p: lost });
-    expect(before.w.vibrations).toEqual([]);
+    expect(before.moments.buzzes).toEqual([]);
 
     const after = setup();
     after.joined();
     after.emit({ e: "broadcast", p: lost });
-    expect(after.w.vibrations).toEqual([]);
+    expect(after.moments.buzzes).toEqual([]);
   });
 
-  it("21.7: a Lost broadcast in the End_View runs no vibrate", () => {
+  it("21.7: a Lost broadcast in the End_View runs no Scare_Buzz", () => {
     const t = setup();
     t.joined();
     t.priv(roles(["keeper"]));
     t.emit({ e: "broadcast", p: won });
     t.emit({ e: "broadcast", p: lost });
-    expect(t.w.vibrations).toEqual([]);
+    expect(t.moments.buzzes).toEqual([HAPPY_BUZZ_PATTERN]); // only the win moment, not a second buzz
   });
 
-  it("21.8: with no navigator.vibrate a Lost broadcast throws nothing and shows the End_View", () => {
-    const t = setup();
-    delete (t.w.win.navigator as Partial<Navigator>).vibrate;
+  it("21.8: with no navigator.vibrate (the shell's moments makes no buzz) a Lost broadcast throws nothing and shows the End_View", () => {
+    const moments = createFeedback({ vibrate: null, audio: silentAudio, muted: () => false });
+    const t = setup("granted", "granted", { moments });
     t.joined();
     t.priv(roles(["keeper"]));
     expect(() => t.emit({ e: "broadcast", p: lost })).not.toThrow();
     expect(t.byClass("end-view").map((e) => e.textContent)).toEqual(["Lost: EDITH"]);
   });
 
-  it("21.8: with a navigator.vibrate that throws a Lost broadcast throws nothing and shows the End_View", () => {
-    const t = setup();
-    (t.w.win.navigator as { vibrate: unknown }).vibrate = () => {
-      throw new Error("vibrate failed");
+  it("21.8: with a moments buzz that throws a Lost broadcast throws nothing and shows the End_View", () => {
+    const moments: Feedback = {
+      buzz: () => {
+        throw new Error("vibrate failed");
+      },
+      sound: () => {},
     };
+    const t = setup("granted", "granted", { moments });
     t.joined();
     t.priv(roles(["keeper"]));
     expect(() => t.emit({ e: "broadcast", p: lost })).not.toThrow();

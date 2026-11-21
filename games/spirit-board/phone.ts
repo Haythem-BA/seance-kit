@@ -7,6 +7,8 @@ import { mountTapInput } from "../../kit/inputs/tap-input.ts";
 import { mountTiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { TiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
+import type { Feedback } from "../../kit/outputs/feedback.ts";
+import { HAPPY_BUZZ_PATTERN, SCARE_BUZZ_PATTERN } from "../../kit/outputs/feedback-sounds.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
 import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
@@ -21,7 +23,7 @@ import { loadThemeFonts } from "./look/fonts.ts";
 import { CHIME, RUMBLE, STING, THUMP, WHISPER } from "./phone/phone-sounds.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look/look.ts";
 import { dialPlace } from "./phone/guide-dial.ts";
-import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SCARE_BUZZ_PATTERN, SOUND_RAMP_MS } from "./look/motion.ts";
+import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./look/motion.ts";
 import { DIAL_GEOMETRY, SPIRIT_GLASS_CLASS, SPIRIT_GLASS_LIT_CLASS, buildSeatView, clueCards, guideDial, roleHeader, spiritGlass, styleHeartButton } from "./phone/phone-parts.ts";
 import type { GuideDial } from "./phone/phone-parts.ts";
 import { flickDue } from "./phone/phone-fx.ts";
@@ -47,6 +49,8 @@ export type PhoneParts = {
   /** From the page's one Start_Tap. */
   grants: { tilt: Grant; shake: Grant };
   feedback: TapFeedback;
+  /** Shell: buzz and sound for game moments, silent while muted. */
+  moments: Feedback;
   /** The page's one AudioOut. */
   audio: AudioOut;
   /** The shell's Sound_Status. Without it the game plays no Whisper and no Sting. */
@@ -379,14 +383,23 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     });
   }
 
-  // The Scare_Buzz of a Lost Phase (21.7, 21.8): one vibration with no sound and no switch haptic.
-  // A phone without navigator.vibrate, or one that throws, shows the End_View all the same.
+  // The Scare_Buzz of a Lost Phase (21.7, 21.8): one buzz through the shell's moments, with no sound
+  // and no switch haptic. A phone without navigator.vibrate, or one that throws, shows the End_View all the same.
   function runScareBuzz(): void {
     try {
-      const nav = parts.win.navigator;
-      if (typeof nav.vibrate === "function") nav.vibrate.call(nav, [...SCARE_BUZZ_PATTERN]);
+      parts.moments.buzz(SCARE_BUZZ_PATTERN);
     } catch {
       // No vibration is not an error for the player.
+    }
+  }
+
+  // The win moment (4.1): the happy buzz and the chime, from the same handler.
+  function runWinMoment(): void {
+    try {
+      parts.moments.buzz(HAPPY_BUZZ_PATTERN);
+      parts.moments.sound("chime");
+    } catch {
+      // A failed buzz or sound is not an error for the player.
     }
   }
 
@@ -425,6 +438,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     if (step.sting) playSound(STING);
     if (step.pulse) pulse();
     if (step.scareBuzz) runScareBuzz();
+    if (step.win) runWinMoment();
   }
 
   const cancelLink = link.on((ev) => {
