@@ -57,7 +57,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
       - a Guide who is removed through the Player list stops pulling the Pointer, and the other Guide's tilt still counts (4.1, 4.2)
     - _Requirements: 2.2, 3.1, 3.2, 4.1, 4.2_
 
-  - [ ] 2.4 Keep the existing flash tests unchanged
+  - [x] 2.4 Keep the existing flash tests unchanged
     - Run the existing flash tests under `games/spirit-board/look/` (for example `flash-guard.test.ts`) and the existing `round-host.test.ts` cases. They must pass without any edit to their code or expected values
     - _Requirements: 5.1, 5.6_
 
