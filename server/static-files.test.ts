@@ -41,6 +41,7 @@ beforeAll(async () => {
   writeFileSync(join(root, "ghost-run", "index.html"), "GHOST-SCREEN");
   writeFileSync(join(root, "ghost-run", "phone", "index.html"), "GHOST-PHONE");
   writeFileSync(join(root, "phone", "index.html"), "PHONE");
+  writeFileSync(join(root, "favicon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>");
   writeFileSync(join(root, "phone", "app.js"), "console.log(1)");
   writeFileSync(join(root, "assets", "main-abc123.js"), "ASSET");
   writeFileSync(join(root, "assets", "style.css"), "body{}");
@@ -195,6 +196,12 @@ describe("serveStatic", () => {
     expect((await send("/phone/app.js")).headers["content-type"]).toBe("text/javascript; charset=utf-8");
     expect((await send("/assets/style.css")).headers["content-type"]).toBe("text/css; charset=utf-8");
     expect((await send("/assets/data.xyz")).headers["content-type"]).toBe("application/octet-stream");
+  });
+
+  it("serves /favicon.svg as image/svg+xml (Requirement 5.4)", async () => {
+    const r = await send("/favicon.svg");
+    expect(r.status).toBe(200);
+    expect(r.headers["content-type"]).toBe("image/svg+xml");
   });
 
   it("sets nosniff on every response", async () => {

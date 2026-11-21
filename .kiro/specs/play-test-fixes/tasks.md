@@ -69,8 +69,8 @@ No property-based tests are used, because the requirements name fixed values and
     - Run `vitest --run games/ghost-run` and confirm the tests pass
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.6_
 
-- [ ] 7. Favicon
-  - [ ] 7.1 Add the favicon file, the icon link on each index page, and the server MIME check
+- [x] 7. Favicon
+  - [x] 7.1 Add the favicon file, the icon link on each index page, and the server MIME check
     - Create `clients/public/favicon.svg` with a ghost or planchette drawn in `#d9b86a` on a `#07060a` square
     - Add `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` in the head of `clients/picker/index.html`, `clients/screen/index.html`, `clients/phone/index.html`, `clients/spirit-board/index.html`, `clients/spirit-board/phone/index.html`, `clients/ghost-run/index.html` and `clients/ghost-run/phone/index.html`
     - In `server/static-files.ts`, make sure `.svg` maps to `image/svg+xml`. Add the entry if it is missing
