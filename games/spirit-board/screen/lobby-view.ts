@@ -2,6 +2,7 @@
 // Colours, fonts and motion values come from the CSS variables that look.ts sets (Theme and Motion_File).
 import type { DomFrame, ShellInfo } from "./screen-frame.ts";
 import type { SeatRow } from "../host/seat-rows.ts";
+import type { GuideCount } from "../rules/rules.ts";
 
 export const LOBBY_TITLE_TEXT = "Spirit Board";
 export const LOBBY_TASK_TEXT = "A spirit is here. Find its name before the candle dies.";
@@ -29,6 +30,8 @@ export type LobbyViewParts<M extends string> = {
   shell: { drawQr(canvas: HTMLCanvasElement, text: string): void; retry(): void };
   /** The Seat_Mode options, first one selected at the start. */
   options: readonly { mode: M; label: string }[];
+  /** The Guides_Setting choices, first one selected at the start. */
+  guideOptions: readonly { count: GuideCount; label: string }[];
   onStart(): void;
 };
 
@@ -37,16 +40,44 @@ export type LobbyView<M extends string> = {
   update(lobby: LobbyData | null): void;
   /** The selected Seat_Mode (kept while the Option_Row is hidden). */
   mode(): M;
+  /** The selected Guides_Setting (kept while the Guides row is hidden). Not sent to any Phone. */
+  guides(): GuideCount;
 };
 
 export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): LobbyView<M> {
-  const { doc, shell, options, onStart } = parts;
+  const { doc, shell, options, guideOptions, onStart } = parts;
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
     const e = doc.createElement(tag);
     if (className !== undefined) e.className = className;
     if (text !== undefined) e.textContent = text;
     return e;
+  };
+
+  // The shared option-row builder: one group of native buttons with one aria-pressed, first choice selected.
+  // Both the Guides row and the Seat_Mode row are built here.
+  type Choice<V> = { value: V; label: string };
+  const optionRow = <V>(className: string, choices: readonly Choice<V>[]): { row: HTMLElement; value(): V } => {
+    let selected: V = choices[0]!.value;
+    const row = el("div", className);
+    row.setAttribute("role", "group");
+    row.style.minHeight = "var(--option-row-h)";
+    const buttons: { value: V; button: HTMLButtonElement }[] = [];
+    const sync = (): void => {
+      for (const b of buttons) b.button.setAttribute("aria-pressed", b.value === selected ? "true" : "false");
+    };
+    for (const choice of choices) {
+      const button = el("button", "option", choice.label);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        selected = choice.value;
+        sync();
+      });
+      buttons.push({ value: choice.value, button });
+      row.append(button);
+    }
+    sync();
+    return { row, value: () => selected };
   };
 
   // ---- left column ----
@@ -80,25 +111,17 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   const reserved = el("div", "reserved-row");
   reserved.style.height = "var(--option-row-h)";
 
-  let mode: M = options[0]!.mode;
-  const optionRow = el("div", "option-row");
-  optionRow.setAttribute("role", "group");
-  optionRow.style.minHeight = "var(--option-row-h)";
-  const optionButtons: { mode: M; button: HTMLButtonElement }[] = [];
-  const syncOptions = (): void => {
-    for (const o of optionButtons) o.button.setAttribute("aria-pressed", o.mode === mode ? "true" : "false");
-  };
-  for (const opt of options) {
-    const button = el("button", "option", opt.label);
-    button.type = "button";
-    button.addEventListener("click", () => {
-      mode = opt.mode;
-      syncOptions();
-    });
-    optionButtons.push({ mode: opt.mode, button });
-    optionRow.append(button);
-  }
-  syncOptions();
+  // The Guides row sits above the Seat_Mode row in the Reserved_Row; the Guides row uses `showGuidesChoice` (2 or more Human_Players), the Seat_Mode row `showSeatChoice`.
+  const guidesRow = optionRow<GuideCount>(
+    "guides-row",
+    guideOptions.map((o) => ({ value: o.count, label: o.label })),
+  );
+  reserved.append(guidesRow.row);
+  const seatRow = optionRow<M>(
+    "option-row",
+    options.map((o) => ({ value: o.mode, label: o.label })),
+  );
+  const optionRowEl = seatRow.row;
 
   const startBtn = el("button", "start", START_LABEL);
   startBtn.type = "button";
@@ -108,7 +131,7 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   serverFull.hidden = true;
   joinFailed.hidden = true;
   const middle = el("div", "lobby-middle");
-  middle.append(seatList, reserved, optionRow, startBtn, serverFull, joinFailed);
+  middle.append(seatList, reserved, optionRowEl, startBtn, serverFull, joinFailed);
 
   // ---- right column: empty, the scene canvas draws the Lobby_Candle here ----
   const right = el("div", "lobby-right");
@@ -159,7 +182,8 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
 
   return {
     root,
-    mode: () => mode,
+    mode: () => seatRow.value(),
+    guides: () => guidesRow.value(),
     update(lobby) {
       root.hidden = lobby === null;
       if (lobby === null) return;
@@ -181,7 +205,10 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
       if (changed("rows", lobby.rows)) buildRows(lobby.rows);
       if (changed("choice", lobby.showSeatChoice)) {
         // Hidden but keeps its space, out of the Tab order and out of assistive technology.
-        optionRow.style.visibility = lobby.showSeatChoice ? "visible" : "hidden";
+        optionRowEl.style.visibility = lobby.showSeatChoice ? "visible" : "hidden";
+      }
+      if (changed("guidesChoice", lobby.showGuidesChoice)) {
+        guidesRow.row.style.visibility = lobby.showGuidesChoice ? "visible" : "hidden";
       }
       if (changed("start", lobby.startEnabled)) startBtn.disabled = !lobby.startEnabled;
       if (changed("messages", { f: lobby.shell.serverFull, j: lobby.joinFailed })) {

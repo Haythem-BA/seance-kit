@@ -286,7 +286,7 @@ button:disabled, input:disabled, select:disabled {
 .reserved-row {
   flex: none;
 }
-.option-row {
+.option-row, .guides-row {
   display: flex;
   flex-direction: row;
   gap: 10px;

@@ -23,7 +23,7 @@ import { createLobbyView } from "./screen/lobby-view.ts";
 import { createRoundView, PLAY_AGAIN_LABEL } from "./screen/round-view.ts";
 import { createRoundHost } from "./host/round-host.ts";
 import type { HostLink } from "./host/round-host.ts";
-import type { Report, SeatMode } from "./rules/rules.ts";
+import type { GuideCount, Report, SeatMode } from "./rules/rules.ts";
 import { initialFrameState, stepFrame } from "./screen/screen-frame.ts";
 import type { FrameState, SceneFrame, ShellInfo } from "./screen/screen-frame.ts";
 import { SOUND_RAMP_MS } from "./look/motion.ts";
@@ -37,6 +37,13 @@ export { JOIN_FAILED_MESSAGE as JOIN_FAILED_TEXT } from "./screen/lobby-view.ts"
 export const SEAT_OPTIONS: readonly { mode: SeatMode; label: string }[] = [
   { mode: "share", label: "share roles" },
   { mode: "fill", label: "fill with Phantoms" },
+];
+
+// Task 3.2 exports this and wires the Guides_Setting into onStart.
+const GUIDE_OPTIONS: readonly { count: GuideCount; label: string }[] = [
+  { count: 1, label: "One" },
+  { count: 2, label: "Two" },
+  { count: 3, label: "Three" },
 ];
 
 export type ScreenShellParts = {
@@ -101,6 +108,7 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     doc,
     shell,
     options: SEAT_OPTIONS,
+    guideOptions: GUIDE_OPTIONS,
     onStart,
   });
   lobbyView.update(null);

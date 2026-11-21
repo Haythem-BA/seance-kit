@@ -10,6 +10,7 @@ import {
   fxReport,
   initialFx,
   playAgainShown,
+  showGuidesChoice,
   showSeatChoice,
   smoothToward,
 } from "./screen-fx.ts";
@@ -124,6 +125,12 @@ describe("smoothToward", () => {
 
   it("stays put when already at the target", () => {
     expect(smoothToward(POINTER_START, POINTER_START)).toEqual(POINTER_START);
+  });
+});
+
+describe("showGuidesChoice", () => {
+  it("is on with 2 or more Human_Players", () => {
+    for (let n = 0; n <= 8; n++) expect(showGuidesChoice(n)).toBe(n >= 2);
   });
 });
 

@@ -46,6 +46,12 @@ const OPTIONS = [
   { mode: "fill", label: "fill with Phantoms" },
 ] as const;
 
+const GUIDE_CHOICES = [
+  { count: 1, label: "One" },
+  { count: 2, label: "Two" },
+  { count: 3, label: "Three" },
+] as const;
+
 function setup() {
   const doc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
   const drawn: { canvas: unknown; text: string }[] = [];
@@ -54,6 +60,7 @@ function setup() {
     doc,
     shell: { drawQr: (canvas, text) => void drawn.push({ canvas, text }), retry: () => {} },
     options: OPTIONS,
+    guideOptions: GUIDE_CHOICES,
     onStart: () => void (starts += 1),
   });
   const root = view.root as unknown as FakeEl;
@@ -68,6 +75,7 @@ function data(over: Partial<LobbyData> = {}): LobbyData {
     rows: [1, 2, 3, 4].map((slot) => ({ slot, player: null })),
     shell: { status: "", retry: false, room: ROOM, serverFull: false },
     showSeatChoice: true,
+    showGuidesChoice: true,
     startEnabled: false,
     joinFailed: false,
     column: 300,
@@ -122,13 +130,60 @@ describe("Lobby_Screen DOM", () => {
     expect(t.view.mode()).toBe("fill");
   });
 
-  it("the Reserved_Row is empty (6.12)", () => {
+  it("the Reserved_Row holds the Guides_Option_Row only, above the Seat_Mode row (1.1)", () => {
     const t = setup();
     t.view.update(data());
     const reserved = t.find("reserved-row")[0]!;
-    expect(reserved.children).toHaveLength(0);
-    expect(reserved.textContent).toBe("");
+    expect(reserved.children).toHaveLength(1);
+    expect(reserved.children[0]!.has("guides-row")).toBe(true);
+    const middle = t.find("lobby-middle")[0]!;
+    expect(middle.children.indexOf(reserved)).toBeLessThan(middle.children.indexOf(t.find("option-row")[0]!));
   });
+
+  it("the Guides_Option_Row offers One, Two and Three, with One selected at the start (1.1, 1.2)", () => {
+    const t = setup();
+    t.view.update(data());
+    const row = t.find("guides-row")[0]!;
+    expect(row.attrs.get("role")).toBe("group");
+    expect(row.children.map((b) => b.textContent)).toEqual(["One", "Two", "Three"]);
+    expect(row.children.every((b) => b.tag === "button" && b.type === "button")).toBe(true);
+    expect(row.children.map((b) => b.attrs.get("aria-pressed"))).toEqual(["true", "false", "false"]);
+  });
+
+  it("choosing Two or Three moves the pressed state; guides() returns the choice (1.3, 1.4)", () => {
+    const t = setup();
+    t.view.update(data());
+    expect(t.view.guides()).toBe(1);
+    const buttons = t.find("guides-row")[0]!.children;
+    buttons[1]!.click();
+    expect(buttons.map((b) => b.attrs.get("aria-pressed"))).toEqual(["false", "true", "false"]);
+    expect(t.view.guides()).toBe(2);
+    buttons[2]!.click();
+    expect(buttons.map((b) => b.attrs.get("aria-pressed"))).toEqual(["false", "false", "true"]);
+    expect(t.view.guides()).toBe(3);
+  });
+
+  it("the Guides_Option_Row is hidden with visibility when showGuidesChoice is off, keeping its selection (1.6)", () => {
+    const t = setup();
+    t.view.update(data());
+    t.find("guides-row")[0]!.children[2]!.click();
+    t.view.update(data({ showGuidesChoice: false }));
+    const row = t.find("guides-row")[0]!;
+    expect(row.style.visibility).toBe("hidden");
+    expect(row.hidden).toBe(false);
+    expect(t.view.guides()).toBe(3);
+    t.view.update(data({ showGuidesChoice: true }));
+    expect(row.style.visibility).toBe("visible");
+  });
+
+  it("the Guides selection is not part of the Seat_Mode and does not change mode() (1.5)", () => {
+    const t = setup();
+    t.view.update(data());
+    t.find("guides-row")[0]!.children[1]!.click();
+    expect(t.view.mode()).toBe("share");
+    expect(t.view.guides()).toBe(2);
+  });
+
 
   it("a hidden Option_Row keeps its space and the selection (6.17)", () => {
     const t = setup();

@@ -61,7 +61,7 @@ import { lobbyCandlePlace, sceneLayout, CANDLE_DISH_H, HEART_REST_H, HEART_REST_
 import type { Box, SceneLayout } from "./scene-layout.ts";
 import { seatRows } from "../host/seat-rows.ts";
 import type { PhantomView, SeatRow } from "../host/seat-rows.ts";
-import { LOST_TEXT, WON_TEXT_PREFIX, fxFrame, fxReport, initialFx, playAgainShown, showSeatChoice, smoothToward } from "./screen-fx.ts";
+import { LOST_TEXT, WON_TEXT_PREFIX, fxFrame, fxReport, initialFx, playAgainShown, showGuidesChoice, showSeatChoice, smoothToward } from "./screen-fx.ts";
 import type { Fx } from "./screen-fx.ts";
 import type { HostView } from "../host/round-host.ts";
 import type { Phase, Report, RoundState, Vec } from "../rules/rules.ts";
@@ -196,6 +196,7 @@ export type DomFrame = {
     rows: readonly SeatRow[];
     shell: ShellInfo;
     showSeatChoice: boolean;
+    showGuidesChoice: boolean;
     startEnabled: boolean;
     joinFailed: boolean;
     column: number;
@@ -675,6 +676,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
           rows: seatRows(input.players, input.phantoms),
           shell: input.shell,
           showSeatChoice: showSeatChoice(input.humans),
+          showGuidesChoice: showGuidesChoice(input.humans),
           startEnabled: input.humans > 0 && !view.waiting,
           joinFailed: view.joinFailed,
           column: lobbyPlace.column,

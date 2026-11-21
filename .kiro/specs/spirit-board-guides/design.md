@@ -19,7 +19,7 @@ Main decisions (details in "Decisions"):
 5. **Extra Guides come from the deal order.** After the four Roles are dealt, the Guide Role goes to the first Human_Players in the deal order that do not yet hold it, until the count is reached. No random value is drawn for this, so Guide_Count of One draws exactly as before (Requirement 2.6).
 6. **Guide_Count is fixed at the Start press.** `start(mode, guides)` caps the count at the snapshot's Human_Player count. The count is kept in the waiting record, so Phantoms that join later do not change it.
 7. **No new wire message.** The Intensity_Notice already exists in `wire.ts`. The Round_Host sends it to every Guide. The Phone dial shows the phone's own tilt, not the average. The requirements do not say otherwise, and the average is only shown on the Screen.
-8. **The Guides_Option_Row reuses the Seat_Mode row's visibility.** It sits in the Reserved_Row, which already reserves the row's height, and uses the existing `showSeatChoice` flag. The row is hidden with `visibility: hidden`, so the layout does not move.
+8. **The Guides_Option_Row has its own visibility flag.** It sits in the Reserved_Row, which already reserves the row's height, and uses a new `showGuidesChoice` flag (on with 2 or more Human_Players; the Seat_Mode flag is only on with 2 or 3, so it cannot be reused). The row is hidden with `visibility: hidden`, so the layout does not move.
 
 ## Architecture
 
@@ -80,7 +80,7 @@ export function rolesOf(s, id): Role[];              // Guide when id is in s.gu
 
 - `LobbyViewParts` gets `guideOptions: readonly { count: GuideCount; label: string }[]`. The option-row code that builds the Seat_Mode row becomes a small builder that both rows use. The Guides row is appended to the existing `reserved` element, above the Seat_Mode row. Its selection starts at One.
 - `LobbyView` gets `guides(): GuideCount`. The selection is not sent to any Phone (Requirement 1.5).
-- `update`: the Guides row uses the same `showSeatChoice` flag as the Seat_Mode row (Requirement 1.6).
+- `update`: the Guides row uses a new `showGuidesChoice` flag from `screen-fx.ts` and `screen-frame.ts` (Requirement 1.6).
 - `screen.ts`: exports `GUIDE_OPTIONS` (One, Two, Three). `onStart` calls `host.start(lobbyView.mode(), lobbyView.guides())`.
 
 ## Requirement coverage

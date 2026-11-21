@@ -62,9 +62,9 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - _Requirements: 5.1, 5.6_
 
 - [ ] 3. Lobby: Guides_Option_Row and onStart
-  - [ ] 3.1 Add the Guides_Option_Row
+  - [x] 3.1 Add the Guides_Option_Row
     - In `games/spirit-board/screen/lobby-view.ts`: add a shared option-row builder that both the Seat_Mode row and the new Guides_Option_Row use. The Guides row sits in the Reserved_Row above the Seat_Mode row, with the choices One, Two and Three, and its selection starts at One
-    - The row uses the existing `showSeatChoice` flag and `visibility: hidden` when it is off, so the layout does not move. It shows in the Lobby only
+    - The row uses a new `showGuidesChoice` flag (`showGuidesChoice(humans)` in `screen-fx.ts`, true for 2 or more Human_Players, passed through `screen-frame.ts`) and `visibility: hidden` when it is off, so the layout does not move. It shows in the Lobby only
     - Add the `guideOptions` part to `LobbyViewParts` as in the design section "screen/lobby-view.ts and screen.ts"
     - Add `guides(): GuideCount` to `LobbyView`, returning the selected choice. The selection is not sent to any Phone (1.5)
     - Update `games/spirit-board/screen/lobby-view.test.ts` for the new row, its default, its visibility and `guides()` (1.1, 1.2, 1.3, 1.4, 1.5, 1.6)

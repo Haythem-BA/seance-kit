@@ -129,6 +129,11 @@ export function showSeatChoice(humans: number): boolean {
   return humans === 2 || humans === 3;
 }
 
+/** The Guides choice is offered with 2 or more Human_Players (one Human_Player always has one Guide). */
+export function showGuidesChoice(humans: number): boolean {
+  return humans >= 2;
+}
+
 export const WON_TEXT_PREFIX = "You found the spirit: ";
 export const LOST_TEXT = "The candle died";
 
