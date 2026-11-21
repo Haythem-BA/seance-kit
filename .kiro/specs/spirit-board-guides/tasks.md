@@ -23,7 +23,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - `playersChanged` moves `holders.guide` to the first remaining entry of `guides` when the Player it points at leaves, and sets it to null when `guides` is empty
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 4.4, 4.5_
 
-  - [ ] 1.4 Add the Rules unit tests
+  - [x] 1.4 Add the Rules unit tests
     - In `games/spirit-board/rules/rules.test.ts`:
       - the average over three Counted_Guides (5.2)
       - a Guide who leaves, a Guide who is not connected, and a Guide who rejoins with the same Player_Id (5.3)

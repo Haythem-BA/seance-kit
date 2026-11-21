@@ -1899,4 +1899,178 @@ describe("Requirements 2.6, 3.5, 5.5: golden values of the current Rules", () =>
       expect(s.pointer.y).toBeCloseTo(gy, 6);
     });
   });
+
+  it("5.5: with an explicit Guide_Count of One the recorded deals and the Round start are unchanged", () => {
+    for (const { mode, humans, seed, holders, rng } of DEAL_GOLDEN) {
+      const phantoms = PHANTOM_IDS.slice(0, phantomsNeeded(humans, mode));
+      const r = dealRoles(seats(humans), phantoms, mode, seedRng(seed), 1);
+      expect(r?.holders).toEqual(holders);
+      expect(r?.rng).toBe(rng);
+      expect(r?.guides).toEqual([holders.guide]);
+    }
+    const explicit = startRound({ humans: seats(2), phantoms: [], mode: "share", seed: 7, now: 5000, guides: 1 });
+    const implicit = startRound({ humans: seats(2), phantoms: [], mode: "share", seed: 7, now: 5000 });
+    expect(explicit).toEqual(implicit);
+  });
+});
+
+// ---- Several Guides, Guides who leave and the Guide cap (task 1.4) ----
+
+const HUMAN_IDS = [1, 2, 3, 4];
+
+/** A Round of `humans` Human_Players with `guides` as the Guides_Setting. Seed 42 is fixed. */
+function guidesRound(humans: number, guides: 1 | 2 | 3, mode: SeatMode = "share"): RoundState {
+  const phantoms = PHANTOM_IDS.slice(0, phantomsNeeded(humans, mode));
+  const r = startRound({ humans: seats(humans), phantoms, mode, seed: 42, now: 5000, guides });
+  if (!r.ok) throw new Error(r.why);
+  return r.state;
+}
+
+/** The Player list of the four seated humans. Ids in `gone` are not listed; ids in `dropped` are listed as dropped. */
+function humanList(gone: readonly number[] = [], dropped: readonly number[] = []) {
+  return HUMAN_IDS.filter((id) => !gone.includes(id)).map((id) => ({
+    id,
+    st: dropped.includes(id) ? "dropped" : "connected",
+  }));
+}
+
+/** Apply each Guide's Tilt_Value in order. */
+function tiltAll(s: RoundState, tilts: readonly [PlayerId, [number, number]][]): RoundState {
+  return tilts.reduce((acc, [id, t]) => applyTilt(acc, id, t), s);
+}
+
+describe("Requirements 3.4, 4.1, 4.4, 5.2, 5.3: several Guides and Guides who leave", () => {
+  it("5.2: the tilt is the componentwise average of the three Counted_Guides", () => {
+    const s0 = guidesRound(4, 3);
+    const [g0, g1, g2] = s0.guides as readonly [PlayerId, PlayerId, PlayerId];
+    expect(s0.guides).toHaveLength(3);
+
+    // A Guide with no tilt yet counts as [0, 0].
+    expect(applyTilt(s0, g0, [30, 0]).tilt).toEqual([10, 0]);
+
+    const s = tiltAll(s0, [
+      [g0, [30, 0]],
+      [g1, [0, 60]],
+      [g2, [-30, 30]],
+    ]);
+    expect(s.tilt).toEqual([0, 30]);
+  });
+
+  it("5.3: a Guide who leaves is removed from guides and tilts, and the average covers the rest", () => {
+    const s0 = guidesRound(4, 3);
+    const [g0, g1, g2] = s0.guides as readonly [PlayerId, PlayerId, PlayerId];
+    const s = tiltAll(s0, [
+      [g0, [30, 0]],
+      [g1, [0, 60]],
+      [g2, [-30, 30]],
+    ]);
+    expect(s.tilt).toEqual([0, 30]);
+
+    const left = playersChanged(s, humanList([g1]));
+    expect(left.guides).toEqual([g0, g2]);
+    expect(left.unlinked).toEqual([]);
+    expect(left.tilts[g1]).toBeUndefined();
+    expect(left.tilt).toEqual([0, 15]);
+    expect(left.holders.guide).toBe(g0);
+  });
+
+  it("5.3: a Guide who is not connected is unlinked: it stays a Guide and its tilt is left out of the average", () => {
+    const s0 = guidesRound(4, 3);
+    const [g0, g1, g2] = s0.guides as readonly [PlayerId, PlayerId, PlayerId];
+    const s = tiltAll(s0, [
+      [g0, [30, 0]],
+      [g1, [0, 60]],
+      [g2, [-30, 30]],
+    ]);
+
+    const dropped = playersChanged(s, humanList([], [g1]));
+    expect(dropped.guides).toEqual([g0, g1, g2]);
+    expect(dropped.unlinked).toEqual([g1]);
+    expect(dropped.holders).toEqual(s.holders);
+    expect(dropped.tilt).toEqual([0, 15]);
+
+    // The unlinked Guide's tilt is not counted, even when it changes.
+    expect(applyTilt(dropped, g1, [90, 90]).tilt).toEqual([0, 15]);
+  });
+
+  it("5.3: a Guide who rejoins with the same Player_Id starts at a stored tilt of [0, 0]", () => {
+    const s0 = guidesRound(4, 3);
+    const [g0, g1, g2] = s0.guides as readonly [PlayerId, PlayerId, PlayerId];
+    const s = tiltAll(s0, [
+      [g0, [30, 0]],
+      [g1, [0, 90]],
+      [g2, [-30, 30]],
+    ]);
+    expect(s.tilt).toEqual([0, 40]);
+
+    const dropped = playersChanged(s, humanList([], [g1]));
+    const rejoined = playersChanged(dropped, humanList());
+    expect(rejoined.guides).toEqual([g0, g1, g2]);
+    expect(rejoined.unlinked).toEqual([]);
+    // The old [0, 90] is forgotten: g1 counts as [0, 0] again.
+    expect(rejoined.tilts[g1]).toBeUndefined();
+    expect(rejoined.tilt).toEqual([0, 10]);
+  });
+
+  it("3.4: a tilt from a Player who is not a Guide is ignored while other Guides count", () => {
+    const s = guidesRound(4, 2);
+    const nonGuides = HUMAN_IDS.filter((id) => !s.guides.includes(id));
+    expect(nonGuides).toHaveLength(2);
+    for (const id of nonGuides) {
+      expect(applyTilt(s, id, [20, 20])).toBe(s);
+    }
+    expect(applyTilt(s, 999, [20, 20])).toBe(s);
+  });
+
+  it("4.1: when the Guide holders.guide points at leaves, holders.guide moves to the first remaining Guide and the average covers the rest", () => {
+    const s0 = guidesRound(4, 3);
+    const [g0, g1, g2] = s0.guides as readonly [PlayerId, PlayerId, PlayerId];
+    expect(s0.holders.guide).toBe(g0);
+    const s = tiltAll(s0, [
+      [g0, [90, 90]],
+      [g1, [10, 10]],
+      [g2, [30, -10]],
+    ]);
+
+    const left = playersChanged(s, humanList([g0]));
+    expect(left.holders.guide).toBe(g1);
+    expect(left.holders.seer).toBe(s.holders.seer);
+    expect(left.guides).toEqual([g1, g2]);
+    expect(left.tilts[g0]).toBeUndefined();
+    expect(left.tilt).toEqual([20, 0]);
+  });
+
+  it("4.4: when the last Guide leaves, holders.guide becomes null and the tilt is [0, 0]", () => {
+    const s0 = guidesRound(4, 1);
+    const g = s0.holders.guide as PlayerId;
+    const tilted = applyTilt(s0, g, [40, -20]);
+    expect(tilted.tilt).toEqual([40, -20]);
+
+    const gone = playersChanged(tilted, humanList([g]));
+    expect(gone.guides).toEqual([]);
+    expect(gone.holders.guide).toBeNull();
+    expect(gone.tilt).toEqual([0, 0]);
+    expect(gone.tilts).toEqual({});
+    expect(applyTilt(gone, 2, [10, 10])).toBe(gone);
+  });
+});
+
+describe("Requirements 2.1, 2.4, 5.4: the Guide cap and Phantoms", () => {
+  it("5.4: the Guide count is capped at the Human_Player count", () => {
+    expect(guidesRound(1, 3).guides).toEqual([1]);
+    expect(guidesRound(2, 3).guides).toHaveLength(2);
+    expect(guidesRound(3, 3).guides).toHaveLength(3);
+    expect(guidesRound(4, 3).guides).toHaveLength(3);
+  });
+
+  it("5.4: no Phantom is listed in guides, with either Seat_Mode", () => {
+    for (const mode of ["share", "fill"] as const) {
+      const two = guidesRound(2, 3, mode);
+      expect(two.guides).toHaveLength(2);
+      expect(two.guides.every((id) => id === 1 || id === 2)).toBe(true);
+
+      const three = guidesRound(3, 3, mode);
+      expect(three.guides.every((id) => HUMAN_IDS.slice(0, 3).includes(id))).toBe(true);
+    }
+  });
 });
