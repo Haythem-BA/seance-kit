@@ -45,7 +45,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - The default of 1 keeps `tsc` green until task 3.2 passes the value
     - _Requirements: 1.5, 2.1, 2.5_
 
-  - [ ] 2.2 Send the Guide Role and the Intensity_Notice to every Guide
+  - [x] 2.2 Send the Guide Role and the Intensity_Notice to every Guide
     - In `games/spirit-board/host/round-host.ts`: the roles loop in `deal` covers the union of `holders` and `s.guides`; the Intensity_Notice goes to every Guide in `deal`, `tick` and `replyState`
     - The initial `notice` value does not change, and the wire types in `rules/wire.ts` do not change
     - _Requirements: 2.2, 2.4, 3.2_

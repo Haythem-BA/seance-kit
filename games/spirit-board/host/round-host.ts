@@ -207,14 +207,15 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     state = s;
     lastStep = now;
 
-    // One message per Role_Holder (in ROLES order of first appearance), then one per Watcher.
+    // One message per Role_Holder or Guide (ROLES order of first appearance, then the
+    // extra Guides in deal order), then one per Watcher. Every Guide gets the Intensity_Notice.
     const holders: PlayerId[] = [];
-    for (const id of [s.holders.guide, s.holders.seer, s.holders.medium, s.holders.keeper]) {
+    for (const id of [s.holders.guide, s.holders.seer, s.holders.medium, s.holders.keeper, ...s.guides]) {
       if (id !== null && !holders.includes(id)) holders.push(id);
     }
     for (const id of holders) {
       sendTo(id, rolesMsg(rolesOf(s, id), s.holders.seer === id ? seerPart(s) : undefined));
-      if (s.holders.guide === id) {
+      if (s.guides.includes(id)) {
         const sent = intensityTwentieths(s);
         sendTo(id, intensityMsg(sent));
         notice = { sent, at: now };
@@ -297,7 +298,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     if (s.phase === "playing") {
       const r = noticeStep(notice, intensityTwentieths(s), at);
       notice = r.n;
-      if (r.send !== null) sendTo(s.holders.guide, intensityMsg(r.send));
+      if (r.send !== null) for (const id of s.guides) sendTo(id, intensityMsg(r.send));
     }
     for (const d of drivers) d.poll(at);
   }
@@ -318,7 +319,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
       const roles = rolesOf(state, to);
       if (roles.length === 0) sendTo(to, { k: "watch" });
       else {
-        const i = state.holders.guide === to ? intensityTwentieths(state) : undefined;
+        const i = state.guides.includes(to) ? intensityTwentieths(state) : undefined;
         sendTo(to, rolesMsg(roles, state.holders.seer === to ? seerPart(state) : undefined, i));
       }
     } else {
