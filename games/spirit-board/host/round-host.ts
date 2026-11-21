@@ -22,7 +22,7 @@ import {
   startRound,
   step,
 } from "../rules/rules.ts";
-import type { Phase, Report, RoundState, Seat, SeatMode } from "../rules/rules.ts";
+import type { GuideCount, Phase, Report, RoundState, Seat, SeatMode } from "../rules/rules.ts";
 import type { PhantomView } from "./seat-rows.ts";
 import { cluesMsg, intensityMsg, isStateRequest, rolesMsg, wrongMsg } from "../rules/wire.ts";
 import type { HostMsg } from "../rules/wire.ts";
@@ -61,7 +61,7 @@ export type HostView = {
 };
 
 export type RoundHost = {
-  start(mode: SeatMode): "started" | "waiting" | "ignored";
+  start(mode: SeatMode, guides?: GuideCount): "started" | "waiting" | "ignored";
   playAgain(): void;
   humans(): readonly PlayerEntry[]; // connected Players that are not own Phantoms
   phantoms(): PhantomView; // live: own Phantoms that joined; gone: every id this page kicked
@@ -143,7 +143,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   // Every Player_Id this page kicked. Ids are never reused, so it only grows.
   const goneIds = new Set<PlayerId>();
   // The Phantoms of a Start press that are still joining (Waiting), or null.
-  let waiting: { pressedAt: Ms; mode: SeatMode; snapshot: Seat[]; seats: PhantomSeat[] } | null = null;
+  let waiting: { pressedAt: Ms; mode: SeatMode; guides: GuideCount; snapshot: Seat[]; seats: PhantomSeat[] } | null = null;
   // The Phantoms of the current Round and their bot drivers.
   let roundSeats: PhantomSeat[] = [];
   let drivers: { poll(now: Ms): void }[] = [];
@@ -185,7 +185,12 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   }
 
   /** Deal for the humans of a Start press and the Phantoms (if any) that joined for it. */
-  function deal(mode: SeatMode, snapshot: readonly Seat[], phantoms: readonly PhantomSeat[]): "started" | "ignored" {
+  function deal(
+    mode: SeatMode,
+    guides: GuideCount,
+    snapshot: readonly Seat[],
+    phantoms: readonly PhantomSeat[],
+  ): "started" | "ignored" {
     noteOwnIds();
     const phantomIds: PlayerId[] = [];
     for (const ph of phantoms) {
@@ -194,7 +199,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
 
     const now = deps.now();
     const seed = Math.floor(deps.random() * 2 ** 32);
-    const started = startRound({ humans: snapshot, phantoms: phantomIds, mode, seed, now });
+    const started = startRound({ humans: snapshot, phantoms: phantomIds, mode, seed, now, guides });
     if (!started.ok) return "ignored";
 
     link.lock();
@@ -246,7 +251,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
     noteOwnIds();
     if (w.seats.every(phantomConnected)) {
       waiting = null;
-      if (deal(w.mode, w.snapshot, w.seats) === "ignored") failJoin(w);
+      if (deal(w.mode, w.guides, w.snapshot, w.seats) === "ignored") failJoin(w);
       return;
     }
     const at = deps.now();
@@ -372,15 +377,17 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
   if (link.status === "ready") onStatus("ready");
 
   return {
-    start(mode) {
+    start(mode, guides = 1) {
       if (disposed || state !== null || waiting !== null) return "ignored";
       if (link.status !== "ready" || link.room === null) return "ignored";
       const snapshot: Seat[] = humans().map((p) => ({ id: p.id, slot: p.slot }));
       if (snapshot.length === 0) return "ignored";
+      // Guide_Count: the Guides_Setting, capped at the Human_Players in this snapshot.
+      const guideCount = Math.min(guides, snapshot.length) as GuideCount;
       const need = phantomsNeeded(snapshot.length, mode);
       if (need === 0) {
         joinFailed = false;
-        return deal(mode, snapshot, []);
+        return deal(mode, guideCount, snapshot, []);
       }
       joinFailed = false;
       const seats: PhantomSeat[] = [];
@@ -398,7 +405,7 @@ export function createRoundHost(deps: RoundHostDeps): RoundHost {
           // A join that fails counts as not joined; the wait still runs the full limit.
         }
       }
-      waiting = { pressedAt: deps.now(), mode, snapshot, seats };
+      waiting = { pressedAt: deps.now(), mode, guides: guideCount, snapshot, seats };
       return "waiting";
     },
     playAgain() {

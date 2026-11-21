@@ -39,7 +39,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - _Requirements: 2.1, 2.4, 5.4_
 
 - [ ] 2. Round_Host: start with a count and send the Guide messages
-  - [ ] 2.1 Pass the Guides_Setting into start
+  - [x] 2.1 Pass the Guides_Setting into start
     - In `games/spirit-board/host/round-host.ts`: `start(mode, guides = 1)`, with `guides` kept in the `waiting` record and the `deal` next to `mode` and `snapshot`, as in the design section "host/round-host.ts"
     - The count is capped at the Human_Player count in the snapshot of the Start_Press, and is not sent to any Phone
     - The default of 1 keeps `tsc` green until task 3.2 passes the value
