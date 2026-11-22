@@ -40,6 +40,9 @@ export const PALETTE = {
   rowLine: "rgba(217, 184, 106, 0.22)",
   goldSoft: "rgba(217, 184, 106, 0.45)",
   clearBg: "rgba(0, 0, 0, 0.3)",
+  padEdge: "rgba(217, 184, 106, 0.55)",
+  padDown: "rgba(255, 190, 110, 0.12)",
+  markGlow: "rgba(255, 200, 120, 0.6)",
 } as const;
 
 /** Font family names. `body` is normal text, `caps` is small capitals (the caps style of the mockups). */

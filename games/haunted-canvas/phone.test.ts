@@ -1,0 +1,140 @@
+// @vitest-environment happy-dom
+// Tests of the Paint view of the Haunted Canvas phone part (Requirements 5.2 to 5.6). A fake link
+// records every setInput call. The DOM is happy-dom, the environment the other phone tests use.
+import { afterEach, describe, expect, it } from "vitest";
+import { voteOpenCommand } from "../../kit/inputs/commands.ts";
+import type { Grant } from "../../kit/inputs/input-mode.ts";
+import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
+import { mountHauntedCanvasPhone } from "./phone.ts";
+import { PICTURES } from "./rules/pictures.ts";
+
+type Setup = {
+  inputs: number[][];
+  send(p: unknown): void;
+  dispose(): void;
+};
+
+// Mounts the phone part with a fake link. `slot` gives the default colour (slot mod 6).
+function setup(opts: { grant?: Grant; slot?: number } = {}): Setup {
+  const inputs: number[][] = [];
+  let listener: ((ev: LinkEvent) => void) | null = null;
+  const link: Pick<PhoneLink, "on" | "setInput" | "sendEvent" | "player"> = {
+    on(fn) {
+      listener = fn;
+      return () => {
+        listener = null;
+      };
+    },
+    setInput(v) {
+      inputs.push([...v]);
+    },
+    sendEvent: () => "sent",
+    player: { room: "ROOM", id: 1, name: "Ada", slot: opts.slot ?? 0 },
+  };
+  const view = document.createElement("section");
+  document.body.replaceChildren(view);
+  const game = mountHauntedCanvasPhone({
+    doc: document,
+    win: window,
+    view,
+    link,
+    grants: { shake: opts.grant ?? "not supported" },
+    feedback: { controllerTap: () => {} },
+    now: () => 0,
+    setTimer: () => () => {},
+  });
+  return {
+    inputs,
+    send(p) {
+      listener?.({ e: "broadcast", p: p as never });
+    },
+    dispose() {
+      game.dispose();
+    },
+  };
+}
+
+function last(inputs: number[][]): number[] {
+  const v = inputs.at(-1);
+  if (v === undefined) throw new Error("no input sent");
+  return v;
+}
+
+function pad(): HTMLElement {
+  const el = document.querySelector<HTMLElement>(".hc-pad");
+  if (el === null) throw new Error("no pad");
+  return el;
+}
+
+const NAMES = PICTURES.map((p) => p.name);
+let current: Setup | null = null;
+
+afterEach(() => {
+  current?.dispose();
+  current = null;
+  document.body.replaceChildren();
+});
+
+describe("Paint view", () => {
+  it("shows the Paint view on paint and sends the first Brush_Input (5.1, 5.2, 5.5)", () => {
+    const s = setup({ slot: 7 });
+    current = s;
+    s.send({ k: "paint", pic: 0 });
+
+    expect(document.querySelector<HTMLElement>(".hc-paint")?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>(".hc-vote")?.hidden).toBe(true);
+    expect(last(s.inputs)).toEqual([0.5, 0.5, 0, 1, 1]); // slot 7 mod 6 = colour 1, Medium
+  });
+
+  it("sets down to 1 with \"Painting…\" while the pad is held, and 0 when it lifts (5.4)", () => {
+    const s = setup({ slot: 7 });
+    current = s;
+    s.send({ k: "paint", pic: 0 });
+
+    pad().dispatchEvent(new Event("pointerdown"));
+    expect(last(s.inputs)[2]).toBe(1);
+    expect(document.querySelector(".hc-pad-text")?.textContent).toBe("Painting…");
+
+    pad().dispatchEvent(new Event("pointerup"));
+    expect(last(s.inputs)[2]).toBe(0);
+  });
+
+  it("changes the colour of the next Brush_Input on a colour tap and marks it (5.5)", () => {
+    const s = setup({ slot: 7 });
+    current = s;
+    s.send({ k: "paint", pic: 0 });
+
+    document.querySelectorAll<HTMLButtonElement>(".hc-colour")[3]!.click();
+    expect(last(s.inputs)[3]).toBe(3);
+    const pressed = [...document.querySelectorAll(".hc-colour")].map((b) => b.getAttribute("aria-pressed"));
+    expect(pressed).toEqual(["false", "false", "false", "true", "false", "false"]);
+  });
+
+  it("calls center on the Point_Input for \"Center my brush\" (5.6)", () => {
+    const s = setup({ slot: 0, grant: "granted" });
+    current = s;
+    s.send({ k: "paint", pic: 0 });
+
+    // A gyro reading moves the dot away from the centre, as a sensor phone would.
+    const reading = new Event("devicemotion") as Event & { rotationRate: unknown };
+    reading.rotationRate = { beta: 0, gamma: 300 };
+    window.dispatchEvent(reading);
+    expect(last(s.inputs)[0]).not.toBe(0.5);
+
+    document.querySelector<HTMLButtonElement>(".hc-center")!.click();
+    expect(last(s.inputs)[0]).toBe(0.5);
+    expect(last(s.inputs)[1]).toBe(0.5);
+  });
+
+  it("sets down to 0 when a new vote opens (5.4)", () => {
+    const s = setup({ slot: 0 });
+    current = s;
+    s.send({ k: "paint", pic: 0 });
+    pad().dispatchEvent(new Event("pointerdown"));
+    expect(last(s.inputs)[2]).toBe(1);
+
+    s.send(voteOpenCommand(2, NAMES));
+    expect(last(s.inputs)[2]).toBe(0);
+    expect(document.querySelector<HTMLElement>(".hc-paint")?.hidden).toBe(true);
+  });
+});

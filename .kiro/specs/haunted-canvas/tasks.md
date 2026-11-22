@@ -77,7 +77,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Test in `phone/vote-view.test.ts` (jsdom): 7 cards with the names; a tap on card 3 sends `{ k: "vote", id, c: 3 }` and marks it; a tap on another card moves the mark; "Your vote:" shows the name; "Ends in" shows `left` (3.1, 3.2, 3.3)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 8.3_
 
-  - [ ] 4.2 Add the phone Paint view with the Point_Input
+  - [x] 4.2 Add the phone Paint view with the Point_Input
     - Create `phone/paint-view.ts` as in the design sections "Phone layout" and "Phone flow". On `paint`, show the Paint view, start `mountPointInput` once with `grants.shake`, and call `center()` each time. Send `brushInput` on every change. Pad down and up, colour taps, "Center my brush", fallback text and `drag`.
     - Test in `games/haunted-canvas/phone.test.ts` (jsdom, fake link): `paint` shows the view and sends `[0.5, 0.5, 0, slot mod 6, 1]`; pad down sends down 1 and "Painting…", up sends 0; a colour tap changes the colour in the next input; "Center my brush" calls center; a new `vote-open` sets down 0 (5.2–5.6)
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 7.5_

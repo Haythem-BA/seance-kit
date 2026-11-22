@@ -165,6 +165,121 @@ button:not(.hc-vote-card) {
 button:not(.hc-vote-card):disabled {
   opacity: 0.5;
 }
+.hc-paint {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  flex: 1;
+}
+.hc-paint-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hc-paint-text {
+  min-width: 0;
+}
+.hc-paint-head {
+  margin: 0;
+  font-family: ${caps};
+  font-size: 14px;
+  letter-spacing: 3px;
+  color: ${PALETTE.goldMuted};
+  overflow-wrap: anywhere;
+}
+.hc-paint-name {
+  margin: 0;
+  font-family: ${caps};
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: 2px;
+  color: ${PALETTE.gold};
+  overflow-wrap: anywhere;
+}
+button.hc-gear {
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  flex: 0 0 56px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+}
+.hc-colours {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  justify-items: center;
+}
+button.hc-colour {
+  width: 100%;
+  max-width: 84px;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid ${PALETTE.inkDeep};
+  background: var(--swatch);
+}
+button.hc-colour[aria-pressed="true"] {
+  box-shadow: 0 0 0 4px ${PALETTE.goldLight}, 0 0 26px ${PALETTE.markGlow};
+}
+.hc-pad {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px dashed ${PALETTE.padEdge};
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  text-align: center;
+}
+.hc-pad.down {
+  border: 2px solid ${PALETTE.goldLight};
+  background: ${PALETTE.padDown};
+}
+.hc-pad-dot {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  box-shadow: 0 0 0 3px #f6e2b0, 0 0 24px rgba(255, 200, 120, 0.5);
+  pointer-events: none;
+}
+.hc-pad-text,
+.hc-pad-line {
+  position: relative;
+  pointer-events: none;
+  margin: 0;
+}
+.hc-pad-text {
+  font-family: ${caps};
+  font-size: 30px;
+  line-height: 34px;
+  letter-spacing: 2px;
+  color: ${PALETTE.goldLight};
+}
+.hc-pad-line {
+  font-style: italic;
+  font-size: 17px;
+  line-height: 22px;
+  color: ${PALETTE.goldMuted};
+}
+button.hc-center {
+  font-size: 22px;
+}
 `;
 }
 

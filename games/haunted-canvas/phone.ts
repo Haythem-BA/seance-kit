@@ -1,9 +1,12 @@
-// The Phone part of Haunted Canvas. Task 4.1: the Vote view and the waiting line. The paint
-// message is parsed but not shown yet (task 4.2 adds the Paint view).
-// Messages that cannot be parsed are ignored (Requirement 8.3).
+// The Phone part of Haunted Canvas: the waiting line, the Vote view (task 4.1) and the Paint view
+// (task 4.2). Messages that cannot be parsed are ignored (Requirement 8.3).
 import { parseCommand } from "../../kit/inputs/commands.ts";
 import type { OpenVote, VoteStep } from "../../kit/inputs/open-vote.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
+import { mountPointInput } from "../../kit/inputs/point-input.ts";
+import type { PointInput } from "../../kit/inputs/point-input.ts";
+import type { PointValue } from "../../kit/inputs/point.ts";
+import type { InputMode } from "../../kit/inputs/input-mode.ts";
 import { createVoteInput } from "../../kit/inputs/vote-input.ts";
 import type { VoteInput } from "../../kit/inputs/vote-input.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
@@ -12,7 +15,11 @@ import type { Json, Ms } from "../../kit/sync/messages.ts";
 import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPhoneStyle } from "./look/phone-style.ts";
+import { createPaintView } from "./phone/paint-view.ts";
 import { createVoteView } from "./phone/vote-view.ts";
+import { brushInput, DEFAULT_SIZE, defaultColour } from "./rules/brush.ts";
+import type { Brush } from "./rules/brush.ts";
+import { PICTURES } from "./rules/pictures.ts";
 import { parseGameMessage } from "./rules/messages.ts";
 
 const WAITING_TEXT = "Waiting for the screen…";
@@ -40,7 +47,7 @@ export type HauntedCanvasPhoneParts = {
 };
 
 export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispose(): void } {
-  const { doc, view, link, feedback } = parts;
+  const { doc, win, view, link, feedback, grants, now, setTimer } = parts;
   view.classList.add("hc-phone-view");
 
   const waiting = doc.createElement("p");
@@ -53,14 +60,91 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
     sendEvent: (p) => link.sendEvent(p),
     feedback,
   });
-  view.replaceChildren(waiting, voteScreen.element);
 
-  // The Vote view shows while a vote is open. The waiting line shows otherwise.
+  // The Brush of this phone. The colour starts from the slot (Requirement 5.5).
+  const brush: Brush = {
+    x: 0.5,
+    y: 0.5,
+    down: false,
+    colour: defaultColour(link.player?.slot ?? 0),
+    size: DEFAULT_SIZE,
+  };
+  let painting = false; // the Paint view shows and Brush_Input is sent
+  let fallback = false; // a fallback mode: the pad says "Drag to paint"
+  let point: PointInput | null = null; // started once, on the first `paint`
+
+  // Sends the Brush_Input. Only while the Paint view shows.
+  const update = (): void => {
+    if (!painting) return;
+    paintScreen.render(brush, fallback);
+    link.setInput(brushInput(brush));
+  };
+
+  const paintScreen = createPaintView(doc, {
+    onColour(c) {
+      brush.colour = c;
+      update();
+    },
+    onDown(down) {
+      if (!painting) return;
+      brush.down = down;
+      update();
+    },
+    onDrag(dx, dy, width, height) {
+      if (!painting || !fallback) return;
+      point?.drag(dx, dy, width, height);
+    },
+    onCenter() {
+      point?.center();
+    },
+    onGear() {
+      // The Settings_Sheet comes in task 4.3.
+    },
+  });
+  paintScreen.setPlayerName(link.player?.name ?? null);
+
+  view.replaceChildren(waiting, voteScreen.element, paintScreen.element);
+
+  // The Vote view shows while a vote is open, the Paint view while painting, the waiting line otherwise.
   const showCurrent = (): void => {
     const open = voteInput.state.open !== null;
-    voteScreen.element.hidden = !open;
-    waiting.hidden = open;
+    paintScreen.element.hidden = !painting;
+    voteScreen.element.hidden = painting || !open;
+    waiting.hidden = painting || open;
   };
+
+  // Leaving the Paint view: the down flag goes to 0 and that value is sent once.
+  const leavePaint = (): void => {
+    if (!painting) return;
+    brush.down = false;
+    painting = false;
+    link.setInput(brushInput(brush));
+    showCurrent();
+  };
+
+  const onMode = (m: InputMode): void => {
+    fallback = m !== "sensor";
+    update();
+  };
+
+  const onPoint = (p: PointValue): void => {
+    brush.x = p[0];
+    brush.y = p[1];
+    update();
+  };
+
+  const showPaint = (pic: number): void => {
+    paintScreen.setPicture(PICTURES[pic]?.name ?? null);
+    painting = true;
+    if (point === null) {
+      point = mountPointInput(win, { grant: grants.shake, now, setTimer, onPoint, onMode });
+    }
+    brush.down = false;
+    point.center();
+    showCurrent();
+    update();
+  };
+
   showCurrent();
 
   const applyStep = (step: VoteStep): void => {
@@ -76,17 +160,24 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
     const game = parseGameMessage(p);
     if (game !== null) {
       if (game.k === "left") voteScreen.setSeconds(game.s);
-      // `paint` changes nothing until the Paint view exists (task 4.2).
+      if (game.k === "paint") showPaint(game.pic);
       return;
     }
     const cmd = parseCommand(p);
     if (!cmd.ok) return;
     const value = cmd.value;
-    if (value.k === "vote-open" || value.k === "vote-close") applyStep(value);
+    if (value.k === "vote-open") {
+      leavePaint();
+      applyStep(value);
+    } else if (value.k === "vote-close") {
+      applyStep(value);
+    }
   };
 
   const cancel = link.on((ev: LinkEvent) => {
     if (ev.e === "joined") {
+      paintScreen.setPlayerName(ev.name);
+      leavePaint();
       voteScreen.setName(ev.name);
       applyStep({ k: "joined" });
       return;
@@ -98,6 +189,9 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
   return {
     dispose() {
       cancel();
+      point?.stop();
+      point = null;
+      painting = false;
       view.replaceChildren();
     },
   };
