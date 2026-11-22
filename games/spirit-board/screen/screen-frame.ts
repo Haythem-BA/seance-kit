@@ -197,6 +197,7 @@ export type DomFrame = {
     shell: ShellInfo;
     showSeatChoice: boolean;
     showGuidesChoice: boolean;
+    humans: number; // connected Human_Players; the Guides choices above this count are disabled
     startEnabled: boolean;
     joinFailed: boolean;
     column: number;
@@ -677,6 +678,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
           shell: input.shell,
           showSeatChoice: showSeatChoice(input.humans),
           showGuidesChoice: showGuidesChoice(input.humans),
+          humans: input.humans,
           startEnabled: input.humans > 0 && !view.waiting,
           joinFailed: view.joinFailed,
           column: lobbyPlace.column,

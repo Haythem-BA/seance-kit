@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLobbyView, JOIN_FAILED_MESSAGE, SERVER_FULL_MESSAGE } from "./lobby-view.ts";
+import { createLobbyView, GUIDES_HINT_TEXT, GUIDES_LABEL_TEXT, JOIN_FAILED_MESSAGE, SEAT_LABEL_TEXT, SERVER_FULL_MESSAGE } from "./lobby-view.ts";
 import type { LobbyData } from "./lobby-view.ts";
 
 type Listener = () => void;
@@ -47,9 +47,9 @@ const OPTIONS = [
 ] as const;
 
 const GUIDE_CHOICES = [
-  { count: 1, label: "One" },
-  { count: 2, label: "Two" },
-  { count: 3, label: "Three" },
+  { count: 1, label: "1 player" },
+  { count: 2, label: "2 players" },
+  { count: 3, label: "3 players" },
 ] as const;
 
 function setup() {
@@ -76,6 +76,7 @@ function data(over: Partial<LobbyData> = {}): LobbyData {
     shell: { status: "", retry: false, room: ROOM, serverFull: false },
     showSeatChoice: true,
     showGuidesChoice: true,
+    humans: 4,
     startEnabled: false,
     joinFailed: false,
     column: 300,
@@ -130,26 +131,105 @@ describe("Lobby_Screen DOM", () => {
     expect(t.view.mode()).toBe("fill");
   });
 
-  it("the Reserved_Row holds the Guides_Option_Row only, above the Seat_Mode row (1.1)", () => {
+  it("the Reserved_Row holds the Guides block only, above the Seat_Mode block (1.1)", () => {
     const t = setup();
     t.view.update(data());
     const reserved = t.find("reserved-row")[0]!;
     expect(reserved.children).toHaveLength(1);
-    expect(reserved.children[0]!.has("guides-row")).toBe(true);
+    expect(reserved.children[0]!.has("guides-block")).toBe(true);
+    expect(reserved.style.height).toBeUndefined();
     const middle = t.find("lobby-middle")[0]!;
-    expect(middle.children.indexOf(reserved)).toBeLessThan(middle.children.indexOf(t.find("option-row")[0]!));
+    expect(middle.children.indexOf(reserved)).toBeLessThan(middle.children.indexOf(t.find("seat-block")[0]!));
   });
 
-  it("the Guides_Option_Row offers One, Two and Three, with One selected at the start (1.1, 1.2)", () => {
+  it("the Guides_Option_Row offers 1 player, 2 players and 3 players, with 1 player selected at the start (1.1, 1.2)", () => {
     const t = setup();
     t.view.update(data());
     const row = t.find("guides-row")[0]!;
     expect(row.attrs.get("role")).toBe("group");
-    expect(row.children.map((b) => b.textContent)).toEqual(["One", "Two", "Three"]);
+    expect(row.children.map((b) => b.textContent)).toEqual(["1 player", "2 players", "3 players"]);
     expect(row.children.every((b) => b.tag === "button" && b.type === "button")).toBe(true);
     expect(row.children.map((b) => b.attrs.get("aria-pressed"))).toEqual(["true", "false", "false"]);
   });
 
+  it("the Guides block has the label above the row and the hint below it (1.7)", () => {
+    const t = setup();
+    t.view.update(data());
+    const block = t.find("guides-block")[0]!;
+    expect(block.children.map((c) => c.textContent)).toEqual([GUIDES_LABEL_TEXT, "", GUIDES_HINT_TEXT]);
+    expect(block.children[0]!.has("guides-label")).toBe(true);
+    expect(block.children[1]!.has("guides-row")).toBe(true);
+    expect(block.children[block.children.length - 1]!.has("guides-hint")).toBe(true);
+    expect(block.children[0]!.style.fontFamily).toBe("var(--f-body)");
+    expect(block.children[0]!.style.color).toBe("var(--c-gold)");
+  });
+
+  it("the Seat_Mode block has the label 'Fewer than 4 players?' above the unchanged row (1.7)", () => {
+    const t = setup();
+    t.view.update(data());
+    const block = t.find("seat-block")[0]!;
+    expect(block.children.map((c) => c.textContent)).toEqual([SEAT_LABEL_TEXT, ""]);
+    expect(block.children[1]!.has("option-row")).toBe(true);
+    expect(block.children[1]!.children.map((b) => b.textContent)).toEqual(["share roles", "fill with Phantoms"]);
+  });
+
+  it("the Guides and Seat_Mode blocks are hidden with visibility, labels and hint included (1.7)", () => {
+    const t = setup();
+    t.view.update(data({ showGuidesChoice: false, showSeatChoice: false }));
+    expect(t.find("guides-block")[0]!.style.visibility).toBe("hidden");
+    expect(t.find("seat-block")[0]!.style.visibility).toBe("hidden");
+    t.view.update(data({ showGuidesChoice: true, showSeatChoice: true }));
+    expect(t.find("guides-block")[0]!.style.visibility).toBe("visible");
+    expect(t.find("seat-block")[0]!.style.visibility).toBe("visible");
+  });
+
+  it("with 4 humans no Guides choice is disabled (1.8)", () => {
+    const t = setup();
+    t.view.update(data({ humans: 4 }));
+    expect(t.find("guides-row")[0]!.children.map((b) => b.disabled)).toEqual([false, false, false]);
+  });
+
+  it("with 2 humans the 3 players choice is disabled and can not be clicked (1.8)", () => {
+    const t = setup();
+    t.view.update(data({ humans: 2 }));
+    const buttons = t.find("guides-row")[0]!.children;
+    expect(buttons.map((b) => b.disabled)).toEqual([false, false, true]);
+    buttons[2]!.click();
+    expect(buttons.map((b) => b.attrs.get("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(t.view.guides()).toBe(1);
+  });
+
+  it("with 1 human only 1 player is enabled, and the selected 3 players falls back to 1 player (1.9)", () => {
+    const t = setup();
+    t.view.update(data({ humans: 4 }));
+    t.find("guides-row")[0]!.children[2]!.click();
+    expect(t.view.guides()).toBe(3);
+    t.view.update(data({ humans: 1 }));
+    const buttons = t.find("guides-row")[0]!.children;
+    expect(buttons.map((b) => b.disabled)).toEqual([false, true, true]);
+    expect(buttons.map((b) => b.attrs.get("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(t.view.guides()).toBe(1);
+  });
+
+  it("when 3 is selected and 2 humans remain, the selection falls back to 2 players, the highest enabled (1.9)", () => {
+    const t = setup();
+    t.view.update(data({ humans: 4 }));
+    t.find("guides-row")[0]!.children[2]!.click();
+    t.view.update(data({ humans: 2 }));
+    expect(t.view.guides()).toBe(2);
+    const buttons = t.find("guides-row")[0]!.children;
+    expect(buttons.map((b) => b.attrs.get("aria-pressed"))).toEqual(["false", "true", "false"]);
+    expect(buttons.map((b) => b.disabled)).toEqual([false, false, true]);
+  });
+
+  it("a Guides choice is enabled again when more humans join, and the selection stays where it fell back (1.8)", () => {
+    const t = setup();
+    t.view.update(data({ humans: 1 }));
+    t.view.update(data({ humans: 3 }));
+    const buttons = t.find("guides-row")[0]!.children;
+    expect(buttons.map((b) => b.disabled)).toEqual([false, false, false]);
+    expect(t.view.guides()).toBe(1);
+  });
   it("choosing Two or Three moves the pressed state; guides() returns the choice (1.3, 1.4)", () => {
     const t = setup();
     t.view.update(data());
@@ -163,17 +243,17 @@ describe("Lobby_Screen DOM", () => {
     expect(t.view.guides()).toBe(3);
   });
 
-  it("the Guides_Option_Row is hidden with visibility when showGuidesChoice is off, keeping its selection (1.6)", () => {
+  it("the Guides block is hidden with visibility when showGuidesChoice is off, keeping its selection (1.6)", () => {
     const t = setup();
     t.view.update(data());
     t.find("guides-row")[0]!.children[2]!.click();
     t.view.update(data({ showGuidesChoice: false }));
-    const row = t.find("guides-row")[0]!;
-    expect(row.style.visibility).toBe("hidden");
-    expect(row.hidden).toBe(false);
+    const block = t.find("guides-block")[0]!;
+    expect(block.style.visibility).toBe("hidden");
+    expect(block.hidden).toBe(false);
     expect(t.view.guides()).toBe(3);
     t.view.update(data({ showGuidesChoice: true }));
-    expect(row.style.visibility).toBe("visible");
+    expect(block.style.visibility).toBe("visible");
   });
 
   it("the Guides selection is not part of the Seat_Mode and does not change mode() (1.5)", () => {
@@ -190,13 +270,13 @@ describe("Lobby_Screen DOM", () => {
     t.view.update(data());
     t.find("option-row")[0]!.children[1]!.click();
     t.view.update(data({ showSeatChoice: false }));
-    const row = t.find("option-row")[0]!;
-    expect(row.style.visibility).toBe("hidden");
-    expect(row.hidden).toBe(false);
-    expect(row.style.display).toBeUndefined();
+    const block = t.find("seat-block")[0]!;
+    expect(block.style.visibility).toBe("hidden");
+    expect(block.hidden).toBe(false);
+    expect(t.find("option-row")[0]!.style.display).toBeUndefined();
     expect(t.view.mode()).toBe("fill");
     t.view.update(data({ showSeatChoice: true }));
-    expect(row.style.visibility).toBe("visible");
+    expect(block.style.visibility).toBe("visible");
   });
 
   it("every part of the Lobby_Screen is present (6.1)", () => {

@@ -11,6 +11,9 @@ export const RULE_LINE_TEXTS = [
   "Another moves the pointer from what is said.",
   "Spell the ghost's name before the candle dies.",
 ] as const;
+export const GUIDES_LABEL_TEXT = "Who moves the planchette?";
+export const GUIDES_HINT_TEXT = "More hands: they must tilt together.";
+export const SEAT_LABEL_TEXT = "Fewer than 4 players?";
 export const SCAN_TEXT = "Scan to join";
 export const ROOM_CODE_LABEL = "Room code";
 export const EMPTY_SEAT_TEXT = "Empty seat";
@@ -57,7 +60,10 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   // The shared option-row builder: one group of native buttons with one aria-pressed, first choice selected.
   // Both the Guides row and the Seat_Mode row are built here.
   type Choice<V> = { value: V; label: string };
-  const optionRow = <V>(className: string, choices: readonly Choice<V>[]): { row: HTMLElement; value(): V } => {
+  const optionRow = <V>(
+    className: string,
+    choices: readonly Choice<V>[],
+  ): { row: HTMLElement; value(): V; select(v: V): void; setDisabled(v: V, off: boolean): void } => {
     let selected: V = choices[0]!.value;
     const row = el("div", className);
     row.setAttribute("role", "group");
@@ -70,6 +76,7 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
       const button = el("button", "option", choice.label);
       button.type = "button";
       button.addEventListener("click", () => {
+        if (button.disabled) return;
         selected = choice.value;
         sync();
       });
@@ -77,7 +84,27 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
       row.append(button);
     }
     sync();
-    return { row, value: () => selected };
+    return {
+      row,
+      value: () => selected,
+      select(v: V) {
+        selected = v;
+        sync();
+      },
+      setDisabled(v: V, off: boolean) {
+        for (const b of buttons) if (b.value === v) b.button.disabled = off;
+      },
+    };
+  };
+
+  // A small caption or hint above or below an option row. Font and colour come from the Theme variables.
+  const caption = (className: string, text: string, colour: string): HTMLElement => {
+    const p = el("p", className, text);
+    p.style.color = colour;
+    p.style.fontFamily = "var(--f-body)";
+    p.style.fontSize = "clamp(0.8rem, 1vw, 1rem)";
+    p.style.margin = "0";
+    return p;
   };
 
   // ---- left column ----
@@ -109,19 +136,28 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   // ---- middle column ----
   const seatList = el("ul", "seat-rows");
   const reserved = el("div", "reserved-row");
-  reserved.style.height = "var(--option-row-h)";
 
-  // The Guides row sits above the Seat_Mode row in the Reserved_Row; the Guides row uses `showGuidesChoice` (2 or more Human_Players), the Seat_Mode row `showSeatChoice`.
+  // Each row sits in a block with its label (and hint). The Guides block sits above the Seat_Mode block in the
+  // Reserved_Row. The Guides block uses `showGuidesChoice` (2 or more Human_Players), the Seat_Mode block `showSeatChoice`.
   const guidesRow = optionRow<GuideCount>(
     "guides-row",
     guideOptions.map((o) => ({ value: o.count, label: o.label })),
   );
-  reserved.append(guidesRow.row);
+  const guidesBlock = el("div", "guides-block");
+  guidesBlock.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px";
+  guidesBlock.append(
+    caption("guides-label", GUIDES_LABEL_TEXT, "var(--c-gold)"),
+    guidesRow.row,
+    caption("guides-hint", GUIDES_HINT_TEXT, "var(--c-cream)"),
+  );
+  reserved.append(guidesBlock);
   const seatRow = optionRow<M>(
     "option-row",
     options.map((o) => ({ value: o.mode, label: o.label })),
   );
-  const optionRowEl = seatRow.row;
+  const seatBlock = el("div", "seat-block");
+  seatBlock.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px";
+  seatBlock.append(caption("seat-label", SEAT_LABEL_TEXT, "var(--c-gold)"), seatRow.row);
 
   const startBtn = el("button", "start", START_LABEL);
   startBtn.type = "button";
@@ -131,7 +167,7 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   serverFull.hidden = true;
   joinFailed.hidden = true;
   const middle = el("div", "lobby-middle");
-  middle.append(seatList, reserved, optionRowEl, startBtn, serverFull, joinFailed);
+  middle.append(seatList, reserved, seatBlock, startBtn, serverFull, joinFailed);
 
   // ---- right column: empty, the scene canvas draws the Lobby_Candle here ----
   const right = el("div", "lobby-right");
@@ -205,10 +241,18 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
       if (changed("rows", lobby.rows)) buildRows(lobby.rows);
       if (changed("choice", lobby.showSeatChoice)) {
         // Hidden but keeps its space, out of the Tab order and out of assistive technology.
-        optionRowEl.style.visibility = lobby.showSeatChoice ? "visible" : "hidden";
+        seatBlock.style.visibility = lobby.showSeatChoice ? "visible" : "hidden";
       }
       if (changed("guidesChoice", lobby.showGuidesChoice)) {
-        guidesRow.row.style.visibility = lobby.showGuidesChoice ? "visible" : "hidden";
+        guidesBlock.style.visibility = lobby.showGuidesChoice ? "visible" : "hidden";
+      }
+      if (changed("humans", lobby.humans)) {
+        // A Guides choice above the Human_Players count is disabled. A higher selection falls back to the
+        // highest enabled choice (Requirements 1.8, 1.9). With no enabled choice, the selection stays as it is.
+        const counts = guideOptions.map((o) => o.count);
+        for (const count of counts) guidesRow.setDisabled(count, count > lobby.humans);
+        const enabled = counts.filter((count) => count <= lobby.humans);
+        if (enabled.length > 0 && guidesRow.value() > lobby.humans) guidesRow.select(enabled.reduce((a, b) => (b > a ? b : a)));
       }
       if (changed("start", lobby.startEnabled)) startBtn.disabled = !lobby.startEnabled;
       if (changed("messages", { f: lobby.shell.serverFull, j: lobby.joinFailed })) {

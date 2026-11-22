@@ -61,7 +61,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - Run the existing flash tests under `games/spirit-board/look/` (for example `flash-guard.test.ts`) and the existing `round-host.test.ts` cases. They must pass without any edit to their code or expected values
     - _Requirements: 5.1, 5.6_
 
-- [ ] 3. Lobby: Guides_Option_Row and onStart
+- [x] 3. Lobby: Guides_Option_Row and onStart
   - [x] 3.1 Add the Guides_Option_Row
     - In `games/spirit-board/screen/lobby-view.ts`: add a shared option-row builder that both the Seat_Mode row and the new Guides_Option_Row use. The Guides row sits in the Reserved_Row above the Seat_Mode row, with the choices One, Two and Three, and its selection starts at One
     - The row uses a new `showGuidesChoice` flag (`showGuidesChoice(humans)` in `screen-fx.ts`, true for 2 or more Human_Players, passed through `screen-frame.ts`) and `visibility: hidden` when it is off, so the layout does not move. It shows in the Lobby only
@@ -76,7 +76,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - If `games/spirit-board/screen.test.ts` covers `onStart`, update it for the new argument
     - _Requirements: 1.4, 1.5, 2.1_
 
-  - [ ] 3.3 Add the Lobby labels and disable Guides choices above the player count
+  - [x] 3.3 Add the Lobby labels and disable Guides choices above the player count
     - In `games/spirit-board/screen.ts`: change the `GUIDE_OPTIONS` labels to "1 player", "2 players", "3 players" (replaces One, Two, Three from 3.1 and 3.2)
     - In `games/spirit-board/screen/lobby-view.ts`: wrap each row in a block. Guides block: label "Who moves the planchette?", the row, hint "More hands: they must tilt together.". Seat_Mode block: label "Fewer than 4 players?", the row (buttons unchanged). Hide with `visibility: hidden` on the block. Remove the fixed height of `reserved` so the labels fit. Use `--f-body` and Theme colours (see `look/look.ts`), small text, no new effect
     - Add `humans: number` to `DomFrame.lobby` in `screen-frame.ts`. In `update`, disable each Guides button whose count is higher than `humans`, and when the selected count is higher, select the highest enabled one. Use the existing `button:disabled` look

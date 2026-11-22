@@ -330,8 +330,8 @@ function setup(
     shellInfo,
     start: () => find("start"),
     seatChoice: () => find("option-row"),
-    /** The Option_Row is hidden with `visibility: hidden`; it keeps its space (6.17). */
-    choiceHidden: () => find("option-row").style.visibility === "hidden",
+    /** The Seat_Mode block (its label and Option_Row) is hidden with `visibility: hidden`; it keeps its space (6.17). */
+    choiceHidden: () => find("seat-block").style.visibility === "hidden",
     lobbyHidden: () => find("lobby").hidden,
     seatRows: () => app.all().filter((e) => e.className === "seat-row"),
     canvas: () => find("board"),

@@ -40,9 +40,9 @@ export const SEAT_OPTIONS: readonly { mode: SeatMode; label: string }[] = [
 ];
 
 export const GUIDE_OPTIONS: readonly { count: GuideCount; label: string }[] = [
-  { count: 1, label: "One" },
-  { count: 2, label: "Two" },
-  { count: 3, label: "Three" },
+  { count: 1, label: "1 player" },
+  { count: 2, label: "2 players" },
+  { count: 3, label: "3 players" },
 ];
 
 export type ScreenShellParts = {
