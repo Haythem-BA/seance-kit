@@ -32,6 +32,13 @@ export const PALETTE = {
   cardInset: "rgba(110, 70, 20, 0.3)",
   vignetteClear: "rgba(0, 0, 0, 0)",
   vignetteDark: "rgba(0, 0, 0, 0.65)",
+  paperShade: "rgba(0, 0, 0, 0.8)",
+  paperInset: "rgba(110, 70, 20, 0.35)",
+  paintVignette: "rgba(0, 0, 0, 0.6)",
+  tagBg: "rgba(20, 10, 4, 0.82)",
+  rowLine: "rgba(217, 184, 106, 0.22)",
+  goldSoft: "rgba(217, 184, 106, 0.45)",
+  clearBg: "rgba(0, 0, 0, 0.3)",
 } as const;
 
 /** Font family names. `body` is normal text, `caps` is small capitals (the caps style of the mockups). */

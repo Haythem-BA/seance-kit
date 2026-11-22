@@ -59,14 +59,14 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - a gone player's Brush is removed (7.4)
     - _Requirements: 4.5, 7.1, 7.2, 7.3, 7.4, 8.2_
 
-- [ ] 3. Screen views
+- [x] 3. Screen views
   - [x] 3.1 Add the screen stage and the Pick view
     - Create `screen/stage.ts` (`fitStage`), `look/screen-style.ts` and `screen/pick-view.ts` as in the design section "Screen layout", Pick view. Build the cards from `PICTURES` with `createElementNS`. Draw the QR with `shell.drawQr` and the Room_Code from `shell.info()`, like `games/ghost-run/screen/lobby-view.ts`.
     - In `screen.ts`, replace the stub: inject the style and fonts, create the Canvas_Host (`now`, `every` from `win`, `Math.random`), and show the Pick view in phase `"vote"`, updated on `onChange`. The phase `"paint"` can show an empty stage until task 3.2.
     - Test in `screen/pick-view.test.ts` (jsdom): 7 cards in list order; one vote dot per vote in the voter's colour; the lead class on the leaders; "Waiting for a vote" before the first vote and the seconds after (2.1, 2.2, 2.3)
     - _Requirements: 2.1, 2.2, 2.3, 8.4_
 
-  - [ ] 3.2 Add the screen Paint view
+  - [x] 3.2 Add the screen Paint view
     - Create `screen/paint-layer.ts` (`smoothToward`, `paintSegment`, `clearLayer`) and `screen/paint-view.ts` as in the design section "Screen layout", Paint view and "Frame loop". In `screen.ts`, show the Paint view in phase `"paint"` and run the `requestAnimationFrame` loop only in that phase. Wire "New picture" to `host.newPicture()` and "Clear all" to `host.clearAll()`; clear the layer when `view.clears` changes.
     - Test in `screen/paint-layer.test.ts`: `smoothToward` moves part of the way and never past the target; a 0 ms frame does not move (4.4). `paintSegment` calls `moveTo`, `lineTo` and `stroke` with the colour, width and round cap on a recording fake context (4.3).
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 7.1, 7.2, 7.4_
