@@ -28,4 +28,13 @@ export const GAMES: readonly GameEntry[] = [
     status: "live",
     href: "/ghost-run/",
   },
+  {
+    id: "haunted-canvas",
+    name: "Haunted Canvas",
+    line: "Paint one picture together",
+    picture:
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#d9b86a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10 C16 10 10 22 10 34 C10 46 20 54 30 52 C36 51 36 46 33 42 C30 38 34 34 40 34 H46 C52 34 54 30 54 24 C54 16 44 10 32 10 Z"/><circle cx="20" cy="30" r="3" stroke="#a8833f"/><circle cx="30" cy="22" r="3" stroke="#a8833f"/><circle cx="42" cy="22" r="3" stroke="#a8833f"/></svg>',
+    status: "live",
+    href: "/haunted-canvas/",
+  },
 ];

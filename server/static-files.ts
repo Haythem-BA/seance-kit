@@ -23,13 +23,16 @@ const MIME: Readonly<Record<string, string>> = {
 };
 
 // Exact paths that get a 301 to the same path plus "/" (query string unchanged):
-// "/phone", "/spirit-board", "/spirit-board/phone", "/ghost-run" and "/ghost-run/phone".
+// "/phone", "/spirit-board", "/spirit-board/phone", "/ghost-run", "/ghost-run/phone",
+// "/haunted-canvas" and "/haunted-canvas/phone".
 const REDIRECTED_PATHS: ReadonlySet<string> = new Set([
   "/phone",
   "/spirit-board",
   "/spirit-board/phone",
   "/ghost-run",
   "/ghost-run/phone",
+  "/haunted-canvas",
+  "/haunted-canvas/phone",
 ]);
 
 const ASSET_CACHE = "public, max-age=31536000, immutable";

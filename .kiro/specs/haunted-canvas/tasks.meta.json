@@ -12,6 +12,25 @@
         "chatSessionId": "sess_4ae10831-7d41-41d9-9436-357295350713",
         "timestamp": 1795386920054
       }
+    ],
+    "1.2 Register the game and add the page entries": [
+      {
+        "executionId": "a3af9d2a-1584-4ce2-9087-8466de028a57",
+        "chatSessionId": "sess_e9b14e36-bf9e-47b1-88dd-4eb201677c52",
+        "timestamp": 1795387043517
+      },
+      {
+        "executionId": "a3af9d2a-1584-4ce2-9087-8466de028a57",
+        "chatSessionId": "sess_e9b14e36-bf9e-47b1-88dd-4eb201677c52",
+        "timestamp": 1795387145025
+      }
+    ],
+    "1. Game folder, rules and registration": [
+      {
+        "executionId": "a3af9d2a-1584-4ce2-9087-8466de028a57",
+        "chatSessionId": "sess_e9b14e36-bf9e-47b1-88dd-4eb201677c52",
+        "timestamp": 1795387145028
+      }
     ]
   }
 }

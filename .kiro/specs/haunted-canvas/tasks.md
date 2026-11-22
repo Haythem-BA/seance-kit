@@ -10,7 +10,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 
 ## Tasks
 
-- [ ] 1. Game folder, rules and registration
+- [x] 1. Game folder, rules and registration
   - [x] 1.1 Add the game folder and the pure rules
     - Create `games/haunted-canvas/` with `game.yaml`, `constants.ts` and `theme.ts` as in the design table "Files", and the rules files `rules/pictures.ts`, `rules/brush.ts`, `rules/vote.ts`, `rules/messages.ts` as in the design sections "Picture_List", "Brush", "Game messages" and "Vote rules". Copy the Picture `d` strings exactly.
     - Add `screen.ts` and `phone.ts` as stubs: `mountHauntedCanvasScreen(parts)` and `mountHauntedCanvasPhone(parts)` return `{ dispose() {} }`, and `preparePhonePage(doc)` does nothing yet. Add one small `.ts` file in each of `host/`, `screen/`, `phone/`, `look/` (for example `look/fonts.ts` with `ensureFonts` from the design table), so the folders exist.
@@ -21,7 +21,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - `rules/messages.test.ts`: `left` and `paint` parse; extra keys, `s` 11, `pic` 7 and `pic` 1.5 give null (8.3)
     - _Requirements: 1.1, 1.4, 2.4, 8.2, 8.3_
 
-  - [ ] 1.2 Register the game and add the page entries
+  - [x] 1.2 Register the game and add the page entries
     - Do the registration as in `.kiro/steering/new-game.md` step 5, but with status `"live"` and `href: "/haunted-canvas/"` in `clients/picker/games.ts`, line "Paint one picture together", and an own 64 × 64 SVG picture (a brush or a palette) with stroke `#d9b86a`. Add `/haunted-canvas` and `/haunted-canvas/phone` to `server/static-files.ts` (and its comment), and `hauntedCanvas` and `hauntedCanvasPhone` to `vite.config.ts`.
     - Create `clients/haunted-canvas/index.html`, `clients/haunted-canvas/phone/index.html`, `clients/screen/haunted-canvas.ts` and `clients/phone/haunted-canvas.ts`, copied from the Ghost Run ones, as in the design table "Files".
     - Change no other game's entry.

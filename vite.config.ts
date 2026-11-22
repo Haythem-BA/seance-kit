@@ -18,6 +18,8 @@ export default defineConfig({
         spiritBoardPhone: here("./clients/spirit-board/phone/index.html"),
         ghostRun: here("./clients/ghost-run/index.html"),
         ghostRunPhone: here("./clients/ghost-run/phone/index.html"),
+        hauntedCanvas: here("./clients/haunted-canvas/index.html"),
+        hauntedCanvasPhone: here("./clients/haunted-canvas/phone/index.html"),
       },
     },
   },

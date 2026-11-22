@@ -21,6 +21,15 @@ describe("GAMES", () => {
     expect(second.href).toBe("/ghost-run/");
   });
 
+  // **Validates: Requirements 1.2**
+  it("has Haunted Canvas third, live, linking to /haunted-canvas/", () => {
+    const third = GAMES[2];
+    expect(third.id).toBe("haunted-canvas");
+    expect(third.name).toBe("Haunted Canvas");
+    expect(third.status).toBe("live");
+    expect(third.href).toBe("/haunted-canvas/");
+  });
+
   // **Validates: Requirements 5.3**
   it("gives every entry an inline SVG picture", () => {
     for (const game of GAMES) {

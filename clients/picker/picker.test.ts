@@ -95,12 +95,12 @@ describe("renderPicker", () => {
       { id: "third", name: "Third Game", line: "A test entry", picture: "<svg></svg>", status: "coming-soon" },
       { id: "fourth", name: "Fourth Game", line: "A test entry", picture: "<svg></svg>", status: "coming-soon" },
     ];
-    expect(fourGames).toHaveLength(4);
+    expect(fourGames).toHaveLength(GAMES.length + 2);
     const root = render(fourGames);
 
     const rendered = cards(root);
-    expect(rendered).toHaveLength(4);
-    expect(rendered[3].querySelector("h2")?.textContent).toBe("Fourth Game");
-    expect(rendered[3].textContent).toContain("Coming soon");
+    expect(rendered).toHaveLength(GAMES.length + 2);
+    expect(rendered[rendered.length - 1].querySelector("h2")?.textContent).toBe("Fourth Game");
+    expect(rendered[rendered.length - 1].textContent).toContain("Coming soon");
   });
 });

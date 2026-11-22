@@ -252,6 +252,8 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
       if (to === "games/spirit-board/phone.ts" && from === "clients/phone/spirit-board.ts") return null;
       if (to === "games/ghost-run/screen.ts" && from === "clients/screen/ghost-run.ts") return null;
       if (to === "games/ghost-run/phone.ts" && from === "clients/phone/ghost-run.ts") return null;
+      if (to === "games/haunted-canvas/screen.ts" && from === "clients/screen/haunted-canvas.ts") return null;
+      if (to === "games/haunted-canvas/phone.ts" && from === "clients/phone/haunted-canvas.ts") return null;
       return `clients/ imports only kit/ (not kit/phantoms), its own folder and, in the two start scripts, the game's screen.ts or phone.ts (got ${to})`;
     case "games":
       if (toArea === fromArea) return null;

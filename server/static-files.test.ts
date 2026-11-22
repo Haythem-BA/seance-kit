@@ -125,6 +125,15 @@ describe("serveStatic", () => {
     expect(r.headers.location).toBe("/ghost-run/?room=ABCD");
   });
 
+  it("redirects /haunted-canvas and /haunted-canvas/phone with 301", async () => {
+    const a = await send("/haunted-canvas");
+    expect(a.status).toBe(301);
+    expect(a.headers.location).toBe("/haunted-canvas/");
+    const b = await send("/haunted-canvas/phone");
+    expect(b.status).toBe(301);
+    expect(b.headers.location).toBe("/haunted-canvas/phone/");
+  });
+
   it("serves /ghost-run/ and /ghost-run/phone/ without redirecting (Requirement 2.5)", async () => {
     const screen = await send("/ghost-run/");
     expect(screen.status).toBe(200);
