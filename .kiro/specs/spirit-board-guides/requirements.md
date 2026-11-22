@@ -30,12 +30,15 @@ The game rules otherwise do not change. The Board, the Flash, the Round timing, 
 
 #### Acceptance Criteria
 
-1. WHILE the Phase is Lobby, THE Lobby_Screen SHALL show the Guides_Option_Row with the choices One, Two and Three as bordered toggle buttons, in the same style as the Seat_Mode Option_Row.
+1. WHILE the Phase is Lobby, THE Lobby_Screen SHALL show the Guides_Option_Row with the choices "1 player", "2 players" and "3 players" as bordered toggle buttons, in the same style as the Seat_Mode Option_Row.
 2. THE Lobby_Screen SHALL place the Guides_Option_Row in the Reserved_Row, above the Seat_Mode Option_Row.
 3. WHEN the Screen loads the Lobby, THE Screen SHALL set the Guides_Setting to One.
 4. WHILE the Phase is Lobby, WHEN the host selects a choice in the Guides_Option_Row, THE Screen SHALL set the Guides_Setting to that choice and show it as selected.
 5. THE Screen SHALL keep the Guides_Setting on the Screen only, and SHALL NOT send it to any Phone.
 6. WHILE the Phase is Playing or the Round has ended, THE Lobby_Screen SHALL NOT show the Guides_Option_Row.
+7. THE Lobby_Screen SHALL show the label "Who moves the planchette?" above the Guides_Option_Row and the hint "More hands: they must tilt together." below it, and SHALL show the label "Fewer than 4 players?" above the Seat_Mode Option_Row. Each label and hint is hidden together with its row, and keeps its space.
+8. WHILE the Phase is Lobby, THE Lobby_Screen SHALL disable (dimmed, not clickable) each Guides_Option_Row choice that is higher than the number of Human_Players.
+9. WHEN the Guides_Setting is higher than the number of Human_Players, THE Screen SHALL set the Guides_Setting to the highest choice that is not disabled and show it as selected. The cap in Requirement 2 is unchanged.
 
 ### Requirement 2: Deal with several Guides
 

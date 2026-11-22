@@ -76,6 +76,13 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - If `games/spirit-board/screen.test.ts` covers `onStart`, update it for the new argument
     - _Requirements: 1.4, 1.5, 2.1_
 
+  - [ ] 3.3 Add the Lobby labels and disable Guides choices above the player count
+    - In `games/spirit-board/screen.ts`: change the `GUIDE_OPTIONS` labels to "1 player", "2 players", "3 players" (replaces One, Two, Three from 3.1 and 3.2)
+    - In `games/spirit-board/screen/lobby-view.ts`: wrap each row in a block. Guides block: label "Who moves the planchette?", the row, hint "More hands: they must tilt together.". Seat_Mode block: label "Fewer than 4 players?", the row (buttons unchanged). Hide with `visibility: hidden` on the block. Remove the fixed height of `reserved` so the labels fit. Use `--f-body` and Theme colours (see `look/look.ts`), small text, no new effect
+    - Add `humans: number` to `DomFrame.lobby` in `screen-frame.ts`. In `update`, disable each Guides button whose count is higher than `humans`, and when the selected count is higher, select the highest enabled one. Use the existing `button:disabled` look
+    - Update `games/spirit-board/screen/lobby-view.test.ts` (and `screen-frame` tests if they list the lobby fields) for the labels, hint, disabled buttons and the fall-back (1.7, 1.8, 1.9)
+    - _Requirements: 1.7, 1.8, 1.9_
+
   - Manual step, not a task checkbox: start the dev server yourself and check the Guides_Option_Row by hand at `localhost:5173` in Chrome. The user runs this check. Kiro does not start the server.
 
 - [x] 4. Checkpoint - Guides setting
@@ -106,7 +113,8 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     { "id": 8, "tasks": ["2.4"] },
     { "id": 9, "tasks": ["3.1"] },
     { "id": 10, "tasks": ["3.2"] },
-    { "id": 11, "tasks": ["4"] }
+    { "id": 11, "tasks": ["3.3"] },
+    { "id": 12, "tasks": ["4"] }
   ]
 }
 ```

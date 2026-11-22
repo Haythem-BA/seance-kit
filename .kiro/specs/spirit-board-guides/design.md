@@ -81,13 +81,15 @@ export function rolesOf(s, id): Role[];              // Guide when id is in s.gu
 - `LobbyViewParts` gets `guideOptions: readonly { count: GuideCount; label: string }[]`. The option-row code that builds the Seat_Mode row becomes a small builder that both rows use. The Guides row is appended to the existing `reserved` element, above the Seat_Mode row. Its selection starts at One.
 - `LobbyView` gets `guides(): GuideCount`. The selection is not sent to any Phone (Requirement 1.5).
 - `update`: the Guides row uses a new `showGuidesChoice` flag from `screen-fx.ts` and `screen-frame.ts` (Requirement 1.6).
-- `screen.ts`: exports `GUIDE_OPTIONS` (One, Two, Three). `onStart` calls `host.start(lobbyView.mode(), lobbyView.guides())`.
+- Lobby labels (Requirements 1.7 to 1.9): each row is wrapped in a block with a small label above it (`Who moves the planchette?` / `Fewer than 4 players?`); the Guides block also has the hint `More hands: they must tilt together.` below the row. The block, not the row, gets `visibility: hidden`. The `reserved` element no longer has a fixed height; its content is always present, so the layout does not move. Label and hint use the `--f-body` font and Theme colours, no new colour or flash effect.
+- `DomFrame.lobby` gets `humans: number`. `update` disables each Guides button whose count is higher than `humans`, and when the selected count is higher, it selects the highest enabled one. `guides()` returns the selection after that fall-back.
+- `screen.ts`: exports `GUIDE_OPTIONS` ("1 player", "2 players", "3 players"). `onStart` calls `host.start(lobbyView.mode(), lobbyView.guides())`.
 
 ## Requirement coverage
 
 | Requirement | Where it is met |
 |---|---|
-| 1.1 to 1.6 | `lobby-view.ts` (row, default, selection, visibility); `screen.ts` (`GUIDE_OPTIONS`, `onStart`) |
+| 1.1 to 1.9 | `lobby-view.ts` (row, default, selection, visibility, labels, disabled choices); `screen-frame.ts` (`humans`); `screen.ts` (`GUIDE_OPTIONS`, `onStart`) |
 | 2.1 | `startRound` cap; `round-host.ts` snapshot and `waiting` record |
 | 2.2, 2.3 | `dealRoles` extra Guides from the deal order |
 | 2.4 | Extra Guides drawn from Human_Players only |
