@@ -10,7 +10,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 
 ## Tasks
 
-- [ ] 1. Point_Input
+- [x] 1. Point_Input
   - [x] 1.1 Add the Point maths
     - Create `kit/inputs/point.ts` with the types, constants and functions of the design section "`kit/inputs/point.ts`". Use the numbers of the design section "iPhone facts" exactly. The file is pure: no DOM, no clock, no global.
     - `pointStep` and `dragStep` return the same `p` object when nothing moves.
@@ -23,7 +23,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - `dragStep(…, 10, 0, 100, 100, 1)` moves x by 0.1; a 0-wide pad moves nothing (4.5)
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 2.1, 2.3, 4.5, 5.1_
 
-  - [ ] 1.2 Add the Point_Input
+  - [x] 1.2 Add the Point_Input
     - Create `kit/inputs/point-input.ts` with `createPointInput(deps)` and `mountPointInput(win, opts)`, as in the design section "`kit/inputs/point-input.ts`". Reuse `SENSOR_WAIT_MS` and `InputMode` from `input-mode.ts` and the `SensorSource` type from `tilt-input.ts`. Read `kit/inputs/tilt-input.ts` first and follow its shape (timer clamp, `stopped` flag).
     - Do not call `requestPermission`. Do not change `clients/phone/start-tap.ts` or any game.
     - Test in `kit/inputs/point-input.test.ts`, with a fake motion source, a fake clock and a fake timer:
