@@ -16,8 +16,9 @@ import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
 import { injectPhoneStyle } from "./look/phone-style.ts";
 import { createPaintView } from "./phone/paint-view.ts";
+import { createSettingsSheet } from "./phone/settings-sheet.ts";
 import { createVoteView } from "./phone/vote-view.ts";
-import { brushInput, DEFAULT_SIZE, defaultColour } from "./rules/brush.ts";
+import { brushInput, COLOURS, DEFAULT_SIZE, defaultColour } from "./rules/brush.ts";
 import type { Brush } from "./rules/brush.ts";
 import { PICTURES } from "./rules/pictures.ts";
 import { parseGameMessage } from "./rules/messages.ts";
@@ -86,24 +87,44 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
       update();
     },
     onDown(down) {
-      if (!painting) return;
+      if (!painting || sheet.open) return;
       brush.down = down;
       update();
     },
     onDrag(dx, dy, width, height) {
-      if (!painting || !fallback) return;
+      if (!painting || sheet.open || !fallback) return;
       point?.drag(dx, dy, width, height);
     },
     onCenter() {
       point?.center();
     },
     onGear() {
-      // The Settings_Sheet comes in task 4.3.
+      sheet.show({
+        speed: point?.speed ?? "normal",
+        size: brush.size,
+        colour: COLOURS[brush.colour]?.hex ?? COLOURS[0].hex,
+      });
     },
   });
   paintScreen.setPlayerName(link.player?.name ?? null);
 
-  view.replaceChildren(waiting, voteScreen.element, paintScreen.element);
+  // The Settings_Sheet: Speed goes to the Point_Input, Size to the Brush. Opening it sets down to 0.
+  const sheet = createSettingsSheet(doc, {
+    onSpeed(s) {
+      point?.setSpeed(s);
+    },
+    onSize(size) {
+      brush.size = size;
+      update();
+    },
+    onOpenChange(open) {
+      if (!open || !painting) return;
+      brush.down = false;
+      update();
+    },
+  });
+
+  view.replaceChildren(waiting, voteScreen.element, paintScreen.element, sheet.element);
 
   // The Vote view shows while a vote is open, the Paint view while painting, the waiting line otherwise.
   const showCurrent = (): void => {
@@ -116,6 +137,7 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
   // Leaving the Paint view: the down flag goes to 0 and that value is sent once.
   const leavePaint = (): void => {
     if (!painting) return;
+    sheet.hide();
     brush.down = false;
     painting = false;
     link.setInput(brushInput(brush));

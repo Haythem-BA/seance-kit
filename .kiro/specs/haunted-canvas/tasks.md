@@ -71,7 +71,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Test in `screen/paint-layer.test.ts`: `smoothToward` moves part of the way and never past the target; a 0 ms frame does not move (4.4). `paintSegment` calls `moveTo`, `lineTo` and `stroke` with the colour, width and round cap on a recording fake context (4.3).
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 7.1, 7.2, 7.4_
 
-- [ ] 4. Phone views
+- [x] 4. Phone views
   - [x] 4.1 Add the phone page style and the Vote view
     - Create `look/phone-style.ts` and `phone/vote-view.ts` (a kit `VoteView` with Picture cards) as in the design section "Phone layout". In `phone.ts`, replace the stubs: `preparePhonePage` loads the fonts and the style; `mountHauntedCanvasPhone` shows "Waiting for the screen…", handles `vote-open`, `vote-close`, `left` and `joined` with `createVoteInput` from `kit/inputs/vote-input.ts`, and ignores what it cannot parse.
     - Test in `phone/vote-view.test.ts` (jsdom): 7 cards with the names; a tap on card 3 sends `{ k: "vote", id, c: 3 }` and marks it; a tap on another card moves the mark; "Your vote:" shows the name; "Ends in" shows `left` (3.1, 3.2, 3.3)
@@ -82,7 +82,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Test in `games/haunted-canvas/phone.test.ts` (jsdom, fake link): `paint` shows the view and sends `[0.5, 0.5, 0, slot mod 6, 1]`; pad down sends down 1 and "Painting…", up sends 0; a colour tap changes the colour in the next input; "Center my brush" calls center; a new `vote-open` sets down 0 (5.2–5.6)
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 7.5_
 
-  - [ ] 4.3 Add the Brush settings sheet
+  - [x] 4.3 Add the Brush settings sheet
     - Create `phone/settings-sheet.ts` as in the design section "Phone layout", Settings_Sheet. The gear opens it; Speed calls `point.setSpeed`; Size changes the Brush size; "Done" closes; down is 0 while it is open.
     - Test in `phone/settings-sheet.test.ts` (jsdom): `role="dialog"`; Normal and Medium marked at start; "Fast" calls `setSpeed("fast")` and marks it; "Big" sends size 2 in the next input; the summary text updates; "Done" closes; down is 0 while open (6.1–6.5)
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_

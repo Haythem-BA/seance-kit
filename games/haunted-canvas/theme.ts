@@ -43,6 +43,9 @@ export const PALETTE = {
   padEdge: "rgba(217, 184, 106, 0.55)",
   padDown: "rgba(255, 190, 110, 0.12)",
   markGlow: "rgba(255, 200, 120, 0.6)",
+  sheetDim: "rgba(4, 2, 1, 0.6)",
+  sheetTop: "#2a170c",
+  sheetBottom: "#140b06",
 } as const;
 
 /** Font family names. `body` is normal text, `caps` is small capitals (the caps style of the mockups). */
