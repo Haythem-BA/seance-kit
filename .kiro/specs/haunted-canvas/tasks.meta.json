@@ -31,6 +31,18 @@
         "chatSessionId": "sess_e9b14e36-bf9e-47b1-88dd-4eb201677c52",
         "timestamp": 1795387145028
       }
+    ],
+    "2.1 Add the Canvas_Host vote flow": [
+      {
+        "executionId": "bb4d4cad-7385-49f0-9070-700e4d2dc224",
+        "chatSessionId": "sess_74cb0740-95d1-441a-8dd5-ac213a7b7593",
+        "timestamp": 1795387270634
+      },
+      {
+        "executionId": "bb4d4cad-7385-49f0-9070-700e4d2dc224",
+        "chatSessionId": "sess_74cb0740-95d1-441a-8dd5-ac213a7b7593",
+        "timestamp": 1795387435995
+      }
     ]
   }
 }

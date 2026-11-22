@@ -34,7 +34,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - _Requirements: 1.2, 1.3_
 
 - [ ] 2. Canvas_Host
-  - [ ] 2.1 Add the Canvas_Host vote flow
+  - [x] 2.1 Add the Canvas_Host vote flow
     - Create `games/haunted-canvas/host/canvas-host.ts` with the types of the design section "Canvas_Host": start, `onEvent` votes, `tick` with `left` and the vote end, `onPlayers` with the private state for a new or returning player and the removal of a gone one. `brush()`, `newPicture()` and `clearAll()` come in task 2.2; here they can be left out of the object or do nothing.
     - Read `games/ghost-run/host/round-host.ts` for how a host uses the link, but do not import from it.
     - Test in `games/haunted-canvas/host/canvas-host.test.ts`, with a fake link, clock and `every`:
