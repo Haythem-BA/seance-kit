@@ -11,7 +11,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 ## Tasks
 
 - [ ] 1. Game folder, rules and registration
-  - [ ] 1.1 Add the game folder and the pure rules
+  - [x] 1.1 Add the game folder and the pure rules
     - Create `games/haunted-canvas/` with `game.yaml`, `constants.ts` and `theme.ts` as in the design table "Files", and the rules files `rules/pictures.ts`, `rules/brush.ts`, `rules/vote.ts`, `rules/messages.ts` as in the design sections "Picture_List", "Brush", "Game messages" and "Vote rules". Copy the Picture `d` strings exactly.
     - Add `screen.ts` and `phone.ts` as stubs: `mountHauntedCanvasScreen(parts)` and `mountHauntedCanvasPhone(parts)` return `{ dispose() {} }`, and `preparePhonePage(doc)` does nothing yet. Add one small `.ts` file in each of `host/`, `screen/`, `phone/`, `look/` (for example `look/fonts.ts` with `ensureFonts` from the design table), so the folders exist.
     - Run `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Every line must be PASS.

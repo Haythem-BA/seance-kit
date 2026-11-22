@@ -1,0 +1,16 @@
+# Haunted Canvas: the Game_Spec_File.
+# Each top-level key starts at column 1 and appears once.
+# There is no checker for this file yet; the game-spec spec adds one.
+
+id: haunted-canvas
+title: Haunted Canvas
+
+players:
+  min: 1
+  max: 8
+
+roles:
+  painter: Votes on a picture, then holds the phone pad to paint on the shared canvas.
+
+inputs:
+  painter: point
