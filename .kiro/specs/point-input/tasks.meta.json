@@ -31,6 +31,13 @@
         "chatSessionId": "sess_fc729237-6656-4c96-bd4a-06879f626fe4",
         "timestamp": 1795386594653
       }
+    ],
+    "2. Checkpoint - point input": [
+      {
+        "executionId": "63c76887-108a-4e91-a046-5a7190a30d3e",
+        "chatSessionId": "sess_79774594-9d8e-4022-91c7-a484bf03ddae",
+        "timestamp": 1795386737805
+      }
     ]
   }
 }

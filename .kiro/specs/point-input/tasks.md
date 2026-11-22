@@ -40,7 +40,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - In `kit/inputs/point.test.ts`, with fast-check: any list of readings keeps both numbers in 0..1, and readings with both rates below the Dead_Zone never move the dot.
     - _Requirements: 1.2, 1.3_
 
-- [ ] 2. Checkpoint - point input
+- [x] 2. Checkpoint - point input
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 ## Decisions
