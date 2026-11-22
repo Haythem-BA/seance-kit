@@ -33,7 +33,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - `server/static-files.test.ts`: `/haunted-canvas` and `/haunted-canvas/phone` redirect with 301 (1.2)
     - _Requirements: 1.2, 1.3_
 
-- [ ] 2. Canvas_Host
+- [x] 2. Canvas_Host
   - [x] 2.1 Add the Canvas_Host vote flow
     - Create `games/haunted-canvas/host/canvas-host.ts` with the types of the design section "Canvas_Host": start, `onEvent` votes, `tick` with `left` and the vote end, `onPlayers` with the private state for a new or returning player and the removal of a gone one. `brush()`, `newPicture()` and `clearAll()` come in task 2.2; here they can be left out of the object or do nothing.
     - Read `games/ghost-run/host/round-host.ts` for how a host uses the link, but do not import from it.
@@ -48,7 +48,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - a gone player's vote no longer counts (7.4)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 7.3, 7.4_
 
-  - [ ] 2.2 Add brushes, New picture and Clear all to the host
+  - [x] 2.2 Add brushes, New picture and Clear all to the host
     - Add `onInput` with `parseBrushInput`, `brush(id)`, `newPicture()` and `clearAll()` to the Canvas_Host, as in the design. `onChange` runs for a first Brush and for a change of down, colour or size, not for x or y alone.
     - Test in `canvas-host.test.ts`:
       - a valid input is stored, a bad one keeps the last Brush (8.2)

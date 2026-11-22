@@ -7,6 +7,8 @@ import { parseEvent } from "../../../kit/inputs/events.ts";
 import type { Cancel, Ms, PlayerId } from "../../../kit/sync/messages.ts";
 import type { ScreenLink } from "../../../kit/sync/screen-link.ts";
 import { HOST_TICK_MS, VOTE_MS } from "../constants.ts";
+import { parseBrushInput } from "../rules/brush.ts";
+import type { Brush } from "../rules/brush.ts";
 import { leftMessage, paintMessage } from "../rules/messages.ts";
 import { PICTURES } from "../rules/pictures.ts";
 import { allVoted, pickPicture, secondsLeft } from "../rules/vote.ts";
@@ -23,7 +25,13 @@ export type CanvasHostDeps = {
   random: () => number; // [0, 1)
 };
 
-export type HostPlayer = { id: PlayerId; name: string; slot: number; vote: number | null };
+export type HostPlayer = {
+  id: PlayerId;
+  name: string;
+  slot: number;
+  brush: Brush | null;
+  vote: number | null;
+};
 
 export type CanvasView = {
   phase: "vote" | "paint";
@@ -31,11 +39,15 @@ export type CanvasView = {
   secondsLeft: number | null; // null until the first counted vote
   pic: number | null; // the Picture index, set in "paint"
   players: readonly HostPlayer[]; // connected only, slot order
+  clears: number; // goes up on each Clear all and each New picture
 };
 
 export type CanvasHost = {
   readonly view: CanvasView;
-  onChange(fn: () => void): Cancel;
+  onChange(fn: () => void): Cancel; // phase, vote, timer, player list, down/colour/size changes
+  brush(id: PlayerId): Brush | null; // latest Brush; read by the screen each frame
+  newPicture(): void;
+  clearAll(): void;
   dispose(): void;
 };
 
@@ -49,6 +61,8 @@ export function createCanvasHost(deps: CanvasHostDeps): CanvasHost {
   let endsAt: Ms | null = null; // set by the first counted vote
   let lastLeft: number | null = null; // the last `left` value broadcast
   let pic: number | null = null;
+  let brushes = new Map<PlayerId, Brush>(); // latest Brush per connected player
+  let clears = 0;
   let disposed = false;
 
   function notify(): void {
@@ -115,11 +129,29 @@ export function createCanvasHost(deps: CanvasHostDeps): CanvasHost {
       notify();
       if (allVoted(connectedIds(), new Set(votes.keys()))) endVote();
     }),
+    link.onInput((from, v) => {
+      if (disposed) return;
+      const next = parseBrushInput(v);
+      if (next === null) return; // a bad Brush_Input keeps the last Brush
+      if (!isConnected(from)) return;
+      const prev = brushes.get(from);
+      brushes.set(from, next);
+      // x and y change 30 times a second per phone, so only down, colour and size notify.
+      const changed =
+        prev === undefined ||
+        prev.down !== next.down ||
+        prev.colour !== next.colour ||
+        prev.size !== next.size;
+      if (changed) notify();
+    }),
     link.onPlayers(() => {
       if (disposed) return;
       const now = new Set(connectedIds());
       for (const id of [...votes.keys()]) {
         if (!now.has(id)) votes.delete(id); // a gone or dropped player's vote no longer counts
+      }
+      for (const id of [...brushes.keys()]) {
+        if (!now.has(id)) brushes.delete(id); // a gone or dropped player's Brush is removed
       }
       for (const id of now) {
         if (!known.has(id)) sendState(id);
@@ -136,8 +168,14 @@ export function createCanvasHost(deps: CanvasHostDeps): CanvasHost {
       const players = link.players
         .filter((p) => p.st === "connected")
         .sort((a, b) => a.slot - b.slot)
-        .map((p) => ({ id: p.id, name: p.name, slot: p.slot, vote: votes.get(p.id) ?? null }));
-      return { phase, voteId, secondsLeft: secondsNow, pic, players };
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          slot: p.slot,
+          brush: brushes.get(p.id) ?? null,
+          vote: votes.get(p.id) ?? null,
+        }));
+      return { phase, voteId, secondsLeft: secondsNow, pic, players, clears };
     },
 
     onChange(fn) {
@@ -145,6 +183,31 @@ export function createCanvasHost(deps: CanvasHostDeps): CanvasHost {
       return () => {
         changeListeners.delete(fn);
       };
+    },
+
+    brush(id) {
+      return brushes.get(id) ?? null;
+    },
+
+    // A new Picture_Vote. Brushes stay, so the players keep their Brush colour and size.
+    newPicture() {
+      if (disposed) return;
+      voteId += 1;
+      votes = new Map();
+      endsAt = null;
+      lastLeft = null;
+      pic = null;
+      phase = "vote";
+      clears += 1;
+      link.broadcast(voteOpenCommand(voteId, names));
+      notify();
+    },
+
+    // Clears the paint. Nothing is sent; the screen clears its layer when `clears` changes.
+    clearAll() {
+      if (disposed) return;
+      clears += 1;
+      notify();
     },
 
     dispose() {
