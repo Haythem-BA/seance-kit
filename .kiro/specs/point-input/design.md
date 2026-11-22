@@ -104,6 +104,56 @@ Behaviour:
 
 Not touched: `kit/inputs/tilt*.ts`, `kit/inputs/input-mode.ts`, `clients/phone/start-tap.ts`, `kit/sync/messages.ts`, every game.
 
+## Correctness Properties
+
+### Property 1: Dot stays on the screen
+
+**Validates: Requirements 1.3, 4.5**
+
+After any list of Rotation_Readings, Drag_Moves and Center calls, both numbers of the Point_Value are from 0 to 1.
+
+### Property 2: A still phone does not move the dot
+
+**Validates: Requirements 1.2**
+
+A Rotation_Reading whose `beta` and `gamma` both have a size below the Dead_Zone leaves the Point_Value unchanged.
+
+### Property 3: Move follows the formula
+
+**Validates: Requirements 1.1, 2.2**
+
+Before the clamp, one Rotation_Reading changes x by `-gamma * dt * factor / 40` and y by `beta * dt * factor / 20`, with the rates after the Dead_Zone.
+
+### Property 4: Time step is bounded
+
+**Validates: Requirements 1.5**
+
+The time step used for any Rotation_Reading is from 0 to 0.1 seconds, and it is 1/60 second for the first one.
+
+### Property 5: Bad readings change nothing
+
+**Validates: Requirements 1.4**
+
+An event with no `rotationRate`, or with a `beta` or `gamma` that is not finite, leaves the Point_Value and the time of the previous reading unchanged.
+
+### Property 6: Center gives the middle
+
+**Validates: Requirements 3.1, 3.2**
+
+The Point_Value is `[0.5, 0.5]` at the start and right after every `center()` call.
+
+### Property 7: Speed changes the move, not the place
+
+**Validates: Requirements 2.2, 2.3, 2.4**
+
+Setting a Speed_Setting keeps the Point_Value, and the next move is scaled by its Speed_Factor. A value that is not a Speed_Setting changes nothing.
+
+### Property 8: Stop is final
+
+**Validates: Requirements 4.6**
+
+After `stop()`, no call and no event changes the Point_Value, the mode or the Speed_Setting.
+
 ## Requirement coverage
 
 | Requirement | Test |
