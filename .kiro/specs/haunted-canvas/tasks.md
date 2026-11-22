@@ -91,7 +91,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - In `rules/brush.test.ts`, with fast-check: `parseBrushInput(brushInput(b))` equals `b` (x and y rounded) for any valid Brush, and any array that is not 5 numbers gives null.
     - _Requirements: 8.2_
 
-- [ ] 5. Checkpoint - haunted canvas
+- [x] 5. Checkpoint - haunted canvas
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 ## Decisions
