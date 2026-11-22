@@ -72,7 +72,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 7.1, 7.2, 7.4_
 
 - [ ] 4. Phone views
-  - [ ] 4.1 Add the phone page style and the Vote view
+  - [x] 4.1 Add the phone page style and the Vote view
     - Create `look/phone-style.ts` and `phone/vote-view.ts` (a kit `VoteView` with Picture cards) as in the design section "Phone layout". In `phone.ts`, replace the stubs: `preparePhonePage` loads the fonts and the style; `mountHauntedCanvasPhone` shows "Waiting for the screen…", handles `vote-open`, `vote-close`, `left` and `joined` with `createVoteInput` from `kit/inputs/vote-input.ts`, and ignores what it cannot parse.
     - Test in `phone/vote-view.test.ts` (jsdom): 7 cards with the names; a tap on card 3 sends `{ k: "vote", id, c: 3 }` and marks it; a tap on another card moves the mark; "Your vote:" shows the name; "Ends in" shows `left` (3.1, 3.2, 3.3)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 8.3_

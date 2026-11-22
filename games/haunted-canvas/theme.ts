@@ -6,6 +6,7 @@ export const PALETTE = {
   pageBg: "#050302",
   pageGlow: "#3f240e",
   pageDeep: "#1a0c08",
+  phoneEdge: "#060403",
   gold: "#d9b86a",
   goldLight: "#f6e2b0",
   goldBright: "#f0c060",
