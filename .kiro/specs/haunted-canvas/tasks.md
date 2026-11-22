@@ -25,6 +25,9 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Do the registration as in `.kiro/steering/new-game.md` step 5, but with status `"live"` and `href: "/haunted-canvas/"` in `clients/picker/games.ts`, line "Paint one picture together", and an own 64 × 64 SVG picture (a brush or a palette) with stroke `#d9b86a`. Add `/haunted-canvas` and `/haunted-canvas/phone` to `server/static-files.ts` (and its comment), and `hauntedCanvas` and `hauntedCanvasPhone` to `vite.config.ts`.
     - Create `clients/haunted-canvas/index.html`, `clients/haunted-canvas/phone/index.html`, `clients/screen/haunted-canvas.ts` and `clients/phone/haunted-canvas.ts`, copied from the Ghost Run ones, as in the design table "Files".
     - Change no other game's entry.
+    - Fix the tests that a third game breaks:
+      - `clients/picker/picker.test.ts` ("renders a fourth entry …", about line 96): it adds two entries to `GAMES` and expects 4. Change it to expect `GAMES.length + 2` cards and to read the last card, with the same meaning.
+      - `tests/imports.test.ts` (about line 251): add two allow lines, `games/haunted-canvas/screen.ts` from `clients/screen/haunted-canvas.ts` and `games/haunted-canvas/phone.ts` from `clients/phone/haunted-canvas.ts`, next to the Ghost Run lines.
     - Test:
       - `clients/picker/games.test.ts`: the third entry is Haunted Canvas, live, href `/haunted-canvas/` (1.2)
       - `server/static-files.test.ts`: `/haunted-canvas` and `/haunted-canvas/phone` redirect with 301 (1.2)

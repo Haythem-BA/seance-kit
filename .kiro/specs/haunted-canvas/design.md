@@ -40,7 +40,7 @@ New (all under `games/haunted-canvas/` unless the path says otherwise):
 | `clients/haunted-canvas/index.html`, `clients/haunted-canvas/phone/index.html` | Copies of the Ghost Run pages. Title "Haunted Canvas" and "Haunted Canvas – phone". Body background `#050302` and `#060403`. |
 | `clients/screen/haunted-canvas.ts`, `clients/phone/haunted-canvas.ts` | Page entries, copies of the Ghost Run ones. `phonePath: "/haunted-canvas/phone/"`, `gameId: "haunted-canvas"`. |
 
-Changed: `clients/picker/games.ts` (third entry), `server/static-files.ts` (two redirects and the comment), `vite.config.ts` (`hauntedCanvas`, `hauntedCanvasPhone`), and their tests (`clients/picker/games.test.ts`, `server/static-files.test.ts`).
+Changed: `clients/picker/games.ts` (third entry), `server/static-files.ts` (two redirects and the comment), `vite.config.ts` (`hauntedCanvas`, `hauntedCanvasPhone`), and their tests (`clients/picker/games.test.ts`, `clients/picker/picker.test.ts`, `server/static-files.test.ts`, `tests/imports.test.ts`).
 
 Not touched: `games/ghost-run/`, `games/spirit-board/`, `kit/`, `kit/sync/messages.ts`.
 
@@ -212,6 +212,62 @@ The type is written out structurally in `phone.ts` (games never import from `cli
 - `paint`: show the Paint view. The first time, `mountPointInput(win, { grant: grants.shake, now, setTimer, onPoint, onMode })`. Each time, `point.center()`.
 - Brush state on the phone: colour `defaultColour(player.slot)`, size `DEFAULT_SIZE`, down false. Every change calls `link.setInput(brushInput(brush))`.
 - Leaving the Paint view (a new `vote-open`) sets down to 0 and sends once.
+
+## Correctness Properties
+
+### Property 1: One vote per player
+
+**Validates: Requirements 2.2, 7.4**
+
+Each connected player has at most one counted vote in the open Picture_Vote, and a player who is gone or dropped has none.
+
+### Property 2: The winner has the most votes
+
+**Validates: Requirements 2.4**
+
+The picked Picture is always one of `leaders(votes)`. When there is no vote, it is one of the 7 Pictures. Ties are broken by the random source only.
+
+### Property 3: The vote ends on time
+
+**Validates: Requirements 2.3, 2.4, 2.5**
+
+No vote ends before the first counted vote. After it, the vote ends no later than Vote_Time plus one host tick, or earlier when every connected player has voted.
+
+### Property 4: Bad data is ignored
+
+**Validates: Requirements 2.6, 8.2, 8.3**
+
+A Brush_Input or a vote event that breaks the rules of Requirements 2.6 and 8.2 leaves the host state unchanged. A game message that `parseGameMessage` and `parseCommand` both reject changes nothing on the phone.
+
+### Property 5: Brush_Input round trip
+
+**Validates: Requirements 5.3, 8.2**
+
+For every valid Brush, `parseBrushInput(brushInput(b))` gives back `b` with x and y rounded to 4 decimals.
+
+### Property 6: Late joiners see the current phase
+
+**Validates: Requirements 7.3**
+
+A player who joins or comes back gets the private state for the current phase: the open Picture_Vote during `"vote"`, or `paint` with the current Picture during `"paint"`.
+
+### Property 7: New picture starts a fresh vote
+
+**Validates: Requirements 7.1, 7.2**
+
+After `newPicture()`, the phase is `"vote"`, the vote id is one higher, no vote is counted, and `clears` is one higher. After `clearAll()`, only `clears` changes.
+
+### Property 8: Smoothing never overshoots
+
+**Validates: Requirements 4.4**
+
+`smoothToward` returns a point on the line from the drawn position to the target, never past the target, and it returns the drawn position for a 0 ms frame.
+
+### Property 9: Phone down flag is safe
+
+**Validates: Requirements 5.4, 6.4**
+
+The down flag in the Brush_Input is 1 only while a finger holds the pad, the Paint view shows, and the Settings_Sheet is closed.
 
 ## Requirement coverage
 
