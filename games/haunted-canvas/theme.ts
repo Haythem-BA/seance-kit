@@ -23,6 +23,15 @@ export const PALETTE = {
   cream: "#eadfc4",
   woodTop: "#3a2413",
   woodBottom: "#1c1009",
+  stageMid: "#20110a",
+  stageLow: "#0c0705",
+  goldEdge: "rgba(217, 184, 106, 0.5)",
+  titleGlow: "rgba(255, 180, 90, 0.3)",
+  leadGlow: "rgba(255, 170, 70, 0.45)",
+  cardShade: "rgba(0, 0, 0, 0.75)",
+  cardInset: "rgba(110, 70, 20, 0.3)",
+  vignetteClear: "rgba(0, 0, 0, 0)",
+  vignetteDark: "rgba(0, 0, 0, 0.65)",
 } as const;
 
 /** Font family names. `body` is normal text, `caps` is small capitals (the caps style of the mockups). */

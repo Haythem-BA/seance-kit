@@ -60,7 +60,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - _Requirements: 4.5, 7.1, 7.2, 7.3, 7.4, 8.2_
 
 - [ ] 3. Screen views
-  - [ ] 3.1 Add the screen stage and the Pick view
+  - [x] 3.1 Add the screen stage and the Pick view
     - Create `screen/stage.ts` (`fitStage`), `look/screen-style.ts` and `screen/pick-view.ts` as in the design section "Screen layout", Pick view. Build the cards from `PICTURES` with `createElementNS`. Draw the QR with `shell.drawQr` and the Room_Code from `shell.info()`, like `games/ghost-run/screen/lobby-view.ts`.
     - In `screen.ts`, replace the stub: inject the style and fonts, create the Canvas_Host (`now`, `every` from `win`, `Math.random`), and show the Pick view in phase `"vote"`, updated on `onChange`. The phase `"paint"` can show an empty stage until task 3.2.
     - Test in `screen/pick-view.test.ts` (jsdom): 7 cards in list order; one vote dot per vote in the voter's colour; the lead class on the leaders; "Waiting for a vote" before the first vote and the seconds after (2.1, 2.2, 2.3)
