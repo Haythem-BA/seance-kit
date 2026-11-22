@@ -11,7 +11,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 ## Tasks
 
 - [ ] 1. Point_Input
-  - [ ] 1.1 Add the Point maths
+  - [x] 1.1 Add the Point maths
     - Create `kit/inputs/point.ts` with the types, constants and functions of the design section "`kit/inputs/point.ts`". Use the numbers of the design section "iPhone facts" exactly. The file is pure: no DOM, no clock, no global.
     - `pointStep` and `dragStep` return the same `p` object when nothing moves.
     - Test in `kit/inputs/point.test.ts`:
