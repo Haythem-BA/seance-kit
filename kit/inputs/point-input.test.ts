@@ -91,8 +91,8 @@ describe("Point_Input readings", () => {
     s.clock.set(0);
     s.reading(0, 0); // first reading: no move, sets the time
     s.clock.set(20);
-    s.reading(0, 40); // x = 0.5 - 40 * 0.02 * 1 / 40 = 0.48
-    expect(s.input.value[0]).toBeCloseTo(0.48, 10);
+    s.reading(0, 40); // g = 38 after the soft Dead_Zone, Gain 0.78: x = 0.5 - 38 * 0.02 * 0.78 / 40 = 0.48518
+    expect(s.input.value[0]).toBeCloseTo(0.48518, 4);
     expect(s.input.value[1]).toBeCloseTo(0.5, 10);
     expect(s.points).toEqual([[s.input.value[0], s.input.value[1]]]);
   });
@@ -121,12 +121,12 @@ describe("Point_Input start, speed and centre", () => {
     s.clock.set(0);
     s.reading(0, 0);
     s.clock.set(20);
-    s.reading(0, 40); // normal: 0.48
+    s.reading(0, 40); // normal: 0.48518
     s.input.setSpeed("fast");
-    expect(s.input.value[0]).toBeCloseTo(0.48, 10); // value kept on change
+    expect(s.input.value[0]).toBeCloseTo(0.48518, 4); // value kept on change
     s.clock.set(40);
-    s.reading(0, 40); // fast: 0.48 - 0.04 = 0.44
-    expect(s.input.value[0]).toBeCloseTo(0.44, 10);
+    s.reading(0, 40); // fast: 0.48518 - 38 * 0.02 * 2 * 0.78 / 40 = 0.45554
+    expect(s.input.value[0]).toBeCloseTo(0.45554, 4);
   });
 
   it("ignores a value that is not a speed setting", () => {
@@ -136,8 +136,8 @@ describe("Point_Input start, speed and centre", () => {
     s.clock.set(0);
     s.reading(0, 0);
     s.clock.set(20);
-    s.reading(0, 40); // still normal: 0.48
-    expect(s.input.value[0]).toBeCloseTo(0.48, 10);
+    s.reading(0, 40); // still normal: 0.48518
+    expect(s.input.value[0]).toBeCloseTo(0.48518, 4);
   });
 
   it("drag uses the speed factor", () => {

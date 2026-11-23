@@ -38,6 +38,18 @@
         "chatSessionId": "sess_79774594-9d8e-4022-91c7-a484bf03ddae",
         "timestamp": 1795386737805
       }
+    ],
+    "3.1 Add the soft Dead_Zone, the Gain and the Rate_Filter maths": [
+      {
+        "executionId": "18627fd3-7f7b-46be-a6c2-7eaeb486a973",
+        "chatSessionId": "sess_13e46641-61dd-4ddb-bdc0-66abfd1c63ee",
+        "timestamp": 1795466141578
+      },
+      {
+        "executionId": "18627fd3-7f7b-46be-a6c2-7eaeb486a973",
+        "chatSessionId": "sess_13e46641-61dd-4ddb-bdc0-66abfd1c63ee",
+        "timestamp": 1795466264237
+      }
     ]
   }
 }

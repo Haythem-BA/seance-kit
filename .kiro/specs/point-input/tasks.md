@@ -44,7 +44,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 - [ ] 3. Smooth control
-  - [ ] 3.1 Add the soft Dead_Zone, the Gain and the Rate_Filter maths
+  - [x] 3.1 Add the soft Dead_Zone, the Gain and the Rate_Filter maths
     - In `kit/inputs/point.ts`: add the new constants, the `RateFilterState` type, `pointGain` and `rateFilterStep`; change `deadZone` to the soft one and `pointStep` to use the Gain, all as in the design section "`kit/inputs/point.ts`". The file stays pure.
     - Update `kit/inputs/point.test.ts` (the old 1.1 and 1.2 examples change):
       - `pointStep(CENTER_VALUE, 42, 0, 1, 1)` gives `[0, 0.5]` (g 40, Gain 0.8, clamped) (1.1)
