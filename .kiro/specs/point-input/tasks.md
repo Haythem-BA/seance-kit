@@ -87,7 +87,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - In `kit/inputs/point.test.ts`, with fast-check: `wrapDeg` stays in -180..180; `aimTarget` and `smoothStep` keep both numbers in 0..1; `pickAxis` picks the smaller `|pitch|`.
     - _Requirements: 1.2, 1.3, 1.4_
 
-- [ ] 6. Checkpoint - aim pointing
+- [x] 6. Checkpoint - aim pointing
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 ## Decisions
