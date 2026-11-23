@@ -19,7 +19,7 @@ New (all under `games/haunted-canvas/` unless the path says otherwise):
 | File | Purpose |
 |---|---|
 | `game.yaml` | Game_Spec_File: id `haunted-canvas`, title `Haunted Canvas`, players 1 to 8, role `painter`, input `point`. |
-| `constants.ts` | `VOTE_MS = 10000`, `HOST_TICK_MS = 250`, stage size 1280 × 800, canvas size `CANVAS_W = 880`, `CANVAS_H = 704`, `PAD_DOT_SCALE`. No smoothing constants (Requirement 4.4). |
+| `constants.ts` | `VOTE_MS = 10000`, `HOST_TICK_MS = 250`, `SMOOTH_KEEP = 0.5`, `SMOOTH_REF_FRAME_MS = 16.67`, `FRAME_MS_MAX = 100`, stage size 1280 × 800, canvas size `CANVAS_W = 880`, `CANVAS_H = 704`, `PAD_DOT_SCALE`. |
 | `theme.ts` | `PALETTE` and `FONTS` of the White_Theme (section "White_Theme"). |
 | `rules/pictures.ts` | `PICTURES`: the Picture_List. |
 | `rules/brush.ts` | `COLOURS`, `SIZES`, `Brush`, `parseBrushInput`, `brushInput`, `defaultColour`. |
@@ -210,7 +210,7 @@ Paint view (stage class `hc-stage hc-stage-paint`, background `#f2f2f5`):
 - "New picture": margin-top 6, 264 × 56, no border, radius 14, background `#f08a24`, `800 22px/1`, `#ffffff`. "Clear all": 264 × 48, `2px solid #e3e3e8`, radius 14, background `#ffffff`, `700 18px/1`, `#1d1d1f`.
 - Join: left 968, top 640, row, gap 14: QR 84 × 84, radius 8, `border: 8px solid #ffffff`, `box-shadow: 0 0 0 1px #e3e3e8`; "Join anytime" (`600 14px`, `#6e6e78`) over the Room_Code (`800 30px`, letter-spacing 6px).
 
-Frame loop (only while phase `"paint"`): for each player with a Brush, the drawn position is the latest Brush Point_Value on the canvas (no smoothing, Requirement 4.4). If the Brush was down in the previous frame and is down now, `paintSegment(ctx, from, to, colour, stagePx)` draws a line with `lineCap = "round"` from the previous drawn position to the new one. Then the dot and tag move. `resetTracking` forgets the drawn positions, so no line starts from an old place. When `view.clears` changes, `clearLayer` runs.
+Frame loop (only while phase `"paint"`): for each player with a Brush, `smoothToward(drawn, target, dt)` with `keep = SMOOTH_KEEP ** (dt / SMOOTH_REF_FRAME_MS)` and `dt` capped at `FRAME_MS_MAX`. The first frame of a player sets the drawn position directly. If the Brush was down in the previous frame and is down now, `paintSegment(ctx, from, to, colour, stagePx)` draws a line with `lineCap = "round"` from the previous drawn position to the new one. Then the dot and tag move. `resetTracking` forgets the drawn positions, so no line starts from an old place. When `view.clears` changes, `clearLayer` runs.
 
 ## Phone layout (White_Theme, from W_PhoneVote, W_PhonePaint, W_PhoneSettings)
 
@@ -337,11 +337,11 @@ A player who joins or comes back gets the private state for the current phase: t
 
 After `newPicture()`, the phase is `"vote"`, the vote id is one higher, no vote is counted, and `clears` is one higher. After `clearAll()`, only `clears` changes.
 
-### Property 8: The dot is at the latest Brush
+### Property 8: Smoothing never overshoots
 
-**Validates: Requirements 4.2, 4.3, 4.4**
+**Validates: Requirements 4.4**
 
-After each frame, every drawn Player_Dot sits at its latest Brush Point_Value on the canvas, and a down-to-down frame paints from the previous drawn position to that point.
+`smoothToward` returns a point on the line from the drawn position to the target, never past the target, and it returns the drawn position for a 0 ms frame.
 
 ### Property 9: Phone down flag is safe
 
@@ -378,7 +378,7 @@ Needed tests only. Layout and look are checked in Chrome against the mockups, no
 | 3.2 | `phone/vote-view.test.ts`: a tap sends the vote and marks the card. |
 | 5.3–5.6 | `phone.test.ts`: `paint` shows the view and calls `setInput` with `[0.5, 0.5, 0, slot mod 6, 1]`; pad down/up; colour tap; Center. |
 | 6.2–6.4 | `phone/settings-sheet.test.ts`: speed calls `setSpeed`, size changes the next input, Done closes, down is 0 while open. |
-| 4.2, 4.3, 4.4 | `screen/paint-view.test.ts` (jsdom, fake host and shell): after one frame the dot is at the latest Brush position; a new position in the next frame is reached in that frame, not part of the way. `screen/paint-layer.test.ts`: `paintSegment` only. |
+| 4.3, 4.4 | `screen/paint-layer.test.ts`: `smoothToward` moves part of the way and never past the target; a 0 ms frame does not move; `paintSegment` draws a round line. |
 | 9.2, 9.3 | `theme.test.ts`: the key White_Theme values, `FONTS.ui` is `"Nunito"`, every `PALETTE` value is `#rrggbb` or `rgba()`, no look A key is left (after task 11.5). |
 | 10.1, 10.3 | `phone/join-header.test.ts` (jsdom): the texts, "Room KXQP" and class `has-room` for `?room=kxqp`, no room line and no class without it. |
 | 2.1, 2.3, 3.1, 3.3, 3.4, 4.1, 4.5, 5.1, 5.7, 5.8, 6.1, 6.5, 7.1, 7.5, 8.4, 9.1, 9.4, 9.5, 10.2, 10.4, 10.5 | Chrome look check at 1280 × 800 (screen) and 390 / 320 px (phone) against the W_ mockups. |
@@ -389,7 +389,7 @@ Needed tests only. Layout and look are checked in Chrome against the mockups, no
 - **DOM dots, canvas paint.** The dots and tags are DOM, as in the mockup, so the styles match exactly. Only the paint needs a canvas.
 - **Outline as SVG over the canvas.** Built from the Picture constant with `createElementNS`, so jsdom tests need no `Path2D`.
 - **Fixed stage.** One 1280 × 800 stage scaled to the window keeps the mockup positions.
-- **No screen smoothing (user, 2026-11-23).** The phone Point_Input already smooths (0.75). A second smoothing on the screen (0.5 per frame) added lag; with it off, the user found it smoother on a real phone. We remove `smoothToward`, `SMOOTH_KEEP`, `SMOOTH_REF_FRAME_MS` and `FRAME_MS_MAX` instead of setting the keep to 0: no dead code, and `0 ** 0` would keep the old position on a 0 ms frame. A game exception to `realtime.md` "Screen side".
+- **Screen smoothing kept (user, 2026-11-23).** A test without the screen smoothing felt only a little smoother, so the user chose to keep it simple and follow `realtime.md` "Screen side". Task 8.1 (remove the smoothing) was built, then reverted (commit 103b8f8), and is taken out of the plan.
 - **White theme (user, 2026-11-23).** The user chose the simple white theme on 2026-11-23. The values are copied from the W_ mockups. Look A stays for Spirit Board and Ghost Run only.
 - **Canvas 880 × 704.** W_Paint has a bigger canvas card (left 48, top 48). Same 1.25 shape as before, so the Point_Value mapping only changes its numbers.
 - **Join view through `joinHeader`.** The shell already supports a game header before the start button and the join form (Spirit Board uses it). The heading, the line, the logo and the motion note go in it. CSS `display: contents` and `order` put the note at the bottom. The room field is hidden with CSS `:has()` only while there is a code and no message, so a wrong code can still be fixed. No shell change.

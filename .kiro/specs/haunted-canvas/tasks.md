@@ -106,14 +106,6 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 7. Checkpoint - aim grip
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
-- [ ] 8. Smooth screen dot
-  - [ ] 8.1 Draw the screen dot at the latest Brush position
-    - In `games/haunted-canvas/screen/paint-view.ts`, `frame(now)`: the drawn position is the target (`brush.x * CANVAS_W`, `brush.y * CANVAS_H`) on every frame. Remove `smoothToward`, `lastTime` and the `dt` code. Keep the down-to-down `paintSegment` from the previous drawn position to the new one, and `resetTracking` (design section "Screen layout", Frame loop).
-    - In `screen/paint-layer.ts`, remove `smoothToward` and its import. In `constants.ts`, remove `SMOOTH_KEEP`, `SMOOTH_REF_FRAME_MS` and `FRAME_MS_MAX`.
-    - In `screen/paint-layer.test.ts`, remove the two `smoothToward` tests. Keep the `paintSegment` test.
-    - Test in a new `screen/paint-view.test.ts` (jsdom, a fake host with one player and a fake shell like `screen/pick-view.test.ts`): after `sync()` and one `frame`, the dot `left`/`top` is the Brush position on the canvas; after the Brush moves, the next `frame` puts the dot exactly at the new position (4.2, 4.4)
-    - _Requirements: 4.2, 4.3, 4.4_
-
 - [x] 9. White theme tokens and font
   - [x] 9.1 Add the White_Theme tokens and the Nunito font
     - In `games/haunted-canvas/theme.ts`, add the `PALETTE` keys of the design section "White_Theme" next to the look A keys (keep the look A keys and `FONTS.body`, `FONTS.caps` until task 11.5, so the style files still compile). Add `FONTS.ui = "Nunito"`. Change the top comment to the White_Theme.
@@ -176,7 +168,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - **Live in the picker at once.** The user wants to play it on the phone. Only the `live` branch deploys, so master can show it early.
 - **No tasks.meta.json.** The only property test is optional.
 - **Look is checked in Chrome.** jsdom has no layout, so sizes and fits (3.4, 5.8) are checked against the mockups after each look task.
-- **No screen smoothing (user, 2026-11-23).** Task 8.1 removes the screen smoothing code instead of setting it to 0: less code and no `0 ** 0` edge case.
+- **Screen smoothing kept (user, 2026-11-23).** A test without the screen smoothing felt only a little smoother, so the user chose to keep it simple and follow `realtime.md` "Screen side". Task 8.1 (remove the smoothing) was built, then reverted (commit 103b8f8), and is taken out of the plan.
 - **White theme (user, 2026-11-23).** The user chose the simple white theme on 2026-11-23. Groups 9 to 11 change the look one view per task. The look A keys stay in `theme.ts` until task 11.5, so each task compiles.
 - **Join view without a shell change.** Task 11.4 uses the shell's existing `joinHeader` option and CSS only.
 
@@ -197,16 +189,15 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     { "id": 9, "tasks": ["5"]},
     { "id": 10, "tasks": ["6.1"]},
     { "id": 11, "tasks": ["7"]},
-    { "id": 12, "tasks": ["8.1"]},
-    { "id": 13, "tasks": ["9.1"]},
-    { "id": 14, "tasks": ["10.1"]},
-    { "id": 15, "tasks": ["10.2"]},
-    { "id": 16, "tasks": ["11.1"]},
-    { "id": 17, "tasks": ["11.2"]},
-    { "id": 18, "tasks": ["11.3"]},
-    { "id": 19, "tasks": ["11.4"]},
-    { "id": 20, "tasks": ["11.5"]},
-    { "id": 21, "tasks": ["12"]}
+    { "id": 12, "tasks": ["9.1"]},
+    { "id": 13, "tasks": ["10.1"]},
+    { "id": 14, "tasks": ["10.2"]},
+    { "id": 15, "tasks": ["11.1"]},
+    { "id": 16, "tasks": ["11.2"]},
+    { "id": 17, "tasks": ["11.3"]},
+    { "id": 18, "tasks": ["11.4"]},
+    { "id": 19, "tasks": ["11.5"]},
+    { "id": 20, "tasks": ["12"]}
   ]
 }
 ```
