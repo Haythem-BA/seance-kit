@@ -143,6 +143,44 @@ Change `JUMP_WINDOW_S` from 0.3 to 0.45. `wave.ts`, `frame.ts`, and the rules re
 - `GhostRunPhoneParts` gains `audio: Pick<AudioOut, "isRunning" | "play">`.
 - `FlickInputDeps` gains `onFlick?: () => void`.
 
+## Correctness Properties
+
+### Property 1: At most 3 flashes in any second
+
+**Validates: Requirements 3.5, 3.6, 3.7**
+
+The Phone starts no more than 3 flashes in any 1 s window. The sound of each Flick_Feedback still plays.
+### Property 2: Flick feedback is optional and comes after the send
+
+**Validates: Requirements 3.1, 3.2, 3.3**
+
+Flick_Callback runs once for each counted Jump, after the new count is sent. Without `onFlick`, Jumps are counted and sent as before.
+### Property 3: The eyes do not depend on the seat
+
+**Validates: Requirements 2.2, 2.3, 2.4**
+
+`ghostBadge()` draws the same Eye_Pair for every seat colour: two ink circles and four linen dots.
+### Property 4: A Hop shows only for a short time
+
+**Validates: Requirements 4.3, 4.4**
+
+A ghost is lifted only while the time since its Last_Jump_Time is less than Hop_Duration. Otherwise it is drawn without a Hop.
+### Property 5: A snagged ghost does not hop
+
+**Validates: Requirements 4.5**
+
+While a ghost is in a Snag_Visual, the Screen draws it without a Hop.
+### Property 6: A Hop never changes the score
+
+**Validates: Requirements 4.6**
+
+The Last_Jump_Time changes no Credit, snag, distance, clean-pass or `round-end` value.
+### Property 7: The jump window is measured from the Receive_Time
+
+**Validates: Requirements 5.1, 5.2**
+
+JUMP_WINDOW_S is 0.45. A Jump whose Receive_Time is within the Jump_Window of an obstacle is a clean pass.
+
 ## Error Handling
 
 - If `TAP_SOUND` playback throws, the call is caught and the flash still runs.

@@ -109,6 +109,49 @@ Local state inside `mountGhostRunPhone`: `ghostIndex: number | null`, `flickMode
 - Colours from `PALETTE`, `SEAT_COLOURS` and `SHROUD` only. `SEAT_NAMES` is added to `theme.ts`.
 - `GHOST_COLOURS` is removed from `phone.ts`.
 
+## Correctness Properties
+
+### Property 1: Position text follows the Ghost_Index
+
+**Validates: Requirements 3.3**
+
+The Play_View shows "1st in the row" for Ghost_Index 0, "2nd" for 1, "3rd" for 2 and "4th" for 3.
+### Property 2: A bad ghost-index is ignored
+
+**Validates: Requirements 3.4**
+
+A `ghost-index` message with a `ghost` value that is not a number from 0 to 3 changes nothing. The current view stays.
+### Property 3: The Ghost_Index survives a reconnect
+
+**Validates: Requirements 3.5, 2.5**
+
+The held Ghost_Index stays across a reconnect on the same page. Only a `phase` message with `ph` "lobby" clears it.
+### Property 4: Jump text follows the mode
+
+**Validates: Requirements 4.3, 4.5, 4.6**
+
+In Tap_Mode the Play_View shows "TAP TO JUMP" and no up-arrow. In flick mode it shows the flick text and the arrow. Other views show no jump text.
+### Property 5: Only Play_View taps count
+
+**Validates: Requirements 4.7**
+
+A page tap counts as a Jump only while the Play_View is shown. Taps on the Join button or the name field never count.
+### Property 6: Bad round-end numbers show 0
+
+**Validates: Requirements 6.5**
+
+If `distance` or `snags` in a `round-end` message is not a number, the End_View shows "0" for that value.
+### Property 7: Message data is never HTML
+
+**Validates: Requirements 6.6**
+
+The text of every Phone_View is set with `textContent`. Message data is never put in `innerHTML`.
+### Property 8: Brightness changes at most 3 times a second
+
+**Validates: Requirements 6.7**
+
+While any Phone_View is shown, no element changes brightness more than 3 times in one second.
+
 ## Error Handling
 
 - Unknown or non-number `ghost` values: ignored, the current view stays.

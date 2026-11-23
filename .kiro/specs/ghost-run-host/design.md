@@ -464,6 +464,49 @@ No state is written to storage. A deploy or restart ends all rooms (`tech` steer
 
 The Screen sends no message to a Phantom, and it ignores every message from one (5.4).
 
+## Correctness Properties
+
+### Property 1: Start needs a human and a ready link
+
+**Validates: Requirements 2.2, 2.3**
+
+A Start press with no connected human Phone, or with the room link not ready, is ignored. No messages are sent, no Phantom is created and the Round_Host stays in the Lobby_Phase.
+### Property 2: Seats follow slot order and always make four ghosts
+
+**Validates: Requirements 2.4, 2.5**
+
+The first 4 human Phones, by ascending slot number, become ghosts 0 to 3. Phantoms fill the other indices, so the Ghost_Count is always 4.
+### Property 3: A late Tick is one step
+
+**Validates: Requirements 3.3**
+
+A Tick that runs late calls `step` once with DT_S. The Round_Clock moves only by `step` calls, never by the time a Tick missed.
+### Property 4: Input from the Lobby_Phase never makes a Jump
+
+**Validates: Requirements 4.2, 4.3, 4.4**
+
+A `v[0]` that is not a non-negative integer is ignored. Valid input in the Lobby_Phase or Ended_Phase only sets the Baseline. A new round starts each Human_Ghost's last counter at that Baseline, or at 0.
+### Property 5: A counter that grows by N gives N Jump_Events
+
+**Validates: Requirements 4.5, 4.6**
+
+If a Jump_Counter is higher than the last counter by N, the Round_Host emits N Jump_Events with the same time. If it is not higher, it emits none.
+### Property 6: Watchers and Phantoms cannot add Jumps
+
+**Validates: Requirements 4.8, 5.4**
+
+Input from a Watcher and any message from a Phantom change no Baseline, no last counter and no Jump_Event.
+### Property 7: Each Phantom jump is passed exactly once
+
+**Validates: Requirements 5.2, 5.3**
+
+Each Phantom_Ghost has exactly OBSTACLE_COUNT scheduled jumps. Each one is passed to `step` once, in the first Tick whose end time is at or after it.
+### Property 8: Rules code stays pure and unchanged
+
+**Validates: Requirements 7.9, 7.10**
+
+No file in `games/ghost-run/host/` or `games/ghost-run/rules/` uses the words `document` or `window`. The rules files and `constants.ts` stay unchanged.
+
 ## Error Handling
 
 - **Phantoms do not all join in time** (2.6): every seat is kicked and closed, the phase stays Lobby, and `joinFailed` shows until the next Start press. The limit is judged at Ticks, so the real limit can be up to one Tick (50 ms) late. A Tick that finds every Phantom connected deals the round, even if the limit has passed (Decisions).

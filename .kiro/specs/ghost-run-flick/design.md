@@ -144,6 +144,49 @@ It creates no element and shows no button, because the tap fallback uses the who
 
 No value is persisted. The state lives only as long as the Flick_Input.
 
+## Correctness Properties
+
+### Property 1: Flipping gravity changes nothing
+
+**Validates: Requirements 1.7**
+
+If the x, y and z values of every reading are negated, the Flick_Detector reports the same Flicks at the same times.
+### Property 2: Noise gives no Flick
+
+**Validates: Requirements 1.6**
+
+If no Spike reaches FLICK_THRESHOLD, the Flick_Detector reports no Flick.
+### Property 3: Flicks are at least 350 ms apart
+
+**Validates: Requirements 2.1, 2.2, 5.5**
+
+After a Flick, no other Flick is reported before FLICK_COOLDOWN_MS has passed. This holds for a shake with large spikes in both directions.
+### Property 4: Put-down is not a Flick
+
+**Validates: Requirements 3.1, 3.2, 3.4**
+
+A flick candidate that starts within FLICK_DOWN_GUARD_MS after a Down_Spike is cancelled. A put-down gives no Flick.
+### Property 5: A cancelled candidate leaves no trace
+
+**Validates: Requirements 3.3**
+
+A cancelled candidate starts no Flick_Cooldown and does not change the Jump_Counter.
+### Property 6: The Jump_Counter only grows, one step at a time
+
+**Validates: Requirements 5.1**
+
+The Jump_Counter starts at 0 and grows by exactly 1 for each Jump. It never goes down.
+### Property 7: The total is sent, not the change
+
+**Validates: Requirements 5.2, 5.4**
+
+The Flick_Value is `[jump, modeCode]` with the total Jump_Counter. A lost Input_Message is covered by the next one.
+### Property 8: Every tap counts in tap mode
+
+**Validates: Requirements 4.4, 4.5, 4.6**
+
+In tap mode, each Page_Tap counts one Jump, even taps 0 ms apart. After a valid Motion_Reading the mode is "flick" and does not go back. After stop, nothing is counted or sent.
+
 ## Error Handling
 
 - **Motion reading with a missing or non-finite value.** The wrapper ignores it. It is not a Motion_Reading, so it does not start the 1000 ms switch and does not reach the detector.

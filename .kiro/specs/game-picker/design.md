@@ -114,6 +114,39 @@ Each SVG stays under about 600 characters.
 
 Only `GameEntry` and `GameStatus` above. There is no stored state: the picker reads `GAMES` once when the page loads.
 
+## Correctness Properties
+
+### Property 1: One card for each game
+
+**Validates: Requirements 2.1, 2.2, 2.3**
+
+The Picker_Page shows exactly one Game_Card for each Game_Entry in the Game_List, in the order of the list. A new entry gets a card with no other code change.
+### Property 2: Live cards open their game
+
+**Validates: Requirements 3.1, 3.2**
+
+A tap on the Game_Card of a live Game_Entry opens the href of that entry. The Spirit Board href is `/spirit-board/`.
+### Property 3: Coming-soon cards do nothing
+
+**Validates: Requirements 4.1, 4.2, 4.3**
+
+A Game_Card with the status `coming-soon` shows the Coming_Soon_Label. It has no link, so a tap opens no page. It is not in the keyboard tab order.
+### Property 4: Pictures load no files
+
+**Validates: Requirements 5.3**
+
+Every Picture is inline SVG or CSS in code. No image file is loaded for a Picture.
+### Property 5: Fits phone width
+
+**Validates: Requirements 5.4**
+
+The Game_Cards sit in one column that fits within Phone_Width. The page has no horizontal scrolling.
+### Property 6: Old pages keep working
+
+**Validates: Requirements 5.6**
+
+The Dev_Server and the Prod_Server serve the Screen_Page at `/screen/` and the Phone_Page at `/phone/`, as they do today.
+
 ## Error Handling
 
 - **Font files missing or failing to load:** `font-display: swap` shows the fallback serif, and the text stays visible.

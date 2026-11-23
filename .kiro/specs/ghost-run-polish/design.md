@@ -46,6 +46,39 @@ The two test expectations that change:
 
 None. No type, state or stored value changes. The Stat_Plate value is still the distance rounded to whole metres, and the other two plates are unchanged.
 
+## Correctness Properties
+
+### Property 1: The tagline is the same for every lobby size
+
+**Validates: Requirements 1.1, 1.3**
+
+In the lobby, the Lobby_View shows "Little ghosts. One thread. Run." for 1, 2, 3 or 4 connected humans.
+### Property 2: The old tagline never shows
+
+**Validates: Requirements 1.4**
+
+The Lobby_View never shows "Four little ghosts. One thread. Run."
+### Property 3: Tagline style does not change
+
+**Validates: Requirements 1.2**
+
+The Tagline keeps the same font, size, colour, position and line height as the text it replaces.
+### Property 4: The first plate says "m run"
+
+**Validates: Requirements 2.1, 2.4**
+
+The first Stat_Plate of the End_View has the label "m run" and never the label "run" alone.
+### Property 5: The distance value is still rounded
+
+**Validates: Requirements 2.2**
+
+The value of the first Stat_Plate is the run distance rounded to whole metres. A distance of 120.4 m reads "120 m run".
+### Property 6: Other plates do not change
+
+**Validates: Requirements 2.3**
+
+The second plate shows the clean wave count with "clean waves". The third plate shows the snag count with "snags".
+
 ## Error Handling
 
 None needed. A string literal change cannot throw. If a test fails after the edit, the test is one of the two listed above, and its expectation is the only thing to correct.

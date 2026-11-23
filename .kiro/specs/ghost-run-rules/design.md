@@ -252,6 +252,49 @@ The Phantom module takes `r` as an argument and never calls a random source.
 
 No state is stored outside a RoundState.
 
+## Correctness Properties
+
+### Property 1: The course depends only on a whole-number seed
+
+**Validates: Requirements 2.3, 2.4, 2.6**
+
+The same Seed always gives the same Course, even after another Seed was built. Different Seeds give different Courses. A Seed that is not an integer throws and gives no Course.
+### Property 2: The course has a fixed shape
+
+**Validates: Requirements 2.1, 2.2, 2.5**
+
+A Course has exactly OBSTACLE_COUNT pins. The base time t0 of Obstacle i is within COURSE_JITTER_S of its nominal time and is at least 0 and below ROUND_S.
+### Property 3: The ghost count stays from 1 to 4
+
+**Validates: Requirements 3.1**
+
+The wave module clamps the seats count to a Ghost_Count from MIN_GHOSTS to MAX_GHOSTS.
+### Property 4: A jump is credited only inside its window, once
+
+**Validates: Requirements 3.5, 3.6, 3.7**
+
+A Jump_Event inside the closed Jump_Window of its ghost gives one Credited_Jump. A second jump in the same window, a jump outside every window and a jump for a ghost that does not exist are ignored.
+### Property 5: A snag costs and a clean pass pays
+
+**Validates: Requirements 4.2, 4.5, 4.6**
+
+Each Snag adds SNAG_GAP_M to the Gap. A Wave with no Snag adds CLEAN_PASS_GAP_M and counts one clean wave. A Wave with a Snag adds no clean pass.
+### Property 6: A finished round stays finished
+
+**Validates: Requirements 5.1, 5.4, 5.6**
+
+A Gap of 0 m or less ends the round as LOST. Reaching the Door with the Gap above 0 ends it as ESCAPED. After the end, `step` and jumps return a state equal to the input.
+### Property 7: Phantom jumps stay inside the error width
+
+**Validates: Requirements 6.1, 6.2**
+
+A Phantom jump time is T plus W × (2 × r − 1), so it is at least T − W and below T + W. A negative width throws.
+### Property 8: Rules code is pure and has no loose numbers
+
+**Validates: Requirements 1.4, 1.6**
+
+The Rules_Modules have no numeric literal other than 0, 1 and 2. They use no browser, timer or network name.
+
 ## Error Handling
 
 - **Non-integer seed** (Requirement 2.6): `buildCourse` throws a `RangeError` when `Number.isInteger(seed)` is false. This covers 1.5, NaN, Infinity and strings. `newRound` passes the error through and returns no state.

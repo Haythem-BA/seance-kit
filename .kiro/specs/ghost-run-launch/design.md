@@ -125,6 +125,49 @@ No new message types are added.
 
 `structure.md`: `the-possessed/     same shape as spirit-board/` becomes `ghost-run/     same shape as spirit-board/`. The "Game folder name" line lists `spirit-board` and `ghost-run` as examples.
 
+## Correctness Properties
+
+### Property 1: Ghost Run is a live card
+
+**Validates: Requirements 1.1, 1.3, 1.4, 1.5**
+
+The Ghost Run entry is live, second in the list, and drawn as an `<a>` with href "/ghost-run/". No Coming_Soon_Card is drawn.
+### Property 2: Short addresses redirect and keep the query
+
+**Validates: Requirements 2.1, 2.2, 2.3**
+
+"/ghost-run" and "/ghost-run/phone" answer 301 with a trailing slash in `Location`. A query string stays in `Location`.
+### Property 3: Full addresses are not redirected
+
+**Validates: Requirements 2.5**
+
+"/ghost-run/" and "/ghost-run/phone/" answer 200 and never redirect.
+### Property 4: Rule lines have a fixed text, order and class
+
+**Validates: Requirements 3.1, 3.4**
+
+The Spirit_Board_Lobby shows the three Rule_Lines with the exact texts, in order. Each has the class `rule-line` and none has the class `task`.
+### Property 5: Spirit Board rules do not change
+
+**Validates: Requirements 3.5**
+
+No file under `games/spirit-board/rules/` is changed.
+### Property 6: One round-end for each round
+
+**Validates: Requirements 4.7, 4.9**
+
+Each Phantom-only round broadcasts exactly one `round-end` message with the expected Outcome. After Play_Again, the second round adds one more.
+### Property 7: Same runs, same results
+
+**Validates: Requirements 4.10**
+
+Two runs of the Outcome_Test_File give the same Outcomes and the same tick counts.
+### Property 8: No "possessed" in the docs
+
+**Validates: Requirements 5.6**
+
+A case-insensitive search for "possessed" over `README.md` and `.kiro/steering/` finds nothing.
+
 ## Error Handling
 
 - If the Round_Host ends a round with no `round-end` (for example the tick limit), the outcome test fails with the message from `runRound`, not a hang.

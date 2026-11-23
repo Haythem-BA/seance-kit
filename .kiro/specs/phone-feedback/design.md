@@ -101,6 +101,49 @@ export function createMute(storage: Pick<Storage, "getItem" | "setItem"> | null)
 - `#app` gets `padding-bottom: 64px`, so no view sits under the button. The button is about 110 CSS px wide with "Sound off" in 16 px, so it fits at 320 px with the left side free.
 - The Flash layer has a lower z-index, so the button stays tappable during a flash.
 
+## Correctness Properties
+
+### Property 1: A long buzz is never played
+
+**Validates: Requirements 1.2, 1.3**
+
+A Buzz_Pattern of 1000 ms or less calls the Vibration_API once. A longer pattern makes no vibration and shows no error.
+### Property 2: Missing hardware never causes an error
+
+**Validates: Requirements 1.4, 1.7, 5.3**
+
+If the Vibration_API is missing or throws, or the audio context is missing or not running, the feedback calls do nothing. No error shows and every view and input keeps working.
+### Property 3: Nothing repeats and everything ends
+
+**Validates: Requirements 1.6, 5.1**
+
+Every `buzz` and `sound` call ends on its own within 1000 ms. Nothing repeats by itself.
+### Property 4: Mute silences sound and buzz but not flashes
+
+**Validates: Requirements 2.3, 2.4**
+
+While Muted, the Game_Phone plays no sound and makes no vibration, including the Scare_Buzz. Every visual flash that the game requires stays.
+### Property 5: The Muted state survives a reload
+
+**Validates: Requirements 2.5, 2.6**
+
+The Muted state is stored in `localStorage` and read at page load. The default is not Muted. If `localStorage` fails, the state stays in memory and no error shows.
+### Property 6: Snag and clean moments differ
+
+**Validates: Requirements 3.1, 3.2**
+
+A `snag` message runs `buzz` with `[100]` and plays "thud". A Clean_Message plays "tick" and makes no vibration.
+### Property 7: Each round outcome has its own feedback
+
+**Validates: Requirements 3.3, 3.4, 3.5**
+
+"ESCAPED" gives the happy buzz and "chime". "LOST" gives the low buzz and "moan". Any other outcome gives no sound and no vibration.
+### Property 8: The game does not depend on the buzz
+
+**Validates: Requirements 5.4**
+
+The game state and the game messages are the same whether or not a buzz was run. A phone without vibration plays the same game.
+
 ## Requirement coverage
 
 All tests are plain example tests. No property-based tests.

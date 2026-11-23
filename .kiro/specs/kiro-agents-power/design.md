@@ -288,6 +288,49 @@ No runtime data. Two shapes matter:
 - **Report_File**: `.kiro/reports/look-<slug>.md`, at most 60 lines. Five check items: layout, theme colours, flash rule, phone width, console errors. Each has a pass or fail mark and a short note.
 - **Task_Diff**: the output of `git diff HEAD`. Empty output means no change.
 
+## Correctness Properties
+
+### Property 1: The Look_Checker can write only reports
+
+**Validates: Requirements 1.2, 1.6, 1.7**
+
+The Look_Checker has no shell tool. Its `fs_write` is limited to `.kiro/reports/**` and is not in `allowedTools`.
+### Property 2: Both agents use the small model
+
+**Validates: Requirements 1.1, 2.1**
+
+The `model` field of the Look_Checker and of the Reviewer is `claude-haiku-5.5`.
+### Property 3: The Reviewer changes no file
+
+**Validates: Requirements 2.2, 2.3, 2.8**
+
+The Reviewer has no `fs_write` tool. It gives its findings in chat only. It creates, edits and deletes nothing.
+### Property 4: The Reviewer runs only read-only git
+
+**Validates: Requirements 2.3, 2.4**
+
+The Reviewer's shell allows only `git status`, `git diff`, `git show` and `git log`. Its prompt forbids any git option that writes a file.
+### Property 5: A report is short
+
+**Validates: Requirements 1.8**
+
+A Report_File has no more than 60 lines.
+### Property 6: An empty or wrong request gives no findings
+
+**Validates: Requirements 2.9, 2.10**
+
+An empty Task_Diff gives a "no change" report with no finding. A spec name or Spec_Task id that does not exist stops the Reviewer, and it names the missing item.
+### Property 7: Power steering copies are identical
+
+**Validates: Requirements 3.3**
+
+Each steering file in `powers/seance-kit/steering/` is byte-identical to its original in `.kiro/steering/`.
+### Property 8: The Power holds no game code
+
+**Validates: Requirements 3.4**
+
+The folder `powers/seance-kit/` has no `.ts` file and copies nothing from `games/`, `kit/` or `clients/`.
+
 ## Error Handling
 
 | Case | Behaviour | Source |

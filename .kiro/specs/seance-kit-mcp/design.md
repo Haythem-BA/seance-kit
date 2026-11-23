@@ -371,6 +371,49 @@ The balance skills are a fixed table in `tools.ts`: perfect (missRate 0), good (
 
 `BALANCE_WHITELIST` (section 5) holds the eight ranges from Requirement 4.3.
 
+## Correctness Properties
+
+### Property 1: No tool writes a file
+
+**Validates: Requirements 1.7, 4.11**
+
+No Tool creates, changes or deletes a file. `set_game_setting` never writes `games/ghost-run/constants.ts`.
+### Property 2: Same input, same output
+
+**Validates: Requirements 2.11, 6.2**
+
+Two `ghost_run_simulate` calls with the same `ghosts`, `rounds`, `skill` and `seed` return output that is identical in every field.
+### Property 3: A bad input runs no Round
+
+**Validates: Requirements 2.2, 2.3, 2.5, 2.6**
+
+If `ghosts`, `rounds`, `skill` or `seed` is outside its allowed range, `ghost_run_simulate` returns an error that names the field and the range. It runs no Round.
+### Property 4: The balance report always has 12 rows
+
+**Validates: Requirements 3.1, 3.5**
+
+`ghost_run_balance_report` runs each Ghost_Count of 1 to 4 with each skill of perfect, good and casual. It returns one header line and 12 rows.
+### Property 5: Only allowed settings are stored
+
+**Validates: Requirements 4.4, 4.5, 4.6, 4.7**
+
+`set_game_setting` stores a value only for a name on the Balance_Whitelist and only for a Finite_Number inside its range. Any other call is refused and stores nothing.
+### Property 6: An override affects the next Simulation only
+
+**Validates: Requirements 4.8, 4.9**
+
+A Simulation that starts after a successful `set_game_setting` uses the override. A running Simulation keeps the values it started with.
+### Property 7: Overrides reset on restart
+
+**Validates: Requirements 4.10**
+
+After the MCP_Server restarts, there are no Setting_Overrides. `get_game_settings` returns the values in `games/ghost-run/constants.ts`.
+### Property 8: Perfect play escapes and no play loses
+
+**Validates: Requirements 6.3, 6.4, 6.5**
+
+With `missRate` 0 and `timingErrorMs` 0, the Escape_Rate is 1 for 1, 2, 3 and 4 ghosts. With `missRate` 1 and 1 ghost, the Escape_Rate is 0.
+
 ## Error Handling
 
 - **Invalid input.** A validation error names the field and its allowed range, and returns `{content, isError: true}`. No child starts (Requirements 2.2, 2.3, 2.5, 2.6).

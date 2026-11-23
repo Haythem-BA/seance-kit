@@ -159,6 +159,49 @@ Tests (`tools/mcp/settings.test.ts`):
 
 Add cases for criteria 3 and 4 (a new name inside its range is stored; an old name returns an error and stores nothing).
 
+## Correctness Properties
+
+### Property 1: A Screen never reuses another game's room
+
+**Validates: Requirements 1.2, 1.3**
+
+A Screen that finds a Stored_Room with no `game` field, or with another Game_Id, closes it and makes a new Room. A Stored_Room with its own Game_Id is rejoined.
+### Property 2: The Picker clears the stored room at once
+
+**Validates: Requirements 1.4, 1.6**
+
+The Picker removes the Stored_Room and shows the game cards without waiting for the server. If its WebSocket does not open, the cards still show.
+### Property 3: A closed room sends the player to the front page
+
+**Validates: Requirements 2.1, 2.2, 2.4**
+
+After `room-closed`, the Ended_View shows "The game ended" and "Back to the front page", with no "Join again" button. After `kicked` or `replaced`, it shows the same view as before this spec.
+### Property 4: A reloaded Screen sends phones back to the lobby
+
+**Validates: Requirements 3.1, 3.2, 3.3**
+
+The Round_Host broadcasts the lobby phase once when the link is first `ready`. A Game_Phone that gets it, or the `ended` event, clears its Ghost_Index.
+### Property 5: A new Round_Host never deals on its own
+
+**Validates: Requirements 3.4**
+
+A Round_Host starts in the Lobby_Phase and deals no round before a Start press.
+### Property 6: The End line follows the outcome and ghost count
+
+**Validates: Requirements 4.1, 4.2, 4.3**
+
+For ESCAPED, the End_View line depends on the Ghost_Count of 1, 2, 3 or 4. For LOST, it shows "The Shroud got the last ghost."
+### Property 7: Grant lines show only in debug
+
+**Validates: Requirements 4.4, 4.5**
+
+The Phone_Shell shows no Grant_Line unless the page URL has `debug=1`.
+### Property 8: The step uses the constants of the ghost count
+
+**Validates: Requirements 6.4, 6.5, 6.6, 7.4**
+
+The step function uses START_GAP_M_n, SNAG_GAP_M_n and CLEAN_PASS_GAP_M_n for the Ghost_Count n. `set_game_setting` rejects the three old names and stores no override.
+
 ## Error Handling
 
 - `endStoredRoom`: storage and socket errors are caught. The Picker always shows its cards.

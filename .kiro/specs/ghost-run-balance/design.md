@@ -26,6 +26,39 @@ None. The spec adds no module, function, message type or screen. The MCP tools a
 
 None. The records are Markdown tables of numbers. No file format or schema is added.
 
+## Correctness Properties
+
+### Property 1: Report copied exactly
+
+**Validates: Requirements 1.3, 1.4, 1.6**
+
+The `balance-before.md` file has 12 rows, one for each Ghost_Count and Skill. Each row holds the values from the Balance_Report with no change.
+### Property 2: Missing caught time shown as a dash
+
+**Validates: Requirements 1.5**
+
+Where the Balance_Report has no caught time, such as for the perfect Skill, the `balance-before.md` file shows "-".
+### Property 3: Search settings restored
+
+**Validates: Requirements 2.7**
+
+After the search, the in-memory START_GAP_M and SNAG_GAP_M are put back to 10 and -3.
+### Property 4: Each count has a full row in each per-count option
+
+**Validates: Requirements 3.1, 3.2**
+
+Both per-count options in `balance-after.md` give START_GAP_M, SNAG_GAP_M, CLEAN_PASS_GAP_M, good Escape_Rate and casual Escape_Rate for each Ghost_Count from 1 to 4.
+### Property 5: The untested option is marked
+
+**Validates: Requirements 3.3**
+
+The `balance-after.md` file says that the rule change option has not been tested.
+### Property 6: Game code does not change
+
+**Validates: Requirements 3.4, 3.5**
+
+No constant and no rule in `games/ghost-run/` changes. START_GAP_M stays 10, SNAG_GAP_M stays -3 and CLEAN_PASS_GAP_M stays 1.
+
 ## Error Handling
 
 The records carry no runtime behaviour, so no error paths apply. If a value in a record is unclear, the record is corrected by a new spec, not edited silently here.

@@ -240,6 +240,49 @@ End: "ESCAPED!" or "CAUGHT!" Londrina 112 px linen at left 56, baseline near y 1
 - `constants.ts`: `ROUND_S`, `GHOST_SPACING_S`, `JUMP_WINDOW_S`, `SNAG_SLOW_S`, `BASE_SPEED_MPS`, `MAX_GHOSTS`.
 - `link.players`: `PlayerEntry` with `id`, `name`, `slot`, `st`, from `kit/sync/screen-link.ts`.
 
+## Correctness Properties
+
+### Property 1: The game stays out of kit/look
+
+**Validates: Requirements 1.4, 1.8**
+
+The Theme imports nothing, so Node tests can read it. Files in `games/ghost-run/` import only from the allowed `kit/` folders and never from `kit/look`.
+### Property 2: A failed font does not stop the round
+
+**Validates: Requirements 1.6**
+
+If a font fails to load, the Screen keeps the fallback font stacks and the round keeps running.
+### Property 3: Jumps and snags come from the Round_State
+
+**Validates: Requirements 5.3, 5.4, 5.5**
+
+Every jump arc and Snag_Visual is worked out from the Round_State values and their times. The Screen never draws a jump or a snag that the Round_State does not support.
+### Property 4: The flash is limited
+
+**Validates: Requirements 8.1, 8.2, 8.3, 8.4, 8.7, 8.8**
+
+The Flash_Level never goes above 0.25. A new snag within 500 ms of a flash starts no new flash. There are at most 3 rises through 0.05 in any 1 s window, even with a snag every 50 ms. The flash code uses no DOM.
+### Property 5: Brightness and clock change slowly
+
+**Validates: Requirements 4.11, 8.5, 8.6**
+
+No element changes brightness more than 3 times a second. The clock text changes at most once a second. The whole scene never shakes.
+### Property 6: Smoothing depends on frame time
+
+**Validates: Requirements 2.6, 2.7**
+
+A Drawn_Value moves 25 % of the remaining difference per 16.67 ms of frame time. It jumps straight to a new value only at the start of a round.
+### Property 7: Start waits for a phone
+
+**Validates: Requirements 6.10, 6.13**
+
+With 0 humans, the Start_Button is disabled and reads "Waiting for a phone...". An enabled Start_Button calls `host.start()` when pressed.
+### Property 8: The End_View never flashes
+
+**Validates: Requirements 7.9**
+
+The End_View starts no Snag_Flash. Each End_View element changes brightness at most once a second.
+
 ## Error Handling
 
 - Font load failure: `fonts.ts` catches the rejection and leaves the fallback stacks from Requirement 1.6. The round keeps running.

@@ -236,6 +236,49 @@ No new message types are added.
 - `SEATS = 4` and `PHANTOM_JOIN_LIMIT_MS = 5000` do not change.
 - The Phantoms_Option range is 1 to 3. The value is written as a literal in `phantoms-param.ts` and in the host check. It is not added to `constants.ts`, because a `phantoms` value above 3 would leave no seat for a player (see Decisions).
 
+## Correctness Properties
+
+### Property 1: Ghosts are the joined players
+
+**Validates: Requirements 1.1, 1.2, 1.6**
+
+The round has one ghost for each seat in the Ghost_Count. The `newRound` call, the `ghost-index` message and the Screen drawing all use the same count.
+### Property 2: No Phantoms without the option
+
+**Validates: Requirements 1.3, 1.4**
+
+Without the Phantoms_Option, the Round_Host creates no Phantom_Seat. With no Human_Seat, `start()` returns "ignored" and no round starts.
+### Property 3: The Ghost_Count stays from 1 to 4
+
+**Validates: Requirements 1.5**
+
+`newRound` clamps a seats value below 1 or above 4 to a Ghost_Count from 1 to 4.
+### Property 4: Only a good Phantoms_Switch is used
+
+**Validates: Requirements 3.1, 3.2**
+
+A `phantoms` value that is an integer from 1 to 3 becomes the Phantoms_Option. Any other value, or no value, is ignored.
+### Property 5: Phantoms never fill more than 4 seats
+
+**Validates: Requirements 3.3, 3.4**
+
+The number of Phantom_Seats is at most the Phantoms_Option value and at most 4 minus the number of Human_Seats.
+### Property 6: Every ghost count can escape
+
+**Validates: Requirements 2.1, 2.3, 2.6**
+
+With the balance values unchanged and no missed jump, a round of 1, 2, 3 or 4 ghosts ends ESCAPED.
+### Property 7: Start follows the seats
+
+**Validates: Requirements 4.5, 4.6, 4.8**
+
+Without the Phantoms_Option, the Start_Control is disabled until a Human_Seat is filled. With the option, it is always enabled.
+### Property 8: The room is unlocked in the lobby and locked in a round
+
+**Validates: Requirements 5.1, 5.2, 5.3**
+
+The Round_Host calls `link.unlock()` when the lobby starts or when the link becomes ready. It calls `link.lock()` when a round starts.
+
 ## Error Handling
 
 - An invalid `phantoms` value is ignored in both places: the Screen does not pass it, and the host treats it as absent.

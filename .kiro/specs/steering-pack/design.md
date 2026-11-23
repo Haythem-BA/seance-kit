@@ -292,6 +292,49 @@ The steering pack has no runtime data. The shapes that matter are these:
 - Fact record (author's working list, not stored): fact text, source path, source line range, target file. The fact-to-source table above is the record for this spec.
 - Context7 record (author's working list, not stored): library name, library ID, topic list, date. Written into each library doc as the "Context7 check" line.
 
+## Correctness Properties
+
+### Property 1: Every steering file has the right front-matter
+
+**Validates: Requirements 1.2, 1.3, 1.4, 1.5**
+
+Each new Steering_File starts with a Front_Matter block. The MCP_Usage_Doc has `inclusion` set to `always`. The other docs use `fileMatch` with the patterns of their spec.
+### Property 2: Files stay short
+
+**Validates: Requirements 2.1, 2.2**
+
+The three main docs have at most 60 lines each, and the three Library_Docs have at most 40 lines each, with Front_Matter counted.
+### Property 3: Every message type is listed
+
+**Validates: Requirements 3.1**
+
+The Controller_Protocol_Doc lists every Message_Type defined in `kit/sync/messages.ts` and no other.
+### Property 4: Colours and motion values come from the code
+
+**Validates: Requirements 3.2, 3.3**
+
+The Look_Doc states only colours that are in its Theme_File and only motion values that are in its Motion_File. It names those files.
+### Property 5: Each fact names a real source
+
+**Validates: Requirements 2.4, 3.5**
+
+Each fact about the code names a file path that exists in the workspace. A fact that is not found in the code is left out.
+### Property 6: Realtime rules are linked, not copied
+
+**Validates: Requirements 2.5, 4.5**
+
+No Steering_File repeats a rule from the Realtime_Doc. Files that touch timing or the send rate link to `realtime.md`.
+### Property 7: Library docs name the real version
+
+**Validates: Requirements 6.6, 6.7**
+
+Each Library_Doc states the exact version from the root `package.json`, lists only the APIs that the repo uses, and says it was checked with Context7.
+### Property 8: Plain words and short quotes
+
+**Validates: Requirements 2.3, 6.8**
+
+The Steering_Files avoid "robust", "seamless" and "leverage". A Library_Doc never quotes more than 30 consecutive words from a source.
+
 ## Error Handling
 
 - **A source file is missing or moved.** The author stops the doc, reports the path that failed, and does not state the fact. Requirement 3.5 applies.

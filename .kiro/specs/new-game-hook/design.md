@@ -188,6 +188,49 @@ Matches the search finds that stay unchanged, to list in the report (Req 4.3):
 
 The step-5 search is run at build time, not fixed in this design. The list above reflects one search made for this design.
 
+## Correctness Properties
+
+### Property 1: A Game_Id must match the pattern
+
+**Validates: Requirements 1.2, 6.3**
+
+A Game_Id that does not match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, or is longer than 40 characters, stops the Checklist. The Check_Script prints only a usage line and exits with code 1.
+### Property 2: An existing game is never touched
+
+**Validates: Requirements 2.1, 2.2**
+
+If the Game_Folder or the Spec_Folder for the Game_Id already exists, the Kiro_Assistant stops before it creates, changes or deletes any file.
+### Property 3: The other games and kit stay unchanged
+
+**Validates: Requirements 3.3**
+
+The Checklist creates, changes, renames or deletes nothing under `games/ghost-run/`, `games/spirit-board/` or `kit/`.
+### Property 4: The Check_Script checks exactly ten entries
+
+**Validates: Requirements 6.1, 6.2**
+
+The Check_Script prints ten lines, one for each Required_Entry, each starting with `PASS` or `FAIL`. It exits with code 0 only when all ten exist.
+### Property 5: A new game starts as coming soon
+
+**Validates: Requirements 4.2**
+
+The new picker entry has the status `coming-soon`. The status of every other entry stays the same.
+### Property 6: Nothing is committed
+
+**Validates: Requirements 4.4, 6.6**
+
+The Kiro_Assistant makes no git commit and no push. The file `.kiro/hooks/auto-commit.json` has no change.
+### Property 7: Spec stubs are small and exact
+
+**Validates: Requirements 5.1, 5.2, 5.3**
+
+The Spec_Folder has exactly three Spec_Stubs. Each stub has exactly two non-empty lines, a title with the Game_Id and a placeholder.
+### Property 8: No stubs after a failed check or into an existing folder
+
+**Validates: Requirements 5.4, 5.5**
+
+If the Game_Folder fails the Check_Script, no Spec_Folder is made. If the Spec_Folder already exists, its files stay unchanged and no stub is made.
+
 ## Error Handling
 
 | Case | Behaviour | Source |
