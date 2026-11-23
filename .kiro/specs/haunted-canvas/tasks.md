@@ -106,8 +106,8 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 7. Checkpoint - aim grip
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
-- [ ] 8. Smooth screen dot
-  - [ ] 8.1 Draw the screen dot at the latest Brush position
+- [x] 8. Smooth screen dot
+  - [x] 8.1 Draw the screen dot at the latest Brush position
     - In `games/haunted-canvas/screen/paint-view.ts`, `frame(now)`: the drawn position is the target (`brush.x * CANVAS_W`, `brush.y * CANVAS_H`) on every frame. Remove `smoothToward`, `lastTime` and the `dt` code. Keep the down-to-down `paintSegment` from the previous drawn position to the new one, and `resetTracking` (design section "Screen layout", Frame loop).
     - In `screen/paint-layer.ts`, remove `smoothToward` and its import. In `constants.ts`, remove `SMOOTH_KEEP`, `SMOOTH_REF_FRAME_MS` and `FRAME_MS_MAX`.
     - In `screen/paint-layer.test.ts`, remove the two `smoothToward` tests. Keep the `paintSegment` test.
