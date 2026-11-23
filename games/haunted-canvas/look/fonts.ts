@@ -1,26 +1,21 @@
-// Loads the two Haunted Canvas fonts with FontFace. Each font is added to `document.fonts` only
-// after it has loaded. A failed load is caught, so the fallback in use stays.
-import { FONTS } from "../theme.ts";
+// Loads the Nunito font of Haunted Canvas. ensureFonts adds one stylesheet link to <head>, so the
+// browser fetches the font CSS once. If the font cannot load, the system-ui fallback stays in use.
 
-export const FONT_FILES = {
-  body: "/fonts/IMFeENrm28P.ttf",
-  caps: "/fonts/IMFeENsc28P.ttf",
-} as const;
+/** The Google Fonts CSS for Nunito (weights 400, 600, 700, 800). */
+export const FONT_CSS_URL =
+  "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap";
 
-async function loadOne(doc: Document, family: string, path: string): Promise<void> {
-  try {
-    const face = new FontFace(family, `url(${path})`);
-    await face.load();
-    doc.fonts.add(face);
-  } catch {
-    // The fallback font stays in use.
-  }
-}
+/** The id of the stylesheet link. A second call finds it and adds no second link. */
+export const FONT_LINK_ID = "hc-font-link";
 
-/** Starts loading both fonts. It returns a promise that always resolves, even when a load fails. */
+/** Adds the font stylesheet link to `<head>`, once. It returns a promise that always resolves. */
 export function ensureFonts(doc: Document): Promise<void> {
-  return Promise.all([
-    loadOne(doc, FONTS.body, FONT_FILES.body),
-    loadOne(doc, FONTS.caps, FONT_FILES.caps),
-  ]).then(() => undefined);
+  if (doc.getElementById(FONT_LINK_ID) === null) {
+    const link = doc.createElement("link");
+    link.rel = "stylesheet";
+    link.id = FONT_LINK_ID;
+    link.href = FONT_CSS_URL;
+    doc.head.append(link);
+  }
+  return Promise.resolve();
 }

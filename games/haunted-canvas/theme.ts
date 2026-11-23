@@ -1,8 +1,32 @@
-// The Theme of Haunted Canvas (look A: candle-lit parchment, gold and IM Fell English).
-// Every colour is `#rrggbb` or an rgba() string from the mockups. This file imports nothing,
+// The Theme of Haunted Canvas: the White_Theme (white cards, orange accent, Nunito), copied from
+// the W_ mockups. Every colour is `#rrggbb` or an rgba() string. This file imports nothing,
 // so tests can read it in Node.
+//
+// The look A keys (candle-lit parchment, gold, IM Fell English) stay here until task 11.5 removes
+// them, so the style files that still use them compile.
 
 export const PALETTE = {
+  // White_Theme
+  page: "#ffffff",
+  white: "#ffffff",
+  paintBg: "#f2f2f5",
+  text: "#1d1d1f",
+  muted: "#6e6e78",
+  quiet: "#9a9aa3",
+  faint: "#b9b9c2",
+  card: "#f6f6f8",
+  border: "#e3e3e8",
+  line: "#ececf0",
+  edge: "#d5d5dc",
+  accent: "#f08a24",
+  tint: "#fff4e8",
+  padDash: "#f0b778",
+  dim: "rgba(29, 29, 31, 0.35)",
+  shadowNear: "rgba(0, 0, 0, 0.06)",
+  shadowFar: "rgba(0, 0, 0, 0.08)",
+  sheetShadow: "rgba(0, 0, 0, 0.12)",
+
+  // Look A (removed in task 11.5)
   pageBg: "#050302",
   pageGlow: "#3f240e",
   pageDeep: "#1a0c08",
@@ -48,8 +72,12 @@ export const PALETTE = {
   sheetBottom: "#140b06",
 } as const;
 
-/** Font family names. `body` is normal text, `caps` is small capitals (the caps style of the mockups). */
+/**
+ * Font family names. `ui` is the White_Theme font (Nunito).
+ * `body` and `caps` are look A (IM Fell English), removed in task 11.5.
+ */
 export const FONTS = {
+  ui: "Nunito",
   body: "IM Fell English",
   caps: "IM Fell English SC",
 } as const;

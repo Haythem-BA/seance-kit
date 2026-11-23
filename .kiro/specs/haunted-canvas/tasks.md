@@ -114,8 +114,8 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Test in a new `screen/paint-view.test.ts` (jsdom, a fake host with one player and a fake shell like `screen/pick-view.test.ts`): after `sync()` and one `frame`, the dot `left`/`top` is the Brush position on the canvas; after the Brush moves, the next `frame` puts the dot exactly at the new position (4.2, 4.4)
     - _Requirements: 4.2, 4.3, 4.4_
 
-- [ ] 9. White theme tokens and font
-  - [ ] 9.1 Add the White_Theme tokens and the Nunito font
+- [x] 9. White theme tokens and font
+  - [x] 9.1 Add the White_Theme tokens and the Nunito font
     - In `games/haunted-canvas/theme.ts`, add the `PALETTE` keys of the design section "White_Theme" next to the look A keys (keep the look A keys and `FONTS.body`, `FONTS.caps` until task 11.5, so the style files still compile). Add `FONTS.ui = "Nunito"`. Change the top comment to the White_Theme.
     - Replace `look/fonts.ts`: `FONT_CSS_URL` and `ensureFonts(doc)` add one `<link rel="stylesheet" id="hc-font-link">` to `<head>`; a second call adds no second link. Remove the IM Fell English loading. `ensureFonts` keeps returning a promise that always resolves.
     - In `clients/haunted-canvas/index.html` and `clients/haunted-canvas/phone/index.html`, set the body background to `#ffffff`.
