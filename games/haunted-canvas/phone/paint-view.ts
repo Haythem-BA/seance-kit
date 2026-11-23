@@ -34,6 +34,29 @@ const PAD_LINE_FALLBACK = "Motion is off. Drag on the pad.";
 const CENTER_TEXT = "Center my brush";
 const GEAR_LABEL = "Brush settings";
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** The gear icon of the Brush settings button (design: Phone layout, Paint view). Decorative. */
+function gearIcon(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("width", "26");
+  svg.setAttribute("height", "26");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("aria-hidden", "true");
+  const circle = doc.createElementNS(SVG_NS, "circle");
+  circle.setAttribute("cx", "12");
+  circle.setAttribute("cy", "12");
+  circle.setAttribute("r", "3");
+  const path = doc.createElementNS(SVG_NS, "path");
+  path.setAttribute(
+    "d",
+    "M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1",
+  );
+  svg.append(circle, path);
+  return svg;
+}
+
 /** The pointerId of a pointer event, or 0 for a plain event without one. */
 function pointerOf(e: Event): number {
   const id = (e as Partial<PointerEvent>).pointerId;
@@ -65,17 +88,17 @@ export function createPaintView(doc: Document, handlers: PaintViewHandlers): Pai
   gear.type = "button";
   gear.className = "hc-gear";
   gear.setAttribute("aria-label", GEAR_LABEL);
-  gear.textContent = "⚙";
+  gear.append(gearIcon(doc));
   gear.addEventListener("click", () => handlers.onGear());
   top.append(text, gear);
 
-  // Colour buttons: one per Brush colour, in COLOURS order.
+  // Colour buttons: one per Brush colour, in COLOURS order. Bone white has its own edge class.
   const colours = doc.createElement("div");
   colours.className = "hc-colours";
   const colourButtons: HTMLButtonElement[] = COLOURS.map((colour, c) => {
     const button = doc.createElement("button");
     button.type = "button";
-    button.className = "hc-colour";
+    button.className = colour.id === "white" ? "hc-colour hc-colour-bone" : "hc-colour";
     button.setAttribute("aria-label", colour.name);
     button.setAttribute("aria-pressed", "false");
     button.style.setProperty("--swatch", colour.hex);
@@ -161,7 +184,6 @@ export function createPaintView(doc: Document, handlers: PaintViewHandlers): Pai
       dot.style.left = `${brush.x * 100}%`;
       dot.style.top = `${brush.y * 100}%`;
       dot.style.background = hex;
-      dot.style.border = "2px solid #1a0f08";
 
       pad.classList.toggle("down", brush.down);
       if (brush.down) {

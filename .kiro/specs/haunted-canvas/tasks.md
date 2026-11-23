@@ -142,7 +142,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - No new test. Run the existing `phone/vote-view.test.ts`. The look is checked in Chrome against W_PhoneVote.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 9.1, 9.2, 9.4_
 
-  - [ ] 11.2 Style the phone Paint view
+  - [x] 11.2 Style the phone Paint view
     - In `look/phone-style.ts`, change every Paint view rule (`.hc-paint` to `button.hc-center`) to the design section "Phone layout", Paint view. `.hc-pad-dot` gets the white border and the dark ring.
     - In `phone/paint-view.ts`: the gear button holds the SVG gear icon of the design (built with `createElementNS`, `aria-hidden="true"`), not the "⚙" text; the `aria-label` stays; remove the inline `border` of the pad dot; the Bone white button gets a class for its edge.
     - No new test. Run the existing `phone.test.ts`. The look is checked in Chrome against W_PhonePaint.
