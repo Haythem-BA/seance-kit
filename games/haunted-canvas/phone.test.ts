@@ -115,10 +115,14 @@ describe("Paint view", () => {
     current = s;
     s.send({ k: "paint", pic: 0 });
 
-    // A gyro reading moves the dot away from the centre, as a sensor phone would.
-    const reading = new Event("devicemotion") as Event & { rotationRate: unknown };
-    reading.rotationRate = { beta: 0, gamma: 300 };
-    window.dispatchEvent(reading);
+    // Two orientation readings, 30 degrees apart, move the dot away from the centre before Center.
+    for (const alpha of [0, -30]) {
+      const reading = new Event("deviceorientation") as Event & { alpha: number; beta: number; gamma: number };
+      reading.alpha = alpha;
+      reading.beta = 90;
+      reading.gamma = 0;
+      window.dispatchEvent(reading);
+    }
     expect(last(s.inputs)[0]).not.toBe(0.5);
 
     document.querySelector<HTMLButtonElement>(".hc-center")!.click();

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createPointInput } from "./point-input.ts";
-import type { RotationLike } from "./point-input.ts";
+import type { AimLike } from "./point-input.ts";
 import type { Grant, InputMode } from "./input-mode.ts";
-import type { PointValue, SpeedSetting } from "./point.ts";
-import { CENTER_VALUE, pointStep } from "./point.ts";
+import type { PointValue } from "./point.ts";
 
 function fakeClock() {
   let now = 0;
@@ -22,10 +21,12 @@ function fakeClock() {
     set(t: number) {
       now = t;
     },
-    /** Fires every due timer in order, then sets the clock to t. */
+    /** Fires every due timer in time order, then sets the clock to t. */
     advanceTo(t: number) {
       for (;;) {
-        const due = [...pending.entries()].filter(([, p]) => p.at <= t).sort((a, b) => a[1].at - b[1].at)[0];
+        const due = [...pending.entries()]
+          .filter(([, p]) => p.at <= t)
+          .sort((a, b) => a[1].at - b[1].at)[0];
         if (!due) break;
         pending.delete(due[0]);
         now = due[1].at;
@@ -43,14 +44,14 @@ function setup(grant: Grant) {
   const clock = fakeClock();
   const points: PointValue[] = [];
   const modes: InputMode[] = [];
-  let fire: ((e: RotationLike) => void) | null = null;
+  let fire: ((e: AimLike) => void) | null = null;
   let subscribed = 0;
   let cancelled = 0;
   const input = createPointInput({
     grant,
     now: clock.now,
     setTimer: clock.setTimer,
-    motion: (fn) => {
+    orientation: (fn) => {
       fire = fn;
       subscribed++;
       return () => {
@@ -61,8 +62,9 @@ function setup(grant: Grant) {
     onPoint: (p) => void points.push(p),
     onMode: (m) => void modes.push(m),
   });
-  /** One devicemotion event at the current clock time. */
-  const reading = (beta: number | null, gamma: number | null) => fire?.({ rotationRate: { beta, gamma } });
+  /** One deviceorientation event, delivered to the subscriber if there is one. */
+  const reading = (alpha: number | null, beta: number | null, gamma: number | null) =>
+    fire?.({ alpha, beta, gamma });
   return {
     clock,
     input,
@@ -71,121 +73,96 @@ function setup(grant: Grant) {
     reading,
     subscribed: () => subscribed,
     cancelled: () => cancelled,
-    fire: () => fire,
+    listener: () => fire,
   };
 }
 
-describe("Point_Input readings", () => {
-  it("ignores events with no rotationRate, a null beta or a NaN gamma", () => {
+describe("Point_Input readings (1.5)", () => {
+  it("ignores a null alpha, a NaN beta and an infinite gamma, and sets no Reference", () => {
     const s = setup("granted");
-    s.clock.set(10);
-    s.fire()?.({} as RotationLike);
-    s.fire()?.({ rotationRate: null });
-    s.reading(null, 40);
-    s.reading(40, Number.NaN);
+    s.reading(null, 90, 0);
+    s.reading(0, Number.NaN, 0);
+    s.reading(0, 90, Number.POSITIVE_INFINITY);
     expect(s.points).toEqual([]);
     expect(s.input.value).toEqual([0.5, 0.5]);
+
+    // The first good reading is the Reference, so it does not move the dot.
+    s.reading(0, 90, 0);
+    expect(s.points).toEqual([]);
   });
-
-  it("moves by the 0.02 s step for two readings 20 ms apart", () => {
-    const s = setup("granted");
-    s.clock.set(0);
-    s.reading(0, 0); // first reading: no move, sets the time
-    s.clock.set(20);
-    s.reading(0, 40); // Rate_Filter: gamma 40 -> 11.555; soft Dead_Zone 9.555; Gain 0.5: x = 0.5 - 9.555 * 0.02 * 0.5 / 40
-    expect(s.input.value[0]).toBeCloseTo(0.49761, 4);
-    expect(s.input.value[1]).toBeCloseTo(0.5, 10);
-    expect(s.points).toEqual([[s.input.value[0], s.input.value[1]]]);
-  });
-
-  it("moves less on one 30 deg/s reading after ten zero readings than the raw 30 would", () => {
-    const s = setup("granted");
-    for (let i = 0; i < 10; i++) {
-      s.clock.set(i * 20);
-      s.reading(0, 0);
-    }
-    s.clock.set(200);
-    s.reading(0, 30);
-    const rawMove = pointStep(CENTER_VALUE, 30, 0, 0.02, 1)[0]; // 0.49048
-    expect(rawMove).toBeCloseTo(0.49048, 4);
-    expect(s.input.value[0]).toBeGreaterThan(rawMove);
-    expect(s.input.value[0]).toBeLessThan(0.5);
-    expect(s.input.value[0]).toBeCloseTo(0.49861, 4);
-  });
-
-  it("gives the same move when a skipped event sits between two readings", () => {
-    const plain = setup("granted");
-    plain.clock.set(0);
-    plain.reading(0, 0);
-    plain.clock.set(20);
-    plain.reading(0, 40);
-
-    const withSkip = setup("granted");
-    withSkip.clock.set(0);
-    withSkip.reading(0, 0);
-    withSkip.clock.set(10);
-    withSkip.reading(0, Number.NaN); // skipped: no move, no filter update, no time update
-    withSkip.clock.set(20);
-    withSkip.reading(0, 40);
-
-    expect(withSkip.input.value).toEqual(plain.input.value);
-    expect(withSkip.points).toEqual(plain.points);
-  });
-
 });
 
-describe("Point_Input start, speed and centre", () => {
+describe("Point_Input start, speed and Reference (2.1 to 2.4, 3.1 to 3.4)", () => {
   it("starts at the centre with speed normal", () => {
     const s = setup("granted");
     expect(s.input.value).toEqual([0.5, 0.5]);
     expect(s.input.speed).toBe("normal");
   });
 
-  it("center() calls onPoint with [0.5, 0.5]", () => {
+  it("the first reading sets the Reference and gives no move", () => {
     const s = setup("granted");
-    s.clock.set(0);
-    s.reading(0, 0);
-    s.clock.set(20);
-    s.reading(0, 40);
+    s.reading(0, 90, 0);
+    expect(s.points).toEqual([]);
+    expect(s.input.value).toEqual([0.5, 0.5]);
+  });
+
+  it("turning 8 degrees right moves x above 0.5 with a quarter of the 0.1 target", () => {
+    const s = setup("granted");
+    s.reading(0, 90, 0);
+    s.reading(-8, 90, 0); // yaw 8 degrees: target x 0.6, one smoothing step to 0.525
+    expect(s.input.value[0]).toBeCloseTo(0.525, 6);
+    expect(s.input.value[1]).toBeCloseTo(0.5, 6);
+    expect(s.points).toEqual([s.input.value]);
+  });
+
+  it("fast moves the dot further on the same turn and keeps the value on change", () => {
+    const s = setup("granted");
+    s.reading(0, 90, 0);
+    s.reading(-8, 90, 0); // normal: 0.525
+    s.input.setSpeed("fast");
+    expect(s.input.speed).toBe("fast");
+    expect(s.input.value[0]).toBeCloseTo(0.525, 6);
+    expect(s.points.length).toBe(1);
+
+    const f = setup("granted");
+    f.reading(0, 90, 0);
+    f.input.setSpeed("fast");
+    f.reading(-8, 90, 0); // fast span 56 degrees: 0.5 + 0.25 * (8 / 56) = 0.5357143
+    expect(f.input.value[0]).toBeCloseTo(0.5357143, 6);
+    expect(f.input.value[0]).toBeGreaterThan(0.525);
+  });
+
+  it("ignores a value that is not a speed setting", () => {
+    const s = setup("granted");
+    s.input.setSpeed("turbo" as never);
+    expect(s.input.speed).toBe("normal");
+    s.reading(0, 90, 0);
+    s.reading(-8, 90, 0);
+    expect(s.input.value[0]).toBeCloseTo(0.525, 6);
+  });
+
+  it("center() puts the dot on [0.5, 0.5] and calls onPoint", () => {
+    const s = setup("granted");
+    s.reading(0, 90, 0);
+    s.reading(-8, 90, 0);
     s.input.center();
     expect(s.points[s.points.length - 1]).toEqual([0.5, 0.5]);
     expect(s.input.value).toEqual([0.5, 0.5]);
   });
 
-  it("fast doubles the next move and keeps the value", () => {
+  it("after center(), a reading in the same direction gives no move", () => {
     const s = setup("granted");
-    s.clock.set(0);
-    s.reading(0, 0);
-    s.clock.set(20);
-    s.reading(0, 40); // normal: 0.49761
-    s.input.setSpeed("fast");
-    expect(s.input.value[0]).toBeCloseTo(0.49761, 4); // value kept on change
-    s.clock.set(40);
-    s.reading(0, 40); // fast: the second move is doubled; x = 0.48566
-    expect(s.input.value[0]).toBeCloseTo(0.48566, 4);
-  });
-
-  it("ignores a value that is not a speed setting", () => {
-    const s = setup("granted");
-    s.input.setSpeed("turbo" as SpeedSetting);
-    expect(s.input.speed).toBe("normal");
-    s.clock.set(0);
-    s.reading(0, 0);
-    s.clock.set(20);
-    s.reading(0, 40); // still normal: 0.49761
-    expect(s.input.value[0]).toBeCloseTo(0.49761, 4);
-  });
-
-  it("drag uses the speed factor", () => {
-    const s = setup("granted");
-    s.input.setSpeed("fast");
-    s.input.drag(10, 0, 100, 100); // 0.5 + 0.1 * 2 = 0.7
-    expect(s.input.value[0]).toBeCloseTo(0.7, 10);
-    expect(s.points[s.points.length - 1]?.[0]).toBeCloseTo(0.7, 10);
+    s.reading(0, 90, 0);
+    s.reading(-8, 90, 0);
+    s.input.center();
+    const count = s.points.length;
+    s.reading(-8, 90, 0);
+    expect(s.points.length).toBe(count);
+    expect(s.input.value).toEqual([0.5, 0.5]);
   });
 });
 
-describe("Point_Input mode and fallback", () => {
+describe("Point_Input mode and fallback (4.1 to 4.3)", () => {
   it("switches to fallback-listening after 1000 ms with no reading, then back to sensor", () => {
     const s = setup("granted");
     s.clock.advanceTo(999);
@@ -194,7 +171,7 @@ describe("Point_Input mode and fallback", () => {
     expect(s.modes).toEqual(["fallback-listening"]);
     expect(s.input.mode).toBe("fallback-listening");
     s.clock.set(1200);
-    s.reading(0, 0);
+    s.reading(0, 90, 0);
     expect(s.modes).toEqual(["fallback-listening", "sensor"]);
     expect(s.input.mode).toBe("sensor");
   });
@@ -206,21 +183,42 @@ describe("Point_Input mode and fallback", () => {
     expect(s.subscribed()).toBe(0);
     expect(s.clock.pending).toBe(0);
   });
+});
 
-  it("stop() cancels the source and timer, and later calls change nothing", () => {
+describe("Point_Input drag (4.4, 4.5)", () => {
+  it("moves x by 0.1 for a 10 px drag on a 100 px pad", () => {
+    const s = setup("denied");
+    s.input.drag(10, 0, 100, 100);
+    expect(s.input.value[0]).toBeCloseTo(0.6, 10);
+    expect(s.points).toEqual([s.input.value]);
+  });
+
+  it("moves nothing on a zero-size pad", () => {
+    const s = setup("denied");
+    s.input.drag(10, 10, 0, 0);
+    expect(s.input.value).toEqual([0.5, 0.5]);
+    expect(s.points).toEqual([]);
+  });
+});
+
+describe("Point_Input stop (4.6)", () => {
+  it("cancels the source and timer, and later calls and events change nothing", () => {
     const s = setup("granted");
-    s.clock.set(0);
-    s.reading(0, 0);
+    s.reading(0, 90, 0);
+    s.reading(-8, 90, 0);
+    const listener = s.listener();
+    expect(s.points.length).toBe(1);
+
     s.input.stop();
     expect(s.cancelled()).toBe(1);
     expect(s.clock.pending).toBe(0);
-    s.clock.set(20);
-    s.fire()?.({ rotationRate: { beta: 0, gamma: 40 } }); // no subscriber after stop
+
+    listener?.({ alpha: -30, beta: 90, gamma: 0 }); // an event that arrives after stop
     s.input.drag(50, 50, 100, 100);
     s.input.center();
     s.input.setSpeed("fast");
-    expect(s.points).toEqual([]);
-    expect(s.input.value).toEqual([0.5, 0.5]);
+    expect(s.points.length).toBe(1);
+    expect(s.input.value[0]).toBeCloseTo(0.525, 6);
     expect(s.input.speed).toBe("normal");
   });
 });

@@ -70,13 +70,13 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 
-- [ ] 5. Aim pointing
+- [x] 5. Aim pointing
   - [x] 5.1 Add the Aim maths
     - In `kit/inputs/point.ts`: add the Aim types, constants and functions of the design section "`kit/inputs/point.ts`". Do not remove the rate maths yet (`point-input.ts` still uses it until task 5.2). The file stays pure.
     - Add tests to `kit/inputs/point.test.ts` with the examples of the design table rows 1.1 to 1.4.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 5.1_
 
-  - [ ] 5.2 Read deviceorientation in the Point_Input
+  - [x] 5.2 Read deviceorientation in the Point_Input
     - In `kit/inputs/point.ts`: remove the rate maths listed in the design section "`kit/inputs/point.ts`", and their tests in `kit/inputs/point.test.ts`. Keep the clamp, speed, `dragStep` and Aim tests.
     - In `kit/inputs/point-input.ts`: the `orientation` dep, `AimLike`, the Reference and the reading handler, `center()` and `mountPointInput` as in the design section "`kit/inputs/point-input.ts`". The `PointInput` type stays the same.
     - Rewrite `kit/inputs/point-input.test.ts` with a fake orientation source, using the design table rows 1.5 to 4.6.

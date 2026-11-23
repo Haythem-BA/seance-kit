@@ -1,5 +1,5 @@
-// Point_Input: turns the phone into an air mouse. Gyro rates (deg/s) move a dot in 0..1.
-// Non-pure: it gets the clock, the timer and the motion source as arguments and touches no global.
+// Point_Input: the phone's orientation aims a dot in 0..1, like a TV remote. A finger drag moves it too.
+// Non-pure: it gets the clock, the timer and the orientation source as arguments and touches no global.
 import type { Timer } from "../outputs/flash.ts";
 import type { Cancel, Ms } from "../sync/messages.ts";
 import { SENSOR_WAIT_MS, inputMode } from "./input-mode.ts";
@@ -7,25 +7,25 @@ import type { Grant, InputMode } from "./input-mode.ts";
 import type { SensorSource } from "./tilt-input.ts";
 import {
   CENTER_VALUE,
+  SPAN_SCALES,
   SPEED_FACTORS,
+  aimAngles,
+  aimReference,
+  aimTarget,
   dragStep,
   isSpeedSetting,
-  motionDt,
-  pointStep,
-  rateFilterStep,
+  smoothStep,
 } from "./point.ts";
-import type { PointValue, RateFilterState, SpeedSetting } from "./point.ts";
+import type { AimPair, AimReference, PointValue, SpeedSetting } from "./point.ts";
 
-/** The part of a devicemotion event that the Point_Input reads. */
-export type RotationLike = {
-  rotationRate: { beta: number | null; gamma: number | null } | null;
-};
+/** The part of a deviceorientation event that the Point_Input reads. Angles are in degrees. */
+export type AimLike = { alpha: number | null; beta: number | null; gamma: number | null };
 
 export type PointInputDeps = {
-  grant: Grant; // the Motion_Grant: parts.grants.shake
+  grant: Grant; // the Orientation_Grant: parts.grants.tilt
   now: () => Ms; // page: () => win.performance.now()
   setTimer: Timer; // used once, for SENSOR_WAIT_MS
-  motion: SensorSource<RotationLike>; // only subscribed when grant is "granted"
+  orientation: SensorSource<AimLike>; // only subscribed when grant is "granted"
   onPoint: (p: PointValue) => void;
   onMode?: (m: InputMode) => void;
 };
@@ -41,41 +41,40 @@ export type PointInput = {
 };
 
 export function createPointInput(deps: PointInputDeps): PointInput {
-  const { grant, now, setTimer, motion, onPoint, onMode } = deps;
+  const { grant, now, setTimer, orientation, onPoint, onMode } = deps;
   const startedAt = now();
   let mode: InputMode = grant === "granted" ? "sensor" : "fallback-only";
   let value: PointValue = CENTER_VALUE;
   let speed: SpeedSetting = "normal";
-  let prevMs: Ms | null = null;
-  let filterGamma: RateFilterState = null;
-  let filterBeta: RateFilterState = null;
+  let last: AimPair | null = null; // the latest Orientation_Reading
+  let ref: AimReference | null = null; // set on the first reading and on center()
   let firstReadingAt: Ms | null = null;
   let stopped = false;
   let cancelTimer: Cancel | null = null;
-  let cancelMotion: Cancel | null = null;
+  let cancelOrientation: Cancel | null = null;
 
-  function onMotion(e: RotationLike) {
+  function onOrientation(e: AimLike) {
     if (stopped) return;
-    const rate = e.rotationRate;
-    if (!rate) return;
-    const { beta, gamma } = rate;
-    // A Rotation_Reading has a finite beta and gamma; anything else is ignored and keeps prevMs.
-    if (typeof beta !== "number" || typeof gamma !== "number" || !Number.isFinite(beta) || !Number.isFinite(gamma)) {
+    const { alpha, beta, gamma } = e;
+    // An Orientation_Reading has finite alpha, beta and gamma. Anything else is ignored and changes nothing.
+    if (
+      typeof alpha !== "number" ||
+      typeof beta !== "number" ||
+      typeof gamma !== "number" ||
+      !Number.isFinite(alpha) ||
+      !Number.isFinite(beta) ||
+      !Number.isFinite(gamma)
+    ) {
       return;
     }
-    const t = now();
-    const dt = motionDt(prevMs, t);
-    prevMs = t;
-    if (firstReadingAt === null) firstReadingAt = t - startedAt;
+    last = aimAngles(alpha, beta, gamma);
+    if (firstReadingAt === null) firstReadingAt = now() - startedAt;
+    if (ref === null) ref = aimReference(last);
     if (mode === "fallback-listening") {
       mode = "sensor";
       onMode?.(mode);
     }
-    const fg = rateFilterStep(filterGamma, gamma, dt);
-    const fb = rateFilterStep(filterBeta, beta, dt);
-    filterGamma = fg.state;
-    filterBeta = fb.state;
-    const next = pointStep(value, fg.rate, fb.rate, dt, SPEED_FACTORS[speed]);
+    const next = smoothStep(value, aimTarget(last, ref, SPAN_SCALES[speed]));
     if (next !== value) {
       value = next;
       onPoint(value);
@@ -96,7 +95,7 @@ export function createPointInput(deps: PointInputDeps): PointInput {
   }
 
   if (grant === "granted") {
-    cancelMotion = motion(onMotion);
+    cancelOrientation = orientation(onOrientation);
     cancelTimer = setTimer(SENSOR_WAIT_MS, onWaitEnd);
   } else {
     onMode?.(mode);
@@ -120,6 +119,7 @@ export function createPointInput(deps: PointInputDeps): PointInput {
       if (stopped) return;
       value = CENTER_VALUE;
       onPoint(value);
+      ref = last ? aimReference(last) : null;
     },
     drag(dx: number, dy: number, width: number, height: number) {
       if (stopped) return;
@@ -133,20 +133,20 @@ export function createPointInput(deps: PointInputDeps): PointInput {
       stopped = true;
       cancelTimer?.();
       cancelTimer = null;
-      cancelMotion?.();
-      cancelMotion = null;
+      cancelOrientation?.();
+      cancelOrientation = null;
     },
   };
 }
 
-/** Subscribes to window devicemotion, then calls createPointInput. */
-export function mountPointInput(win: Window, opts: Omit<PointInputDeps, "motion">): PointInput {
+/** Subscribes to window deviceorientation, then calls createPointInput. */
+export function mountPointInput(win: Window, opts: Omit<PointInputDeps, "orientation">): PointInput {
   return createPointInput({
     ...opts,
-    motion: (fn) => {
-      const listener = (e: Event) => fn(e as DeviceMotionEvent);
-      win.addEventListener("devicemotion", listener);
-      return () => win.removeEventListener("devicemotion", listener);
+    orientation: (fn) => {
+      const listener = (e: Event) => fn(e as DeviceOrientationEvent);
+      win.addEventListener("deviceorientation", listener);
+      return () => win.removeEventListener("deviceorientation", listener);
     },
   });
 }

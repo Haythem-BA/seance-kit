@@ -93,6 +93,25 @@
         "chatSessionId": "sess_025707a6-13dd-421b-a4e2-68ff9c73b269",
         "timestamp": 1795468717452
       }
+    ],
+    "5.2 Read deviceorientation in the Point_Input": [
+      {
+        "executionId": "5463e569-cb87-4a3c-9a60-42a08188627f",
+        "chatSessionId": "sess_db9997d0-912d-4da2-b20b-e6d4f7e22ee2",
+        "timestamp": 1795468802664
+      },
+      {
+        "executionId": "5463e569-cb87-4a3c-9a60-42a08188627f",
+        "chatSessionId": "sess_db9997d0-912d-4da2-b20b-e6d4f7e22ee2",
+        "timestamp": 1795468956911
+      }
+    ],
+    "5. Aim pointing": [
+      {
+        "executionId": "5463e569-cb87-4a3c-9a60-42a08188627f",
+        "chatSessionId": "sess_db9997d0-912d-4da2-b20b-e6d4f7e22ee2",
+        "timestamp": 1795468956916
+      }
     ]
   }
 }
