@@ -103,7 +103,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Needs point-input task 5.2 done first.
     - _Requirements: 5.2_
 
-- [ ] 7. Checkpoint - aim grip
+- [x] 7. Checkpoint - aim grip
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 ## Decisions
