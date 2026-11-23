@@ -14,8 +14,10 @@ This spec changes no game and adds no message type.
 - **Point_Value**: The dot position `[x, y]`. Each number is from 0 to 1. `[0, 0]` is the top left of the screen and `[1, 1]` is the bottom right.
 - **Center_Value**: The Point_Value `[0.5, 0.5]`.
 - **Rotation_Reading**: One `devicemotion` event whose `rotationRate.beta` and `rotationRate.gamma` are both finite numbers, in degrees per second.
-- **Dead_Zone**: 2 degrees per second. A rate whose size is below it counts as 0.
-- **Full_Turn**: The turn in degrees that moves the dot across the whole screen at Normal speed: 40 degrees across the width, 20 degrees across the height.
+- **Dead_Zone**: 2 degrees per second, soft. A rate whose size is 2 or less counts as 0. A bigger rate keeps its sign and loses 2 from its size, so the dot starts moving smoothly instead of with a jump.
+- **Full_Turn**: The turn in degrees that moves the dot across the whole screen at Normal speed and a Gain of 1: 40 degrees across the width, 20 degrees across the height.
+- **Rate_Filter**: A "1€ filter" (Casiez, Roussel and Vogel, CHI 2012) on each rate. It smooths a lot when the rate changes slowly (less shake) and little when it changes fast (less lag).
+- **Gain**: A number that multiplies every move and grows with how fast the phone turns, like the pointer speed-up of a laptop mouse. Slow turn: 0.5 (fine control). Fast turn: 1.6 (cross the screen with a small turn).
 - **Speed_Setting**: One of `"slow"`, `"normal"` and `"fast"`. Each one has a Speed_Factor that multiplies every move.
 - **Motion_Grant**: The `Grant` of `DeviceMotionEvent` from the page's one Start_Tap. The Phone_Shell already asks for it and passes it as `grants.shake`.
 - **Drag_Move**: The fallback move: a finger drag on a game's pad moves the dot by the drag distance, like a laptop trackpad.
@@ -28,8 +30,8 @@ This spec changes no game and adds no message type.
 
 #### Acceptance Criteria
 
-1. WHEN the Point_Input gets a Rotation_Reading with a time step `dt` in seconds, THE Point_Input SHALL set the new x to `x - gamma * dt * factor / 40` and the new y to `y + beta * dt * factor / 20`, where `factor` is the Speed_Factor and `gamma` and `beta` are the rates after the Dead_Zone.
-2. WHEN a rate's size is below the Dead_Zone, THE Point_Input SHALL use 0 for that rate, so a phone held still does not move the dot.
+1. WHEN the Point_Input gets a Rotation_Reading with a time step `dt` in seconds, THE Point_Input SHALL set the new x to `x - g * dt * k / 40` and the new y to `y + b * dt * k / 20`, where `g` and `b` are `gamma` and `beta` after the Rate_Filter and then the Dead_Zone, and `k` is the Speed_Factor times the Gain of `hypot(g, b)` (Requirement 6).
+2. WHEN a rate's size is 2 or less after the Rate_Filter, THE Point_Input SHALL use 0 for that rate, so a phone held still does not move the dot. A bigger rate SHALL lose 2 from its size and keep its sign.
 3. THE Point_Input SHALL clamp each number of the Point_Value to the range 0 to 1 after every move.
 4. IF a `devicemotion` event has no `rotationRate`, or its `beta` or `gamma` is not a finite number, THEN THE Point_Input SHALL ignore the event and keep the Point_Value.
 5. THE Point_Input SHALL measure the time step itself, from its clock, as the time since the previous Rotation_Reading, capped at 0.1 seconds. The first Rotation_Reading SHALL use a time step of 1/60 second. It SHALL NOT read the event's `interval` field.
@@ -78,11 +80,25 @@ This spec changes no game and adds no message type.
 2. THE Point_Input SHALL get the clock, the timer and the motion source as arguments, so a test can drive it with fake events in Node.
 3. THE Point_Input SHALL NOT import from `games/` or `clients/`, and this spec SHALL add no message type to `kit/sync/messages.ts`.
 
+### Requirement 6: Smooth control
+
+**User Story:** As a player, I want the dot to be easy to control, without shake, so that I can paint small details and still cross the screen fast.
+
+#### Acceptance Criteria
+
+1. THE Point_Input SHALL pass each rate (`gamma` and `beta`, each with its own state) through the Rate_Filter before the Dead_Zone, with `minCutoff` 1.0 Hz, `beta` 0.01 and `dCutoff` 1.0 Hz, and the same `dt` as the move.
+2. THE first Rotation_Reading SHALL pass through the Rate_Filter unchanged. A time step of 0 SHALL give the last filtered rate and keep the filter state.
+3. THE Gain SHALL be 0.5 for a rate size (`hypot(g, b)`, deg/s) of 10 or less, 1.6 for 120 or more, and grow in a straight line between them (`0.5 + (size - 10) * 0.01`).
+4. THE Gain SHALL use the size of both rates together, so a diagonal move keeps its direction.
+5. A skipped event (Requirement 1.4) SHALL NOT change the Rate_Filter state. `center()`, `setSpeed()` and `drag()` SHALL NOT change it either.
+
 ## Decisions
 
 - **Rates, not angles.** The spike tried tilt (angle) and point (rate). The user chose point: the dot stays where it is when the phone stops.
 - **Signs and scale from the phone test.** Phone upright in portrait, back toward the screen: x goes down with `gamma`, y goes up with `beta`. 40 degrees for the width and 20 for the height felt even on the iPhone.
 - **Own time step.** iOS Safari reports `interval` in seconds and Chrome in milliseconds, so the input measures time itself.
+- **Smooth control (user, 2026-11-23).** The first phone test said the dot was hard to control. Three common pointer fixes were added: the 1€ filter, a pointer speed-up Gain and a soft Dead_Zone. A gravity-based axis fix (true left/right when the phone is held tilted) waits for the next phone test.
+- **Filter and Gain numbers are starting values**, to be tuned on a real phone, like the speed factors.
 - **Speed factors are starting values.** 0.5, 1 and 2 are first choices, to be tuned on a real phone.
 - **No new permission call.** The Phone_Shell already asks for `DeviceMotionEvent` permission on the Start_Tap (it is the shake grant). Ghost Run's flick input uses the same grant.
 - **Fallback is a trackpad drag.** A pad drag moves the dot relatively, so a desktop browser or a phone without motion can still play. The game owns the pad element.

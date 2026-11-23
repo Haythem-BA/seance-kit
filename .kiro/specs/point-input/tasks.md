@@ -43,10 +43,37 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 2. Checkpoint - point input
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
+- [ ] 3. Smooth control
+  - [ ] 3.1 Add the soft Dead_Zone, the Gain and the Rate_Filter maths
+    - In `kit/inputs/point.ts`: add the new constants, the `RateFilterState` type, `pointGain` and `rateFilterStep`; change `deadZone` to the soft one and `pointStep` to use the Gain, all as in the design section "`kit/inputs/point.ts`". The file stays pure.
+    - Update `kit/inputs/point.test.ts` (the old 1.1 and 1.2 examples change):
+      - `pointStep(CENTER_VALUE, 42, 0, 1, 1)` gives `[0, 0.5]` (g 40, Gain 0.8, clamped) (1.1)
+      - `pointStep(CENTER_VALUE, -12, 7, 0.1, 1)` gives about `[0.5128, 0.5128]` (g -10, b 5, Gain 0.5118) (1.1, 6.4)
+      - `deadZone`: 1.9 and 2 give 0, 5 gives 3, -5 gives -3, NaN gives 0; `pointStep` with rates 2 and -2 returns the same `p` (1.2)
+      - `pointGain`: 5 gives 0.5, 65 gives 1.05, 200 gives 1.6, NaN gives 0.5 (6.3)
+      - `rateFilterStep`: state `null` gives the raw rate; dt 0 keeps the state; a constant rate stays the same; a jump from 0 to 100 with dt 1/60 gives a value above 0 and below 100, and a bigger share of the jump than a jump from 0 to 1 (6.1, 6.2)
+      - keep the clamp, motionDt, speed and dragStep tests
+    - _Requirements: 1.1, 1.2, 6.1, 6.2, 6.3, 6.4, 5.1_
+
+  - [ ] 3.2 Use the Rate_Filter in the Point_Input
+    - In `kit/inputs/point-input.ts`: keep two filter states, run `rateFilterStep` on `gamma` and `beta` before `pointStep`, as in the design section "`kit/inputs/point-input.ts`". A skipped event, `center`, `setSpeed` and `drag` do not touch the filter states.
+    - Update `kit/inputs/point-input.test.ts` so the old move tests pass with the new maths, and add:
+      - one reading of 30 deg/s after ten readings of 0 (20 ms apart) moves the dot less than `pointStep` with the raw 30 would (6.1)
+      - a skipped event between two readings gives the same move as without it (6.5)
+    - _Requirements: 6.1, 6.2, 6.5_
+
+  - [ ]* 3.3 Add a property test for the Gain and the Rate_Filter
+    - In `kit/inputs/point.test.ts`, with fast-check: `pointGain` stays in 0.5..1.6 and never gets smaller as the size grows; the filtered rate stays between the old filtered rate and the new raw rate.
+    - _Requirements: 6.1, 6.3_
+
+- [ ] 4. Checkpoint - smooth control
+  - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
+
 ## Decisions
 
 - **One build group, two build tasks, one optional task, one checkpoint.** The maths and the input are small, so they stay in one group.
 - **No tasks.meta.json.** Kiro writes it when it runs property tests. The only property test is optional.
+- **Group 3 added on 2026-11-23** after the first phone test: the dot was hard to control. Two build tasks, one optional, one checkpoint.
 - **No phone check in the tasks.** The real-phone feel is checked in Haunted Canvas, the first game that uses the Point_Input.
 
 ## Task Dependency Graph
@@ -56,7 +83,10 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
   "waves": [
     { "id": 0, "tasks": ["1.1"]},
     { "id": 1, "tasks": ["1.2"]},
-    { "id": 2, "tasks": ["2"]}
+    { "id": 2, "tasks": ["2"]},
+    { "id": 3, "tasks": ["3.1"]},
+    { "id": 4, "tasks": ["3.2"]},
+    { "id": 5, "tasks": ["4"]}
   ]
 }
 ```
