@@ -175,25 +175,6 @@
         "timestamp": 1795469349434
       }
     ],
-    "8.1 Draw the screen dot at the latest Brush position": [
-      {
-        "executionId": "b75c4252-1c1c-421c-b72f-8f92026036ba",
-        "chatSessionId": "sess_546f619b-72d7-49fc-b0ac-ef196380e6e3",
-        "timestamp": 1795471289232
-      },
-      {
-        "executionId": "b75c4252-1c1c-421c-b72f-8f92026036ba",
-        "chatSessionId": "sess_546f619b-72d7-49fc-b0ac-ef196380e6e3",
-        "timestamp": 1795471399468
-      }
-    ],
-    "8. Smooth screen dot": [
-      {
-        "executionId": "b75c4252-1c1c-421c-b72f-8f92026036ba",
-        "chatSessionId": "sess_546f619b-72d7-49fc-b0ac-ef196380e6e3",
-        "timestamp": 1795471399474
-      }
-    ],
     "9.1 Add the White_Theme tokens and the Nunito font": [
       {
         "executionId": "99fea7ee-18c9-4b85-92e9-64e13464ab92",

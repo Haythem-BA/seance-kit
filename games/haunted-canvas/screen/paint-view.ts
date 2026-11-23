@@ -4,12 +4,12 @@
 // calls it from requestAnimationFrame, and only while the phase is "paint". Positions and sizes are
 // in the CSS of look/screen-style.ts.
 import type { PlayerId } from "../../../kit/sync/messages.ts";
-import { CANVAS_H, CANVAS_W } from "../constants.ts";
+import { CANVAS_H, CANVAS_W, FRAME_MS_MAX } from "../constants.ts";
 import type { CanvasHost, HostPlayer } from "../host/canvas-host.ts";
 import { COLOURS, DEFAULT_SIZE, SIZES, defaultColour } from "../rules/brush.ts";
 import { PICTURES } from "../rules/pictures.ts";
 import type { PickShell } from "./pick-view.ts";
-import { clearLayer, paintSegment } from "./paint-layer.ts";
+import { clearLayer, paintSegment, smoothToward } from "./paint-layer.ts";
 import type { Point } from "./paint-layer.ts";
 import { createStageElement } from "./stage.ts";
 
@@ -41,6 +41,7 @@ export function createPaintView(parts: PaintViewParts): PaintView {
   const { doc, shell, host } = parts;
   const element = createStageElement(doc);
   const tracked = new Map<PlayerId, Tracked>();
+  let lastTime: number | null = null;
 
   // The canvas area: the Paint_Layer, the outline above it, and the dots above that.
   const area = doc.createElement("div");
@@ -204,15 +205,19 @@ export function createPaintView(parts: PaintViewParts): PaintView {
     }
   }
 
-  function frame(_now: number): void {
+  function frame(now: number): void {
+    const dt = lastTime === null ? 0 : Math.min(Math.max(now - lastTime, 0), FRAME_MS_MAX);
+    lastTime = now;
+
     for (const p of host.view.players) {
       const t = tracked.get(p.id);
       const brush = host.brush(p.id);
       if (t === undefined || brush === null) continue;
 
-      // The dot sits exactly on the latest Brush position (Requirement 4.4, no smoothing).
-      const drawn: Point = { x: brush.x * CANVAS_W, y: brush.y * CANVAS_H };
+      const target: Point = { x: brush.x * CANVAS_W, y: brush.y * CANVAS_H };
       const prev = t.drawn;
+      // The first frame of a dot sets its position directly. Later frames move it part of the way.
+      const drawn = prev === null ? target : smoothToward(prev, target, dt);
       if (prev !== null && t.wasDown && brush.down && ctx !== null) {
         paintSegment(ctx, prev, drawn, COLOURS[brush.colour].hex, SIZES[brush.size].stagePx);
       }
@@ -224,6 +229,7 @@ export function createPaintView(parts: PaintViewParts): PaintView {
   }
 
   function resetTracking(): void {
+    lastTime = null;
     for (const t of tracked.values()) {
       t.drawn = null;
       t.wasDown = false;
