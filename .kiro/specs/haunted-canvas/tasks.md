@@ -2,7 +2,7 @@
 
 ## Overview
 
-The plan has four build groups and a checkpoint. Group 1 makes the game folder, the pure rules and the registration. Group 2 adds the Canvas_Host. Group 3 adds the two screen views. Group 4 adds the three phone views. Group 5 is the checkpoint. The spec `point-input` must be done first, because task 4.2 uses `kit/inputs/point-input.ts`.
+The plan has four build groups and a checkpoint. Group 1 makes the game folder, the pure rules and the registration. Group 2 adds the Canvas_Host. Group 3 adds the two screen views. Group 4 adds the three phone views. Group 5 is the checkpoint. The spec `point-input` must be done first, because task 4.2 uses `kit/inputs/point-input.ts`. Groups 6 and 7 change the aim grip. Group 8 removes the second smoothing on the screen. Groups 9 to 11 change the look to the White_Theme (Requirements 9 and 10), and group 12 is its checkpoint.
 
 Each task runs in its own sub-agent (`run-task-groups.md`). After each task, the PostTaskExec hook runs `.kiro/hooks/check.sh` and commits only when every check passes. Each task leaves the repo compiling with all tests green.
 
@@ -106,6 +106,69 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 7. Checkpoint - aim grip
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
+- [ ] 8. Smooth screen dot
+  - [ ] 8.1 Draw the screen dot at the latest Brush position
+    - In `games/haunted-canvas/screen/paint-view.ts`, `frame(now)`: the drawn position is the target (`brush.x * CANVAS_W`, `brush.y * CANVAS_H`) on every frame. Remove `smoothToward`, `lastTime` and the `dt` code. Keep the down-to-down `paintSegment` from the previous drawn position to the new one, and `resetTracking` (design section "Screen layout", Frame loop).
+    - In `screen/paint-layer.ts`, remove `smoothToward` and its import. In `constants.ts`, remove `SMOOTH_KEEP`, `SMOOTH_REF_FRAME_MS` and `FRAME_MS_MAX`.
+    - In `screen/paint-layer.test.ts`, remove the two `smoothToward` tests. Keep the `paintSegment` test.
+    - Test in a new `screen/paint-view.test.ts` (jsdom, a fake host with one player and a fake shell like `screen/pick-view.test.ts`): after `sync()` and one `frame`, the dot `left`/`top` is the Brush position on the canvas; after the Brush moves, the next `frame` puts the dot exactly at the new position (4.2, 4.4)
+    - _Requirements: 4.2, 4.3, 4.4_
+
+- [ ] 9. White theme tokens and font
+  - [ ] 9.1 Add the White_Theme tokens and the Nunito font
+    - In `games/haunted-canvas/theme.ts`, add the `PALETTE` keys of the design section "White_Theme" next to the look A keys (keep the look A keys and `FONTS.body`, `FONTS.caps` until task 11.5, so the style files still compile). Add `FONTS.ui = "Nunito"`. Change the top comment to the White_Theme.
+    - Replace `look/fonts.ts`: `FONT_CSS_URL` and `ensureFonts(doc)` add one `<link rel="stylesheet" id="hc-font-link">` to `<head>`; a second call adds no second link. Remove the IM Fell English loading. `ensureFonts` keeps returning a promise that always resolves.
+    - In `clients/haunted-canvas/index.html` and `clients/haunted-canvas/phone/index.html`, set the body background to `#ffffff`.
+    - Test in a new `games/haunted-canvas/theme.test.ts`: `PALETTE.accent` is `#f08a24`, `tint` `#fff4e8`, `text` `#1d1d1f`, `muted` `#6e6e78`, `card` `#f6f6f8`, `paintBg` `#f2f2f5`; `FONTS.ui` is `"Nunito"`; every `PALETTE` value is `#rrggbb` or `rgba(…)` (9.2, 9.3)
+    - _Requirements: 9.2, 9.3_
+
+- [ ] 10. Screen views in the White_Theme
+  - [ ] 10.1 Style the screen page and the Pick view
+    - In `look/screen-style.ts`, change the page rules, the stage and every Pick view rule (`.hc-title` to `.hc-code`) to the design section "Screen layout", Pick view. Font stack `'${FONTS.ui}', system-ui, sans-serif`. Colours from the new `PALETTE` keys only. `html` white, `html:has(.hc-stage-paint)` `paintBg`, `body` transparent `!important`. Remove the `.hc-stage::after` vignette.
+    - In `screen/pick-view.ts`, the Blank card uses stroke `PALETTE.faint` and dash `"8 7"`.
+    - The Paint view rules stay for task 10.2. No new test: the look is checked in Chrome against W_Pick.
+    - _Requirements: 2.1, 2.3, 9.1, 9.2, 9.4_
+
+  - [ ] 10.2 Style the screen Paint view
+    - In `look/screen-style.ts`, change every Paint view rule (`.hc-canvas-area` to `.hc-code-paint`, the dots and the tags) to the design section "Screen layout", Paint view. Add `.hc-stage-paint` (background `paintBg`). Remove `.hc-paint-vignette`.
+    - In `screen/paint-view.ts`: add the class `hc-stage-paint` to the stage; remove the vignette element; the hint text is "Point your phone like a TV remote. Hold your thumb down to paint."; the swatch sits in a 30 px slot with no border. In `constants.ts`, `CANVAS_W = 880` and `CANVAS_H = 704`.
+    - Fix the test in `screen/paint-view.test.ts` if it used the old canvas numbers (read them from `constants.ts`). The look is checked in Chrome against W_Paint.
+    - _Requirements: 4.1, 4.2, 4.5, 9.1, 9.2, 9.4, 9.5_
+
+- [ ] 11. Phone views in the White_Theme
+  - [ ] 11.1 Style the phone page and the Vote view
+    - In `look/phone-style.ts`, change the page rules, the waiting line, the button rules (primary and ghost) and every Vote view rule to the design section "Phone layout", Buttons and Vote view. Font stack `'${FONTS.ui}', system-ui, sans-serif`. Colours from the new `PALETTE` keys only. The Paint view and Settings_Sheet rules stay for tasks 11.2 and 11.3.
+    - In `phone/vote-view.ts`: the name label shows "<name> · vote" (empty when there is no name); the line is "You can change your vote until time runs out."; the Blank card uses stroke `PALETTE.faint` and dash `"8 7"`.
+    - No new test. Run the existing `phone/vote-view.test.ts`. The look is checked in Chrome against W_PhoneVote.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 9.1, 9.2, 9.4_
+
+  - [ ] 11.2 Style the phone Paint view
+    - In `look/phone-style.ts`, change every Paint view rule (`.hc-paint` to `button.hc-center`) to the design section "Phone layout", Paint view. `.hc-pad-dot` gets the white border and the dark ring.
+    - In `phone/paint-view.ts`: the gear button holds the SVG gear icon of the design (built with `createElementNS`, `aria-hidden="true"`), not the "⚙" text; the `aria-label` stays; remove the inline `border` of the pad dot; the Bone white button gets a class for its edge.
+    - No new test. Run the existing `phone.test.ts`. The look is checked in Chrome against W_PhonePaint.
+    - _Requirements: 5.1, 5.8, 9.1, 9.2_
+
+  - [ ] 11.3 Style the Settings_Sheet
+    - In `look/phone-style.ts`, change every Settings_Sheet rule to the design section "Phone layout", Settings_Sheet.
+    - In `phone/settings-sheet.ts`: add the handle first; put the preview box and a text block ("Your brush" over the summary) in one head row; add a dot of `phonePx` in the Brush colour inside each Size option, before the name; the start colour is `COLOURS[0].hex`, not a `"#000000"` literal. Keep `role="dialog"`, `aria-pressed` and the button names.
+    - No new test. Run the existing `phone/settings-sheet.test.ts`. The look is checked in Chrome against W_PhoneSettings.
+    - _Requirements: 6.1, 6.5, 9.1, 9.2, 9.4_
+
+  - [ ] 11.4 Add the phone join header and style the join view
+    - Create `phone/join-header.ts` with `buildJoinHeader(doc)` as in the design section "Phone join view". Re-export it from `phone.ts`. In `clients/phone/haunted-canvas.ts`, pass `joinHeader: buildJoinHeader` to `startPhoneShell`. Do not change `clients/phone/shell.ts` or `clients/phone/join-form.ts`.
+    - In `look/phone-style.ts`, add the join and start view rules of that section (the two sections, `.hc-join-*`, the join form, the hidden room field, the start view).
+    - Test in a new `phone/join-header.test.ts` (jsdom): the title, heading, line and note texts; with `?room=kxqp` the line "Room KXQP" and the class `has-room`; with no room, no room line and no class (10.1, 10.3)
+    - The look is checked in Chrome against W_PhoneJoin: with `?room=`, with no room, and after a wrong code.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 9.6_
+
+  - [ ] 11.5 Remove the look A tokens
+    - In `theme.ts`, remove every look A key from `PALETTE` and `body`, `caps` from `FONTS`, so only the keys of the design section "White_Theme" are left. Fix any file that still uses an old key.
+    - In `theme.test.ts`, add: the `PALETTE` keys are exactly the design keys, and `FONTS` has only `ui` (9.1, 9.2).
+    - _Requirements: 9.1, 9.2_
+
+- [ ] 12. Checkpoint - white theme
+  - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
+
 ## Decisions
 
 - **Four build groups, nine build tasks, one optional task, one checkpoint.** Each task touches one or two new files, so a small model can do it in one run.
@@ -113,6 +176,9 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - **Live in the picker at once.** The user wants to play it on the phone. Only the `live` branch deploys, so master can show it early.
 - **No tasks.meta.json.** The only property test is optional.
 - **Look is checked in Chrome.** jsdom has no layout, so sizes and fits (3.4, 5.8) are checked against the mockups after each look task.
+- **No screen smoothing (user, 2026-11-23).** Task 8.1 removes the screen smoothing code instead of setting it to 0: less code and no `0 ** 0` edge case.
+- **White theme (user, 2026-11-23).** The user chose the simple white theme on 2026-11-23. Groups 9 to 11 change the look one view per task. The look A keys stay in `theme.ts` until task 11.5, so each task compiles.
+- **Join view without a shell change.** Task 11.4 uses the shell's existing `joinHeader` option and CSS only.
 
 ## Task Dependency Graph
 
@@ -130,7 +196,17 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     { "id": 8, "tasks": ["4.3"]},
     { "id": 9, "tasks": ["5"]},
     { "id": 10, "tasks": ["6.1"]},
-    { "id": 11, "tasks": ["7"]}
+    { "id": 11, "tasks": ["7"]},
+    { "id": 12, "tasks": ["8.1"]},
+    { "id": 13, "tasks": ["9.1"]},
+    { "id": 14, "tasks": ["10.1"]},
+    { "id": 15, "tasks": ["10.2"]},
+    { "id": 16, "tasks": ["11.1"]},
+    { "id": 17, "tasks": ["11.2"]},
+    { "id": 18, "tasks": ["11.3"]},
+    { "id": 19, "tasks": ["11.4"]},
+    { "id": 20, "tasks": ["11.5"]},
+    { "id": 21, "tasks": ["12"]}
   ]
 }
 ```

@@ -19,8 +19,8 @@ New (all under `games/haunted-canvas/` unless the path says otherwise):
 | File | Purpose |
 |---|---|
 | `game.yaml` | Game_Spec_File: id `haunted-canvas`, title `Haunted Canvas`, players 1 to 8, role `painter`, input `point`. |
-| `constants.ts` | `VOTE_MS = 10000`, `HOST_TICK_MS = 250`, `SMOOTH_KEEP = 0.5`, `SMOOTH_REF_FRAME_MS = 16.67`, `FRAME_MS_MAX = 100`, stage and canvas sizes. |
-| `theme.ts` | `PALETTE` (look A colours below), `FONTS` (`body: "IM Fell English"`, `caps: "IM Fell English SC"`). |
+| `constants.ts` | `VOTE_MS = 10000`, `HOST_TICK_MS = 250`, stage size 1280 × 800, canvas size `CANVAS_W = 880`, `CANVAS_H = 704`, `PAD_DOT_SCALE`. No smoothing constants (Requirement 4.4). |
+| `theme.ts` | `PALETTE` and `FONTS` of the White_Theme (section "White_Theme"). |
 | `rules/pictures.ts` | `PICTURES`: the Picture_List. |
 | `rules/brush.ts` | `COLOURS`, `SIZES`, `Brush`, `parseBrushInput`, `brushInput`, `defaultColour`. |
 | `rules/vote.ts` | `leaders`, `pickPicture`, `secondsLeft`, `allVoted`. |
@@ -30,19 +30,20 @@ New (all under `games/haunted-canvas/` unless the path says otherwise):
 | `screen/stage.ts` | `fitStage(w, h)`: scale and offset of the 1280 × 800 stage. |
 | `screen/pick-view.ts` | `createPickView(...)`: the Pick view DOM. |
 | `screen/paint-view.ts` | `createPaintView(...)`: canvas area, dots, side column. |
-| `screen/paint-layer.ts` | `smoothToward`, `paintSegment`, `clearLayer` (2D context calls only). |
-| `phone.ts` | `mountHauntedCanvasPhone(parts)`, `preparePhonePage(doc)`. |
+| `screen/paint-layer.ts` | `paintSegment`, `clearLayer` (2D context calls only). |
+| `phone.ts` | `mountHauntedCanvasPhone(parts)`, `preparePhonePage(doc)`, and it re-exports `buildJoinHeader`. |
+| `phone/join-header.ts` | `buildJoinHeader(doc)`: the Join_Header (section "Phone join view"). |
 | `phone/vote-view.ts` | A kit `VoteView` that shows Picture cards. |
 | `phone/paint-view.ts` | Colours, pad, Center, gear. |
 | `phone/settings-sheet.ts` | The Settings_Sheet. |
-| `look/fonts.ts` | `ensureFonts(doc)`: the same font files as Spirit Board (`/fonts/IMFeENrm28P.ttf`, `/fonts/IMFeENsc28P.ttf`), own copy of the loader. |
+| `look/fonts.ts` | `FONT_CSS_URL` and `ensureFonts(doc)`: adds one `<link rel="stylesheet" id="hc-font-link">` with `FONT_CSS_URL` to `<head>`, once. |
 | `look/screen-style.ts`, `look/phone-style.ts` | `injectScreenStyle(doc)`, `injectPhoneStyle(doc)`: one `<style>` each, with the mockup classes. |
-| `clients/haunted-canvas/index.html`, `clients/haunted-canvas/phone/index.html` | Copies of the Ghost Run pages. Title "Haunted Canvas" and "Haunted Canvas – phone". Body background `#050302` and `#060403`. |
-| `clients/screen/haunted-canvas.ts`, `clients/phone/haunted-canvas.ts` | Page entries, copies of the Ghost Run ones. `phonePath: "/haunted-canvas/phone/"`, `gameId: "haunted-canvas"`. |
+| `clients/haunted-canvas/index.html`, `clients/haunted-canvas/phone/index.html` | Copies of the Ghost Run pages. Title "Haunted Canvas" and "Haunted Canvas – phone". Body background `#ffffff` on both (the colour before the script runs). |
+| `clients/screen/haunted-canvas.ts`, `clients/phone/haunted-canvas.ts` | Page entries, copies of the Ghost Run ones. `phonePath: "/haunted-canvas/phone/"`, `gameId: "haunted-canvas"`. The phone entry passes `joinHeader: buildJoinHeader` to `startPhoneShell`, like `clients/phone/spirit-board.ts`. |
 
 Changed: `clients/picker/games.ts` (third entry), `server/static-files.ts` (two redirects and the comment), `vite.config.ts` (`hauntedCanvas`, `hauntedCanvasPhone`), and their tests (`clients/picker/games.test.ts`, `clients/picker/picker.test.ts`, `server/static-files.test.ts`, `tests/imports.test.ts`).
 
-Not touched: `games/ghost-run/`, `games/spirit-board/`, `kit/`, `kit/sync/messages.ts`.
+Not touched: `games/ghost-run/`, `games/spirit-board/`, `kit/`, `kit/sync/messages.ts`, `clients/phone/shell.ts`, `clients/phone/join-form.ts`.
 
 ## Picture_List (`rules/pictures.ts`)
 
@@ -61,7 +62,7 @@ export const PICTURES: readonly Picture[] = [
 ];
 ```
 
-- A card draws the path with `fill="none"`, `stroke="#2a170a"`, round joins and caps. Blank uses `stroke-dasharray="9 8"` on cards and has no outline on the canvas.
+- A card draws the path with `fill="none"`, stroke `PALETTE.text` (`#1d1d1f`), round joins and caps. Blank uses stroke `PALETTE.faint` (`#b9b9c2`) and `stroke-dasharray="8 7"` on the screen and phone cards, and has no outline on the canvas.
 - SVG is built with `createElementNS` and `setAttribute("d", …)` from this constant. Nothing from a message goes into markup.
 
 ## Brush (`rules/brush.ts`)
@@ -148,47 +149,125 @@ export type CanvasHost = {
 - `clearAll`: `clears + 1`. Nothing is sent.
 - No timers or DOM besides `every`. No Phantoms.
 
-## Screen layout (look A, from P_Pick and P_Paint)
+## White_Theme (`theme.ts`)
 
-The screen is one 1280 × 800 stage, scaled with `transform: scale(s)` and centred in the window (`fitStage`: `s = min(w / 1280, h / 800)`). The page background is `#050302`. All positions below are stage pixels.
+Copied from the W_ mockups. `theme.ts` imports nothing. Every colour of the look files comes from here (Requirement 9.2).
 
-Stage background: `radial-gradient(ellipse 900px 600px at 640px 300px, #3f240e 0%, #20110a 40%, #0c0705 75%, #050302 100%)` plus the vignette `radial-gradient(ellipse 980px 660px at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.65) 100%)` on top, `pointer-events: none`.
+```ts
+export const PALETTE = {
+  page: "#ffffff",        // page and card backgrounds
+  white: "#ffffff",       // dot rings, white text on orange and on the name pill
+  paintBg: "#f2f2f5",     // screen background of the Paint view
+  text: "#1d1d1f",        // text, outlines, name pill, dark edges
+  muted: "#6e6e78",       // small labels and lines
+  quiet: "#9a9aa3",       // "pointing" in the player list
+  faint: "#b9b9c2",       // Blank card outline
+  card: "#f6f6f8",        // vote cards, note card, preview box
+  border: "#e3e3e8",      // ghost buttons, options, QR ring
+  line: "#ececf0",        // player list lines
+  edge: "#d5d5dc",        // join card dash, sheet handle, Bone white swatch edge
+  accent: "#f08a24",      // lead vote, primary buttons, marked options, "painting"
+  tint: "#fff4e8",        // marked cards and options, pad, logo box
+  padDash: "#f0b778",     // pad dashed border
+  dim: "rgba(29, 29, 31, 0.35)",       // layer behind the Settings_Sheet
+  shadowNear: "rgba(0, 0, 0, 0.06)",   // canvas card shadow, near part
+  shadowFar: "rgba(0, 0, 0, 0.08)",    // canvas card shadow, far part
+  sheetShadow: "rgba(0, 0, 0, 0.12)",  // Settings_Sheet shadow
+} as const;
+export const FONTS = { ui: "Nunito" } as const;
+```
 
-Pick view:
+- The CSS font stack is `'Nunito', system-ui, sans-serif` everywhere (Requirement 9.3).
+- `FONT_CSS_URL` (in `look/fonts.ts`) = `https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap`.
+- While tasks 9.1 to 11.4 run, the look A keys stay in `PALETTE` (and `body`, `caps` in `FONTS`), so every task compiles. Task 11.5 removes them.
 
-- Title "Haunted Canvas": left 90, top 44, `400 72px 'IM Fell English SC'`, letter-spacing 5px, `#d9b86a`, glow `0 0 40px rgba(255,180,90,.3)`.
-- Line: left 94, top 128, italic `26px 'IM Fell English'`, `#eadfc4`.
-- Countdown: right 90, top 52, label "Voting ends in" (`16px` caps, letter-spacing 4px, `#cdb98c`) over the number (`64px` caps, `#f6e2b0`). Before the first vote the label reads "Waiting for a vote" and the number is hidden.
-- Grid: left 90, top 196, width 1100, 4 columns, gap 30. Seven Picture cards and one join card.
-- Picture card: height 250, padding `18px 16px 14px`, radius 6, background `radial-gradient(ellipse at 30% 20%, #f1e3bd 0%, #dcc898 60%, #bfa672 100%)`, shadow `0 18px 36px rgba(0,0,0,.75), inset 0 0 30px rgba(110,70,20,.3)`. Picture 150 × 150, stroke width 3. Name `22px` caps, letter-spacing 2px, `#2a170a`. Vote dots row height 16: one 16 px circle per vote, border `2px solid #2a170a`, filled with the voter's colour.
-- Lead card (in `leaders`): `outline: 3px solid #f0c060; outline-offset: 4px` and glow `0 0 40px rgba(255,170,70,.45)`.
-- Join card: `1.5px dashed rgba(217,184,106,.5)`, "Scan to join" (`16px` caps, `#cdb98c`), QR 132 × 132 on `#f1e3bd` with an 8 px border, Room_Code `34px` caps, letter-spacing 8px, `#f6e2b0`.
+## Screen layout (White_Theme, from W_Pick and W_Paint)
 
-Paint view:
+The screen is one 1280 × 800 stage, scaled with `transform: scale(s)` and centred in the window (`fitStage`: `s = min(w / 1280, h / 800)`). All positions below are stage pixels. Font: `'Nunito', system-ui, sans-serif`, text `#1d1d1f`.
 
-- Canvas area: left 56, top 56, 860 × 688, radius 6, background `radial-gradient(ellipse at 30% 20%, #f4e8c8 0%, #e3d1a4 60%, #c8b07c 100%)`, shadow `0 28px 60px rgba(0,0,0,.8), inset 0 0 60px rgba(110,70,20,.35)`.
-- Layers inside it, bottom to top: the Paint_Layer `<canvas>` (CSS 860 × 688, pixels × 2), the outline `<svg>` (640 × 640 at left 110, top 24, viewBox `0 0 120 120`, stroke `#2a170a`, width 1.6, no fill; none for Blank), the dots layer (DOM).
-- Point_Value to canvas: `px = x * 860`, `py = y * 688`.
-- Player_Dot down: diameter `stagePx`, background = colour, `border: 3px solid #1a0f08`, `box-shadow: 0 0 0 3px #f6e2b0, 0 0 24px <colour>`. Not down: transparent, `border: 4px solid <colour>`, `box-shadow: 0 0 0 2px #1a0f08`. Centred with `translate(-50%, -50%)`.
-- Name tag: top = dot centre + `stagePx / 2 + 9`, padding `4px 10px`, radius 4, background `rgba(20,10,4,.82)`, `16px` caps, letter-spacing 1.5px, `#f6e2b0`.
-- Side column: left 960, top 56, width 264, gap 18. "Painting" (`16px` caps, `#cdb98c`), Picture name (`48px` caps, `#d9b86a`). List rows height 58, line `1px solid rgba(217,184,106,.22)`: swatch (`listPx`, border `2px solid #1a0f08`, ring `0 0 0 2px rgba(217,184,106,.5)`), name (`28px 'IM Fell English'`, `#efd9a6`), state (italic `18px`, `#a8946c`; "painting" in `#f6e2b0`). Hint italic `19px`, `#cdb98c`.
-- "New picture": 264 × 60, `2px solid #d9b86a`, radius 8, `linear-gradient(#3a2413, #1c1009)`, `26px` caps, `#f6e2b0`. "Clear all": 264 × 48, `1.5px solid rgba(217,184,106,.45)`, `rgba(0,0,0,.3)`, `20px` caps, `#cdb98c`.
-- Join: left 960, top 650: QR 80 × 80 with a 6 px `#f1e3bd` border, "Join anytime" (`15px` caps) and the Room_Code (`32px` caps, letter-spacing 7px).
-- Vignette: `radial-gradient(ellipse 1000px 700px at 45% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,.6) 100%)`.
+Page background: `html` is `#ffffff`; `html:has(.hc-stage-paint)` is `#f2f2f5`; `body` is `transparent !important` (the inline body colour of the HTML page only shows before the script runs). No vignette: the `.hc-stage::after` layer and the `hc-paint-vignette` element are removed.
 
-Frame loop (only while phase `"paint"`): for each player with a Brush, `smoothToward(drawn, target, dt)` with `keep = SMOOTH_KEEP ** (dt / SMOOTH_REF_FRAME_MS)` and `dt` capped at `FRAME_MS_MAX`. The first frame of a player sets the drawn position directly. If the Brush was down in the previous frame and is down now, `paintSegment(ctx, from, to, colour, stagePx)` draws a line with `lineCap = "round"`. Then the dot and tag move. When `view.clears` changes, `clearLayer` runs.
+Pick view (stage background `#ffffff`):
 
-## Phone layout (look A, from P_PhoneVote, P_PhonePaint, P_PhoneSettings)
+- Title "Haunted Canvas": left 90, top 50, `800 60px/1`, letter-spacing -1px, `#1d1d1f`.
+- Line: left 92, top 124, `24px`, `#6e6e78`.
+- Countdown: right 90, top 46, right aligned. Label "Voting ends in" (`600 15px`, `#6e6e78`) over the number (`800 64px/1`, `#f08a24`). Before the first vote the label reads "Waiting for a vote" and the number is hidden.
+- Grid: left 90, top 190, width 1100, 4 columns (`minmax(0, 1fr)`), gap 28. Seven Picture cards and one join card.
+- Picture card: height 250, padding `20px 16px 16px`, column, centred, gap 10, radius 18, background `#f6f6f8`, `border: 2px solid #f6f6f8`, no shadow. Picture 130 × 130, stroke width 3. Name `700 22px`, `#1d1d1f`. Vote dots row height 18: one 18 px circle per vote in the voter's colour, no border.
+- Lead card (in `leaders`): background `#fff4e8`, border colour `#f08a24`. No outline, no glow.
+- Join card: background `#ffffff`, `2px dashed #d5d5dc`, content centred, gap 8. "Scan to join" (`600 15px`, `#6e6e78`), QR 120 × 120, radius 8, `border: 8px solid #ffffff`, `box-shadow: 0 0 0 1px #e3e3e8`. Room_Code `800 30px`, letter-spacing 6px, `#1d1d1f`.
 
-Page background `radial-gradient(ellipse 380px 420px at 50% 40%, #3f240e 0%, #1a0c08 60%, #060403 100%)`. Content width = page width with 24 px sides.
+Paint view (stage class `hc-stage hc-stage-paint`, background `#f2f2f5`):
 
-- Vote view: name (`15px` caps, `#cdb98c`), "Pick a picture" (`42px` caps, `#d9b86a`), line (italic `19px`, `#eadfc4`). Grid of 2 columns, gap 12. Card: `<button type="button">`, height 138, radius 6, the card gradient, picture 78 × 78, stroke 4, name `18px` caps. Marked: `outline: 3px solid #f0c060; outline-offset: 3px` and glow. Footer: "Your vote: <name>" and "Ends in <s>" (`17px` caps).
+- Canvas card: left 48, top 48, 880 × 704, radius 16, `overflow: hidden`, background `#ffffff`, shadow `0 1px 2px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.08)`.
+- Layers inside it, bottom to top: the Paint_Layer `<canvas>` (CSS 880 × 704, pixels × 2), the outline `<svg>` (650 × 650 at left 115, top 27, viewBox `0 0 120 120`, stroke `#1d1d1f`, width 1.6, no fill; none for Blank), the dots layer (DOM).
+- Point_Value to canvas: `px = x * CANVAS_W` (880), `py = y * CANVAS_H` (704).
+- Player_Dot down: diameter `stagePx`, background = colour, `border: 3px solid #ffffff` (Small: 2px), `box-shadow: 0 0 0 2px #1d1d1f`. Not down: background `#ffffff`, `border: 4px solid <colour>`, no shadow. Centred with `translate(-50%, -50%)`.
+- Name tag: top = dot bottom + 9 px, centred, padding `3px 10px`, radius 999px, background `#1d1d1f`, `700 14px`, `#ffffff`, no wrap.
+- Side column: left 968, top 56, width 264, gap 18. "Painting" (`600 15px`, `#6e6e78`), Picture name (margin-top 4, `800 44px/1.05`, `#1d1d1f`).
+- Player list: `border-top: 1px solid #ececf0`. Row height 56, gap 12, `border-bottom: 1px solid #ececf0`. Swatch: a 30 px wide slot with a centred circle of `listPx` in the Brush colour, no border, no ring. Name `700 24px`, `#1d1d1f`, ellipsis. State: `margin-left: auto`, `17px`, `#9a9aa3`; "painting" in `700`, `#f08a24`.
+- Hint: `17px/1.4`, `#6e6e78`.
+- "New picture": margin-top 6, 264 × 56, no border, radius 14, background `#f08a24`, `800 22px/1`, `#ffffff`. "Clear all": 264 × 48, `2px solid #e3e3e8`, radius 14, background `#ffffff`, `700 18px/1`, `#1d1d1f`.
+- Join: left 968, top 640, row, gap 14: QR 84 × 84, radius 8, `border: 8px solid #ffffff`, `box-shadow: 0 0 0 1px #e3e3e8`; "Join anytime" (`600 14px`, `#6e6e78`) over the Room_Code (`800 30px`, letter-spacing 6px).
+
+Frame loop (only while phase `"paint"`): for each player with a Brush, the drawn position is the latest Brush Point_Value on the canvas (no smoothing, Requirement 4.4). If the Brush was down in the previous frame and is down now, `paintSegment(ctx, from, to, colour, stagePx)` draws a line with `lineCap = "round"` from the previous drawn position to the new one. Then the dot and tag move. `resetTracking` forgets the drawn positions, so no line starts from an old place. When `view.clears` changes, `clearLayer` runs.
+
+## Phone layout (White_Theme, from W_PhoneVote, W_PhonePaint, W_PhoneSettings)
+
+Page background `#ffffff` (`html`; `body` is `transparent !important`). Text `#1d1d1f`, font `'Nunito', system-ui, sans-serif`. Content width = page width with 24 px sides (Vote view 20 px), max 390 px; top padding 56 px (Vote view 60 px).
+
+Buttons:
+
+- Primary (`button.hc-sheet-done`, and the shell's `section > button` and `.join-form button`): height 60, no border, radius 16, background `#f08a24`, `800 22px/1`, `#ffffff`. Disabled: opacity 0.5.
+- Ghost (every other `button` of the game, and the shell's mute toggle): min-height 54, `2px solid #e3e3e8`, radius 16, background `#ffffff`, `700 19px/1`, `#1d1d1f`.
+- Small label (`.hc-label`): `700 15px`, `#6e6e78`.
+
+Vote view:
+
+- Label "<name> · vote" (`700 15px`, `#6e6e78`), "Pick a picture" (margin-top 6, `800 32px/1.1`), line "You can change your vote until time runs out." (margin `6px 0 18px`, `16px`, `#6e6e78`). All left aligned.
+- Grid of 2 columns (`minmax(0, 1fr)`), gap 12. Card: `<button type="button">`, height 142, padding `12px 6px 10px`, column, centred, gap 6, radius 16, background `#f6f6f8`, `border: 2px solid #f6f6f8`, no shadow. Picture 74 × 74, stroke 4. Name `700 15px`, centred.
+- Marked: background `#fff4e8`, border colour `#f08a24`. No outline, no glow.
+- Footer "Your vote: <name>" and "Ends in <s>": `700 15px`; labels `#6e6e78`, values `#1d1d1f`.
 - Vote view is the game's own `VoteView` for `createVoteInput` (`kit/inputs/vote-input.ts`): `render(open, marked)` builds one card per Choice, using the Picture at the same index for the SVG and `textContent` for the label.
-- Paint view: header "Painting · <name>" (`14px` caps) and the player's name (`40px` caps, `#d9b86a`); gear button 56 × 56, round, `aria-label="Brush settings"`. Colours: 3-column grid, gap 16, each an 84 × 84 round button, `aria-label` = colour name, marked with `box-shadow: 0 0 0 4px #f6e2b0, 0 0 26px rgba(255,200,120,.6)`. Pad: grows to fill, radius 18, `2px dashed rgba(217,184,106,.55)`, `touch-action: none`, a dot of the Brush colour (`phonePx * 1.5`), the text "Hold to paint" / "Painting…" (`30px` caps) and the line "Point the phone like a TV remote" (italic `17px`). While down: solid `#f6e2b0` border and `rgba(255,190,110,.12)` fill. "Center my brush": height 56, `22px` caps.
+
+Paint view (top 56, bottom 28, a column that fills the page height):
+
+- Header row (space between, centred): "Painting · <name>" (`700 15px`, `#6e6e78`) over the player's name (margin-top 2, `800 32px`). Gear button 52 × 52, round, `2px solid #e3e3e8`, background `#ffffff`, `aria-label="Brush settings"`, with an SVG gear icon (26 × 26, viewBox `0 0 24 24`, stroke `#1d1d1f`, width 2, round caps and joins: `circle cx 12 cy 12 r 3` and the path `M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1`), built with `createElementNS`. The "⚙" text is removed.
+- Colours: margin-top 22, 3-column grid, gap `16px 0`. Each a round button `min(72px, 22vw)` square, centred, no border (Bone white: `2px solid #d5d5dc`), `aria-label` = colour name. Marked: `box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #1d1d1f`.
+- Pad: grows to fill, margin-top 20, column, centred, gap 12, radius 22, background `#fff4e8`, `2px dashed #f0b778`, `touch-action: none`. The dot of the Brush colour (`phonePx * 1.5`) has `border: 3px solid #ffffff` and `box-shadow: 0 0 0 2px #1d1d1f` from the `.hc-pad-dot` class (no inline border). Pad text "Hold to paint" / "Painting…" (`800 28px`); line "Point the phone like a TV remote" (`16px`, `#6e6e78`). While down: `2px solid #f08a24` border, same tint.
+- "Center my brush": a ghost button, margin-top 14.
 - Fallback mode: pad text "Drag to paint", line "Motion is off. Drag on the pad." The pad's `pointermove` calls `point.drag(dx, dy, rect.width, rect.height)` while the finger is down.
 - Pad events: `pointerdown` (capture, down), `pointerup`, `pointercancel`, `lostpointercapture` (up). First pointer only.
-- Settings_Sheet: dim layer `rgba(4,2,1,.6)`, sheet at the bottom with radius `22px 22px 0 0`, `linear-gradient(#2a170c, #140b06)`. Preview box 96 × 96 on parchment with the dot. "Your brush" (`36px` caps). Summary `<Size> brush · <Speed> speed`. Option buttons height 64 (size options 96), marked with `#f0c060` border and `linear-gradient(#5a3a1a, #3a2413)`. "Done": height 60, `2px solid #d9b86a`.
-- Fits at 320 px: colour buttons shrink to `min(84px, 26vw)`; no element is wider than the page.
+
+Settings_Sheet:
+
+- Dim layer `rgba(29,29,31,.35)`. Sheet at the bottom: padding `12px 24px 30px`, column, gap 22, radius `24px 24px 0 0`, background `#ffffff`, shadow `0 -10px 30px rgba(0,0,0,.12)`.
+- A handle first (`aria-hidden="true"`): 44 × 5, radius 3, `#d5d5dc`, centred.
+- Head row (gap 16, centred): the preview box 84 × 84, radius 16, `#f6f6f8`, with the dot (`phonePx` in the Brush colour, no border); then "Your brush" (`800 30px`) over the summary `<Size> brush · <Speed> speed` (margin-top 4, `16px`, `#6e6e78`).
+- Groups: column, gap 10. Label "Speed" / "Size" (small label). Options: a row, gap 8, each `flex: 1`, height 60 (Size 96), column, centred, gap 6, radius 14, `2px solid #e3e3e8`, background `#ffffff`, `700 18px`. Each Size option shows a dot of `phonePx` in the Brush colour above its name (the button `textContent` stays the name). Marked: border `#f08a24`, background `#fff4e8`. Speed hint `15px`, `#6e6e78`.
+- "Done": a primary button.
+- Fits at 320 px: no element is wider than the page.
+
+## Phone join view (`phone/join-header.ts`, Requirement 10)
+
+The Phone_Shell already has the option `joinHeader?: (doc) => HTMLElement`. It calls it twice and puts one header before the start button (section class `start-view`) and one before the join form. The game builds the header and styles both views from its own CSS. The shell and the join form do not change.
+
+`buildJoinHeader(doc)` returns `<div class="hc-join-head">` (plus class `has-room` when the page address has a room code) with, in order:
+
+1. `.hc-join-brand` (row, centred, gap 12): a logo box 52 × 52, radius 14, `#fff4e8`, with the Pumpkin SVG (38 × 38, viewBox `0 0 120 120`, stroke `#1d1d1f`, width 6, round caps and joins, `d` from `PICTURES[0]`); then "Haunted Canvas" (`800 26px/1.1`) over "Room <CODE>" (`15px`, `#6e6e78`). The room line is left out when there is no code.
+2. `h1.hc-join-title` "What is your name?": margin-top 56, `800 36px/1.1`, letter-spacing -0.5px.
+3. `p.hc-join-line` "It shows next to your brush on the big screen.": margin-top 10, `17px`, `#6e6e78`.
+4. `.hc-join-note`: row, gap 10, padding 16, radius 16, `#f6f6f8`: a phone SVG (22 × 22, viewBox `0 0 24 24`, stroke `#6e6e78`, width 2, `rect x 7 y 2 w 10 h 20 rx 2` and `path M11 18h2`, `aria-hidden="true"`), then the text "You point your brush by moving the phone. Allow motion when the phone asks." (`15px/1.4`, `#6e6e78`).
+
+The room code is read with `new URLSearchParams(doc.defaultView?.location.search ?? "").get("room")`, trimmed and upper-cased (the same rule as the shell's `roomFromSearch`; games do not import from `clients/`).
+
+CSS (in `look/phone-style.ts`):
+
+- The start and join sections (`section.start-view`, `section:has(> .join-form)`): column, padding `72px 24px 0`, max width 390, centred, `box-sizing: border-box`, `min-height: calc(100svh - 64px)` (the shell adds 64 px at the bottom of `#app`). `#app` gets no padding of its own, so the game view keeps its own padding.
+- `.hc-join-head { display: contents }`, so its four parts are items of the section. `.hc-join-note { order: 1; margin-top: auto }` puts the note at the bottom, after the form or the start button.
+- Join form: column. Name field: height 60, padding `0 18px`, `2px solid #1d1d1f`, radius 16, `700 22px`, margin-top 28. The label text "Your name" is hidden on screen with `font-size: 0; color: transparent` on the label (the input sets its own font size), so screen readers still read it. Join button: primary, margin-top 16. Message lines: `15px`, `#1d1d1f`.
+- Room field: `.hc-join-head.has-room ~ .join-form:not(:has(.join-message p)) label:has(input[name="room"]) { display: none }`. So the field is hidden only with a code and no message (Requirement 10.3). When it shows, its label "Room code" is a small label and the input looks like the name field.
+- Start view: `.start-view .hc-join-title, .start-view .hc-join-line { display: none }`. The "Touch to start" button is primary, margin-top 56.
 
 ## Phone flow (`phone.ts`)
 
@@ -207,7 +286,8 @@ export type HauntedCanvasPhoneParts = {
 
 The type is written out structurally in `phone.ts` (games never import from `clients/`), like `GhostRunPhoneParts`.
 
-- Before the first message: a short "Waiting for the screen…" line.
+- `preparePhonePage(doc)` calls `ensureFonts(doc)` and `injectPhoneStyle(doc)` before the shell starts, so the start and join views are styled too.
+- Before the first message: a short "Waiting for the screen…" line (`17px`, `#6e6e78`, centred).
 - `vote-open` / `vote-close` go to the Vote_Input. `vote-open` shows the Vote view. `left` sets "Ends in". `joined` resets the Vote_Input.
 - `paint`: show the Paint view. The first time, `mountPointInput(win, { grant: grants.tilt, now, setTimer, onPoint, onMode })`. Each time, `point.center()`.
 - Brush state on the phone: colour `defaultColour(player.slot)`, size `DEFAULT_SIZE`, down false. Every change calls `link.setInput(brushInput(brush))`.
@@ -257,17 +337,29 @@ A player who joins or comes back gets the private state for the current phase: t
 
 After `newPicture()`, the phase is `"vote"`, the vote id is one higher, no vote is counted, and `clears` is one higher. After `clearAll()`, only `clears` changes.
 
-### Property 8: Smoothing never overshoots
+### Property 8: The dot is at the latest Brush
 
-**Validates: Requirements 4.4**
+**Validates: Requirements 4.2, 4.3, 4.4**
 
-`smoothToward` returns a point on the line from the drawn position to the target, never past the target, and it returns the drawn position for a 0 ms frame.
+After each frame, every drawn Player_Dot sits at its latest Brush Point_Value on the canvas, and a down-to-down frame paints from the previous drawn position to that point.
 
 ### Property 9: Phone down flag is safe
 
 **Validates: Requirements 5.4, 6.4**
 
 The down flag in the Brush_Input is 1 only while a finger holds the pad, the Paint view shows, and the Settings_Sheet is closed.
+
+### Property 10: Colours come from the theme
+
+**Validates: Requirements 9.2**
+
+Every colour in the game's look files is a `PALETTE` value of `theme.ts` or a Brush_Colour, and every `PALETTE` value is a `#rrggbb` or `rgba()` string.
+
+### Property 11: The room field is hidden only with a code
+
+**Validates: Requirements 10.3**
+
+The room code field is hidden only when the page address has a room code and the join form shows no message.
 
 ## Requirement coverage
 
@@ -286,14 +378,23 @@ Needed tests only. Layout and look are checked in Chrome against the mockups, no
 | 3.2 | `phone/vote-view.test.ts`: a tap sends the vote and marks the card. |
 | 5.3–5.6 | `phone.test.ts`: `paint` shows the view and calls `setInput` with `[0.5, 0.5, 0, slot mod 6, 1]`; pad down/up; colour tap; Center. |
 | 6.2–6.4 | `phone/settings-sheet.test.ts`: speed calls `setSpeed`, size changes the next input, Done closes, down is 0 while open. |
-| 2.1, 2.3, 3.1, 3.3, 3.4, 4.x, 5.1, 5.7, 5.8, 6.1, 6.5, 7.1, 7.5, 8.4 | Chrome look check at 1280 × 800 (screen) and 390 / 320 px (phone) against the mockups. |
+| 4.2, 4.3, 4.4 | `screen/paint-view.test.ts` (jsdom, fake host and shell): after one frame the dot is at the latest Brush position; a new position in the next frame is reached in that frame, not part of the way. `screen/paint-layer.test.ts`: `paintSegment` only. |
+| 9.2, 9.3 | `theme.test.ts`: the key White_Theme values, `FONTS.ui` is `"Nunito"`, every `PALETTE` value is `#rrggbb` or `rgba()`, no look A key is left (after task 11.5). |
+| 10.1, 10.3 | `phone/join-header.test.ts` (jsdom): the texts, "Room KXQP" and class `has-room` for `?room=kxqp`, no room line and no class without it. |
+| 2.1, 2.3, 3.1, 3.3, 3.4, 4.1, 4.5, 5.1, 5.7, 5.8, 6.1, 6.5, 7.1, 7.5, 8.4, 9.1, 9.4, 9.5, 10.2, 10.4, 10.5 | Chrome look check at 1280 × 800 (screen) and 390 / 320 px (phone) against the W_ mockups. |
+| 9.6, 10.6 | `git diff --stat` at review: no change under `games/ghost-run/`, `games/spirit-board/`, `clients/phone/shell.ts`, `clients/phone/join-form.ts`. |
 
 ## Decisions
 
 - **DOM dots, canvas paint.** The dots and tags are DOM, as in the mockup, so the styles match exactly. Only the paint needs a canvas.
 - **Outline as SVG over the canvas.** Built from the Picture constant with `createElementNS`, so jsdom tests need no `Path2D`.
 - **Fixed stage.** One 1280 × 800 stage scaled to the window keeps the mockup positions.
-- **Smoothing 0.5 per frame.** Painting needs less lag than Ghost Run (0.75). It is a starting value.
+- **No screen smoothing (user, 2026-11-23).** The phone Point_Input already smooths (0.75). A second smoothing on the screen (0.5 per frame) added lag; with it off, the user found it smoother on a real phone. We remove `smoothToward`, `SMOOTH_KEEP`, `SMOOTH_REF_FRAME_MS` and `FRAME_MS_MAX` instead of setting the keep to 0: no dead code, and `0 ** 0` would keep the old position on a 0 ms frame. A game exception to `realtime.md` "Screen side".
+- **White theme (user, 2026-11-23).** The user chose the simple white theme on 2026-11-23. The values are copied from the W_ mockups. Look A stays for Spirit Board and Ghost Run only.
+- **Canvas 880 × 704.** W_Paint has a bigger canvas card (left 48, top 48). Same 1.25 shape as before, so the Point_Value mapping only changes its numbers.
+- **Join view through `joinHeader`.** The shell already supports a game header before the start button and the join form (Spirit Board uses it). The heading, the line, the logo and the motion note go in it. CSS `display: contents` and `order` put the note at the bottom. The room field is hidden with CSS `:has()` only while there is a code and no message, so a wrong code can still be fixed. No shell change.
+- **Gap: the join view title.** The shell puts the same header in the start view. CSS hides the heading and its line there. The shell texts "Touch to start", "Joining…" and the labels "Room code" and "Your name" stay as they are.
+- **Fonts from Google Fonts.** The white mockups use Nunito from Google Fonts, so the game adds one `<link>`. With no network, the pages use `system-ui`.
 - **The host does not run `onChange` for x and y.** The screen reads `host.brush(id)` each frame.
 - **Clear all is screen-only.** The phones are not told.
-- **The new-game font rule does not apply.** Look A needs IM Fell English, the same as Spirit Board.
+- **The new-game font rule does not apply.** It is only for the `/new-game` command.
