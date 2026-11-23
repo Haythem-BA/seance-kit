@@ -40,6 +40,7 @@ type Tracked = { dot: HTMLElement; tag: HTMLElement; drawn: Point | null; wasDow
 export function createPaintView(parts: PaintViewParts): PaintView {
   const { doc, shell, host } = parts;
   const element = createStageElement(doc);
+  element.classList.add("hc-stage-paint");
   const tracked = new Map<PlayerId, Tracked>();
   let lastTime: number | null = null;
 
@@ -78,7 +79,7 @@ export function createPaintView(parts: PaintViewParts): PaintView {
   list.className = "hc-list";
   const hint = doc.createElement("div");
   hint.className = "hc-hint";
-  hint.textContent = "Point your phone at the screen. Hold your thumb down to paint.";
+  hint.textContent = "Point your phone like a TV remote. Hold your thumb down to paint.";
 
   const newButton = doc.createElement("button");
   newButton.type = "button";
@@ -113,10 +114,7 @@ export function createPaintView(parts: PaintViewParts): PaintView {
   joinText.append(joinLabel, code);
   join.append(qr, joinText);
 
-  const vignette = doc.createElement("div");
-  vignette.className = "hc-paint-vignette";
-
-  element.append(area, side, join, vignette);
+  element.append(area, side, join);
 
   // The QR code is drawn once per URL, and the Room_Code follows the shell's info.
   let qrUrl: string | null = null;
@@ -155,11 +153,14 @@ export function createPaintView(parts: PaintViewParts): PaintView {
 
     const swatch = doc.createElement("span");
     swatch.className = "hc-swatch";
+    const dot = doc.createElement("span");
+    dot.className = "hc-swatch-dot";
     const colour = COLOURS[brush?.colour ?? defaultColour(p.slot)];
     const size = SIZES[brush?.size ?? DEFAULT_SIZE];
-    swatch.style.backgroundColor = colour.hex;
-    swatch.style.width = `${String(size.listPx)}px`;
-    swatch.style.height = `${String(size.listPx)}px`;
+    dot.style.backgroundColor = colour.hex;
+    dot.style.width = `${String(size.listPx)}px`;
+    dot.style.height = `${String(size.listPx)}px`;
+    swatch.append(dot);
 
     const name = doc.createElement("span");
     name.className = "hc-row-name";
@@ -195,6 +196,7 @@ export function createPaintView(parts: PaintViewParts): PaintView {
       t.dot.style.width = `${String(size.stagePx)}px`;
       t.dot.style.height = `${String(size.stagePx)}px`;
       t.dot.classList.toggle("down", brush.down);
+      t.dot.classList.toggle("small", SIZES[brush.size]?.id === "small");
       t.tag.textContent = p.name;
     }
     // A player who left or dropped loses the dot. Its paint stays on the Paint_Layer.

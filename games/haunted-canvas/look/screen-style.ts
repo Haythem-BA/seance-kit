@@ -1,6 +1,6 @@
-// The page look of the Haunted Canvas Screen: one <style> element. The page, stage and Pick view
-// rules follow the White_Theme (design.md, "Screen layout"). The Paint view rules still use the
-// look A keys until task 10.2 restyles them. Colours and font families come from theme.ts only.
+// The page look of the Haunted Canvas Screen: one <style> element. The page, stage, Pick view and
+// Paint view rules follow the White_Theme (design.md, "Screen layout"). Colours and font families
+// come from theme.ts only.
 import { FONTS, PALETTE } from "../theme.ts";
 
 const STYLE_ID = "haunted-canvas-screen-look";
@@ -166,32 +166,35 @@ body {
   letter-spacing: 6px;
   color: ${PALETTE.text};
 }
+.hc-stage-paint {
+  background: ${PALETTE.paintBg};
+}
 .hc-canvas-area {
   position: absolute;
-  left: 56px;
-  top: 56px;
-  width: 860px;
-  height: 688px;
-  border-radius: 6px;
+  left: 48px;
+  top: 48px;
+  width: 880px;
+  height: 704px;
+  border-radius: 16px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 30% 20%, ${PALETTE.paper} 0%, ${PALETTE.paperMid} 60%, ${PALETTE.paperDark} 100%);
-  box-shadow: 0 28px 60px ${PALETTE.paperShade}, inset 0 0 60px ${PALETTE.paperInset};
+  background: ${PALETTE.white};
+  box-shadow: 0 1px 2px ${PALETTE.shadowNear}, 0 12px 32px ${PALETTE.shadowFar};
 }
 .hc-paint-layer {
   position: absolute;
   left: 0;
   top: 0;
-  width: 860px;
-  height: 688px;
+  width: 880px;
+  height: 704px;
 }
 .hc-outline {
   position: absolute;
-  left: 110px;
-  top: 24px;
-  width: 640px;
-  height: 640px;
+  left: 115px;
+  top: 27px;
+  width: 650px;
+  height: 650px;
   fill: none;
-  stroke: ${PALETTE.ink};
+  stroke: ${PALETTE.text};
   stroke-width: 1.6;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -207,30 +210,34 @@ body {
   border-radius: 50%;
   transform: translate(-50%, -50%);
   border: 4px solid var(--c);
-  box-shadow: 0 0 0 2px ${PALETTE.inkDeep};
+  background: ${PALETTE.white};
 }
 .hc-player-dot.down {
-  border: 3px solid ${PALETTE.inkDeep};
+  border: 3px solid ${PALETTE.white};
   background: var(--c);
-  box-shadow: 0 0 0 3px ${PALETTE.goldLight}, 0 0 24px var(--c);
+  box-shadow: 0 0 0 2px ${PALETTE.text};
+}
+.hc-player-dot.down.small {
+  border-width: 2px;
 }
 .hc-tag {
   position: absolute;
   left: 50%;
   top: calc(100% + 9px);
   transform: translateX(-50%);
-  padding: 4px 10px;
-  border-radius: 4px;
-  background: ${PALETTE.tagBg};
-  font-family: ${caps};
-  font-size: 16px;
-  letter-spacing: 1.5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: ${PALETTE.text};
+  font-family: ${ui};
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
   white-space: nowrap;
-  color: ${PALETTE.goldLight};
+  color: ${PALETTE.white};
 }
 .hc-side {
   position: absolute;
-  left: 960px;
+  left: 968px;
   top: 56px;
   width: 264px;
   display: flex;
@@ -238,36 +245,46 @@ body {
   gap: 18px;
 }
 .hc-side-label {
-  font-family: ${caps};
-  font-size: 16px;
-  letter-spacing: 4px;
-  color: ${PALETTE.goldMuted};
+  font-family: ${ui};
+  font-weight: 600;
+  font-size: 15px;
+  color: ${PALETTE.muted};
 }
 .hc-side-pic {
-  font-family: ${caps};
-  font-size: 48px;
-  line-height: 52px;
-  color: ${PALETTE.gold};
+  margin-top: 4px;
+  font-family: ${ui};
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 1.05;
+  color: ${PALETTE.text};
 }
 .hc-list {
   display: flex;
   flex-direction: column;
-  max-height: 400px;
+  border-top: 1px solid ${PALETTE.line};
+  max-height: 448px;
   overflow: hidden;
 }
 .hc-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 58px;
-  border-bottom: 1px solid ${PALETTE.rowLine};
+  height: 56px;
+  border-bottom: 1px solid ${PALETTE.line};
 }
 .hc-swatch {
   flex: none;
   box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hc-swatch-dot {
+  display: block;
+  box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid ${PALETTE.inkDeep};
-  box-shadow: 0 0 0 2px ${PALETTE.goldEdge};
 }
 .hc-row-name {
   flex: 1;
@@ -275,52 +292,60 @@ body {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: ${body};
-  font-size: 28px;
-  color: ${PALETTE.goldText};
+  font-family: ${ui};
+  font-weight: 700;
+  font-size: 24px;
+  color: ${PALETTE.text};
 }
 .hc-row-state {
-  font-family: ${body};
-  font-style: italic;
-  font-size: 18px;
-  color: ${PALETTE.goldDim};
+  margin-left: auto;
+  flex: none;
+  font-family: ${ui};
+  font-size: 17px;
+  color: ${PALETTE.quiet};
 }
 .hc-row-state.down {
-  color: ${PALETTE.goldLight};
+  font-weight: 700;
+  color: ${PALETTE.accent};
 }
 .hc-hint {
-  font-family: ${body};
-  font-style: italic;
-  font-size: 19px;
-  line-height: 24px;
-  color: ${PALETTE.goldMuted};
+  font-family: ${ui};
+  font-size: 17px;
+  line-height: 1.4;
+  color: ${PALETTE.muted};
 }
 .hc-btn-new,
 .hc-btn-clear {
   box-sizing: border-box;
   width: 264px;
-  font-family: ${caps};
+  font-family: ${ui};
   cursor: pointer;
 }
 .hc-btn-new {
-  height: 60px;
-  border: 2px solid ${PALETTE.gold};
-  border-radius: 8px;
-  background: linear-gradient(${PALETTE.woodTop}, ${PALETTE.woodBottom});
-  font-size: 26px;
-  color: ${PALETTE.goldLight};
+  height: 56px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 14px;
+  background: ${PALETTE.accent};
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+  color: ${PALETTE.white};
 }
 .hc-btn-clear {
   height: 48px;
-  border: 1.5px solid ${PALETTE.goldSoft};
-  background: ${PALETTE.clearBg};
-  font-size: 20px;
-  color: ${PALETTE.goldMuted};
+  border: 2px solid ${PALETTE.border};
+  border-radius: 14px;
+  background: ${PALETTE.white};
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+  color: ${PALETTE.text};
 }
 .hc-join-paint {
   position: absolute;
-  left: 960px;
-  top: 650px;
+  left: 968px;
+  top: 640px;
   width: 264px;
   display: flex;
   align-items: center;
@@ -329,29 +354,26 @@ body {
 .hc-qr-paint {
   flex: none;
   box-sizing: border-box;
-  width: 80px;
-  height: 80px;
-  border: 6px solid ${PALETTE.parchment};
-  background: ${PALETTE.parchment};
+  width: 84px;
+  height: 84px;
+  border: 8px solid ${PALETTE.white};
+  border-radius: 8px;
+  background: ${PALETTE.white};
+  box-shadow: 0 0 0 1px ${PALETTE.border};
 }
 .hc-join-paint-label {
-  font-family: ${caps};
-  font-size: 15px;
-  letter-spacing: 3px;
-  color: ${PALETTE.goldMuted};
+  font-family: ${ui};
+  font-weight: 600;
+  font-size: 14px;
+  color: ${PALETTE.muted};
 }
 .hc-code-paint {
-  font-family: ${caps};
-  font-size: 32px;
-  line-height: 38px;
-  letter-spacing: 7px;
-  color: ${PALETTE.goldLight};
-}
-.hc-paint-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 1000px 700px at 45% 50%, ${PALETTE.vignetteClear} 60%, ${PALETTE.paintVignette} 100%);
+  font-family: ${ui};
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: 6px;
+  color: ${PALETTE.text};
 }
 `;
 }

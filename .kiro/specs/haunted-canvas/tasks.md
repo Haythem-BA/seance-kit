@@ -122,14 +122,14 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Test in a new `games/haunted-canvas/theme.test.ts`: `PALETTE.accent` is `#f08a24`, `tint` `#fff4e8`, `text` `#1d1d1f`, `muted` `#6e6e78`, `card` `#f6f6f8`, `paintBg` `#f2f2f5`; `FONTS.ui` is `"Nunito"`; every `PALETTE` value is `#rrggbb` or `rgba(…)` (9.2, 9.3)
     - _Requirements: 9.2, 9.3_
 
-- [ ] 10. Screen views in the White_Theme
+- [x] 10. Screen views in the White_Theme
   - [x] 10.1 Style the screen page and the Pick view
     - In `look/screen-style.ts`, change the page rules, the stage and every Pick view rule (`.hc-title` to `.hc-code`) to the design section "Screen layout", Pick view. Font stack `'${FONTS.ui}', system-ui, sans-serif`. Colours from the new `PALETTE` keys only. `html` white, `html:has(.hc-stage-paint)` `paintBg`, `body` transparent `!important`. Remove the `.hc-stage::after` vignette.
     - In `screen/pick-view.ts`, the Blank card uses stroke `PALETTE.faint` and dash `"8 7"`.
     - The Paint view rules stay for task 10.2. No new test: the look is checked in Chrome against W_Pick.
     - _Requirements: 2.1, 2.3, 9.1, 9.2, 9.4_
 
-  - [ ] 10.2 Style the screen Paint view
+  - [x] 10.2 Style the screen Paint view
     - In `look/screen-style.ts`, change every Paint view rule (`.hc-canvas-area` to `.hc-code-paint`, the dots and the tags) to the design section "Screen layout", Paint view. Add `.hc-stage-paint` (background `paintBg`). Remove `.hc-paint-vignette`.
     - In `screen/paint-view.ts`: add the class `hc-stage-paint` to the stage; remove the vignette element; the hint text is "Point your phone like a TV remote. Hold your thumb down to paint."; the swatch sits in a 30 px slot with no border. In `constants.ts`, `CANVAS_W = 880` and `CANVAS_H = 704`.
     - Fix the test in `screen/paint-view.test.ts` if it used the old canvas numbers (read them from `constants.ts`). The look is checked in Chrome against W_Paint.

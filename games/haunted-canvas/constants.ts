@@ -9,7 +9,7 @@ export const FRAME_MS_MAX = 100;
 
 export const STAGE_W = 1280;
 export const STAGE_H = 800;
-export const CANVAS_W = 860;
-export const CANVAS_H = 688;
+export const CANVAS_W = 880;
+export const CANVAS_H = 704;
 // Phone pad dot: its diameter is the Settings size preview (phonePx) times this factor.
 export const PAD_DOT_SCALE = 1.5;
