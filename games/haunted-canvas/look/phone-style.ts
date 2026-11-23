@@ -1,5 +1,5 @@
-// The Phone_Style of the Haunted Canvas Game_Phone (look A): one <style> element with the Theme
-// colours and the two font families. The Vote view and the waiting line use the classes below.
+// The Phone_Style of the Haunted Canvas Game_Phone: one <style> element with the Theme colours and
+// the UI font. The Vote view and the waiting line use the classes below.
 // Only the Haunted Canvas phone page calls it. The Paint view adds its classes in a later task.
 import { FONTS, PALETTE } from "../theme.ts";
 
@@ -8,7 +8,6 @@ const STYLE_ID = "haunted-canvas-phone-style";
 /** The CSS text. Colours and font families come from theme.ts only. */
 export function phoneStyleText(): string {
   const ui = `'${FONTS.ui}', system-ui, sans-serif`;
-  const caps = `'${FONTS.caps}', serif`;
   return `* {
   box-sizing: border-box;
 }

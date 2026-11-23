@@ -8,8 +8,6 @@ const STYLE_ID = "haunted-canvas-screen-look";
 /** The CSS text. Colours and font families come from theme.ts only. */
 export function screenStyleText(): string {
   const ui = `'${FONTS.ui}', system-ui, sans-serif`;
-  const body = `'${FONTS.body}', serif`;
-  const caps = `'${FONTS.caps}', serif`;
   return `html, body {
   margin: 0;
   height: 100%;

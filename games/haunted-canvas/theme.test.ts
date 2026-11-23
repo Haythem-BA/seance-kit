@@ -15,6 +15,35 @@ describe("White_Theme tokens (Requirements 9.2, 9.3)", () => {
     expect(FONTS.ui).toBe("Nunito");
   });
 
+  it("has exactly the White_Theme palette keys, with no look A key left (Requirements 9.1, 9.2)", () => {
+    expect(Object.keys(PALETTE).sort()).toEqual(
+      [
+        "page",
+        "white",
+        "paintBg",
+        "text",
+        "muted",
+        "quiet",
+        "faint",
+        "card",
+        "border",
+        "line",
+        "edge",
+        "accent",
+        "tint",
+        "padDash",
+        "dim",
+        "shadowNear",
+        "shadowFar",
+        "sheetShadow",
+      ].sort(),
+    );
+  });
+
+  it("has only the ui font family, with no body or caps key (Requirements 9.1, 9.2)", () => {
+    expect(Object.keys(FONTS)).toEqual(["ui"]);
+  });
+
   it("writes every colour as #rrggbb or rgba()", () => {
     const hex = /^#[0-9a-f]{6}$/i;
     const rgba = /^rgba\(.+\)$/;

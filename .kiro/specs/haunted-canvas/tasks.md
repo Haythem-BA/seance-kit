@@ -135,7 +135,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - Fix the test in `screen/paint-view.test.ts` if it used the old canvas numbers (read them from `constants.ts`). The look is checked in Chrome against W_Paint.
     - _Requirements: 4.1, 4.2, 4.5, 9.1, 9.2, 9.4, 9.5_
 
-- [ ] 11. Phone views in the White_Theme
+- [x] 11. Phone views in the White_Theme
   - [x] 11.1 Style the phone page and the Vote view
     - In `look/phone-style.ts`, change the page rules, the waiting line, the button rules (primary and ghost) and every Vote view rule to the design section "Phone layout", Buttons and Vote view. Font stack `'${FONTS.ui}', system-ui, sans-serif`. Colours from the new `PALETTE` keys only. The Paint view and Settings_Sheet rules stay for tasks 11.2 and 11.3.
     - In `phone/vote-view.ts`: the name label shows "<name> · vote" (empty when there is no name); the line is "You can change your vote until time runs out."; the Blank card uses stroke `PALETTE.faint` and dash `"8 7"`.
@@ -161,7 +161,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - The look is checked in Chrome against W_PhoneJoin: with `?room=`, with no room, and after a wrong code.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 9.6_
 
-  - [ ] 11.5 Remove the look A tokens
+  - [x] 11.5 Remove the look A tokens
     - In `theme.ts`, remove every look A key from `PALETTE` and `body`, `caps` from `FONTS`, so only the keys of the design section "White_Theme" are left. Fix any file that still uses an old key.
     - In `theme.test.ts`, add: the `PALETTE` keys are exactly the design keys, and `FONTS` has only `ui` (9.1, 9.2).
     - _Requirements: 9.1, 9.2_
