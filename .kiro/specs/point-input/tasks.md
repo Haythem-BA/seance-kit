@@ -71,7 +71,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 
 
 - [ ] 5. Aim pointing
-  - [ ] 5.1 Add the Aim maths
+  - [x] 5.1 Add the Aim maths
     - In `kit/inputs/point.ts`: add the Aim types, constants and functions of the design section "`kit/inputs/point.ts`". Do not remove the rate maths yet (`point-input.ts` still uses it until task 5.2). The file stays pure.
     - Add tests to `kit/inputs/point.test.ts` with the examples of the design table rows 1.1 to 1.4.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 5.1_
