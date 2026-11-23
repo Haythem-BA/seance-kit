@@ -154,7 +154,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - No new test. Run the existing `phone/settings-sheet.test.ts`. The look is checked in Chrome against W_PhoneSettings.
     - _Requirements: 6.1, 6.5, 9.1, 9.2, 9.4_
 
-  - [ ] 11.4 Add the phone join header and style the join view
+  - [x] 11.4 Add the phone join header and style the join view
     - Create `phone/join-header.ts` with `buildJoinHeader(doc)` as in the design section "Phone join view". Re-export it from `phone.ts`. In `clients/phone/haunted-canvas.ts`, pass `joinHeader: buildJoinHeader` to `startPhoneShell`. Do not change `clients/phone/shell.ts` or `clients/phone/join-form.ts`.
     - In `look/phone-style.ts`, add the join and start view rules of that section (the two sections, `.hc-join-*`, the join form, the hidden room field, the start view).
     - Test in a new `phone/join-header.test.ts` (jsdom): the title, heading, line and note texts; with `?room=kxqp` the line "Room KXQP" and the class `has-room`; with no room, no room line and no class (10.1, 10.3)

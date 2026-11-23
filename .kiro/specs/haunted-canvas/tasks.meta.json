@@ -260,6 +260,18 @@
         "chatSessionId": "sess_39a525f7-e517-42bd-8a3b-b9d464c5d8c1",
         "timestamp": 1795472684502
       }
+    ],
+    "11.4 Add the phone join header and style the join view": [
+      {
+        "executionId": "90909337-1f6b-478c-b14f-5bcd95d73f2c",
+        "chatSessionId": "sess_de8fbe8d-4560-4994-8e85-8ab210a84e27",
+        "timestamp": 1795472807472
+      },
+      {
+        "executionId": "90909337-1f6b-478c-b14f-5bcd95d73f2c",
+        "chatSessionId": "sess_de8fbe8d-4560-4994-8e85-8ab210a84e27",
+        "timestamp": 1795473004309
+      }
     ]
   }
 }

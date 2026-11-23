@@ -412,6 +412,148 @@ button.hc-sheet-option[aria-pressed="true"] {
   line-height: 1.4;
   color: ${PALETTE.muted};
 }
+section.start-view,
+section:has(> .join-form) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 390px;
+  min-height: calc(100svh - 64px);
+  margin: 0 auto;
+  padding: 72px 24px 0;
+  display: flex;
+  flex-direction: column;
+}
+.hc-join-head {
+  display: contents;
+}
+.hc-join-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.hc-join-logo {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: ${PALETTE.tint};
+}
+.hc-join-brand-text {
+  min-width: 0;
+}
+.hc-join-brand-name {
+  margin: 0;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
+  color: ${PALETTE.text};
+}
+.hc-join-room {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: ${PALETTE.muted};
+  overflow-wrap: anywhere;
+}
+.hc-join-title {
+  margin: 56px 0 0;
+  font-weight: 800;
+  font-size: 36px;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  color: ${PALETTE.text};
+}
+.hc-join-line {
+  margin: 10px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+  color: ${PALETTE.muted};
+}
+.hc-join-note {
+  order: 1;
+  margin-top: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  background: ${PALETTE.card};
+}
+.hc-join-note svg {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: ${PALETTE.muted};
+}
+.hc-join-note p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: ${PALETTE.muted};
+}
+.join-form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.join-form label {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  color: ${PALETTE.muted};
+}
+.join-form label:has(input[name="name"]) {
+  font-size: 0;
+  color: transparent;
+}
+.join-form input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 60px;
+  padding: 0 18px;
+  font-family: ${ui};
+  font-size: 22px;
+  font-weight: 700;
+  color: ${PALETTE.text};
+  background: ${PALETTE.white};
+  border: 2px solid ${PALETTE.text};
+  border-radius: 16px;
+  margin-top: 28px;
+}
+.join-form label:has(input[name="room"]) {
+  margin-top: 28px;
+}
+.join-form label:has(input[name="room"]) input {
+  margin-top: 8px;
+}
+.join-form button {
+  margin-top: 16px;
+}
+.join-message p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: ${PALETTE.text};
+}
+.hc-join-head.has-room ~ .join-form:not(:has(.join-message p)) label:has(input[name="room"]) {
+  display: none;
+}
+.start-view .hc-join-title,
+.start-view .hc-join-line {
+  display: none;
+}
+.start-view > button {
+  margin-top: 56px;
+}
 `;
 }
 

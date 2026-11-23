@@ -23,6 +23,8 @@ import type { Brush } from "./rules/brush.ts";
 import { PICTURES } from "./rules/pictures.ts";
 import { parseGameMessage } from "./rules/messages.ts";
 
+export { buildJoinHeader } from "./phone/join-header.ts";
+
 const WAITING_TEXT = "Waiting for the screen…";
 
 /**
