@@ -136,7 +136,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - _Requirements: 4.1, 4.2, 4.5, 9.1, 9.2, 9.4, 9.5_
 
 - [ ] 11. Phone views in the White_Theme
-  - [ ] 11.1 Style the phone page and the Vote view
+  - [x] 11.1 Style the phone page and the Vote view
     - In `look/phone-style.ts`, change the page rules, the waiting line, the button rules (primary and ghost) and every Vote view rule to the design section "Phone layout", Buttons and Vote view. Font stack `'${FONTS.ui}', system-ui, sans-serif`. Colours from the new `PALETTE` keys only. The Paint view and Settings_Sheet rules stay for tasks 11.2 and 11.3.
     - In `phone/vote-view.ts`: the name label shows "<name> · vote" (empty when there is no name); the line is "You can change your vote until time runs out."; the Blank card uses stroke `PALETTE.faint` and dash `"8 7"`.
     - No new test. Run the existing `phone/vote-view.test.ts`. The look is checked in Chrome against W_PhoneVote.

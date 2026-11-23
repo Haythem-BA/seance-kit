@@ -6,11 +6,12 @@ import type { OpenVote } from "../../../kit/inputs/open-vote.ts";
 import type { VoteView } from "../../../kit/inputs/vote-input.ts";
 import type { Cancel } from "../../../kit/sync/messages.ts";
 import { PICTURES } from "../rules/pictures.ts";
+import { PALETTE } from "../theme.ts";
 
 export type VoteScreen = {
   element: HTMLElement;
   view: VoteView;
-  /** The player's name, or null for none. */
+  /** Shows "<name> · vote", or nothing when the name is null or empty. */
   setName(name: string | null): void;
   /** The seconds left from the screen's `left` message, or null for none yet. */
   setSeconds(s: number | null): void;
@@ -18,7 +19,7 @@ export type VoteScreen = {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TITLE_TEXT = "Pick a picture";
-const LINE_TEXT = "Tap one. You can change your vote.";
+const LINE_TEXT = "You can change your vote until time runs out.";
 
 export function createVoteView(doc: Document): VoteScreen {
   const element = doc.createElement("div");
@@ -80,7 +81,10 @@ export function createVoteView(doc: Document): VoteScreen {
       svg.setAttribute("aria-hidden", "true");
       const path = doc.createElementNS(SVG_NS, "path");
       path.setAttribute("d", picture.d);
-      if (picture.dashed) path.setAttribute("stroke-dasharray", "9 8");
+      if (picture.dashed) {
+        path.setAttribute("stroke", PALETTE.faint);
+        path.setAttribute("stroke-dasharray", "8 7");
+      }
       svg.append(path);
       card.append(svg);
     }
@@ -127,7 +131,7 @@ export function createVoteView(doc: Document): VoteScreen {
     element,
     view,
     setName(name) {
-      nameEl.textContent = name ?? "";
+      nameEl.textContent = name ? `${name} · vote` : "";
     },
     setSeconds(s) {
       endsValue.textContent = s === null ? "" : String(s);

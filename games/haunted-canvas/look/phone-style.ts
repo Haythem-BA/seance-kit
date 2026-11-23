@@ -7,7 +7,7 @@ const STYLE_ID = "haunted-canvas-phone-style";
 
 /** The CSS text. Colours and font families come from theme.ts only. */
 export function phoneStyleText(): string {
-  const body = `'${FONTS.body}', serif`;
+  const ui = `'${FONTS.ui}', system-ui, sans-serif`;
   const caps = `'${FONTS.caps}', serif`;
   return `* {
   box-sizing: border-box;
@@ -15,9 +15,9 @@ export function phoneStyleText(): string {
 html, body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(ellipse 380px 420px at 50% 40%, ${PALETTE.pageGlow} 0%, ${PALETTE.pageDeep} 60%, ${PALETTE.phoneEdge} 100%);
-  color: ${PALETTE.cream};
-  font-family: ${body};
+  background: ${PALETTE.page};
+  color: ${PALETTE.text};
+  font-family: ${ui};
   font-size: 18px;
 }
 body {
@@ -37,47 +37,44 @@ body {
   gap: 14px;
   text-align: left;
 }
+.hc-phone-view:has(> .hc-vote) {
+  padding: 60px 20px 28px;
+}
 .hc-wait {
   margin: 0;
-  font-style: italic;
-  font-size: 22px;
-  line-height: 28px;
-  color: ${PALETTE.goldMuted};
+  font-size: 17px;
+  line-height: 24px;
+  color: ${PALETTE.muted};
   text-align: center;
 }
 .hc-vote {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   width: 100%;
   flex: 1;
 }
 .hc-p-name {
-  font-family: ${caps};
   font-size: 15px;
-  letter-spacing: 4px;
-  text-align: center;
-  color: ${PALETTE.goldMuted};
+  font-weight: 700;
+  line-height: 20px;
+  text-align: left;
+  color: ${PALETTE.muted};
   overflow-wrap: anywhere;
 }
 .hc-p-title {
-  margin: 0;
-  font-family: ${caps};
-  font-weight: 400;
-  font-size: 42px;
-  line-height: 46px;
-  letter-spacing: 2px;
-  text-align: center;
-  text-shadow: 0 0 26px rgba(255, 180, 90, 0.35);
-  color: ${PALETTE.gold};
+  margin: 6px 0 0;
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.1;
+  text-align: left;
+  color: ${PALETTE.text};
 }
 .hc-p-line {
-  margin: 0;
-  font-style: italic;
-  font-size: 19px;
-  line-height: 24px;
-  text-align: center;
-  color: ${PALETTE.cream};
+  margin: 6px 0 18px;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  color: ${PALETTE.muted};
 }
 .hc-vote-grid {
   display: grid;
@@ -87,11 +84,11 @@ body {
 .hc-vote-card {
   box-sizing: border-box;
   width: 100%;
-  min-height: 138px;
+  height: 142px;
   margin: 0;
-  padding: 10px 8px;
-  border: none;
-  border-radius: 6px;
+  padding: 12px 6px 10px;
+  border: 2px solid ${PALETTE.card};
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -99,21 +96,20 @@ body {
   gap: 6px;
   cursor: pointer;
   touch-action: manipulation;
-  background: radial-gradient(ellipse at 30% 20%, ${PALETTE.parchment} 0%, ${PALETTE.parchmentMid} 60%, ${PALETTE.parchmentDark} 100%);
-  box-shadow: 0 18px 36px ${PALETTE.cardShade}, inset 0 0 30px ${PALETTE.cardInset};
-  color: ${PALETTE.ink};
+  background: ${PALETTE.card};
+  box-shadow: none;
+  color: ${PALETTE.text};
   font: inherit;
 }
 .hc-vote-card.marked {
-  outline: 3px solid ${PALETTE.goldBright};
-  outline-offset: 3px;
-  box-shadow: 0 18px 36px ${PALETTE.cardShade}, inset 0 0 30px ${PALETTE.cardInset}, 0 0 40px ${PALETTE.leadGlow};
+  background: ${PALETTE.tint};
+  border-color: ${PALETTE.accent};
 }
 .hc-vote-card svg {
-  width: 78px;
-  height: 78px;
+  width: 74px;
+  height: 74px;
   fill: none;
-  stroke: ${PALETTE.ink};
+  stroke: ${PALETTE.text};
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -121,12 +117,11 @@ body {
   stroke-width: 4;
 }
 .hc-vote-card-name {
-  font-family: ${caps};
-  font-size: 18px;
-  line-height: 22px;
-  letter-spacing: 1.5px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 18px;
   text-align: center;
-  color: ${PALETTE.ink};
+  color: ${PALETTE.text};
   overflow-wrap: anywhere;
 }
 .hc-vote-foot {
@@ -136,10 +131,9 @@ body {
   align-items: baseline;
   margin-top: auto;
   padding-top: 18px;
-  font-family: ${caps};
-  font-size: 17px;
-  letter-spacing: 2px;
-  color: ${PALETTE.goldMuted};
+  font-size: 15px;
+  font-weight: 700;
+  color: ${PALETTE.muted};
 }
 .hc-foot-row {
   display: flex;
@@ -147,20 +141,34 @@ body {
   gap: 4px;
 }
 .hc-foot-value {
-  color: ${PALETTE.goldLight};
+  color: ${PALETTE.text};
   overflow-wrap: anywhere;
 }
 button:not(.hc-vote-card) {
-  min-height: 56px;
+  min-height: 54px;
   width: 100%;
-  font-family: ${caps};
-  font-size: 26px;
-  letter-spacing: 2px;
-  color: ${PALETTE.goldLight};
-  background: linear-gradient(${PALETTE.woodTop}, ${PALETTE.woodBottom});
-  border: 2px solid ${PALETTE.gold};
-  border-radius: 8px;
+  font-family: ${ui};
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  color: ${PALETTE.text};
+  background: ${PALETTE.white};
+  border: 2px solid ${PALETTE.border};
+  border-radius: 16px;
   cursor: pointer;
+}
+section > button:not(.hc-vote-card),
+.join-form button,
+button.hc-sheet-done {
+  min-height: 60px;
+  font-family: ${ui};
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: ${PALETTE.white};
+  background: ${PALETTE.accent};
+  border: none;
+  border-radius: 16px;
 }
 button:not(.hc-vote-card):disabled {
   opacity: 0.5;
