@@ -69,11 +69,33 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 4. Checkpoint - smooth control
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
+
+- [ ] 5. Aim pointing
+  - [ ] 5.1 Add the Aim maths
+    - In `kit/inputs/point.ts`: add the Aim types, constants and functions of the design section "`kit/inputs/point.ts`". Do not remove the rate maths yet (`point-input.ts` still uses it until task 5.2). The file stays pure.
+    - Add tests to `kit/inputs/point.test.ts` with the examples of the design table rows 1.1 to 1.4.
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 5.1_
+
+  - [ ] 5.2 Read deviceorientation in the Point_Input
+    - In `kit/inputs/point.ts`: remove the rate maths listed in the design section "`kit/inputs/point.ts`", and their tests in `kit/inputs/point.test.ts`. Keep the clamp, speed, `dragStep` and Aim tests.
+    - In `kit/inputs/point-input.ts`: the `orientation` dep, `AimLike`, the Reference and the reading handler, `center()` and `mountPointInput` as in the design section "`kit/inputs/point-input.ts`". The `PointInput` type stays the same.
+    - Rewrite `kit/inputs/point-input.test.ts` with a fake orientation source, using the design table rows 1.5 to 4.6.
+    - In `games/haunted-canvas/phone.test.ts`, change only the "calls center" test: dispatch two `deviceorientation` events (`alpha 0, beta 90, gamma 0`, then `alpha -30, beta 90, gamma 0`) instead of the `devicemotion` one, so the dot moves before Center. Change nothing else in the game.
+    - _Requirements: 1.5, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.2, 5.3_
+
+  - [ ]* 5.3 Add a property test for the Aim maths
+    - In `kit/inputs/point.test.ts`, with fast-check: `wrapDeg` stays in -180..180; `aimTarget` and `smoothStep` keep both numbers in 0..1; `pickAxis` picks the smaller `|pitch|`.
+    - _Requirements: 1.2, 1.3, 1.4_
+
+- [ ] 6. Checkpoint - aim pointing
+  - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
+
 ## Decisions
 
 - **One build group, two build tasks, one optional task, one checkpoint.** The maths and the input are small, so they stay in one group.
 - **No tasks.meta.json.** Kiro writes it when it runs property tests. The only property test is optional.
 - **Group 3 added on 2026-11-23** after the first phone test: the dot was hard to control. Two build tasks, one optional, one checkpoint.
+- **Group 5 added on 2026-11-23** after the Aim spike felt "smooth and easy to control". It replaces the rate maths of groups 1 and 3.
 - **No phone check in the tasks.** The real-phone feel is checked in Haunted Canvas, the first game that uses the Point_Input.
 
 ## Task Dependency Graph
@@ -86,7 +108,10 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     { "id": 2, "tasks": ["2"]},
     { "id": 3, "tasks": ["3.1"]},
     { "id": 4, "tasks": ["3.2"]},
-    { "id": 5, "tasks": ["4"]}
+    { "id": 5, "tasks": ["4"]},
+    { "id": 6, "tasks": ["5.1"]},
+    { "id": 7, "tasks": ["5.2"]},
+    { "id": 8, "tasks": ["6"]}
   ]
 }
 ```

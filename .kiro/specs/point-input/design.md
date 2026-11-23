@@ -2,70 +2,63 @@
 
 ## Overview
 
-Two new kit files, in the same shape as the Tilt_Input:
+Two kit files, in the same shape as the Tilt_Input:
 
-- `kit/inputs/point.ts`: pure maths. Constants, the soft Dead_Zone, the Gain, the Rate_Filter step, the time step, one move step, the Drag_Move.
-- `kit/inputs/point-input.ts`: `createPointInput(deps)` (no DOM, Node-testable) and `mountPointInput(win, opts)` (adds the `devicemotion` listener).
+- `kit/inputs/point.ts`: pure maths. Constants, the Aim_Angles of both axes, the axis choice, the target, the smoothing step, the Drag_Move.
+- `kit/inputs/point-input.ts`: `createPointInput(deps)` (no DOM, Node-testable) and `mountPointInput(win, opts)` (adds the `deviceorientation` listener).
 
-The game gets the Motion_Grant from `parts.grants.shake`, calls `mountPointInput`, and reads the Point_Value through `onPoint`. The game then calls `link.setInput([...])` itself.
+The game gets the Orientation_Grant from `parts.grants.tilt`, calls `mountPointInput`, and reads the Point_Value through `onPoint`. The game then calls `link.setInput([...])` itself. The public `PointInput` type does not change from groups 1 and 3, so a game only changes the grant it passes.
 
-## iPhone facts (measured in the spike, do not change)
+Group 5 replaces the turn-speed maths of groups 1 and 3 (gyro rates, Dead_Zone, Gain, 1€ filter). Their code and tests are removed.
 
-These come from the spike `spike-paint/phone.html` on a local branch. They are copied here so the code does not have to guess.
+## iPhone facts (measured in the Aim spike, 2026-11-23, do not change)
+
+From `spike-paint/phone.html` on the local branch `spike/paint` (commit "spike: aim with remote grip").
 
 | Fact | Value |
 |---|---|
-| Event | `window` `devicemotion`, field `e.rotationRate` (`alpha`, `beta`, `gamma`, degrees per second). Only `beta` and `gamma` are used. |
-| Time step | `dt = (now - prev) / 1000` seconds, from the Point_Input's own clock (`performance.now()` in the page). Cap at 0.1 s. First reading: `1 / 60`. Never read `e.interval`: iOS gives seconds, Chrome gives milliseconds. |
-| x move | `x = x - g * dt * k / 40` (`g` = filtered `gamma` after the Dead_Zone, `k` = factor × Gain) |
-| y move | `y = y + b * dt * k / 20` (`b` = filtered `beta` after the Dead_Zone) |
-| Pose | Phone upright in portrait, back of the phone toward the screen. |
-| Dead_Zone | Soft: `Math.abs(rate) <= 2` counts as 0 (deg/s), a bigger rate becomes `sign(rate) * (Math.abs(rate) - 2)`. A non-finite rate also counts as 0 inside `deadZone`, but a reading with a non-finite `beta` or `gamma` is skipped before that (Requirement 1.4). |
-| Full_Turn | 40 degrees = full width, 20 degrees = full height, at Normal speed. Up and down felt slow at 40, so the height uses 20. |
-| Permission | iOS needs `DeviceMotionEvent.requestPermission()` inside the start tap. `clients/phone/start-tap.ts` (`requestShake`) already does it, and the result is `grants.shake`. The Point_Input never calls it. |
-| Clamp | Each number is clamped to 0..1 after each move. |
+| Event | `window` `deviceorientation`: `alpha`, `beta`, `gamma` in degrees (W3C: rotation `Rz(alpha) · Rx(beta) · Ry(gamma)`). |
+| Back direction | `[-(cA*sG + sA*sB*cG), -(sA*sG - cA*sB*cG), -(cB*cG)]` |
+| Top direction | `[-sA*cB, cA*cB, sB]` |
+| Angles | `cA = cos(alpha)`, `sA = sin(alpha)`, and so on, in radians. For a direction `v`: `yaw = atan2(v[0], v[1])`, `pitch = asin(clamp(v[2], -1, 1))`, both in degrees. |
+| Axis | The Reference uses the axis whose `pitch` has the smaller size. Upright phone: `"back"`. Phone held like a remote: `"top"` (the user's grip). |
+| Target | `x = 0.5 + wrap(yaw - yaw0) / (80 * scale)`, `y = 0.5 - (pitch - pitch0) / (46 * scale)`, clamped. Turn right: dot right. Aim up: dot up. |
+| Smooth | `value += (1 - 0.75) * (target - value)` per reading (about 60 readings a second on the iPhone). |
+| Permission | iOS needs `DeviceOrientationEvent.requestPermission()` inside the start tap. `clients/phone/start-tap.ts` (`requestTilt`) already does it, and the result is `grants.tilt`. The Point_Input never calls it. |
 
 ## `kit/inputs/point.ts`
 
 ```ts
 export type PointValue = readonly [number, number];
 export type SpeedSetting = "slow" | "normal" | "fast";
+export type AimAxis = "back" | "top";
+export type AimAngles = { readonly yaw: number; readonly pitch: number };   // degrees
+export type AimPair = { readonly back: AimAngles; readonly top: AimAngles };
+export type AimReference = { readonly axis: AimAxis; readonly yaw0: number; readonly pitch0: number };
 
-export const POINT_DEAD_ZONE = 2;        // deg/s, soft
-export const POINT_GAIN_SLOW = 0.5;      // Gain at or below POINT_RATE_SLOW
-export const POINT_GAIN_FAST = 1.6;      // Gain at or above POINT_RATE_FAST
-export const POINT_RATE_SLOW = 10;       // deg/s
-export const POINT_RATE_FAST = 120;      // deg/s
-export const POINT_FILTER_MIN_CUTOFF = 1.0; // Hz
-export const POINT_FILTER_BETA = 0.01;
-export const POINT_FILTER_D_CUTOFF = 1.0;   // Hz
-export const POINT_FULL_TURN_X = 40;     // degrees for the full width
-export const POINT_FULL_TURN_Y = 20;     // degrees for the full height
-export const POINT_DT_MAX_S = 0.1;
-export const POINT_DT_FIRST_S = 1 / 60;
+export const AIM_SPAN_X = 80;     // degrees for the full width at Normal speed
+export const AIM_SPAN_Y = 46;     // degrees for the full height at Normal speed
+export const AIM_SMOOTH = 0.75;
 export const CENTER_VALUE: PointValue = [0.5, 0.5];
-export const SPEED_FACTORS: Readonly<Record<SpeedSetting, number>> = { slow: 0.5, normal: 1, fast: 2 };
+export const SPAN_SCALES: Readonly<Record<SpeedSetting, number>> = { slow: 1.3, normal: 1, fast: 0.7 };
+export const SPEED_FACTORS: Readonly<Record<SpeedSetting, number>> = { slow: 0.5, normal: 1, fast: 2 }; // Drag_Move only
 
 export function isSpeedSetting(s: unknown): s is SpeedSetting;
-export type RateFilterState = { readonly x: number; readonly dx: number } | null; // null = no reading yet
-
-export function deadZone(rate: number): number;            // |rate| <= 2 or non-finite -> 0, else sign * (|rate| - 2)
-export function pointGain(size: number): number;           // 0.5 .. 1.6, straight line from 10 to 120 deg/s; non-finite -> 0.5
-export function rateFilterStep(s: RateFilterState, rate: number, dt: number): { state: RateFilterState; rate: number };
-export function clamp01(v: number): number;                // non-finite -> 0.5
-export function motionDt(prevMs: number | null, nowMs: number): number; // seconds; null -> 1/60; cap 0.1; negative -> 0
-export function pointStep(p: PointValue, gamma: number, beta: number, dt: number, factor: number): PointValue;
-export function dragStep(p: PointValue, dx: number, dy: number, width: number, height: number, factor: number): PointValue;
+export function clamp01(v: number): number;                                   // unchanged: non-finite -> 0.5
+export function wrapDeg(d: number): number;                                   // -180 <= result < 180
+export function aimAngles(alpha: number, beta: number, gamma: number): AimPair;
+export function pickAxis(a: AimPair): AimAxis;                                // smaller |pitch|; tie -> "back"
+export function aimReference(a: AimPair): AimReference;                       // axis = pickAxis(a), yaw0/pitch0 of that axis
+export function aimTarget(a: AimPair, ref: AimReference, scale: number): PointValue;
+export function smoothStep(p: PointValue, target: PointValue): PointValue;    // p + (1 - AIM_SMOOTH) * (target - p), clamped
+export function dragStep(p: PointValue, dx: number, dy: number, width: number, height: number, factor: number): PointValue; // unchanged
 ```
 
-- `pointStep` gets the filtered rates. It applies `deadZone` to both, then `k = factor * pointGain(Math.hypot(g, b))`, then the two formulas above, then `clamp01`. It returns `p` itself when both moves are 0, so the caller can skip the `onPoint` call.
-- `rateFilterStep` is the 1€ filter, pure (the state goes in and comes out):
-  - `alpha(cutoff, dt) = 1 / (1 + 1 / (2 * Math.PI * cutoff * dt))`.
-  - State `null`: return `{ state: { x: rate, dx: 0 }, rate }`.
-  - `dt` not above 0: return `{ state: s, rate: s.x }`.
-  - Else: `dxRaw = (rate - s.x) / dt`; `dx = s.dx + alpha(POINT_FILTER_D_CUTOFF, dt) * (dxRaw - s.dx)`; `cutoff = POINT_FILTER_MIN_CUTOFF + POINT_FILTER_BETA * Math.abs(dx)`; `x = s.x + alpha(cutoff, dt) * (rate - s.x)`; return `{ state: { x, dx }, rate: x }`.
-- `dragStep` returns `p` itself when `width` or `height` is not above 0 or not finite. Otherwise `x + dx / width * factor`, `y + dy / height * factor`, clamped. A finger move to the right moves the dot to the right.
-- `+ 0` after the clamp turns `-0` into `0`, as in `tilt.ts`.
+- `wrapDeg(d)` is `((((d + 180) % 360) + 360) % 360) - 180`.
+- `aimTarget` uses `a[ref.axis]`, then the Target formula of the table, then `clamp01` on each number.
+- `smoothStep` returns `p` itself when both numbers stay the same, so the caller can skip the `onPoint` call.
+- `+ 0` after a clamp turns `-0` into `0`, as in `tilt.ts`.
+- Removed (with their tests): `POINT_DEAD_ZONE`, `POINT_FULL_TURN_X`, `POINT_FULL_TURN_Y`, `POINT_DT_MAX_S`, `POINT_DT_FIRST_S`, the Gain and filter constants, `RateFilterState`, `deadZone`, `pointGain`, `rateFilterStep`, `motionDt`, `pointStep`.
 
 ## `kit/inputs/point-input.ts`
 
@@ -73,96 +66,100 @@ export function dragStep(p: PointValue, dx: number, dy: number, width: number, h
 import type { Grant, InputMode } from "./input-mode.ts";   // reuse; SENSOR_WAIT_MS and inputMode too
 import type { SensorSource } from "./tilt-input.ts";        // type-only reuse
 
-export type RotationLike = { rotationRate: { beta: number | null; gamma: number | null } | null };
+export type AimLike = { alpha: number | null; beta: number | null; gamma: number | null };
 
 export type PointInputDeps = {
-  grant: Grant;                       // the Motion_Grant: parts.grants.shake
+  grant: Grant;                       // the Orientation_Grant: parts.grants.tilt
   now: () => Ms;                      // page: () => win.performance.now()
   setTimer: Timer;                    // kit Timer shape, used once for SENSOR_WAIT_MS
-  motion: SensorSource<RotationLike>; // only subscribed when grant is "granted"
+  orientation: SensorSource<AimLike>; // only subscribed when grant is "granted"
   onPoint: (p: PointValue) => void;
   onMode?: (m: InputMode) => void;
 };
 
-export type PointInput = {
+export type PointInput = {            // unchanged
   readonly mode: InputMode;
   readonly value: PointValue;
   readonly speed: SpeedSetting;
-  setSpeed(s: SpeedSetting): void;    // ignores a bad value
-  center(): void;                     // Center_Value, then onPoint
-  drag(dx: number, dy: number, width: number, height: number): void; // Drag_Move, then onPoint if it moved
+  setSpeed(s: SpeedSetting): void;
+  center(): void;
+  drag(dx: number, dy: number, width: number, height: number): void;
   stop(): void;
 };
 
 export function createPointInput(deps: PointInputDeps): PointInput;
-export function mountPointInput(win: Window, opts: Omit<PointInputDeps, "motion">): PointInput;
+export function mountPointInput(win: Window, opts: Omit<PointInputDeps, "orientation">): PointInput;
 ```
 
 Behaviour:
 
-- Start: value = `CENTER_VALUE`, speed = `"normal"`, `prevMs = null`, two Rate_Filter states `fGamma = null` and `fBeta = null`.
-- Grant `"granted"`: subscribe `motion`, mode `"sensor"`, start one `SENSOR_WAIT_MS` timer. On the timer, if no Rotation_Reading came, mode `"fallback-listening"` and `onMode`. Clamp the elapsed time with `Math.max(now() - startedAt, SENSOR_WAIT_MS)` as `tilt-input.ts` does, because a timer can fire while the clock still reads 999.x ms.
-- Grant not `"granted"`: mode `"fallback-only"`, no subscription, no timer. Call `onMode("fallback-only")` once, at the end of `createPointInput`.
-- On a Rotation_Reading: `dt = motionDt(prevMs, now())`, `prevMs = now()`. If the mode was `"fallback-listening"`, set `"sensor"` and call `onMode`. Then `rateFilterStep` on `gamma` and on `beta` with that `dt` (store both new states), then `pointStep` with the two filtered rates, and `onPoint` only when the value changed.
-- A skipped event (no `rotationRate`, or `beta` or `gamma` not finite) does not update `prevMs` or the filter states. `center`, `setSpeed` and `drag` do not touch the filter states.
-- `drag` works in every mode. It is how the game's pad moves the dot when the mode is a fallback mode. The game decides when to call it.
+- Start: value = `CENTER_VALUE`, speed = `"normal"`, `ref = null`, `last = null` (the last AimPair).
+- Grant `"granted"`: subscribe `orientation`, mode `"sensor"`, start one `SENSOR_WAIT_MS` timer. On the timer, if no Orientation_Reading came, mode `"fallback-listening"` and `onMode`. Keep the elapsed-time clamp of groups 1 and 3 (`Math.max(now() - startedAt, SENSOR_WAIT_MS)`).
+- Grant not `"granted"`: mode `"fallback-only"`, no subscription, no timer, `onMode("fallback-only")` once.
+- On an Orientation_Reading: `last = aimAngles(alpha, beta, gamma)`. If `ref` is null, `ref = aimReference(last)`. If the mode was `"fallback-listening"`, set `"sensor"` and call `onMode`. Then `target = aimTarget(last, ref, SPAN_SCALES[speed])`, `next = smoothStep(value, target)`, and `onPoint` only when the value changed.
+- A skipped event (`alpha`, `beta` or `gamma` not a finite number) changes nothing: not `last`, not `ref`, not the mode.
+- `center()`: value = `CENTER_VALUE`, `onPoint(value)`, then `ref = last ? aimReference(last) : null`.
+- `setSpeed`: as before. It keeps `value` and `ref`.
+- `drag`: as before, with `SPEED_FACTORS`. It works in every mode.
 - `stop`: cancel the subscription and the timer, set a `stopped` flag. Every method after `stop` does nothing.
-- `mountPointInput` passes `motion = (fn) => { win.addEventListener("devicemotion", l); return () => win.removeEventListener("devicemotion", l); }`, where `l` casts the event to `RotationLike`.
+- `mountPointInput` passes `orientation = (fn) => { win.addEventListener("deviceorientation", l); return () => win.removeEventListener("deviceorientation", l); }`, where `l` casts the event to `AimLike`.
+- Removed: `RotationLike`, the `motion` dep, `prevMs` and the two filter states.
 
 ## Files
 
 | File | Change |
 |---|---|
-| `kit/inputs/point.ts` | New, pure. |
-| `kit/inputs/point.test.ts` | New. Example tests of the maths. |
-| `kit/inputs/point-input.ts` | New. |
-| `kit/inputs/point-input.test.ts` | New. Fake motion source, fake clock and fake timer. |
+| `kit/inputs/point.ts` | Aim maths added (task 5.1); rate maths removed (task 5.2). |
+| `kit/inputs/point.test.ts` | Aim tests added (task 5.1); rate tests removed (task 5.2). |
+| `kit/inputs/point-input.ts` | Reads `deviceorientation` (task 5.2). |
+| `kit/inputs/point-input.test.ts` | Fake orientation source, fake clock, fake timer (task 5.2). |
+| `games/haunted-canvas/phone.test.ts` | Only the "calls center" test: its fake reading becomes a `deviceorientation` event (task 5.2), so the suite stays green. The grant and text change of the game is a task of the haunted-canvas spec. |
 
-Not touched: `kit/inputs/tilt*.ts`, `kit/inputs/input-mode.ts`, `clients/phone/start-tap.ts`, `kit/sync/messages.ts`, every game.
+Not touched: `kit/inputs/tilt*.ts`, `kit/inputs/input-mode.ts`, `clients/phone/start-tap.ts`, `kit/sync/messages.ts`.
 
 ## Correctness Properties
 
 ### Property 1: Dot stays on the screen
 
-**Validates: Requirements 1.3, 4.5**
+**Validates: Requirements 1.3, 1.4, 4.5**
 
-After any list of Rotation_Readings, Drag_Moves and Center calls, both numbers of the Point_Value are from 0 to 1.
+After any list of Orientation_Readings, Drag_Moves and Center calls, both numbers of the Point_Value are from 0 to 1.
 
-### Property 2: A still phone does not move the dot
+### Property 2: Same direction, same spot
+
+**Validates: Requirements 1.3, 1.4**
+
+With a fixed Reference and Speed_Setting, readings that keep the same phone direction bring the dot closer to the same target each time, whatever path the phone took before.
+
+### Property 3: Center gives the middle
+
+**Validates: Requirements 3.1, 3.3**
+
+The Point_Value is `[0.5, 0.5]` at the start and right after every `center()` call, and the target of the reading used for the Reference is `[0.5, 0.5]`.
+
+### Property 4: The level axis is chosen
 
 **Validates: Requirements 1.2**
 
-A `pointStep` whose two rates both have a size of 2 or less leaves the Point_Value unchanged.
+`pickAxis` returns the axis whose `pitch` has the smaller size, so the yaw of the chosen axis is never at its singular point (pitch ±90).
 
-### Property 3: Move follows the formula
+### Property 5: Wrap stays in range
 
-**Validates: Requirements 1.1, 2.2, 6.3, 6.4**
+**Validates: Requirements 1.3**
 
-Before the clamp, `pointStep` changes x by `-g * dt * k / 40` and y by `b * dt * k / 20`, with `g`, `b` after the soft Dead_Zone and `k = factor * pointGain(hypot(g, b))`.
+`wrapDeg(d)` is from -180 up to (not including) 180, and differs from `d` by a whole number of turns.
 
-### Property 4: Time step is bounded
+### Property 6: Bad readings change nothing
 
 **Validates: Requirements 1.5**
 
-The time step used for any Rotation_Reading is from 0 to 0.1 seconds, and it is 1/60 second for the first one.
+An event with an `alpha`, `beta` or `gamma` that is not finite leaves the Point_Value, the Reference and the mode unchanged.
 
-### Property 5: Bad readings change nothing
+### Property 7: Speed changes the span, not the place
 
-**Validates: Requirements 1.4**
+**Validates: Requirements 2.1, 2.2, 2.3, 2.4**
 
-An event with no `rotationRate`, or with a `beta` or `gamma` that is not finite, leaves the Point_Value and the time of the previous reading unchanged.
-
-### Property 6: Center gives the middle
-
-**Validates: Requirements 3.1, 3.2**
-
-The Point_Value is `[0.5, 0.5]` at the start and right after every `center()` call.
-
-### Property 7: Speed changes the move, not the place
-
-**Validates: Requirements 2.2, 2.3, 2.4**
-
-Setting a Speed_Setting keeps the Point_Value, and the next move is scaled by its Speed_Factor. A value that is not a Speed_Setting changes nothing.
+Setting a Speed_Setting keeps the Point_Value and the Reference, and the next target uses its Span_Scale. A value that is not a Speed_Setting changes nothing.
 
 ### Property 8: Stop is final
 
@@ -170,44 +167,26 @@ Setting a Speed_Setting keeps the Point_Value, and the next move is scaled by it
 
 After `stop()`, no call and no event changes the Point_Value, the mode or the Speed_Setting.
 
-### Property 9: Gain stays in its range
-
-**Validates: Requirements 6.3**
-
-For every rate size, `pointGain` is from 0.5 to 1.6 and never gets smaller when the size grows.
-
-### Property 10: The filter stays between old and new
-
-**Validates: Requirements 6.1, 6.2**
-
-For `dt` above 0, the filtered rate is between the last filtered rate and the new raw rate, and a constant rate stays the same.
-
-### Property 11: The filter follows fast changes more
-
-**Validates: Requirements 6.1**
-
-From the same state and `dt`, a big jump in the rate moves the filtered rate by a bigger share of the jump than a small jump does.
-
 ## Requirement coverage
 
 | Requirement | Test |
 |---|---|
-| 1.1 | `point.test.ts`: `pointStep([0.5,0.5], 42, 0, 1, 1)` gives `[0, 0.5]` (g 40, Gain 0.8, clamped); `pointStep([0.5,0.5], -12, 7, 0.1, 1)` gives about `[0.5128, 0.5128]`. (Before task 3.1: the linear examples `40, 0` and `-10, 5`.) |
-| 1.2 | `point.test.ts`: `deadZone` 1.9 and 2 give 0, 5 gives 3; rates 2 and -2 give the same `p` back. |
-| 1.3 | `point.test.ts`: large moves clamp to 0 and 1. |
-| 1.4 | `point-input.test.ts`: `rotationRate: null`, `beta: null`, `gamma: NaN` give no `onPoint` call. |
-| 1.5 | `point.test.ts`: `motionDt(null, t)` = 1/60, `motionDt(0, 500)` = 0.1, `motionDt(0, 20)` = 0.02. `point-input.test.ts`: two readings 20 ms apart use dt 0.02. |
-| 2.1–2.4 | `point-input.test.ts`: default `"normal"`; `"fast"` doubles a move; `setSpeed("turbo")` keeps the old one; value kept on change; `drag` uses the factor. |
-| 3.1–3.3 | `point-input.test.ts`: starts at `[0.5, 0.5]`; `center()` calls `onPoint([0.5, 0.5])`. |
-| 4.1–4.6 | `point-input.test.ts`: no reading in 1000 ms gives `"fallback-listening"` and `onMode`; a later reading gives `"sensor"`; grant `"denied"` gives `"fallback-only"` and no subscribe; `drag(10, 0, 100, 100)` moves x by 0.1; zero-size pad moves nothing; after `stop()` nothing changes. |
-| 6.1–6.5 | `point.test.ts` (task 3.1): see the task list. `point-input.test.ts` (task 3.2): see the task list. |
+| 1.1 | `point.test.ts`: `aimAngles(0, 90, 0).back` is yaw 0, pitch 0; `aimAngles(30, 90, 0).back.yaw` is -30; `aimAngles(0, 100, 0).back.pitch` is 10; `aimAngles(20, 0, 0).top.yaw` is -20; `aimAngles(0, 10, 0).top.pitch` is 10. Use `toBeCloseTo`. |
+| 1.2 | `point.test.ts`: `pickAxis(aimAngles(0, 90, 0))` is `"back"`; `pickAxis(aimAngles(0, 10, 0))` is `"top"`. |
+| 1.3 | `point.test.ts`: `wrapDeg` 190 → -170, -190 → 170, 180 → -180, 359 → -1. `aimTarget` with Reference `{ axis: "top", yaw0: 0, pitch0: 0 }`, scale 1: yaw 8 → x 0.6; pitch 4.6 → y 0.4; yaw 100 → x 1; Reference yaw0 170 and yaw -170 → x 0.75; scale 0.7 with yaw 8 → x about 0.643. |
+| 1.4 | `point.test.ts`: `smoothStep([0.5, 0.5], [0.9, 0.5])` is `[0.6, 0.5]`; the same target gives the same object back. |
+| 1.5 | `point-input.test.ts`: `alpha: null`, `beta: NaN`, `gamma: Infinity` give no `onPoint` call and no Reference. |
+| 2.1–2.4 | `point-input.test.ts`: default `"normal"`; after `setSpeed("fast")` the same turn moves the target further; `setSpeed("turbo")` keeps the old one; value kept on change; `drag` uses the Speed_Factor. |
+| 3.1–3.4 | `point-input.test.ts`: starts at `[0.5, 0.5]`; the first reading gives no move (it is the Reference); a second reading turned 8 degrees right moves x above 0.5; `center()` calls `onPoint([0.5, 0.5])` and the next reading in the same direction gives no move. |
+| 4.1–4.6 | `point-input.test.ts`: no reading in 1000 ms gives `"fallback-listening"` and `onMode`; a later reading gives `"sensor"`; grant `"denied"` gives `"fallback-only"` and no subscribe; `drag(10, 0, 100, 100)` moves x by 0.1; zero-size pad moves nothing; after `stop()` nothing changes and the source is cancelled. |
 | 5.1–5.3 | `check.sh` (kit never imports from `games/`) and review. Not a Vitest test. |
 
 ## Decisions
 
 - **`clamp01` of a non-finite number gives 0.5.** Only reachable through a bug. The centre is the safest place for the dot.
-- **`onMode` is optional and is called on every mode change.** The game uses it to show "Drag on the pad to paint".
-- **No DOM pad in the kit.** The Tilt_Input owns its Drag_Pad. Here the game owns the pad, because the same pad is also the game's own button (for example "Hold to paint"). The kit only gives `drag`.
-- **Filter on the rate, not on the position.** Smoothing the rate removes the hand shake and does not make the dot trail behind a still phone.
-- **One Gain for both axes.** It uses the size of both rates together, so a diagonal stays a diagonal.
-- **Property test is optional.** A property test (any reading sequence keeps the value in 0..1; a still phone never moves) is marked optional in the tasks.
+- **`onMode` is optional and is called on every mode change.** The game uses it to show "Drag on the pad".
+- **No DOM pad in the kit.** The game owns the pad, because the same pad is also the game's own button ("Hold to paint"). The kit only gives `drag`.
+- **Smoothing on the position.** With absolute aim, smoothing the position removes hand shake and cannot cause drift: the dot always ends up at the target.
+- **Axis chosen at the Reference only.** Switching axis in the middle of a move would make the dot jump, so the axis only changes on `center()` (and at the first reading).
+- **Old maths removed.** Groups 1 and 3 stay ticked as history; their functions and tests are removed in task 5.2.
+- **Property test is optional.** Task 5.3.
