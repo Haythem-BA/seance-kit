@@ -166,7 +166,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - In `theme.test.ts`, add: the `PALETTE` keys are exactly the design keys, and `FONTS` has only `ui` (9.1, 9.2).
     - _Requirements: 9.1, 9.2_
 
-- [ ] 12. Checkpoint - white theme
+- [x] 12. Checkpoint - white theme
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 ## Decisions
