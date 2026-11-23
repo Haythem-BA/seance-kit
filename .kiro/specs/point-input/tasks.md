@@ -43,7 +43,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 2. Checkpoint - point input
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
-- [ ] 3. Smooth control
+- [x] 3. Smooth control
   - [x] 3.1 Add the soft Dead_Zone, the Gain and the Rate_Filter maths
     - In `kit/inputs/point.ts`: add the new constants, the `RateFilterState` type, `pointGain` and `rateFilterStep`; change `deadZone` to the soft one and `pointStep` to use the Gain, all as in the design section "`kit/inputs/point.ts`". The file stays pure.
     - Update `kit/inputs/point.test.ts` (the old 1.1 and 1.2 examples change):
@@ -55,7 +55,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
       - keep the clamp, motionDt, speed and dragStep tests
     - _Requirements: 1.1, 1.2, 6.1, 6.2, 6.3, 6.4, 5.1_
 
-  - [ ] 3.2 Use the Rate_Filter in the Point_Input
+  - [x] 3.2 Use the Rate_Filter in the Point_Input
     - In `kit/inputs/point-input.ts`: keep two filter states, run `rateFilterStep` on `gamma` and `beta` before `pointStep`, as in the design section "`kit/inputs/point-input.ts`". A skipped event, `center`, `setSpeed` and `drag` do not touch the filter states.
     - Update `kit/inputs/point-input.test.ts` so the old move tests pass with the new maths, and add:
       - one reading of 30 deg/s after ten readings of 0 (20 ms apart) moves the dot less than `pointStep` with the raw 30 would (6.1)

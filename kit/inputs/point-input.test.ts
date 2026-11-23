@@ -3,6 +3,7 @@ import { createPointInput } from "./point-input.ts";
 import type { RotationLike } from "./point-input.ts";
 import type { Grant, InputMode } from "./input-mode.ts";
 import type { PointValue, SpeedSetting } from "./point.ts";
+import { CENTER_VALUE, pointStep } from "./point.ts";
 
 function fakeClock() {
   let now = 0;
@@ -91,11 +92,46 @@ describe("Point_Input readings", () => {
     s.clock.set(0);
     s.reading(0, 0); // first reading: no move, sets the time
     s.clock.set(20);
-    s.reading(0, 40); // g = 38 after the soft Dead_Zone, Gain 0.78: x = 0.5 - 38 * 0.02 * 0.78 / 40 = 0.48518
-    expect(s.input.value[0]).toBeCloseTo(0.48518, 4);
+    s.reading(0, 40); // Rate_Filter: gamma 40 -> 11.555; soft Dead_Zone 9.555; Gain 0.5: x = 0.5 - 9.555 * 0.02 * 0.5 / 40
+    expect(s.input.value[0]).toBeCloseTo(0.49761, 4);
     expect(s.input.value[1]).toBeCloseTo(0.5, 10);
     expect(s.points).toEqual([[s.input.value[0], s.input.value[1]]]);
   });
+
+  it("moves less on one 30 deg/s reading after ten zero readings than the raw 30 would", () => {
+    const s = setup("granted");
+    for (let i = 0; i < 10; i++) {
+      s.clock.set(i * 20);
+      s.reading(0, 0);
+    }
+    s.clock.set(200);
+    s.reading(0, 30);
+    const rawMove = pointStep(CENTER_VALUE, 30, 0, 0.02, 1)[0]; // 0.49048
+    expect(rawMove).toBeCloseTo(0.49048, 4);
+    expect(s.input.value[0]).toBeGreaterThan(rawMove);
+    expect(s.input.value[0]).toBeLessThan(0.5);
+    expect(s.input.value[0]).toBeCloseTo(0.49861, 4);
+  });
+
+  it("gives the same move when a skipped event sits between two readings", () => {
+    const plain = setup("granted");
+    plain.clock.set(0);
+    plain.reading(0, 0);
+    plain.clock.set(20);
+    plain.reading(0, 40);
+
+    const withSkip = setup("granted");
+    withSkip.clock.set(0);
+    withSkip.reading(0, 0);
+    withSkip.clock.set(10);
+    withSkip.reading(0, Number.NaN); // skipped: no move, no filter update, no time update
+    withSkip.clock.set(20);
+    withSkip.reading(0, 40);
+
+    expect(withSkip.input.value).toEqual(plain.input.value);
+    expect(withSkip.points).toEqual(plain.points);
+  });
+
 });
 
 describe("Point_Input start, speed and centre", () => {
@@ -121,12 +157,12 @@ describe("Point_Input start, speed and centre", () => {
     s.clock.set(0);
     s.reading(0, 0);
     s.clock.set(20);
-    s.reading(0, 40); // normal: 0.48518
+    s.reading(0, 40); // normal: 0.49761
     s.input.setSpeed("fast");
-    expect(s.input.value[0]).toBeCloseTo(0.48518, 4); // value kept on change
+    expect(s.input.value[0]).toBeCloseTo(0.49761, 4); // value kept on change
     s.clock.set(40);
-    s.reading(0, 40); // fast: 0.48518 - 38 * 0.02 * 2 * 0.78 / 40 = 0.45554
-    expect(s.input.value[0]).toBeCloseTo(0.45554, 4);
+    s.reading(0, 40); // fast: the second move is doubled; x = 0.48566
+    expect(s.input.value[0]).toBeCloseTo(0.48566, 4);
   });
 
   it("ignores a value that is not a speed setting", () => {
@@ -136,8 +172,8 @@ describe("Point_Input start, speed and centre", () => {
     s.clock.set(0);
     s.reading(0, 0);
     s.clock.set(20);
-    s.reading(0, 40); // still normal: 0.48518
-    expect(s.input.value[0]).toBeCloseTo(0.48518, 4);
+    s.reading(0, 40); // still normal: 0.49761
+    expect(s.input.value[0]).toBeCloseTo(0.49761, 4);
   });
 
   it("drag uses the speed factor", () => {

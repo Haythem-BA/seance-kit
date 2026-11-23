@@ -12,8 +12,9 @@ import {
   isSpeedSetting,
   motionDt,
   pointStep,
+  rateFilterStep,
 } from "./point.ts";
-import type { PointValue, SpeedSetting } from "./point.ts";
+import type { PointValue, RateFilterState, SpeedSetting } from "./point.ts";
 
 /** The part of a devicemotion event that the Point_Input reads. */
 export type RotationLike = {
@@ -46,6 +47,8 @@ export function createPointInput(deps: PointInputDeps): PointInput {
   let value: PointValue = CENTER_VALUE;
   let speed: SpeedSetting = "normal";
   let prevMs: Ms | null = null;
+  let filterGamma: RateFilterState = null;
+  let filterBeta: RateFilterState = null;
   let firstReadingAt: Ms | null = null;
   let stopped = false;
   let cancelTimer: Cancel | null = null;
@@ -68,7 +71,11 @@ export function createPointInput(deps: PointInputDeps): PointInput {
       mode = "sensor";
       onMode?.(mode);
     }
-    const next = pointStep(value, gamma, beta, dt, SPEED_FACTORS[speed]);
+    const fg = rateFilterStep(filterGamma, gamma, dt);
+    const fb = rateFilterStep(filterBeta, beta, dt);
+    filterGamma = fg.state;
+    filterBeta = fb.state;
+    const next = pointStep(value, fg.rate, fb.rate, dt, SPEED_FACTORS[speed]);
     if (next !== value) {
       value = next;
       onPoint(value);

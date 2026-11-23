@@ -50,6 +50,25 @@
         "chatSessionId": "sess_13e46641-61dd-4ddb-bdc0-66abfd1c63ee",
         "timestamp": 1795466264237
       }
+    ],
+    "3.2 Use the Rate_Filter in the Point_Input": [
+      {
+        "executionId": "86e1a57b-4a4d-47c9-80a7-6157c0d849cf",
+        "chatSessionId": "sess_6ccd2c58-bc68-4d5b-8755-fca1020a4083",
+        "timestamp": 1795466354454
+      },
+      {
+        "executionId": "86e1a57b-4a4d-47c9-80a7-6157c0d849cf",
+        "chatSessionId": "sess_6ccd2c58-bc68-4d5b-8755-fca1020a4083",
+        "timestamp": 1795466433897
+      }
+    ],
+    "3. Smooth control": [
+      {
+        "executionId": "86e1a57b-4a4d-47c9-80a7-6157c0d849cf",
+        "chatSessionId": "sess_6ccd2c58-bc68-4d5b-8755-fca1020a4083",
+        "timestamp": 1795466433901
+      }
     ]
   }
 }
