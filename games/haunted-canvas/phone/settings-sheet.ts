@@ -3,7 +3,7 @@
 // sheet keeps the marks and the summary; the phone part owns the Brush and the Point_Input and
 // reacts through the handlers. Labels go through textContent only.
 import type { SpeedSetting } from "../../../kit/inputs/point.ts";
-import { SIZES } from "../rules/brush.ts";
+import { COLOURS, SIZES } from "../rules/brush.ts";
 
 export type SettingsSheetHandlers = {
   /** A Speed option was tapped. The phone part passes it to point.setSpeed. */
@@ -52,20 +52,30 @@ export function createSettingsSheet(doc: Document, handlers: SettingsSheetHandle
   dialog.setAttribute("aria-modal", "true");
   dialog.setAttribute("aria-labelledby", "hc-sheet-title");
 
-  // Preview: a parchment box with the dot in the brush colour and size.
+  // The handle is decoration only, so screen readers skip it.
+  const handle = doc.createElement("div");
+  handle.className = "hc-sheet-handle";
+  handle.setAttribute("aria-hidden", "true");
+
+  // Head row: the preview box with the dot, then the text block with the title over the summary.
+  const head = doc.createElement("div");
+  head.className = "hc-sheet-head";
   const preview = doc.createElement("div");
   preview.className = "hc-sheet-preview";
   const dot = doc.createElement("div");
   dot.className = "hc-sheet-dot";
   preview.append(dot);
 
+  const headText = doc.createElement("div");
+  headText.className = "hc-sheet-head-text";
   const title = doc.createElement("h2");
   title.className = "hc-sheet-title";
   title.id = "hc-sheet-title";
   title.textContent = TITLE_TEXT;
-
   const summary = doc.createElement("p");
   summary.className = "hc-sheet-summary";
+  headText.append(title, summary);
+  head.append(preview, headText);
 
   // Speed group: Slow, Normal, Fast, then the hint.
   const speedGroup = doc.createElement("div");
@@ -99,13 +109,13 @@ export function createSettingsSheet(doc: Document, handlers: SettingsSheetHandle
   done.className = "hc-sheet-done";
   done.textContent = DONE_TEXT;
 
-  dialog.append(preview, title, summary, speedGroup, sizeGroup, done);
+  dialog.append(handle, head, speedGroup, sizeGroup, done);
   element.append(dialog);
 
   let open = false;
   let speed: SpeedSetting = "normal";
   let size = 1;
-  let colour = "#000000";
+  let colour: string = COLOURS[0].hex;
 
   // One button per option. A tap updates the sheet state and reports it through the handlers.
   const speedButtons = SPEEDS.map((option) => {
@@ -123,20 +133,24 @@ export function createSettingsSheet(doc: Document, handlers: SettingsSheetHandle
   });
   speedOptions.append(...speedButtons.map((b) => b.button));
 
+  // Each Size option has a dot of its phonePx in the Brush colour, before the name.
   const sizeButtons = SIZES.map((option, index) => {
     const button = doc.createElement("button");
     button.type = "button";
     button.className = "hc-sheet-option hc-sheet-option-size";
-    button.textContent = option.name;
+    const sizeDot = doc.createElement("span");
+    sizeDot.className = "hc-sheet-option-dot";
+    sizeDot.setAttribute("aria-hidden", "true");
+    button.append(sizeDot, doc.createTextNode(option.name));
     button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => {
       size = index;
       render();
       handlers.onSize(index);
     });
-    return button;
+    return { button, sizeDot, phonePx: option.phonePx };
   });
-  sizeOptions.append(...sizeButtons);
+  sizeOptions.append(...sizeButtons.map((b) => b.button));
 
   done.addEventListener("click", () => {
     hide();
@@ -147,8 +161,11 @@ export function createSettingsSheet(doc: Document, handlers: SettingsSheetHandle
     for (const { id, button } of speedButtons) {
       button.setAttribute("aria-pressed", id === speed ? "true" : "false");
     }
-    sizeButtons.forEach((button, index) => {
+    sizeButtons.forEach(({ button, sizeDot, phonePx }, index) => {
       button.setAttribute("aria-pressed", index === size ? "true" : "false");
+      sizeDot.style.width = `${phonePx}px`;
+      sizeDot.style.height = `${phonePx}px`;
+      sizeDot.style.background = colour;
     });
     const sizeOption = SIZES[size] ?? SIZES[0];
     const speedOption = SPEEDS.find((s) => s.id === speed) ?? SPEEDS[1];

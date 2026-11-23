@@ -303,7 +303,7 @@ button.hc-center {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: ${PALETTE.sheetDim};
+  background: ${PALETTE.dim};
 }
 .hc-sheet {
   width: 100%;
@@ -312,97 +312,105 @@ button.hc-center {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px 24px 24px;
-  border-radius: 22px 22px 0 0;
-  border-top: 1.5px solid rgba(217, 184, 106, 0.55);
-  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.7);
-  background: linear-gradient(${PALETTE.sheetTop}, ${PALETTE.sheetBottom});
+  gap: 22px;
+  padding: 12px 24px 30px;
+  border-radius: 24px 24px 0 0;
+  background: ${PALETTE.white};
+  box-shadow: 0 -10px 30px ${PALETTE.sheetShadow};
+}
+.hc-sheet-handle {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: ${PALETTE.edge};
+}
+.hc-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 .hc-sheet-preview {
-  align-self: center;
-  width: 96px;
-  height: 96px;
+  flex: 0 0 84px;
+  width: 84px;
+  height: 84px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: ${PALETTE.parchment};
+  border-radius: 16px;
+  background: ${PALETTE.card};
 }
 .hc-sheet-dot {
   border-radius: 50%;
-  border: 2px solid ${PALETTE.inkDeep};
+}
+.hc-sheet-head-text {
+  min-width: 0;
 }
 .hc-sheet-title {
   margin: 0;
-  text-align: center;
-  font-family: ${caps};
-  font-weight: 400;
-  font-size: 36px;
-  line-height: 40px;
-  letter-spacing: 2px;
-  color: ${PALETTE.gold};
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.1;
+  color: ${PALETTE.text};
 }
 .hc-sheet-summary {
-  margin: 0;
-  text-align: center;
-  font-style: italic;
-  font-size: 19px;
-  color: ${PALETTE.goldMuted};
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: ${PALETTE.muted};
+  overflow-wrap: anywhere;
 }
 .hc-sheet-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .hc-sheet-label {
   margin: 0;
-  font-family: ${caps};
-  font-size: 16px;
-  letter-spacing: 4px;
-  color: ${PALETTE.goldMuted};
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  color: ${PALETTE.muted};
 }
 .hc-sheet-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
 }
 button.hc-sheet-option {
-  min-height: 64px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 60px;
   padding: 0 6px;
-  font-family: ${caps};
-  font-size: 20px;
-  letter-spacing: 2px;
-  border-radius: 8px;
-  color: ${PALETTE.goldMuted};
-  background: rgba(0, 0, 0, 0.3);
-  border: 1.5px solid rgba(217, 184, 106, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: ${PALETTE.text};
+  background: ${PALETTE.white};
+  border: 2px solid ${PALETTE.border};
+  border-radius: 14px;
 }
 button.hc-sheet-option.hc-sheet-option-size {
   min-height: 96px;
 }
 button.hc-sheet-option[aria-pressed="true"] {
-  border-color: ${PALETTE.goldBright};
-  color: #fff0c4;
-  background: linear-gradient(#5a3a1a, #3a2413);
-  box-shadow: 0 0 18px rgba(255, 170, 70, 0.35);
+  border-color: ${PALETTE.accent};
+  background: ${PALETTE.tint};
+}
+.hc-sheet-option-dot {
+  display: block;
+  border-radius: 50%;
 }
 .hc-sheet-hint {
   margin: 0;
-  font-style: italic;
-  font-size: 16px;
-  line-height: 1.3;
-  color: ${PALETTE.goldMuted};
-}
-button.hc-sheet-done {
-  min-height: 60px;
-  font-family: ${caps};
-  font-size: 26px;
-  letter-spacing: 6px;
-  border-radius: 8px;
-  color: #f6e2b0;
-  background: linear-gradient(${PALETTE.woodTop}, ${PALETTE.woodBottom});
-  border: 2px solid ${PALETTE.gold};
+  font-size: 15px;
+  line-height: 1.4;
+  color: ${PALETTE.muted};
 }
 `;
 }

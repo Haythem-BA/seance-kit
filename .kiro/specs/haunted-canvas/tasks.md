@@ -148,7 +148,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - No new test. Run the existing `phone.test.ts`. The look is checked in Chrome against W_PhonePaint.
     - _Requirements: 5.1, 5.8, 9.1, 9.2_
 
-  - [ ] 11.3 Style the Settings_Sheet
+  - [x] 11.3 Style the Settings_Sheet
     - In `look/phone-style.ts`, change every Settings_Sheet rule to the design section "Phone layout", Settings_Sheet.
     - In `phone/settings-sheet.ts`: add the handle first; put the preview box and a text block ("Your brush" over the summary) in one head row; add a dot of `phonePx` in the Brush colour inside each Size option, before the name; the start colour is `COLOURS[0].hex`, not a `"#000000"` literal. Keep `role="dialog"`, `aria-pressed` and the button names.
     - No new test. Run the existing `phone/settings-sheet.test.ts`. The look is checked in Chrome against W_PhoneSettings.
