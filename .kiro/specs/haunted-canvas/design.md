@@ -184,7 +184,7 @@ Page background `radial-gradient(ellipse 380px 420px at 50% 40%, #3f240e 0%, #1a
 
 - Vote view: name (`15px` caps, `#cdb98c`), "Pick a picture" (`42px` caps, `#d9b86a`), line (italic `19px`, `#eadfc4`). Grid of 2 columns, gap 12. Card: `<button type="button">`, height 138, radius 6, the card gradient, picture 78 × 78, stroke 4, name `18px` caps. Marked: `outline: 3px solid #f0c060; outline-offset: 3px` and glow. Footer: "Your vote: <name>" and "Ends in <s>" (`17px` caps).
 - Vote view is the game's own `VoteView` for `createVoteInput` (`kit/inputs/vote-input.ts`): `render(open, marked)` builds one card per Choice, using the Picture at the same index for the SVG and `textContent` for the label.
-- Paint view: header "Painting · <name>" (`14px` caps) and the player's name (`40px` caps, `#d9b86a`); gear button 56 × 56, round, `aria-label="Brush settings"`. Colours: 3-column grid, gap 16, each an 84 × 84 round button, `aria-label` = colour name, marked with `box-shadow: 0 0 0 4px #f6e2b0, 0 0 26px rgba(255,200,120,.6)`. Pad: grows to fill, radius 18, `2px dashed rgba(217,184,106,.55)`, `touch-action: none`, a dot of the Brush colour (`phonePx * 1.5`), the text "Hold to paint" / "Painting…" (`30px` caps) and the line "Point the phone at the screen" (italic `17px`). While down: solid `#f6e2b0` border and `rgba(255,190,110,.12)` fill. "Center my brush": height 56, `22px` caps.
+- Paint view: header "Painting · <name>" (`14px` caps) and the player's name (`40px` caps, `#d9b86a`); gear button 56 × 56, round, `aria-label="Brush settings"`. Colours: 3-column grid, gap 16, each an 84 × 84 round button, `aria-label` = colour name, marked with `box-shadow: 0 0 0 4px #f6e2b0, 0 0 26px rgba(255,200,120,.6)`. Pad: grows to fill, radius 18, `2px dashed rgba(217,184,106,.55)`, `touch-action: none`, a dot of the Brush colour (`phonePx * 1.5`), the text "Hold to paint" / "Painting…" (`30px` caps) and the line "Point the phone like a TV remote" (italic `17px`). While down: solid `#f6e2b0` border and `rgba(255,190,110,.12)` fill. "Center my brush": height 56, `22px` caps.
 - Fallback mode: pad text "Drag to paint", line "Motion is off. Drag on the pad." The pad's `pointermove` calls `point.drag(dx, dy, rect.width, rect.height)` while the finger is down.
 - Pad events: `pointerdown` (capture, down), `pointerup`, `pointercancel`, `lostpointercapture` (up). First pointer only.
 - Settings_Sheet: dim layer `rgba(4,2,1,.6)`, sheet at the bottom with radius `22px 22px 0 0`, `linear-gradient(#2a170c, #140b06)`. Preview box 96 × 96 on parchment with the dot. "Your brush" (`36px` caps). Summary `<Size> brush · <Speed> speed`. Option buttons height 64 (size options 96), marked with `#f0c060` border and `linear-gradient(#5a3a1a, #3a2413)`. "Done": height 60, `2px solid #d9b86a`.
@@ -198,7 +198,7 @@ export type HauntedCanvasPhoneParts = {
   win: Window;
   view: HTMLElement;                 // the shell's joined section
   link: Pick<PhoneLink, "on" | "setInput" | "sendEvent" | "player">;
-  grants: { shake: Grant };          // the Motion_Grant
+  grants: { tilt: Grant };           // the Orientation_Grant (Aim pointing)
   feedback: Pick<TapFeedback, "controllerTap">; // for the kit Vote_Input
   now: () => Ms;
   setTimer: Timer;
@@ -209,7 +209,7 @@ The type is written out structurally in `phone.ts` (games never import from `cli
 
 - Before the first message: a short "Waiting for the screen…" line.
 - `vote-open` / `vote-close` go to the Vote_Input. `vote-open` shows the Vote view. `left` sets "Ends in". `joined` resets the Vote_Input.
-- `paint`: show the Paint view. The first time, `mountPointInput(win, { grant: grants.shake, now, setTimer, onPoint, onMode })`. Each time, `point.center()`.
+- `paint`: show the Paint view. The first time, `mountPointInput(win, { grant: grants.tilt, now, setTimer, onPoint, onMode })`. Each time, `point.center()`.
 - Brush state on the phone: colour `defaultColour(player.slot)`, size `DEFAULT_SIZE`, down false. Every change calls `link.setInput(brushInput(brush))`.
 - Leaving the Paint view (a new `vote-open`) sets down to 0 and sends once.
 

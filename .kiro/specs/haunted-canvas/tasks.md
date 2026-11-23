@@ -94,6 +94,18 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 5. Checkpoint - haunted canvas
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
+
+- [ ] 6. Aim grip
+  - [ ] 6.1 Use the Orientation_Grant and the remote text
+    - In `games/haunted-canvas/phone.ts`: the parts type becomes `grants: { tilt: Grant }`, and `mountPointInput` gets `grant: grants.tilt` (design section "Phone flow").
+    - In `games/haunted-canvas/phone/paint-view.ts`: the pad line in sensor mode becomes "Point the phone like a TV remote" (design section "Phone layout").
+    - In `games/haunted-canvas/phone.test.ts`: the setup passes `grants: { tilt: ... }` instead of `shake`. Add one test: in sensor mode the pad line is "Point the phone like a TV remote" (5.2).
+    - Needs point-input task 5.2 done first.
+    - _Requirements: 5.2_
+
+- [ ] 7. Checkpoint - aim grip
+  - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
+
 ## Decisions
 
 - **Four build groups, nine build tasks, one optional task, one checkpoint.** Each task touches one or two new files, so a small model can do it in one run.
@@ -116,7 +128,9 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     { "id": 6, "tasks": ["4.1"]},
     { "id": 7, "tasks": ["4.2"]},
     { "id": 8, "tasks": ["4.3"]},
-    { "id": 9, "tasks": ["5"]}
+    { "id": 9, "tasks": ["5"]},
+    { "id": 10, "tasks": ["6.1"]},
+    { "id": 11, "tasks": ["7"]}
   ]
 }
 ```

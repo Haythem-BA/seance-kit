@@ -81,7 +81,7 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 #### Acceptance Criteria
 
 1. WHEN the Canvas_Phone receives the paint message, THE Canvas_Phone SHALL show the Paint view: "Painting · " and the Picture name, the player's name, a gear button labelled "Brush settings", the 6 Brush_Colours as round buttons in a three-column grid, a large pad with the text "Hold to paint", and the button "Center my brush".
-2. WHEN the Paint view opens, THE Canvas_Phone SHALL center the Point_Input, and SHALL start the Point_Input with the Motion_Grant (`grants.shake`) the first time.
+2. WHEN the Paint view opens, THE Canvas_Phone SHALL center the Point_Input, and SHALL start the Point_Input with the Orientation_Grant (`grants.tilt`) the first time (Aim pointing, point-input group 5).
 3. WHILE the Paint view shows, THE Canvas_Phone SHALL call `link.setInput` with the Brush_Input each time the Point_Value, the down flag, the colour or the size changes.
 4. WHILE a finger holds the pad, THE Canvas_Phone SHALL set down to 1 and show the pad text "Painting…", and SHALL set down to 0 when the finger lifts, is cancelled, or the view changes.
 5. WHEN the player taps a colour, THE Canvas_Phone SHALL make it the Brush colour and mark it (`aria-pressed="true"`). The first colour SHALL be `slot mod 6` of the player's slot.
@@ -125,6 +125,8 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 4. THE game SHALL add no screen flash, no sound and no vibration.
 
 ## Decisions
+
+- **Aim grip text (user, 2026-11-23).** The Point_Input now aims like a TV remote (point-input group 5), so the pad line says "Point the phone like a TV remote" and the game passes `grants.tilt`.
 
 - **No lobby and no Start button.** The vote opens when the screen starts. Players join at any time, also while painting, so a Start step adds nothing.
 - **Vote_Time starts at the first vote.** With no players, the vote waits. 10 seconds, or less when every connected player has voted.
