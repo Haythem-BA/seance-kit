@@ -69,6 +69,18 @@
         "chatSessionId": "sess_6ccd2c58-bc68-4d5b-8755-fca1020a4083",
         "timestamp": 1795466433901
       }
+    ],
+    "4. Checkpoint - smooth control": [
+      {
+        "executionId": "bd7a6194-89bc-4ff0-ae30-d3b6b04df4f8",
+        "chatSessionId": "sess_c2114bb9-b311-4d89-b8bf-51fc58938954",
+        "timestamp": 1795466504889
+      },
+      {
+        "executionId": "bd7a6194-89bc-4ff0-ae30-d3b6b04df4f8",
+        "chatSessionId": "sess_c2114bb9-b311-4d89-b8bf-51fc58938954",
+        "timestamp": 1795466533475
+      }
     ]
   }
 }

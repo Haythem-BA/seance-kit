@@ -66,7 +66,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - In `kit/inputs/point.test.ts`, with fast-check: `pointGain` stays in 0.5..1.6 and never gets smaller as the size grows; the filtered rate stays between the old filtered rate and the new raw rate.
     - _Requirements: 6.1, 6.3_
 
-- [ ] 4. Checkpoint - smooth control
+- [x] 4. Checkpoint - smooth control
   - Run `npx tsc --noEmit`, `npx vitest --run` and `bash .kiro/hooks/check.sh`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 ## Decisions
