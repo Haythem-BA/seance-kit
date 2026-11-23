@@ -41,7 +41,7 @@ export type HauntedCanvasPhoneParts = {
   win: Window;
   view: HTMLElement; // the shell's joined section
   link: Pick<PhoneLink, "on" | "setInput" | "sendEvent" | "player">;
-  grants: { shake: Grant }; // from the page's one Start_Tap
+  grants: { tilt: Grant }; // the Orientation_Grant (Aim pointing), from the page's one Start_Tap
   feedback: Pick<TapFeedback, "controllerTap">;
   now: () => Ms;
   setTimer: Timer;
@@ -159,7 +159,7 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
     paintScreen.setPicture(PICTURES[pic]?.name ?? null);
     painting = true;
     if (point === null) {
-      point = mountPointInput(win, { grant: grants.shake, now, setTimer, onPoint, onMode });
+      point = mountPointInput(win, { grant: grants.tilt, now, setTimer, onPoint, onMode });
     }
     brush.down = false;
     point.center();

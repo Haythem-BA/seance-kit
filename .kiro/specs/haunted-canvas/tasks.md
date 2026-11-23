@@ -95,8 +95,8 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
   - Run `npx tsc --noEmit`, `npx vitest --run`, `bash .kiro/hooks/check.sh` and `bash .kiro/hooks/new-game-check.sh haunted-canvas`. Ensure all of them pass. If one fails, stop and report which one and why.
 
 
-- [ ] 6. Aim grip
-  - [ ] 6.1 Use the Orientation_Grant and the remote text
+- [x] 6. Aim grip
+  - [x] 6.1 Use the Orientation_Grant and the remote text
     - In `games/haunted-canvas/phone.ts`: the parts type becomes `grants: { tilt: Grant }`, and `mountPointInput` gets `grant: grants.tilt` (design section "Phone flow").
     - In `games/haunted-canvas/phone/paint-view.ts`: the pad line in sensor mode becomes "Point the phone like a TV remote" (design section "Phone layout").
     - In `games/haunted-canvas/phone.test.ts`: the setup passes `grants: { tilt: ... }` instead of `shake`. Add one test: in sensor mode the pad line is "Point the phone like a TV remote" (5.2).

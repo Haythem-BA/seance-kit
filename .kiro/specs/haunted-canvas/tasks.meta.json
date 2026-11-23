@@ -143,6 +143,25 @@
         "chatSessionId": "sess_9973ae38-ecc2-4cd5-ac48-ee712526d095",
         "timestamp": 1795389665606
       }
+    ],
+    "6.1 Use the Orientation_Grant and the remote text": [
+      {
+        "executionId": "7ebbb389-d056-4d57-aa71-c039f7b786a4",
+        "chatSessionId": "sess_1d7bdff2-65e7-4776-ac27-037c0bcca1de",
+        "timestamp": 1795469154773
+      },
+      {
+        "executionId": "7ebbb389-d056-4d57-aa71-c039f7b786a4",
+        "chatSessionId": "sess_1d7bdff2-65e7-4776-ac27-037c0bcca1de",
+        "timestamp": 1795469216800
+      }
+    ],
+    "6. Aim grip": [
+      {
+        "executionId": "7ebbb389-d056-4d57-aa71-c039f7b786a4",
+        "chatSessionId": "sess_1d7bdff2-65e7-4776-ac27-037c0bcca1de",
+        "timestamp": 1795469216804
+      }
     ]
   }
 }

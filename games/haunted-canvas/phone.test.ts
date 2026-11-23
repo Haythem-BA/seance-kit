@@ -38,7 +38,7 @@ function setup(opts: { grant?: Grant; slot?: number } = {}): Setup {
     win: window,
     view,
     link,
-    grants: { shake: opts.grant ?? "not supported" },
+    grants: { tilt: opts.grant ?? "not supported" },
     feedback: { controllerTap: () => {} },
     now: () => 0,
     setTimer: () => () => {},
@@ -128,6 +128,14 @@ describe("Paint view", () => {
     document.querySelector<HTMLButtonElement>(".hc-center")!.click();
     expect(last(s.inputs)[0]).toBe(0.5);
     expect(last(s.inputs)[1]).toBe(0.5);
+  });
+
+  it("shows the TV remote line on the pad in sensor mode (5.2)", () => {
+    const s = setup({ slot: 0, grant: "granted" });
+    current = s;
+    s.send({ k: "paint", pic: 0 });
+
+    expect(document.querySelector(".hc-pad-line")?.textContent).toBe("Point the phone like a TV remote");
   });
 
   it("sets down to 0 when a new vote opens (5.4)", () => {
