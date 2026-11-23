@@ -5,6 +5,7 @@ import { COLOURS, defaultColour } from "../rules/brush.ts";
 import { PICTURES } from "../rules/pictures.ts";
 import { leaders } from "../rules/vote.ts";
 import type { CanvasView } from "../host/canvas-host.ts";
+import { PALETTE } from "../theme.ts";
 import { createStageElement } from "./stage.ts";
 
 /** The part of the Screen_Shell the Pick view uses. ScreenShell satisfies it structurally. */
@@ -66,7 +67,10 @@ export function createPickView(parts: PickViewParts): PickView {
     svg.setAttribute("viewBox", "0 0 120 120");
     const path = doc.createElementNS(SVG_NS, "path");
     path.setAttribute("d", picture.d);
-    if (picture.dashed) path.setAttribute("stroke-dasharray", "6 5");
+    if (picture.dashed) {
+      path.setAttribute("stroke", PALETTE.faint);
+      path.setAttribute("stroke-dasharray", "8 7");
+    }
     svg.append(path);
 
     const name = doc.createElement("div");

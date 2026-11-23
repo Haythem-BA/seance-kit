@@ -123,7 +123,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
     - _Requirements: 9.2, 9.3_
 
 - [ ] 10. Screen views in the White_Theme
-  - [ ] 10.1 Style the screen page and the Pick view
+  - [x] 10.1 Style the screen page and the Pick view
     - In `look/screen-style.ts`, change the page rules, the stage and every Pick view rule (`.hc-title` to `.hc-code`) to the design section "Screen layout", Pick view. Font stack `'${FONTS.ui}', system-ui, sans-serif`. Colours from the new `PALETTE` keys only. `html` white, `html:has(.hc-stage-paint)` `paintBg`, `body` transparent `!important`. Remove the `.hc-stage::after` vignette.
     - In `screen/pick-view.ts`, the Blank card uses stroke `PALETTE.faint` and dash `"8 7"`.
     - The Paint view rules stay for task 10.2. No new test: the look is checked in Chrome against W_Pick.

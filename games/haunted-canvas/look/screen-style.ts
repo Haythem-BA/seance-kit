@@ -1,20 +1,30 @@
-// The page look of the Haunted Canvas Screen: one <style> element with the Theme colours and the
-// two font families (look A). The classes are used by screen/pick-view.ts and screen/stage.ts.
+// The page look of the Haunted Canvas Screen: one <style> element. The page, stage and Pick view
+// rules follow the White_Theme (design.md, "Screen layout"). The Paint view rules still use the
+// look A keys until task 10.2 restyles them. Colours and font families come from theme.ts only.
 import { FONTS, PALETTE } from "../theme.ts";
 
 const STYLE_ID = "haunted-canvas-screen-look";
 
 /** The CSS text. Colours and font families come from theme.ts only. */
 export function screenStyleText(): string {
+  const ui = `'${FONTS.ui}', system-ui, sans-serif`;
   const body = `'${FONTS.body}', serif`;
   const caps = `'${FONTS.caps}', serif`;
   return `html, body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: ${PALETTE.pageBg};
-  color: ${PALETTE.cream};
-  font-family: ${body};
+  color: ${PALETTE.text};
+  font-family: ${ui};
+}
+html {
+  background: ${PALETTE.page};
+}
+html:has(.hc-stage-paint) {
+  background: ${PALETTE.paintBg};
+}
+body {
+  background: transparent !important;
 }
 [hidden] {
   display: none !important;
@@ -23,143 +33,138 @@ export function screenStyleText(): string {
   position: fixed;
   transform-origin: 0 0;
   overflow: hidden;
-  background: radial-gradient(ellipse 900px 600px at 640px 300px, ${PALETTE.pageGlow} 0%, ${PALETTE.stageMid} 40%, ${PALETTE.stageLow} 75%, ${PALETTE.pageBg} 100%);
-}
-.hc-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 980px 660px at 50% 45%, ${PALETTE.vignetteClear} 55%, ${PALETTE.vignetteDark} 100%);
+  background: ${PALETTE.white};
 }
 .hc-title {
   position: absolute;
   left: 90px;
-  top: 44px;
-  font-family: ${caps};
-  font-weight: 400;
-  font-size: 72px;
-  line-height: 80px;
-  letter-spacing: 5px;
+  top: 50px;
+  font-family: ${ui};
+  font-weight: 800;
+  font-size: 60px;
+  line-height: 1;
+  letter-spacing: -1px;
   white-space: nowrap;
-  color: ${PALETTE.gold};
-  text-shadow: 0 0 40px ${PALETTE.titleGlow};
+  color: ${PALETTE.text};
 }
 .hc-line {
   position: absolute;
-  left: 94px;
-  top: 128px;
-  font-family: ${body};
-  font-style: italic;
-  font-size: 26px;
-  line-height: 34px;
+  left: 92px;
+  top: 124px;
+  font-family: ${ui};
+  font-size: 24px;
   white-space: nowrap;
-  color: ${PALETTE.cream};
+  color: ${PALETTE.muted};
 }
 .hc-count {
   position: absolute;
   right: 90px;
-  top: 52px;
+  top: 46px;
   text-align: right;
 }
 .hc-count-label {
-  font-family: ${caps};
-  font-size: 16px;
-  letter-spacing: 4px;
-  color: ${PALETTE.goldMuted};
+  font-family: ${ui};
+  font-weight: 600;
+  font-size: 15px;
+  color: ${PALETTE.muted};
 }
 .hc-count-num {
-  font-family: ${caps};
+  font-family: ${ui};
+  font-weight: 800;
   font-size: 64px;
-  line-height: 72px;
-  color: ${PALETTE.goldLight};
+  line-height: 1;
+  color: ${PALETTE.accent};
 }
 .hc-grid {
   position: absolute;
   left: 90px;
-  top: 196px;
+  top: 190px;
   width: 1100px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 30px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
 }
 .hc-card {
   box-sizing: border-box;
   height: 250px;
-  padding: 18px 16px 14px;
-  border-radius: 6px;
+  padding: 20px 16px 16px;
+  border-radius: 18px;
+  border: 2px solid ${PALETTE.card};
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  background: radial-gradient(ellipse at 30% 20%, ${PALETTE.parchment} 0%, ${PALETTE.parchmentMid} 60%, ${PALETTE.parchmentDark} 100%);
-  box-shadow: 0 18px 36px ${PALETTE.cardShade}, inset 0 0 30px ${PALETTE.cardInset};
+  justify-content: center;
+  gap: 10px;
+  background: ${PALETTE.card};
 }
 .hc-card.lead {
-  outline: 3px solid ${PALETTE.goldBright};
-  outline-offset: 4px;
-  box-shadow: 0 18px 36px ${PALETTE.cardShade}, inset 0 0 30px ${PALETTE.cardInset}, 0 0 40px ${PALETTE.leadGlow};
+  background: ${PALETTE.tint};
+  border-color: ${PALETTE.accent};
 }
 .hc-card svg {
-  width: 150px;
-  height: 150px;
+  width: 130px;
+  height: 130px;
   fill: none;
-  stroke: ${PALETTE.ink};
+  stroke: ${PALETTE.text};
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 .hc-card path {
   stroke-width: 3px;
   vector-effect: non-scaling-stroke;
 }
 .hc-card-name {
-  font-family: ${caps};
+  font-family: ${ui};
+  font-weight: 700;
   font-size: 22px;
-  line-height: 26px;
-  letter-spacing: 2px;
   white-space: nowrap;
-  color: ${PALETTE.ink};
+  color: ${PALETTE.text};
 }
 .hc-dots {
   display: flex;
   gap: 6px;
-  height: 16px;
+  height: 18px;
   align-items: center;
 }
 .hc-dot {
   box-sizing: border-box;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  border: 2px solid ${PALETTE.ink};
 }
 .hc-join {
   box-sizing: border-box;
   height: 250px;
-  padding: 18px 16px 14px;
-  border-radius: 6px;
-  border: 1.5px dashed ${PALETTE.goldEdge};
+  padding: 20px 16px 16px;
+  border-radius: 18px;
+  border: 2px dashed ${PALETTE.edge};
+  background: ${PALETTE.white};
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 8px;
 }
 .hc-join-label {
-  font-family: ${caps};
-  font-size: 16px;
-  letter-spacing: 4px;
-  color: ${PALETTE.goldMuted};
+  font-family: ${ui};
+  font-weight: 600;
+  font-size: 15px;
+  color: ${PALETTE.muted};
 }
 .hc-qr {
-  width: 132px;
-  height: 132px;
-  border: 8px solid ${PALETTE.parchment};
-  background: ${PALETTE.parchment};
+  width: 120px;
+  height: 120px;
+  border: 8px solid ${PALETTE.white};
+  border-radius: 8px;
+  background: ${PALETTE.white};
+  box-shadow: 0 0 0 1px ${PALETTE.border};
 }
 .hc-code {
-  font-family: ${caps};
-  font-size: 34px;
-  line-height: 40px;
-  letter-spacing: 8px;
-  color: ${PALETTE.goldLight};
+  font-family: ${ui};
+  font-weight: 800;
+  font-size: 30px;
+  letter-spacing: 6px;
+  color: ${PALETTE.text};
 }
 .hc-canvas-area {
   position: absolute;
