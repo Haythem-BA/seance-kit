@@ -71,7 +71,7 @@ Result (2026-11-17): the user played full Rounds on a real iPhone and a real And
 
 | No. | Criterion | Pass | Fail |
 |---|---|---|---|
-| 6.1 | The Lobby_Screen shows: the gold "Spirit Board" title with a soft glow; the task text in cream italics; the QR_Card; the join URL; the player list; the Reserved_Row; the Seat_Mode Option_Row; the Start button; the status line, warnings and messages; the Lobby_Candle on the right. | x | |
+| 6.1 | The Lobby_Screen shows: the gold "Spirit Board" title with a soft glow; the task text in cream italics; the QR_Card; the join URL; the player list; the Reserved_Row; the Seat_Mode Option_Row; the Start button; the status line, warnings and messages; the Lobby_Art behind it (lobby-art spec; no Lobby_Candle). | x | |
 | 6.2 | The QR_Card shows "Scan to join" above the QR code and "Room code" with the Room_Code in large dark serif capitals below it. The card is turned 1° to 3°. | x | |
 | 6.3 | The QR code decodes to the join URL for the Room_Code, and turns only with the whole QR_Card. | x | |
 | 6.4 | The whole join URL shows in muted text under the QR_Card, wrapped where needed, with no character hidden. | x | |
