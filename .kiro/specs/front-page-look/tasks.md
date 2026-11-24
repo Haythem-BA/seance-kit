@@ -8,7 +8,7 @@ The one Correctness Property is covered by the example tests in task 2, so no pr
 
 ## Tasks
 
-- [ ] 1. Tile pictures and font files
+- [x] 1. Tile pictures and font files
   - Make the three Tile_Images with the `sips` commands in design.md "Asset preparation". Check each output is 600 x 600 (`sips -g pixelWidth -g pixelHeight`) and at most 200 KB. If a source file is missing, stop and say so; do not make a picture another way.
   - Download `Fredoka-Variable.ttf` and `Fredoka-OFL.txt` with the `curl` commands in design.md. Check the TTF is about 159 KB and the licence text contains "SIL Open Font License". Do not change either file.
   - Change no code and no test in this task.
