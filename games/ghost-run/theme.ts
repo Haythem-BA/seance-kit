@@ -17,6 +17,12 @@ export const PALETTE = {
   skyWhite: "#D3EAFF", // fourth seat
 } as const;
 
+/**
+ * The Lobby_Art picture behind the Screen lobby: its path under the public folder and the shade
+ * laid over it (about 45 %). The lobby stage and the page use it; the other views do not.
+ */
+export const LOBBY_ART = { path: "/lobby/ghost-run.jpg", shade: "#12082673" } as const;
+
 /** Seat colours in ghost index order 0 to 3: red, mustard, mint, sky-white. */
 export const SEAT_COLOURS: readonly string[] = [
   PALETTE.red,

@@ -3,7 +3,7 @@
 // the notice and the Start button. The text and the disabled state come from lobbyStatusText.
 // Positions are scene units from the design (see the constants in this file).
 import type { HostView, RoundHost } from "../host/round-host.ts";
-import { FONTS, GHOST_BODY_PATH, PALETTE, SEAT_COLOURS, SHROUD } from "../theme.ts";
+import { FONTS, GHOST_BODY_PATH, LOBBY_ART, PALETTE, SEAT_COLOURS, SHROUD } from "../theme.ts";
 import { nameTagWidth } from "./draw-ghosts.ts";
 import { lobbyStatusText } from "./frame.ts";
 import { applyFit, createStage, fitScene } from "./stage.ts";
@@ -133,7 +133,7 @@ export function makeStartButton(doc: Document): HTMLButtonElement {
 
 export function createLobbyView(parts: LobbyViewParts): LobbyView {
   const { doc, win, shell, host } = parts;
-  const stage = createStage(doc);
+  const stage = createStage(doc, { art: LOBBY_ART });
 
   const title = place(doc.createElement("div"), 56, 24);
   title.textContent = "GHOST RUN";

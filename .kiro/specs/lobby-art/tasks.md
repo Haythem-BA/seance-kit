@@ -23,7 +23,7 @@ The one Correctness Property is covered by the example tests in tasks 2-4, so no
   - Update the tests named in the design Testing Strategy for Spirit Board. Change no Round, Won or Lost drawing.
   - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 5.1, 5.4_
 
-- [ ] 3. Ghost Run lobby art
+- [x] 3. Ghost Run lobby art
   - Add `LOBBY_ART` to `games/ghost-run/theme.ts`.
   - In `games/ghost-run/screen/stage.ts`, add the optional `art` option to `createStage` (design section 2). The default stays the denim dots.
   - In `games/ghost-run/screen/lobby-view.ts`, call `createStage(doc, { art: LOBBY_ART })`. Move no child element.

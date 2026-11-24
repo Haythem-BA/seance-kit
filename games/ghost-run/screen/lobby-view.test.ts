@@ -256,3 +256,19 @@ describe("lobby room code", () => {
     lobby.dispose();
   });
 });
+
+describe("lobby picture (Requirements 3.1, 3.2)", () => {
+  it("draws the lobby stage over the Lobby_Art picture with its shade", () => {
+    const lobby = createLobbyView({
+      doc: document,
+      win: window,
+      shell: shellWith(null),
+      host: { start: vi.fn(() => "started" as const) },
+    });
+    const background = lobby.element.style.background;
+
+    expect(background).toContain("/lobby/ghost-run.jpg");
+    expect(background).toContain("cover");
+    lobby.dispose();
+  });
+});

@@ -24,6 +24,18 @@
         "chatSessionId": "sess_2a4883c0-31eb-4560-8660-aeeec3cd9514",
         "timestamp": 1795558497005
       }
+    ],
+    "3. Ghost Run lobby art": [
+      {
+        "executionId": "da8af574-215b-43dd-8bf3-37b4b609e19e",
+        "chatSessionId": "sess_ace66c64-9e22-4300-bd73-658096dfeef9",
+        "timestamp": 1795558579819
+      },
+      {
+        "executionId": "da8af574-215b-43dd-8bf3-37b4b609e19e",
+        "chatSessionId": "sess_ace66c64-9e22-4300-bd73-658096dfeef9",
+        "timestamp": 1795558690871
+      }
     ]
   }
 }

@@ -97,6 +97,8 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   function render(v: HostView): void {
     if (v.phase !== shownPhase) {
       shownPhase = v.phase;
+      // The page picture shows only behind the lobby (design section 2, Requirement 3.4).
+      doc.documentElement.classList.toggle("gr-lobby", v.phase === "lobby");
       if (v.phase === "playing") {
         ghostNameList = v.names;
         fitCanvas();
@@ -222,6 +224,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
       end.dispose();
       host.dispose();
       app.replaceChildren();
+      doc.documentElement.classList.remove("gr-lobby");
     },
   };
 }

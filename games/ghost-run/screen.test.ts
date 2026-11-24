@@ -173,3 +173,29 @@ describe("mountGhostRunScreen", () => {
     screen.dispose();
   });
 });
+
+describe("gr-lobby page class (Requirement 3.3, 3.4)", () => {
+  it("is on the page in the lobby and gone once a round is playing", () => {
+    const link = makeLink();
+    const { win } = manualWindow();
+    const app = document.createElement("div");
+    const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
+
+    expect(document.documentElement.classList.contains("gr-lobby")).toBe(true);
+
+    for (let id = 1; id <= 4; id += 1) link.join(id);
+    buttonByLabel(app, "Start").click();
+    expect(document.documentElement.classList.contains("gr-lobby")).toBe(false);
+    screen.dispose();
+  });
+
+  it("is removed when the screen is disposed from the lobby", () => {
+    const link = makeLink();
+    const { win } = manualWindow();
+    const app = document.createElement("div");
+    const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
+
+    screen.dispose();
+    expect(document.documentElement.classList.contains("gr-lobby")).toBe(false);
+  });
+});
