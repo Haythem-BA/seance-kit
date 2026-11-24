@@ -36,6 +36,7 @@ const LINE_TEXT = "Vote on your phone. The picture with the most votes opens.";
 export function createPickView(parts: PickViewParts): PickView {
   const { doc, shell } = parts;
   const element = createStageElement(doc);
+  element.classList.add("hc-stage-lobby");
 
   const title = doc.createElement("div");
   title.className = "hc-title";

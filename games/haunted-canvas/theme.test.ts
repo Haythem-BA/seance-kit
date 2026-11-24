@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FONTS, PALETTE } from "./theme.ts";
+import { FONTS, LOBBY_ART_PATH, PALETTE } from "./theme.ts";
 
 describe("White_Theme tokens (Requirements 9.2, 9.3)", () => {
   it("has the accent, tint, text, muted, card and paint background values", () => {
@@ -36,8 +36,18 @@ describe("White_Theme tokens (Requirements 9.2, 9.3)", () => {
         "shadowNear",
         "shadowFar",
         "sheetShadow",
+        "lobbyShade",
+        "cardGlass",
+        "headGlass",
       ].sort(),
     );
+  });
+
+  it("has the lobby glass values and the Lobby_Art path (Requirement 4.1)", () => {
+    expect(PALETTE.lobbyShade).toBe("rgba(255, 255, 255, 0.2)");
+    expect(PALETTE.cardGlass).toBe("rgba(255, 255, 255, 0.88)");
+    expect(PALETTE.headGlass).toBe("rgba(255, 255, 255, 0.8)");
+    expect(LOBBY_ART_PATH).toBe("/lobby/haunted-canvas.jpg");
   });
 
   it("has only the ui font family, with no body or caps key (Requirements 9.1, 9.2)", () => {

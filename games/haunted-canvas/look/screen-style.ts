@@ -1,7 +1,7 @@
 // The page look of the Haunted Canvas Screen: one <style> element. The page, stage, Pick view and
 // Paint view rules follow the White_Theme (design.md, "Screen layout"). Colours and font families
 // come from theme.ts only.
-import { FONTS, PALETTE } from "../theme.ts";
+import { FONTS, LOBBY_ART_PATH, PALETTE } from "../theme.ts";
 
 const STYLE_ID = "haunted-canvas-screen-look";
 
@@ -372,6 +372,34 @@ body {
   line-height: 1.2;
   letter-spacing: 6px;
   color: ${PALETTE.text};
+}
+/* The Pick stage with the Lobby_Art. The glass cards keep the lead tint; the header panels are
+   offset by their padding so the title, line and count text stay at the old positions. */
+html:has(.hc-stage-lobby) {
+  background: linear-gradient(${PALETTE.lobbyShade}, ${PALETTE.lobbyShade}), url("${LOBBY_ART_PATH}") center / cover no-repeat fixed;
+}
+.hc-stage.hc-stage-lobby {
+  background: linear-gradient(${PALETTE.lobbyShade}, ${PALETTE.lobbyShade}), url("${LOBBY_ART_PATH}") center / cover no-repeat;
+}
+.hc-stage-lobby .hc-card:not(.lead),
+.hc-stage-lobby .hc-join {
+  background: ${PALETTE.cardGlass};
+}
+.hc-stage-lobby .hc-title,
+.hc-stage-lobby .hc-line,
+.hc-stage-lobby .hc-count {
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: ${PALETTE.headGlass};
+}
+.hc-stage-lobby .hc-title,
+.hc-stage-lobby .hc-line {
+  margin-top: -4px;
+  margin-left: -12px;
+}
+.hc-stage-lobby .hc-count {
+  margin-top: -4px;
+  margin-right: -12px;
 }
 `;
 }

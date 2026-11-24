@@ -109,4 +109,10 @@ describe("Pick view", () => {
     expect(num?.hidden).toBe(false);
     expect(num?.textContent).toBe("7");
   });
+
+  it("puts the Pick stage in the hc-stage-lobby class", () => {
+    const { root } = mount();
+    expect(root.classList.contains("hc-stage")).toBe(true);
+    expect(root.classList.contains("hc-stage-lobby")).toBe(true);
+  });
 });

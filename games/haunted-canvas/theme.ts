@@ -21,7 +21,13 @@ export const PALETTE = {
   shadowNear: "rgba(0, 0, 0, 0.06)",
   shadowFar: "rgba(0, 0, 0, 0.08)",
   sheetShadow: "rgba(0, 0, 0, 0.12)",
+  lobbyShade: "rgba(255, 255, 255, 0.2)",
+  cardGlass: "rgba(255, 255, 255, 0.88)",
+  headGlass: "rgba(255, 255, 255, 0.8)",
 } as const;
+
+/** The Lobby_Art picture behind the Pick stage (served from clients/public). */
+export const LOBBY_ART_PATH = "/lobby/haunted-canvas.jpg";
 
 /** Font family names. `ui` is the White_Theme font (Nunito). */
 export const FONTS = {

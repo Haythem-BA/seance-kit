@@ -31,7 +31,7 @@ The one Correctness Property is covered by the example tests in tasks 2-4, so no
   - Add or update the tests named in the design Testing Strategy for Ghost Run. Keep every existing lobby, end and play test.
   - _Requirements: 1.3, 3.1, 3.2, 3.3, 3.4, 5.1_
 
-- [ ] 4. Haunted Canvas lobby art
+- [x] 4. Haunted Canvas lobby art
   - Add `lobbyShade`, `cardGlass`, `headGlass` to `PALETTE` and the `LOBBY_ART_PATH` export in `games/haunted-canvas/theme.ts`; update the exact key list in `games/haunted-canvas/theme.test.ts`.
   - In `games/haunted-canvas/screen/pick-view.ts`, add the class `hc-stage-lobby` to the Pick stage element.
   - In `games/haunted-canvas/look/screen-style.ts`, add the rules of design section 3. Keep the lead card tint and accent. Keep the text of `.hc-title`, `.hc-line` and `.hc-count` at the old positions.
