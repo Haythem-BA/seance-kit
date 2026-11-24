@@ -48,6 +48,18 @@
         "chatSessionId": "sess_5ac2aba6-e415-411b-9c06-e8d2277c5678",
         "timestamp": 1795555912062
       }
+    ],
+    "5. Checkpoint - front page look": [
+      {
+        "executionId": "b24de820-4a0c-4370-9537-cf7d08a8c380",
+        "chatSessionId": "sess_a019311f-b526-4516-83a0-ac73a41b92a7",
+        "timestamp": 1795556005128
+      },
+      {
+        "executionId": "b24de820-4a0c-4370-9537-cf7d08a8c380",
+        "chatSessionId": "sess_a019311f-b526-4516-83a0-ac73a41b92a7",
+        "timestamp": 1795556018155
+      }
     ]
   }
 }

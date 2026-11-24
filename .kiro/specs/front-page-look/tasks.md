@@ -34,7 +34,7 @@ The one Correctness Property is covered by the example tests in task 2, so no pr
   - Change no file under `games/`.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.5_
 
-- [ ] 5. Checkpoint - front page look
+- [x] 5. Checkpoint - front page look
   - Run `npx tsc --noEmit` and `npx vitest --run` from the workspace root. Both must pass. Run `.kiro/hooks/check.sh` and report each line.
   - _Requirements: 6.3, 6.4_
 
