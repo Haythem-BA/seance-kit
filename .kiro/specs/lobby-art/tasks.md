@@ -14,7 +14,7 @@ The one Correctness Property is covered by the example tests in tasks 2-4, so no
   - Change no other code.
   - _Requirements: 1.1, 1.2_
 
-- [ ] 2. Spirit Board lobby art
+- [x] 2. Spirit Board lobby art
   - Add `lobbyArtShade` to `games/spirit-board/theme.ts` and `LOBBY_ART_PATH` to `games/spirit-board/constants.ts` (design Constants).
   - In `games/spirit-board/screen/screen-frame.ts`, change `LOBBY_PARTS` to `["room","fog","dust","lobby-art"]` and set `lobbyArt: true` on the SceneFrame when the part is present.
   - In `games/spirit-board/screen/draw/draw-room.ts`, give `drawRoom` an optional `art` argument and draw it with Cover plus the Art_Shade, in the order of design section 1.

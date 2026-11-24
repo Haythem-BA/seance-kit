@@ -118,6 +118,11 @@ button:disabled, input:disabled, select:disabled {
   gap: 14px;
   min-width: 0;
 }
+.lobby-left {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--c-overlay-bg);
+}
 .lobby-middle {
   box-sizing: border-box;
   align-items: center;

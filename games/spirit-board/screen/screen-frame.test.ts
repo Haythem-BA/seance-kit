@@ -29,7 +29,7 @@ const input = (now: number, view: HostView, w = 1280, h = 720): FrameInput => ({
 
 describe("scenePartsFor (5.1, 13.3, 14.3 to 14.7, 15.1)", () => {
   it("lists the parts of each Phase", () => {
-    expect([...scenePartsFor("lobby", false)]).toEqual(["room", "fog", "dust", "lobby-candle"]);
+    expect([...scenePartsFor("lobby", false)]).toEqual(["room", "fog", "dust", "lobby-art"]);
     expect(scenePartsFor("playing", false).has("board")).toBe(true);
     expect(scenePartsFor("playing", false).has("ghost")).toBe(false);
     expect(scenePartsFor("won", false).has("ghost")).toBe(true);
@@ -109,7 +109,8 @@ describe("stepFrame", () => {
     const st = stepFrame(initialFrameState(), input(0, playing(s))).state;
     const out = stepFrame(st, input(20, lobby));
     expect(out.state.round).toBeNull();
-    expect(out.scene.lobbyCandle).toBeDefined();
+    expect(out.scene.lobbyArt).toBe(true);
+    expect(out.scene.lobbyCandle).toBeUndefined();
     expect(out.scene.board).toBeUndefined();
     expect(out.dom.lobby?.rows.length).toBe(4);
   });

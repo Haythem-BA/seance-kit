@@ -130,6 +130,17 @@ describe("Lobby style (6.1, 6.5, 6.12)", () => {
     expect(SCREEN_CSS).toMatch(/--option-row-h:\s*\d+px/);
   });
 
+  it("the Lobby_Art panel (.lobby-left) takes its background from the overlayBg Theme variable, with no literal (2.6)", () => {
+    const m = /\.lobby-left \{([^}]*)\}/.exec(SCREEN_CSS);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain("background: var(--c-overlay-bg)");
+    expect(m![1]).toContain("border-radius: 18px");
+    expect(m![1]).toContain("padding: 16px 18px");
+    expect(themeVars()["--c-overlay-bg"]).toBe(THEME.colours.overlayBg);
+    expect(SCREEN_CSS).not.toMatch(/url\(|@import/);
+    expect(SCREEN_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+
   it("the Lobby warnings are muted, not red (6.18)", () => {
     const m = /\.warning, \.server-full, \.join-failed \{([^}]*)\}/.exec(SCREEN_CSS);
     expect(m).not.toBeNull();

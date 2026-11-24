@@ -7,7 +7,7 @@
 // `draw-*.ts` modules, updates the DOM and starts the frame's sounds (Requirements 22.1, 22.2).
 import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
-import { JUMP_SCARE_MS, SCARE_IMAGE_PATH } from "./constants.ts";
+import { JUMP_SCARE_MS, LOBBY_ART_PATH, SCARE_IMAGE_PATH } from "./constants.ts";
 import { drawBoard } from "./screen/draw/draw-board.ts";
 import type { BoardCtx } from "./screen/draw/draw-board.ts";
 import { drawCandle } from "./screen/draw/draw-candle.ts";
@@ -17,6 +17,7 @@ import { drawEnds, drawScare } from "./screen/draw/draw-ends.ts";
 import { drawHeart } from "./screen/draw/draw-heart.ts";
 import { drawPlanchette } from "./screen/draw/draw-planchette.ts";
 import { drawRoom } from "./screen/draw/draw-room.ts";
+import type { RoomCtx } from "./screen/draw/draw-room.ts";
 import { SCREEN_CSS, themeVars } from "./look/look.ts";
 import { loadThemeFonts } from "./look/fonts.ts";
 import { createLobbyView } from "./screen/lobby-view.ts";
@@ -133,23 +134,32 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   let ambience: SoundLoop | null = null;
   let ambienceLevel = 0;
 
-  // The Scare_Image: one same-origin load when the Game_Screen starts; null (the fallback face) until it decodes or if it fails.
+  // The Scare_Image and the Lobby_Art: one same-origin load each when the Game_Screen starts. Each
+  // stays null until it decodes, and stays null if it fails.
   let scareImage: HTMLImageElement | null = null;
+  let lobbyArtImage: HTMLImageElement | null = null;
   const ImageCtor = (win as unknown as { Image?: new () => HTMLImageElement }).Image;
-  if (ImageCtor !== undefined) {
+  const loadPicture = (path: string, onReady: (img: HTMLImageElement) => void): void => {
+    if (ImageCtor === undefined) return;
     try {
       const img = new ImageCtor();
-      img.src = SCARE_IMAGE_PATH;
+      img.src = path;
       img.decode().then(
         () => {
-          if (!disposed) scareImage = img;
+          if (!disposed) onReady(img);
         },
         () => {},
       );
     } catch {
-      // keep the fallback face
+      // keep the fallback (the fallback face, or no picture)
     }
-  }
+  };
+  loadPicture(SCARE_IMAGE_PATH, (img) => {
+    scareImage = img;
+  });
+  loadPicture(LOBBY_ART_PATH, (img) => {
+    lobbyArtImage = img;
+  });
 
   const cancelReports = host.onReport((r) => {
     reports.push(r);
@@ -252,7 +262,8 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const c = ctx as unknown as BoardCtx;
-    drawRoom(c, scene);
+    // The Lobby_Art is passed only after it decoded; drawRoom draws it only in the Lobby.
+    drawRoom(c as unknown as RoomCtx, scene, lobbyArtImage ?? undefined);
     drawBoard(c, scene, { dpr, fontEpoch: fontEpoch() });
     drawPlanchette(c, scene);
     drawRedEdge(c, scene, dpr);

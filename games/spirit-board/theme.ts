@@ -78,6 +78,7 @@ export const THEME = {
     scareHighlight: "#9aa092", // fallback face: brow and nose
     scareEye: "#ffcc88", // fallback face: eye pinprick
     scareDark: "#000000",
+    lobbyArtShade: "#12082659", // deep purple over the Lobby_Art, about 35 %
   },
   fonts: {
     body: "IM Fell English", // normal text

@@ -80,7 +80,7 @@ export type ShellInfo = {
 };
 
 export type ScenePart =
-  | "room" | "fog" | "dust" | "lobby-candle" | "board" | "letters" | "planchette" | "heart"
+  | "room" | "fog" | "dust" | "lobby-art" | "lobby-candle" | "board" | "letters" | "planchette" | "heart"
   | "candle" | "cost-text" | "cracks" | "wood-face" | "red-edge" | "blackout" | "ghost"
   | "won-text" | "ghost-name" | "lost-text" | "wick-ember" | "lost-smoke" | "scare";
 
@@ -153,6 +153,7 @@ export type SceneFrame = {
   room?: { colour: string };
   fog?: { offset: number; opacity: number };
   dust?: readonly { x: number; y: number; alpha: number }[];
+  lobbyArt?: true; // the Lobby_Art: drawn behind the Lobby_Candle and the Fog (Lobby only)
   lobbyCandle?: CandleLook & { base: { x: number; y: number }; scale: number };
   board?: { box: Box; colour: string; ornament: string; shade?: string }; // `ornament`: moon and divider colour
   letters?: readonly LetterLook[];
@@ -215,7 +216,7 @@ export type FrameOut = {
 
 // ---- parts of each Phase ----
 
-const LOBBY_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>(["room", "fog", "dust", "lobby-candle"]);
+const LOBBY_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>(["room", "fog", "dust", "lobby-art"]);
 const PLAYING_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
   "room", "fog", "dust", "board", "letters", "planchette", "heart", "candle", "cost-text", "cracks",
   "wood-face", "red-edge", "blackout",
@@ -523,6 +524,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     // The motes cross the whole window height, from the bottom edge to the top edge.
     scene.dust = dustMotes(now, k > 0 ? layout.win.h / k : undefined).map((m) => ({ x: m.x * layout.win.w, y: layout.win.h - m.y * k, alpha: m.alpha }));
   }
+  if (parts.has("lobby-art")) scene.lobbyArt = true;
   if (parts.has("lobby-candle")) {
     scene.lobbyCandle = { ...candleLook(cycles, drawnI, now), base: lobbyPlace.base, scale: lobbyPlace.scale };
   }

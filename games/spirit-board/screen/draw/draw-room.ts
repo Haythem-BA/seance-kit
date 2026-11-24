@@ -1,5 +1,6 @@
-// Canvas drawing of the room (Requirements 7.1, 7.6, 7.7, 14.3): the room colour, the Fog, the
-// Dust_Motes, the Board_Light and, in the Lobby, the Lobby_Candle. It draws only what the
+// Canvas drawing of the room (Requirements 7.1, 7.6, 7.7, 14.3): the room colour, in the Lobby the
+// Lobby_Art under the Art_Shade, the Fog, the Dust_Motes, the Board_Light and, in the Lobby, the
+// Lobby_Candle. It draws only what the
 // `SceneFrame` holds, reads colours from `THEME`, and reads no clock, state or random source.
 import { blend } from "../../look/blend.ts";
 import { drawCandle, drawFlameLook } from "./draw-candle.ts";
@@ -108,12 +109,37 @@ function drawLobbyCandle(ctx: Ctx2D, scene: SceneFrame, c: NonNullable<SceneFram
   drawFlameLook(ctx, c, c.base.x, wickY, k);
 }
 
+/** The part of a 2D canvas context the room drawing uses: the shared part plus `drawImage` for the Lobby_Art. */
+export type RoomCtx = Ctx2D & Pick<CanvasRenderingContext2D, "drawImage">;
+
+/** The Lobby_Art picture once it has decoded: its natural size is what the Cover maths reads. */
+export type ArtImage = CanvasImageSource & { naturalWidth: number; naturalHeight: number };
+
+/**
+ * Cover: the picture scaled up until it fills `w` x `h`, centred, the overflow cut off.
+ * Returns the draw box in CSS pixels. A picture with no size gives a zero-size box.
+ */
+export function coverBox(w: number, h: number, iw: number, ih: number): { x: number; y: number; w: number; h: number } {
+  if (!(iw > 0) || !(ih > 0) || !(w > 0) || !(h > 0)) return { x: 0, y: 0, w: 0, h: 0 };
+  const s = Math.max(w / iw, h / ih);
+  const dw = iw * s;
+  const dh = ih * s;
+  return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh };
+}
+
 /** Draws the room parts of this frame, back to front. Draws nothing for a part the frame lacks. */
-export function drawRoom(ctx: Ctx2D, scene: SceneFrame): void {
+export function drawRoom(ctx: RoomCtx, scene: SceneFrame, art?: ArtImage): void {
   const { w, h } = scene.layout.win;
   ctx.save();
   if (scene.room !== undefined) {
     ctx.fillStyle = scene.room.colour;
+    ctx.fillRect(0, 0, w, h);
+  }
+  // Lobby_Art: the picture with Cover, then the Art_Shade over the whole window (design section 1).
+  if (scene.lobbyArt === true && art !== undefined) {
+    const b = coverBox(w, h, art.naturalWidth, art.naturalHeight);
+    ctx.drawImage(art, b.x, b.y, b.w, b.h);
+    ctx.fillStyle = THEME.colours.lobbyArtShade;
     ctx.fillRect(0, 0, w, h);
   }
   // Frenzy_Tint: a function of the Drawn_Intensity only, so it never pulses.
