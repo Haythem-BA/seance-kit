@@ -27,7 +27,7 @@ The one Correctness Property is covered by the example tests in task 2, so no pr
   - Rewrite `tests/picker-look.test.ts` to the design Testing Strategy: drop the THEME copy check and the `games/spirit-board/theme.ts` import; add the Kit_Colours, font, no-`@media`, no-external-URL, `PLAYERS_TEXT` vs `MAX_PLAYERS`, Tile_Image size and font licence checks; keep the image `url()` and no-`games/` import checks.
   - _Requirements: 1.1, 1.2, 1.3, 1.7, 2.6, 2.7, 3.1, 3.3, 4.2, 6.2, 6.3, 6.4, 6.5_
 
-- [ ] 4. Ready_Steps on the phone
+- [x] 4. Ready_Steps on the phone
   - Add `clients/phone/ready-steps.ts` with `READY_LEAD`, `READY_STEPS` and `renderReadySteps(doc)` as in design.md section 3, with the inline styles listed there.
   - In `clients/phone/shell.ts`, append `renderReadySteps(doc)` to the Start_View after the optional `joinHeader` and before `startBtn`. Change nothing else in the shell: not the button text, not the click handlers, not `startTap()`.
   - Add `clients/phone/ready-steps.test.ts`, and update the Start_View children tests in `clients/phone/shell.test.ts` to the design Testing Strategy. Keep the test that a section click without `joinHeader` does nothing.

@@ -24,6 +24,7 @@ import type { Mute } from "../../kit/outputs/mute.ts";
 import { mountMuteToggle } from "./mute-toggle.ts";
 import type { MuteToggle } from "./mute-toggle.ts";
 import { createUprightNote } from "./upright-note.ts";
+import { renderReadySteps } from "./ready-steps.ts";
 
 export const TOKEN_PREFIX = "seance-tok-";
 export const START_TEXT = "Touch to start";
@@ -305,6 +306,7 @@ export function startPhoneShell(opts: {
     sections.start.className = "start-view";
     sections.start.append(opts.joinHeader(doc));
   }
+  sections.start.append(renderReadySteps(doc));
   sections.start.append(startBtn);
 
   // Joining view

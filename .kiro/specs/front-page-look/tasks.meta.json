@@ -36,6 +36,18 @@
         "chatSessionId": "sess_d25c4d7b-c89d-4341-950b-1074c8132f70",
         "timestamp": 1795555733097
       }
+    ],
+    "4. Ready_Steps on the phone": [
+      {
+        "executionId": "ce99cff0-7332-4d12-84bf-cfe01e0f7987",
+        "chatSessionId": "sess_5ac2aba6-e415-411b-9c06-e8d2277c5678",
+        "timestamp": 1795555840640
+      },
+      {
+        "executionId": "ce99cff0-7332-4d12-84bf-cfe01e0f7987",
+        "chatSessionId": "sess_5ac2aba6-e415-411b-9c06-e8d2277c5678",
+        "timestamp": 1795555912062
+      }
     ]
   }
 }

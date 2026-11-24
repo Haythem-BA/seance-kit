@@ -357,8 +357,9 @@ describe("startPhoneShell", () => {
     });
     const start = h.sections[0]!;
     expect(start.className).toBe("start-view");
-    expect(start.children[0]!.tagName).toBe("HEADER");
-    expect(start.children[1]).toBe(h.startBtn);
+    expect(start.children.map((c) => c.tagName)).toEqual(["HEADER", "DIV", "BUTTON"]);
+    expect(start.children[1]!.className).toBe("ready-steps");
+    expect(start.children[2]).toBe(h.startBtn);
     expect(h.getParts()).toBeNull();
     start.fire("click", { target: header });
     await vi.advanceTimersByTimeAsync(0);
@@ -375,7 +376,9 @@ describe("startPhoneShell", () => {
     const h = boot({});
     const start = h.sections[0]!;
     expect(start.className).toBe("");
-    expect(start.children).toEqual([h.startBtn]);
+    expect(start.children.map((c) => c.tagName)).toEqual(["DIV", "BUTTON"]);
+    expect(start.children[0]!.className).toBe("ready-steps");
+    expect(start.children[1]).toBe(h.startBtn);
     start.fire("click", {});
     await vi.advanceTimersByTimeAsync(0);
     expect(h.getParts()).toBeNull();
