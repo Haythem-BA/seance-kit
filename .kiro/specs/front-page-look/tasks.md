@@ -21,7 +21,7 @@ The one Correctness Property is covered by the example tests in task 2, so no pr
   - Update `clients/picker/games.test.ts` and `clients/picker/picker.test.ts` to the design Testing Strategy. Keep every old behaviour test that still applies (links, coming soon, live with no href, fourth entry).
   - _Requirements: 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 3.2, 4.1, 6.1, 6.2, 6.5_
 
-- [ ] 3. Picker CSS and look test
+- [x] 3. Picker CSS and look test
   - Rewrite `clients/picker/picker.css` to design.md section 2: Kit_Colours properties, Fredoka `@font-face`, background, logo, shelf, card, hover/focus lift, foot, pill, fun tip. Remove the IM Fell `@font-face` rules and the old colour properties from this file. Do not delete any font file.
   - Use no `@media` rule and no `url()` to an image file.
   - Rewrite `tests/picker-look.test.ts` to the design Testing Strategy: drop the THEME copy check and the `games/spirit-board/theme.ts` import; add the Kit_Colours, font, no-`@media`, no-external-URL, `PLAYERS_TEXT` vs `MAX_PLAYERS`, Tile_Image size and font licence checks; keep the image `url()` and no-`games/` import checks.

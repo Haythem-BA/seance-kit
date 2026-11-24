@@ -1,30 +1,27 @@
-/* Picker page styles. This file imports nothing. The colour values below are
-   copies of THEME.colours in games/spirit-board/theme.ts (see the look test in
-   tests/picker-look.test.ts, which fails if a copy drifts). */
+/* Picker page styles. This file imports nothing. The Kit_Colours below are
+   written once each here; every other rule reads them with var(). The Kit_Font
+   is the Fredoka variable font shipped in clients/public/fonts/. */
 
 @font-face {
-  font-family: "IM Fell English";
-  src: url("/fonts/IMFeENrm28P.ttf") format("truetype");
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IM Fell English SC";
-  src: url("/fonts/IMFeENsc28P.ttf") format("truetype");
+  font-family: "Fredoka";
+  src: url("/fonts/Fredoka-Variable.ttf") format("truetype");
+  font-weight: 300 700;
   font-display: swap;
 }
 
 :root {
-  --room: #07060a;
-  --cream: #eadfc4;
-  --gold: #d9b86a;
-  --gold-bright: #f2d58a;
-  --brass: #a8833f;
-  --wood: #2a1a10;
-  --muted: #9a8f7c;
+  --night: #1b1038;
+  --night-high: #2d1a5c;
+  --tile: #2a1d4f;
+  --tile-foot: #221640;
+  --pumpkin: #ff8a2a;
+  --pumpkin-dark: #d9621a;
+  --slime: #8cf06a;
+  --ghost: #f4f0ff;
+  --ghost-dim: #c9bfe8;
+  --moon: #f3d98a;
 
-  --font-body: "IM Fell English", Palatino, Georgia, serif;
-  --font-caps: "IM Fell English SC", Palatino, Georgia, serif;
+  --font: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
 }
 
 * {
@@ -33,91 +30,166 @@
 
 body {
   margin: 0;
-  background: var(--room);
-  color: var(--cream);
-  font-family: var(--font-body);
+  background:
+    radial-gradient(ellipse at 85% -10%, color-mix(in srgb, var(--moon) 35%, transparent), transparent 45%),
+    linear-gradient(180deg, var(--night-high), var(--night));
+  background-attachment: fixed;
+  min-height: 100vh;
+  color: var(--ghost);
+  font-family: var(--font);
 }
 
 #app {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 520px;
+  gap: 20px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 16px;
+  padding: clamp(16px, 4vw, 48px);
 }
 
-.title {
+/* Logo row */
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo svg {
+  flex: none;
+  width: clamp(48px, 7vw, 84px);
+  height: clamp(48px, 7vw, 84px);
+  filter: drop-shadow(0 0 12px #fff6);
+}
+
+.logo h1 {
   margin: 0;
-  color: var(--gold);
-  font-family: var(--font-caps);
-  font-size: 28px;
-  font-weight: normal;
+  font-size: clamp(34px, 5.5vw, 64px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kit {
+  color: var(--pumpkin);
+}
+
+.tag {
+  margin: 6px 0 0;
+  color: var(--ghost-dim);
+  font-size: clamp(16px, 2vw, 24px);
+  font-weight: 500;
+}
+
+.shelf-title {
+  margin: 0;
+  color: var(--ghost-dim);
+  font-size: clamp(14px, 1.8vw, 22px);
+  font-weight: 600;
   letter-spacing: 0.08em;
-  text-align: center;
   text-transform: uppercase;
 }
 
+/* Shelf of Tiles. Flex-wrap with clamp() and no media query: two cards per row
+   on a phone width, three on one row at 1280 px. */
+
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(12px, 2.5vw, 32px);
+}
+
 .card {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  column-gap: 12px;
-  align-content: center;
-  align-items: center;
-  width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 140px;
+  max-width: 300px;
   min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--brass);
-  background: var(--wood);
-  color: var(--cream);
-  font-family: var(--font-body);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--tile);
+  box-shadow: 0 10px 30px #0006, inset 0 0 0 2px #ffffff14;
+  color: var(--ghost);
   text-decoration: none;
-  overflow-wrap: anywhere;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-live:hover,
+.card-live:focus-visible {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow:
+    0 16px 40px #0008,
+    0 0 0 4px var(--pumpkin),
+    0 0 30px color-mix(in srgb, var(--pumpkin) 40%, transparent);
+  outline: none;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.body {
+  flex: 1;
+  padding: 12px 14px 8px;
 }
 
 .card h2 {
   margin: 0;
-  color: var(--gold);
-  font-family: var(--font-caps);
-  font-size: 20px;
-  font-weight: normal;
-  letter-spacing: 0.04em;
+  font-size: clamp(18px, 2.2vw, 28px);
+  font-weight: 600;
 }
 
-.card p {
+.line {
   margin: 4px 0 0;
-  font-size: 16px;
-  line-height: 1.3;
+  color: var(--ghost-dim);
+  font-size: clamp(13px, 1.4vw, 18px);
 }
 
-.card h2,
-.card p {
-  grid-column: 2;
-  min-width: 0;
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 8px clamp(10px, 1.2vw, 14px);
+  background: var(--tile-foot);
+  white-space: nowrap;
+  color: var(--ghost-dim);
+  font-size: clamp(12px, 1.3vw, 16px);
+  font-weight: 500;
 }
 
-.picture {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  width: 56px;
-  height: 56px;
+.play {
+  padding: 4px clamp(10px, 1.2vw, 14px);
+  border-radius: 999px;
+  background: var(--pumpkin);
+  color: #2a1300;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--pumpkin-dark);
 }
 
-.picture svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.card-live:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 2px;
-}
-
-.card-soon .status {
-  color: var(--muted);
-  font-size: 14px;
-  letter-spacing: 0.04em;
+.status {
   text-transform: uppercase;
+}
+
+/* Fun_Tip */
+
+.fun-tip {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border: 2px dashed #ffffff30;
+  border-radius: 16px;
+  background: #ffffff12;
+  color: var(--ghost);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.fun-tip b {
+  color: var(--slime);
+  font-weight: 600;
 }
