@@ -12,6 +12,18 @@
         "chatSessionId": "sess_b689dcd4-b1a7-4085-89b2-fba09c9de8bb",
         "timestamp": 1795555284851
       }
+    ],
+    "2. Picker data and DOM": [
+      {
+        "executionId": "054914e8-493e-43d1-a148-1ba2282b983c",
+        "chatSessionId": "sess_fc620e2c-a24d-46c1-9ed3-9ed0bef18b5f",
+        "timestamp": 1795555351839
+      },
+      {
+        "executionId": "054914e8-493e-43d1-a148-1ba2282b983c",
+        "chatSessionId": "sess_fc620e2c-a24d-46c1-9ed3-9ed0bef18b5f",
+        "timestamp": 1795555465147
+      }
     ]
   }
 }

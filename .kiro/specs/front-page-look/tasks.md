@@ -14,7 +14,7 @@ The one Correctness Property is covered by the example tests in task 2, so no pr
   - Change no code and no test in this task.
   - _Requirements: 3.1, 3.3, 3.4_
 
-- [ ] 2. Picker data and DOM
+- [x] 2. Picker data and DOM
   - In `clients/picker/games.ts`, replace the `picture` field with `image` (type and all three entries), set to `/tiles/<id>.jpg`. Keep id, name, line, status, href and order. Remove the SVG strings.
   - In `clients/picker/picker.ts`, render the DOM in design.md "Components and Interfaces" section 1: logo row with the ghost SVG and `h1` "Séance Kit" (with `span.kit`), `.tag`, `.shelf-title`, `.shelf` with one Tile per entry, then `p.fun-tip`. Export the constants in the design Constants table. Keep the Live_Tile and Coming_Soon_Tile rules (tags, classes, `aria-disabled`, no tab stop).
   - Do not change `clients/picker/main.ts` or `index.html`.
