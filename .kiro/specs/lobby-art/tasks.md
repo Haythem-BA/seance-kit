@@ -8,7 +8,7 @@ The one Correctness Property is covered by the example tests in tasks 2-4, so no
 
 ## Tasks
 
-- [ ] 1. Lobby pictures
+- [x] 1. Lobby pictures
   - Make the three Lobby_Art files with the `sips` commands in design.md "Asset preparation". Check each is 1376 x 768 (`sips -g pixelWidth -g pixelHeight`) and at most 250 KB. If a source file is missing, stop and say so; do not make a picture another way.
   - Add `tests/lobby-art-files.test.ts` as in the design Testing Strategy (exists, at most 250 KB, starts with `FF D8 FF`).
   - Change no other code.
