@@ -38,7 +38,7 @@ The one Correctness Property is covered by the example tests in tasks 2-4, so no
   - Add or update the tests named in the design Testing Strategy for Haunted Canvas. The paint view must not get `hc-stage-lobby`.
   - _Requirements: 1.3, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.4_
 
-- [ ] 5. Checkpoint - lobby art
+- [x] 5. Checkpoint - lobby art
   - Run `npx tsc --noEmit` and `npx vitest --run` from the workspace root. Both must pass.
   - _Requirements: 5.2, 5.3_
 
