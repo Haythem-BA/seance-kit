@@ -34,7 +34,7 @@ Every game imports only from its own folder and the allowed kit folders (ghost-r
 | `games/ghost-run/screen/stage.ts` | DOM | `createStage(doc, opts?: { art?: { path: string; shade: string } })`. With `art`, the background is the shade over the picture with Cover; without it, the denim dots as today. |
 | `games/ghost-run/screen/lobby-view.ts` | DOM | Calls `createStage(doc, { art: LOBBY_ART })`. Nothing else moves. |
 | `games/ghost-run/look/look.ts` + `games/ghost-run/screen.ts` | style | `pageStyleText()` adds `html.gr-lobby { background: <shade over picture, Cover, fixed> }`; `screen.ts` adds the class `gr-lobby` to `document.documentElement` while the phase is lobby and removes it otherwise. |
-| `games/haunted-canvas/theme.ts` | theme | `PALETTE.lobbyShade: "rgba(255, 255, 255, 0.2)"`, `PALETTE.cardGlass: "rgba(255, 255, 255, 0.88)"`, `PALETTE.headGlass: "rgba(255, 255, 255, 0.8)"`; new export `LOBBY_ART_PATH = "/lobby/haunted-canvas.jpg"`. |
+| `games/haunted-canvas/theme.ts` | theme | `PALETTE.lobbyShade: "rgba(255, 255, 255, 0.2)"`, `PALETTE.cardGlass: "rgba(255, 255, 255, 0.88)"`, `PALETTE.headGlass: "rgba(255, 255, 255, 0.8)"`; new export `LOBBY_ART_PATH = "/lobby/haunted-canvas.jpg"`. | (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the values are now `lobbyShade` `rgba(18, 8, 38, 0.35)`, `cardGlass` and `headGlass` `rgba(42, 29, 79, 0.92)`.)
 | `games/haunted-canvas/screen/pick-view.ts` | DOM | The Pick stage element gets the extra class `hc-stage-lobby`. |
 | `games/haunted-canvas/look/screen-style.ts` | style | Rules for `.hc-stage-lobby`, `html:has(.hc-stage-lobby)`, and the glass cards and header panels (section 3). |
 | tests | test | See Testing Strategy. |
@@ -79,7 +79,7 @@ The panel padding must not move the text: offset each of the three by its paddin
 | `THEME.colours.lobbyArtShade` | "#12082659" | games/spirit-board/theme.ts |
 | `LOBBY_ART` | { path: "/lobby/ghost-run.jpg", shade: "#12082673" } | games/ghost-run/theme.ts |
 | `LOBBY_ART_PATH` | "/lobby/haunted-canvas.jpg" | games/haunted-canvas/theme.ts |
-| `PALETTE.lobbyShade` / `cardGlass` / `headGlass` | rgba(255, 255, 255, 0.2) / 0.88 / 0.8 | games/haunted-canvas/theme.ts |
+| `PALETTE.lobbyShade` / `cardGlass` / `headGlass` | rgba(255, 255, 255, 0.2) / 0.88 / 0.8 | games/haunted-canvas/theme.ts | (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the values are now `rgba(18, 8, 38, 0.35)` / `rgba(42, 29, 79, 0.92)` / `rgba(42, 29, 79, 0.92)`.)
 
 ## Asset preparation (requirement 1)
 
@@ -107,7 +107,7 @@ These properties are covered by the fixed example tests in tasks 2-4 and 6 (scen
 ## Error Handling
 
 - Spirit Board: if the image fails to load or decode, no art is passed and the lobby draws room fill, Fog and Dust.
-- Ghost Run and Haunted Canvas: if the image fails, the CSS layers show the shade over the colour below it (page colour); text stays readable because cards and panels have their own backgrounds.
+- Ghost Run and Haunted Canvas: if the image fails, the CSS layers show the shade over the colour below it (page colour); text stays readable because cards and panels have their own backgrounds. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the Haunted Canvas page colour is now purple `#1b1038`, and cards and panels are dark glass.)
 
 ## Testing Strategy
 

@@ -7,7 +7,7 @@ This spec gives the Screen lobby of each game a full-screen picture in the same 
 1. Three Lobby_Art pictures are added to the repo, one per game.
 2. Spirit Board: in the lobby only, the Lobby_Art replaces the dark room and the Lobby_Candle. The Fog and Dust stay on top. The left column sits on a soft dark panel.
 3. Ghost Run: the Lobby_Art fills the whole window behind the lobby stage. The seats, QR card and text do not move.
-4. Haunted Canvas: the Lobby_Art fills the window behind the Pick view. The cards stay light, and the title, subtitle and vote status sit on soft light panels.
+4. Haunted Canvas: the Lobby_Art fills the window behind the Pick view. The cards stay light, and the title, subtitle and vote status sit on soft light panels. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the cards and the header panels are now dark kit glass, and the shade is dark.)
 
 Only the lobby changes. The play views, end views and phones of all three games do not change. The look was agreed with the user from an in-browser test on 2026-11-24.
 
@@ -70,8 +70,8 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 
 1. WHILE the HC_Pick is shown, THE stage SHALL have the extra class `hc-stage-lobby` and a transparent background, so the page Art_Shade `PALETTE.lobbyShade` and Lobby_Art (criterion 2) show through it. (Changed 2026-11-25: same seam fix as Requirement 3.1.)
 2. WHILE the HC_Pick is shown, THE page (`html`) SHALL show the same Art_Shade and Lobby_Art with Cover, so no plain band shows round the stage.
-3. WHILE the HC_Pick is shown, every `.hc-card` and the `.hc-join` card SHALL have the background `PALETTE.cardGlass`; the lead card keeps its tint and accent.
-4. WHILE the HC_Pick is shown, `.hc-title`, `.hc-line` and `.hc-count` SHALL each sit on a `PALETTE.headGlass` panel with rounded corners and inner padding, and keep their positions.
+3. WHILE the HC_Pick is shown, every `.hc-card` and the `.hc-join` card SHALL have the background `PALETTE.cardGlass`; the lead card keeps its tint and accent. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: `cardGlass` is now dark `rgba(42, 29, 79, 0.92)`; the lead card has a moon ring and tint `#3b2c6e`.)
+4. WHILE the HC_Pick is shown, `.hc-title`, `.hc-line` and `.hc-count` SHALL each sit on a `PALETTE.headGlass` panel with rounded corners and inner padding, and keep their positions. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: `headGlass` is now dark `rgba(42, 29, 79, 0.92)`.)
 5. THE paint view SHALL look exactly as before this spec.
 6. THE Lobby_Art SHALL be drawn once, by the page, so the picture has no seam or break at the stage edges at any window size.
 

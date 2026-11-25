@@ -109,9 +109,9 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - [x] 9. White theme tokens and font
   - [x] 9.1 Add the White_Theme tokens and the Nunito font
     - In `games/haunted-canvas/theme.ts`, add the `PALETTE` keys of the design section "White_Theme" next to the look A keys (keep the look A keys and `FONTS.body`, `FONTS.caps` until task 11.5, so the style files still compile). Add `FONTS.ui = "Nunito"`. Change the top comment to the White_Theme.
-    - Replace `look/fonts.ts`: `FONT_CSS_URL` and `ensureFonts(doc)` add one `<link rel="stylesheet" id="hc-font-link">` to `<head>`; a second call adds no second link. Remove the IM Fell English loading. `ensureFonts` keeps returning a promise that always resolves.
+    - Replace `look/fonts.ts`: `FONT_CSS_URL` and `ensureFonts(doc)` add one `<link rel="stylesheet" id="hc-font-link">` to `<head>`; a second call adds no second link. Remove the IM Fell English loading. `ensureFonts` keeps returning a promise that always resolves. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: `look/fonts.ts` now loads the repo Fredoka file with FontFace, not Google Fonts.)
     - In `clients/haunted-canvas/index.html` and `clients/haunted-canvas/phone/index.html`, set the body background to `#ffffff`.
-    - Test in a new `games/haunted-canvas/theme.test.ts`: `PALETTE.accent` is `#f08a24`, `tint` `#fff4e8`, `text` `#1d1d1f`, `muted` `#6e6e78`, `card` `#f6f6f8`, `paintBg` `#f2f2f5`; `FONTS.ui` is `"Nunito"`; every `PALETTE` value is `#rrggbb` or `rgba(…)` (9.2, 9.3)
+    - Test in a new `games/haunted-canvas/theme.test.ts`: `PALETTE.accent` is `#f08a24`, `tint` `#fff4e8`, `text` `#1d1d1f`, `muted` `#6e6e78`, `card` `#f6f6f8`, `paintBg` `#f2f2f5`; `FONTS.ui` is `"Nunito"`; every `PALETTE` value is `#rrggbb` or `rgba(…)` (9.2, 9.3) (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the PALETTE values and `FONTS.ui` are now the kit look values and Fredoka.)
     - _Requirements: 9.2, 9.3_
 
 - [x] 10. Screen views in the White_Theme
@@ -169,7 +169,7 @@ All code follows the steering: no enums, namespaces or parameter properties; `im
 - **No tasks.meta.json.** The only property test is optional.
 - **Look is checked in Chrome.** jsdom has no layout, so sizes and fits (3.4, 5.8) are checked against the mockups after each look task.
 - **Screen smoothing kept (user, 2026-11-23).** A test without the screen smoothing felt only a little smoother, so the user chose to keep it simple and follow `realtime.md` "Screen side". Task 8.1 (remove the smoothing) was built, then reverted (commit 103b8f8), and is taken out of the plan.
-- **White theme (user, 2026-11-23).** The user chose the simple white theme on 2026-11-23. Groups 9 to 11 change the look one view per task. The look A keys stay in `theme.ts` until task 11.5, so each task compiles.
+- **White theme (user, 2026-11-23).** The user chose the simple white theme on 2026-11-23. Groups 9 to 11 change the look one view per task. The look A keys stay in `theme.ts` until task 11.5, so each task compiles. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the look is now the kit look.)
 - **Join view without a shell change.** Task 11.4 uses the shell's existing `joinHeader` option and CSS only.
 
 ## Task Dependency Graph

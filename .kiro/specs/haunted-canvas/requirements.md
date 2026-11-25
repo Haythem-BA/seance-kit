@@ -6,7 +6,7 @@ Haunted Canvas is a new game where everyone paints one picture together. The pla
 
 There is no winner, no round and no timer while painting. The screen has "New picture" (back to the vote) and "Clear all". Players can join at any time.
 
-The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` and shown as a live game in the game picker. It uses the simple White_Theme (white pages, dark text, grey cards, orange accent, the Nunito font) from the mockups W_Pick, W_Paint, W_PhoneJoin, W_PhoneVote, W_PhonePaint and W_PhoneSettings. The White_Theme replaces look A for this game only (Requirement 9).
+The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` and shown as a live game in the game picker. It uses the simple White_Theme (white pages, dark text, grey cards, orange accent, the Nunito font) from the mockups W_Pick, W_Paint, W_PhoneJoin, W_PhoneVote, W_PhonePaint and W_PhoneSettings. The White_Theme replaces look A for this game only (Requirement 9). (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the game now uses the purple kit night, with only the canvas as white paper with an ink outline, the Fredoka font, pumpkin for main actions and moon for state.)
 
 ## Glossary
 
@@ -24,7 +24,7 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 - **Player_Dot**: The mark of one player on the canvas: a filled circle while painting, a hollow ring while only pointing, with the player's name under it.
 - **Paint_Layer**: The pixels that the players have painted on the canvas. The outline is drawn above it.
 - **Settings_Sheet**: The phone sheet "Your brush" with Speed and Size.
-- **White_Theme**: The look of this game: the colours and the font in `games/haunted-canvas/theme.ts`, copied from the W_ mockups. Accent orange `#f08a24` with tint `#fff4e8`.
+- **White_Theme**: The look of this game: the colours and the font in `games/haunted-canvas/theme.ts`, copied from the W_ mockups. Accent orange `#f08a24` with tint `#fff4e8`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the PALETTE now holds the kit look: page `#1b1038`, canvas paper `#ffffff`, text ghost-white `#f4f0ff`, pumpkin `#ff8a24`, moon `#f3d98a`, tile tint `#3b2c6e`, ink `#2a1300`.)
 - **Join_Header**: The game's header above the shell's join form (logo, title, room line, heading, line, motion note). The page entry gives it to the Phone_Shell with the `joinHeader` option of `startPhoneShell`.
 
 ## Requirements
@@ -48,7 +48,7 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 
 1. WHEN the Canvas_Screen starts, THE Canvas_Host SHALL be in Phase `"vote"`, SHALL broadcast a Picture_Vote, and THE Canvas_Screen SHALL show the Pick view: the title "Haunted Canvas", the line "Vote on your phone. The picture with the most votes opens.", a grid of the 7 Picture cards, and a card with "Scan to join", the QR code and the Room_Code.
 2. WHEN a player's `vote` event for the open Picture_Vote arrives, THE Canvas_Host SHALL count it as that player's vote, replacing any earlier vote of the same player, and THE Pick view SHALL show one dot in that player's Brush colour on the voted card.
-3. THE Pick view SHALL mark the card or cards with the most votes with the orange border and the orange tint, and SHALL show "Voting ends in" and the whole seconds left once the Vote_Time runs. Before the first vote it SHALL show "Waiting for a vote" and no number.
+3. THE Pick view SHALL mark the card or cards with the most votes with the orange border and the orange tint, and SHALL show "Voting ends in" and the whole seconds left once the Vote_Time runs. Before the first vote it SHALL show "Waiting for a vote" and no number. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the lead card has a moon ring and the lighter tile tint `#3b2c6e`.)
 4. WHEN the Vote_Time ends, OR every connected player has a counted vote, THE Canvas_Host SHALL close the Picture_Vote, choose the Picture with the most votes, and go to Phase `"paint"`. IF two or more Pictures share the most votes, THEN THE Canvas_Host SHALL choose one of them with its random source.
 5. WHILE the Vote_Time runs, THE Canvas_Host SHALL broadcast the whole seconds left once per second, so the phones can show it.
 6. THE Canvas_Host SHALL ignore a `vote` event with a wrong vote id or a Choice index outside 0 to 6.
@@ -60,7 +60,7 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 #### Acceptance Criteria
 
 1. WHEN the Canvas_Phone receives a Picture_Vote, THE Canvas_Phone SHALL show the Vote view: the label "<name> · vote", the title "Pick a picture", the line "You can change your vote until time runs out.", and a two-column grid of 7 cards, each with its outline picture and its name.
-2. WHEN the player taps a card, THE Canvas_Phone SHALL send the kit `vote` event for it through the kit Vote_Input, and the card SHALL show as marked (orange border and tint, `aria-pressed="true"`) once the send was `"sent"`. A tap on another card SHALL move the mark.
+2. WHEN the player taps a card, THE Canvas_Phone SHALL send the kit `vote` event for it through the kit Vote_Input, and the card SHALL show as marked (orange border and tint, `aria-pressed="true"`) once the send was `"sent"`. A tap on another card SHALL move the mark. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the marked card has a moon ring and the lighter tile tint `#3b2c6e`.)
 3. THE Vote view SHALL show "Your vote:" with the marked Picture name, and "Ends in" with the seconds left while the screen sends them.
 4. THE Vote view cards SHALL be at least 44 × 44 CSS pixels, and the grid SHALL fit without a sideways scroll at page widths of 320 and 390 CSS pixels in portrait.
 
@@ -70,8 +70,8 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 
 #### Acceptance Criteria
 
-1. WHILE the Phase is `"paint"`, THE Canvas_Screen SHALL show the Paint view: a white canvas card on the left with the chosen Picture's outline drawn above the Paint_Layer, and a side column with "Painting" and the Picture name, the player list, the hint "Point your phone like a TV remote. Hold your thumb down to paint.", the buttons "New picture" and "Clear all", and the QR code with "Join anytime" and the Room_Code.
-2. FOR EACH connected player with a valid Brush_Input, THE Canvas_Screen SHALL draw a Player_Dot at the Brush Point_Value mapped onto the canvas: filled in the Brush colour with a white ring and a thin dark edge while down, a white dot with a ring in the Brush colour while not down, sized by the Brush size, with the player's name in a dark pill under it.
+1. WHILE the Phase is `"paint"`, THE Canvas_Screen SHALL show the Paint view: a white canvas card on the left with the chosen Picture's outline drawn above the Paint_Layer, and a side column with "Painting" and the Picture name, the player list, the hint "Point your phone like a TV remote. Hold your thumb down to paint.", the buttons "New picture" and "Clear all", and the QR code with "Join anytime" and the Room_Code. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the white canvas card now has a 5 px ink `#2a1300` outline and a flat shadow on the purple page.)
+2. FOR EACH connected player with a valid Brush_Input, THE Canvas_Screen SHALL draw a Player_Dot at the Brush Point_Value mapped onto the canvas: filled in the Brush colour with a white ring and a thin dark edge while down, a white dot with a ring in the Brush colour while not down, sized by the Brush size, with the player's name in a dark pill under it. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the thin edge is ink `#2a1300`, and the name pill is white text on ink.)
 3. WHILE a player's Brush is down in two following frames, THE Canvas_Screen SHALL paint a round line in the Brush colour and size on the Paint_Layer from the earlier drawn position to the new one.
 4. THE Canvas_Screen SHALL move each drawn Player_Dot part of the way toward its latest Point_Value on each animation frame, and SHALL NOT jump straight to it (`realtime.md`, "Screen side").
 5. THE player list SHALL show, for each connected player, a colour swatch sized by the Brush size, the name, and "painting" while down or "pointing" while not down.
@@ -98,8 +98,8 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 #### Acceptance Criteria
 
 1. WHEN the player taps the gear button, THE Canvas_Phone SHALL show the Settings_Sheet over the Paint view with the title "Your brush", a preview dot, the summary text (for example "Medium brush · Normal speed"), a Speed group (Slow, Normal, Fast) with the hint "How far your dot moves when you turn the phone.", a Size group (Small, Medium, Big), and a "Done" button.
-2. WHEN the player taps a Speed option, THE Canvas_Phone SHALL call `setSpeed` of the Point_Input with it and mark it. The default SHALL be Normal.
-3. WHEN the player taps a Size option, THE Canvas_Phone SHALL make it the Brush size, mark it and send it in the next Brush_Input. The default SHALL be Medium.
+2. WHEN the player taps a Speed option, THE Canvas_Phone SHALL call `setSpeed` of the Point_Input with it and mark it. The default SHALL be Normal. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the marked option is moon fill with ink text.)
+3. WHEN the player taps a Size option, THE Canvas_Phone SHALL make it the Brush size, mark it and send it in the next Brush_Input. The default SHALL be Medium. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the marked option is moon fill with ink text.)
 4. WHEN the player taps "Done", THE Canvas_Phone SHALL close the Settings_Sheet. While the sheet is open, the down flag SHALL be 0.
 5. THE Settings_Sheet SHALL use `role="dialog"`, and each option SHALL expose its pressed state with `aria-pressed`.
 
@@ -128,15 +128,15 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 
 ### Requirement 9: White theme
 
-**User Story:** As a party host, I want Haunted Canvas in a simple white look, so that the picture and the colours are easy to see.
+**User Story:** As a party host, I want Haunted Canvas in a simple white look, so that the picture and the colours are easy to see. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the look is now the purple kit night with a white paper canvas.)
 
 #### Acceptance Criteria
 
-1. THE Canvas_Screen and THE Canvas_Phone SHALL use the White_Theme of the mockups W_Pick, W_Paint, W_PhoneJoin, W_PhoneVote, W_PhonePaint and W_PhoneSettings. THE game SHALL NOT use look A, the IM Fell English fonts or the vignettes any more.
+1. THE Canvas_Screen and THE Canvas_Phone SHALL use the White_Theme of the mockups W_Pick, W_Paint, W_PhoneJoin, W_PhoneVote, W_PhonePaint and W_PhoneSettings. THE game SHALL NOT use look A, the IM Fell English fonts or the vignettes any more. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the pages now use the kit look (purple night, only the canvas is white paper).)
 2. Every colour and font name in the game's look SHALL come from `games/haunted-canvas/theme.ts` (`PALETTE`, `FONTS`) or from the Brush_Colours. The 6 Brush_Colours SHALL stay the same.
-3. THE game SHALL load the font Nunito (weights 400, 600, 700, 800) from Google Fonts. While it loads, or when it fails, THE pages SHALL use `system-ui, sans-serif`.
-4. THE lead vote card, the marked vote card, the marked Speed and Size options, and the primary buttons ("Touch to start", "Join", "New picture", "Done") SHALL use the accent orange `#f08a24`; marked cards and options SHALL also use the tint `#fff4e8`.
-5. THE name tag under a Player_Dot SHALL be a dark pill (`#1d1d1f`) with white text.
+3. THE game SHALL load the font Nunito (weights 400, 600, 700, 800) from Google Fonts. While it loads, or when it fails, THE pages SHALL use `system-ui, sans-serif`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the game loads Fredoka from the repo (`clients/public/fonts/Fredoka-Variable.ttf`, with FontFace); Nunito is no longer loaded and no request goes to another site; weights 800 become 700 and 700 become 600.)
+4. THE lead vote card, the marked vote card, the marked Speed and Size options, and the primary buttons ("Touch to start", "Join", "New picture", "Done") SHALL use the accent orange `#f08a24`; marked cards and options SHALL also use the tint `#fff4e8`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the lead and marked vote cards use a moon ring and tile tint `#3b2c6e`; marked Speed and Size options are moon fill with ink text; pumpkin `#ff8a2a` is only for the main actions (New picture, Touch to start, Join, Done) and the dashed pad edge.)
+5. THE name tag under a Player_Dot SHALL be a dark pill (`#1d1d1f`) with white text. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the name tag is white text on ink `#2a1300`.)
 6. THE White_Theme SHALL NOT change the look of Spirit Board or Ghost Run, and THE game SHALL NOT change `clients/phone/shell.ts` or `clients/phone/join-form.ts`.
 
 ### Requirement 10: Phone join view
@@ -145,7 +145,7 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 
 #### Acceptance Criteria
 
-1. WHEN the Phone_Shell shows the join view, THE Canvas_Phone page SHALL show the Join_Header above the join form: a small pumpkin logo, "Haunted Canvas", the line "Room <CODE>" when the page address has `?room=`, the heading "What is your name?" and the line "It shows next to your brush on the big screen."
+1. WHEN the Phone_Shell shows the join view, THE Canvas_Phone page SHALL show the Join_Header above the join form: a small pumpkin logo, "Haunted Canvas", the line "Room <CODE>" when the page address has `?room=`, the heading "What is your name?" and the line "It shows next to your brush on the big screen." (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the logo box and text use the kit colours (text ghost-white `#f4f0ff`, second text `#c9bfe8`) on the purple phone page.)
 2. THE join view SHALL show, at the bottom of the page under the Join button, a note card with the text "You point your brush by moving the phone. Allow motion when the phone asks."
 3. WHILE the page address has a room code AND the join form shows no message, THE page SHALL hide the room code field. WHEN the address has no room code, OR the form shows a rejection message, THE page SHALL show the room code field.
 4. THE start view ("Touch to start") SHALL show the logo row and the motion note, but not the heading "What is your name?" or its line.
@@ -163,7 +163,7 @@ The game is a new folder `games/haunted-canvas/`, wired like `games/ghost-run/` 
 - **Colour, size and down travel in `input`.** One 30 Hz array keeps the screen in sync with no extra events.
 - **Default colour by slot.** `slot mod 6`, so the first players get different colours. The vote dots use the same colour.
 - **Settings live in memory.** Speed and size reset on reload. Brush type is not in this version.
-- **White theme (user, 2026-11-23).** The user chose the simple white theme (mockups W_Pick, W_Paint, W_PhoneJoin, W_PhoneVote, W_PhonePaint, W_PhoneSettings) for Haunted Canvas on 2026-11-23. It replaces look A for this game only. Spirit Board and Ghost Run keep their looks. The texts that the white mockups changed (vote line, vote label, screen hint) are taken from the mockups.
+- **White theme (user, 2026-11-23).** The user chose the simple white theme (mockups W_Pick, W_Paint, W_PhoneJoin, W_PhoneVote, W_PhonePaint, W_PhoneSettings) for Haunted Canvas on 2026-11-23. It replaces look A for this game only. Spirit Board and Ghost Run keep their looks. The texts that the white mockups changed (vote line, vote label, screen hint) are taken from the mockups. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the look is now the kit look, see the haunted-canvas-kit-look spec.)
 - **Screen smoothing kept (user, 2026-11-23).** A test without the screen smoothing felt only a little smoother, so the user chose to keep it simple and follow `realtime.md` "Screen side". Task 8.1 (remove the smoothing) was built, then reverted (commit 103b8f8), and is taken out of the plan.
-- **Fonts.** Nunito comes from Google Fonts, the font in the white mockups. The IM Fell English files stay in `clients/public/fonts/` for Spirit Board. The `/new-game` rule about a new font applies only to the `/new-game` command, not to this hand-written game.
+- **Fonts.** Nunito comes from Google Fonts, the font in the white mockups. The IM Fell English files stay in `clients/public/fonts/` for Spirit Board. The `/new-game` rule about a new font applies only to the `/new-game` command, not to this hand-written game. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the font is now Fredoka from the repo; Nunito is no longer loaded.)
 - **The vote footer stays.** The W_PhoneVote mockup shows no "Your vote:" and "Ends in" footer, but Requirement 3.3 keeps it, styled in the White_Theme.

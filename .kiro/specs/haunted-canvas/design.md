@@ -36,7 +36,7 @@ New (all under `games/haunted-canvas/` unless the path says otherwise):
 | `phone/vote-view.ts` | A kit `VoteView` that shows Picture cards. |
 | `phone/paint-view.ts` | Colours, pad, Center, gear. |
 | `phone/settings-sheet.ts` | The Settings_Sheet. |
-| `look/fonts.ts` | `FONT_CSS_URL` and `ensureFonts(doc)`: adds one `<link rel="stylesheet" id="hc-font-link">` with `FONT_CSS_URL` to `<head>`, once. |
+| `look/fonts.ts` | `FONT_CSS_URL` and `ensureFonts(doc)`: adds one `<link rel="stylesheet" id="hc-font-link">` with `FONT_CSS_URL` to `<head>`, once. | (Changed by the haunted-canvas-kit-look spec, 2026-11-26: it now loads the repo Fredoka file with FontFace.)
 | `look/screen-style.ts`, `look/phone-style.ts` | `injectScreenStyle(doc)`, `injectPhoneStyle(doc)`: one `<style>` each, with the mockup classes. |
 | `clients/haunted-canvas/index.html`, `clients/haunted-canvas/phone/index.html` | Copies of the Ghost Run pages. Title "Haunted Canvas" and "Haunted Canvas – phone". Body background `#ffffff` on both (the colour before the script runs). |
 | `clients/screen/haunted-canvas.ts`, `clients/phone/haunted-canvas.ts` | Page entries, copies of the Ghost Run ones. `phonePath: "/haunted-canvas/phone/"`, `gameId: "haunted-canvas"`. The phone entry passes `joinHeader: buildJoinHeader` to `startPhoneShell`, like `clients/phone/spirit-board.ts`. |
@@ -151,7 +151,7 @@ export type CanvasHost = {
 
 ## White_Theme (`theme.ts`)
 
-Copied from the W_ mockups. `theme.ts` imports nothing. Every colour of the look files comes from here (Requirement 9.2).
+Copied from the W_ mockups. `theme.ts` imports nothing. Every colour of the look files comes from here (Requirement 9.2). (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the PALETTE values below are replaced by the kit look values (purple night, white paper canvas, ink, moon, pumpkin); see the haunted-canvas-kit-look spec.)
 
 ```ts
 export const PALETTE = {
@@ -177,56 +177,56 @@ export const PALETTE = {
 export const FONTS = { ui: "Nunito" } as const;
 ```
 
-- The CSS font stack is `'Nunito', system-ui, sans-serif` everywhere (Requirement 9.3).
-- `FONT_CSS_URL` (in `look/fonts.ts`) = `https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap`.
+- The CSS font stack is `'Nunito', system-ui, sans-serif` everywhere (Requirement 9.3). (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the font stack is now Fredoka from the repo, and Nunito is no longer loaded.)
+- `FONT_CSS_URL` (in `look/fonts.ts`) = `https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: Fredoka is loaded from `clients/public/fonts/Fredoka-Variable.ttf` with FontFace, and no request goes to Google Fonts.)
 - While tasks 9.1 to 11.4 run, the look A keys stay in `PALETTE` (and `body`, `caps` in `FONTS`), so every task compiles. Task 11.5 removes them.
 
 ## Screen layout (White_Theme, from W_Pick and W_Paint)
 
-The screen is one 1280 × 800 stage, scaled with `transform: scale(s)` and centred in the window (`fitStage`: `s = min(w / 1280, h / 800)`). All positions below are stage pixels. Font: `'Nunito', system-ui, sans-serif`, text `#1d1d1f`.
+The screen is one 1280 × 800 stage, scaled with `transform: scale(s)` and centred in the window (`fitStage`: `s = min(w / 1280, h / 800)`). All positions below are stage pixels. Font: `'Nunito', system-ui, sans-serif`, text `#1d1d1f`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the font is Fredoka and the page is the purple kit night; text is ghost-white `#f4f0ff`.)
 
-Page background: `html` is `#ffffff`; `html:has(.hc-stage-paint)` is `#f2f2f5`; `body` is `transparent !important` (the inline body colour of the HTML page only shows before the script runs). No vignette: the `.hc-stage::after` layer and the `hc-paint-vignette` element are removed.
+Page background: `html` is `#ffffff`; `html:has(.hc-stage-paint)` is `#f2f2f5`; `body` is `transparent !important` (the inline body colour of the HTML page only shows before the script runs). No vignette: the `.hc-stage::after` layer and the `hc-paint-vignette` element are removed. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the page is `#1b1038`; only the canvas card is white paper.)
 
 Pick view (stage background `#ffffff`):
 
-- Title "Haunted Canvas": left 90, top 50, `800 60px/1`, letter-spacing -1px, `#1d1d1f`.
+- Title "Haunted Canvas": left 90, top 50, `800 60px/1`, letter-spacing -1px, `#1d1d1f`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: weight 700 and letter-spacing 0; text colour ghost-white.)
 - Line: left 92, top 124, `24px`, `#6e6e78`.
-- Countdown: right 90, top 46, right aligned. Label "Voting ends in" (`600 15px`, `#6e6e78`) over the number (`800 64px/1`, `#f08a24`). Before the first vote the label reads "Waiting for a vote" and the number is hidden.
+- Countdown: right 90, top 46, right aligned. Label "Voting ends in" (`600 15px`, `#6e6e78`) over the number (`800 64px/1`, `#f08a24`). Before the first vote the label reads "Waiting for a vote" and the number is hidden. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: weights 800 become 700 and 700 become 600; the number is moon.)
 - Grid: left 90, top 190, width 1100, 4 columns (`minmax(0, 1fr)`), gap 28. Seven Picture cards and one join card.
-- Picture card: height 250, padding `20px 16px 16px`, column, centred, gap 10, radius 18, background `#f6f6f8`, `border: 2px solid #f6f6f8`, no shadow. Picture 130 × 130, stroke width 3. Name `700 22px`, `#1d1d1f`. Vote dots row height 18: one 18 px circle per vote in the voter's colour, no border.
-- Lead card (in `leaders`): background `#fff4e8`, border colour `#f08a24`. No outline, no glow.
-- Join card: background `#ffffff`, `2px dashed #d5d5dc`, content centred, gap 8. "Scan to join" (`600 15px`, `#6e6e78`), QR 120 × 120, radius 8, `border: 8px solid #ffffff`, `box-shadow: 0 0 0 1px #e3e3e8`. Room_Code `800 30px`, letter-spacing 6px, `#1d1d1f`.
+- Picture card: height 250, padding `20px 16px 16px`, column, centred, gap 10, radius 18, background `#f6f6f8`, `border: 2px solid #f6f6f8`, no shadow. Picture 130 × 130, stroke width 3. Name `700 22px`, `#1d1d1f`. Vote dots row height 18: one 18 px circle per vote in the voter's colour, no border. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the card is a dark kit tile `#2a1d4f` with a coloured picture icon, not a grey card.)
+- Lead card (in `leaders`): background `#fff4e8`, border colour `#f08a24`. No outline, no glow. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the lead card has a moon ring and the tile tint `#3b2c6e`, not the orange border and tint.)
+- Join card: background `#ffffff`, `2px dashed #d5d5dc`, content centred, gap 8. "Scan to join" (`600 15px`, `#6e6e78`), QR 120 × 120, radius 8, `border: 8px solid #ffffff`, `box-shadow: 0 0 0 1px #e3e3e8`. Room_Code `800 30px`, letter-spacing 6px, `#1d1d1f`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the join card is the white QR card (paper `#f4f0ff`, solid, no dashed border); the Pick header texts sit on dark kit pills over the lobby picture.)
 
 Paint view (stage class `hc-stage hc-stage-paint`, background `#f2f2f5`):
 
-- Canvas card: left 48, top 48, 880 × 704, radius 16, `overflow: hidden`, background `#ffffff`, shadow `0 1px 2px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.08)`.
+- Canvas card: left 48, top 48, 880 × 704, radius 16, `overflow: hidden`, background `#ffffff`, shadow `0 1px 2px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.08)`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the card also has a 5 px ink `#2a1300` outline and a flat shadow.)
 - Layers inside it, bottom to top: the Paint_Layer `<canvas>` (CSS 880 × 704, pixels × 2), the outline `<svg>` (650 × 650 at left 115, top 27, viewBox `0 0 120 120`, stroke `#1d1d1f`, width 1.6, no fill; none for Blank), the dots layer (DOM).
 - Point_Value to canvas: `px = x * CANVAS_W` (880), `py = y * CANVAS_H` (704).
-- Player_Dot down: diameter `stagePx`, background = colour, `border: 3px solid #ffffff` (Small: 2px), `box-shadow: 0 0 0 2px #1d1d1f`. Not down: background `#ffffff`, `border: 4px solid <colour>`, no shadow. Centred with `translate(-50%, -50%)`.
-- Name tag: top = dot bottom + 9 px, centred, padding `3px 10px`, radius 999px, background `#1d1d1f`, `700 14px`, `#ffffff`, no wrap.
+- Player_Dot down: diameter `stagePx`, background = colour, `border: 3px solid #ffffff` (Small: 2px), `box-shadow: 0 0 0 2px #1d1d1f`. Not down: background `#ffffff`, `border: 4px solid <colour>`, no shadow. Centred with `translate(-50%, -50%)`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the ring is white and the thin edge is ink `#2a1300`.)
+- Name tag: top = dot bottom + 9 px, centred, padding `3px 10px`, radius 999px, background `#1d1d1f`, `700 14px`, `#ffffff`, no wrap. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the tag is white text on ink `#2a1300`.)
 - Side column: left 968, top 56, width 264, gap 18. "Painting" (`600 15px`, `#6e6e78`), Picture name (margin-top 4, `800 44px/1.05`, `#1d1d1f`).
-- Player list: `border-top: 1px solid #ececf0`. Row height 56, gap 12, `border-bottom: 1px solid #ececf0`. Swatch: a 30 px wide slot with a centred circle of `listPx` in the Brush colour, no border, no ring. Name `700 24px`, `#1d1d1f`, ellipsis. State: `margin-left: auto`, `17px`, `#9a9aa3`; "painting" in `700`, `#f08a24`.
+- Player list: `border-top: 1px solid #ececf0`. Row height 56, gap 12, `border-bottom: 1px solid #ececf0`. Swatch: a 30 px wide slot with a centred circle of `listPx` in the Brush colour, no border, no ring. Name `700 24px`, `#1d1d1f`, ellipsis. State: `margin-left: auto`, `17px`, `#9a9aa3`; "painting" in `700`, `#f08a24`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: swatches and list dots get a light ring; "painting" is moon.)
 - Hint: `17px/1.4`, `#6e6e78`.
-- "New picture": margin-top 6, 264 × 56, no border, radius 14, background `#f08a24`, `800 22px/1`, `#ffffff`. "Clear all": 264 × 48, `2px solid #e3e3e8`, radius 14, background `#ffffff`, `700 18px/1`, `#1d1d1f`.
+- "New picture": margin-top 6, 264 × 56, no border, radius 14, background `#f08a24`, `800 22px/1`, `#ffffff`. "Clear all": 264 × 48, `2px solid #e3e3e8`, radius 14, background `#ffffff`, `700 18px/1`, `#1d1d1f`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the button is pumpkin `#ff8a2a`, a round pill with a flat darker edge.)
 - Join: left 968, top 640, row, gap 14: QR 84 × 84, radius 8, `border: 8px solid #ffffff`, `box-shadow: 0 0 0 1px #e3e3e8`; "Join anytime" (`600 14px`, `#6e6e78`) over the Room_Code (`800 30px`, letter-spacing 6px).
 
 Frame loop (only while phase `"paint"`): for each player with a Brush, `smoothToward(drawn, target, dt)` with `keep = SMOOTH_KEEP ** (dt / SMOOTH_REF_FRAME_MS)` and `dt` capped at `FRAME_MS_MAX`. The first frame of a player sets the drawn position directly. If the Brush was down in the previous frame and is down now, `paintSegment(ctx, from, to, colour, stagePx)` draws a line with `lineCap = "round"` from the previous drawn position to the new one. Then the dot and tag move. `resetTracking` forgets the drawn positions, so no line starts from an old place. When `view.clears` changes, `clearLayer` runs.
 
 ## Phone layout (White_Theme, from W_PhoneVote, W_PhonePaint, W_PhoneSettings)
 
-Page background `#ffffff` (`html`; `body` is `transparent !important`). Text `#1d1d1f`, font `'Nunito', system-ui, sans-serif`. Content width = page width with 24 px sides (Vote view 20 px), max 390 px; top padding 56 px (Vote view 60 px).
+Page background `#ffffff` (`html`; `body` is `transparent !important`). Text `#1d1d1f`, font `'Nunito', system-ui, sans-serif`. Content width = page width with 24 px sides (Vote view 20 px), max 390 px; top padding 56 px (Vote view 60 px). (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the phone page is `#2d1a5c` at the top fading to `#1b1038` with stars, text ghost-white; see the phone-kit-look spec.)
 
 Buttons:
 
-- Primary (`button.hc-sheet-done`, and the shell's `section > button` and `.join-form button`): height 60, no border, radius 16, background `#f08a24`, `800 22px/1`, `#ffffff`. Disabled: opacity 0.5.
+- Primary (`button.hc-sheet-done`, and the shell's `section > button` and `.join-form button`): height 60, no border, radius 16, background `#f08a24`, `800 22px/1`, `#ffffff`. Disabled: opacity 0.5. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: primary buttons are pumpkin round pills with a flat darker edge.)
 - Ghost (every other `button` of the game, and the shell's mute toggle): min-height 54, `2px solid #e3e3e8`, radius 16, background `#ffffff`, `700 19px/1`, `#1d1d1f`.
 - Small label (`.hc-label`): `700 15px`, `#6e6e78`.
 
 Vote view:
 
 - Label "<name> · vote" (`700 15px`, `#6e6e78`), "Pick a picture" (margin-top 6, `800 32px/1.1`), line "You can change your vote until time runs out." (margin `6px 0 18px`, `16px`, `#6e6e78`). All left aligned.
-- Grid of 2 columns (`minmax(0, 1fr)`), gap 12. Card: `<button type="button">`, height 142, padding `12px 6px 10px`, column, centred, gap 6, radius 16, background `#f6f6f8`, `border: 2px solid #f6f6f8`, no shadow. Picture 74 × 74, stroke 4. Name `700 15px`, centred.
-- Marked: background `#fff4e8`, border colour `#f08a24`. No outline, no glow.
+- Grid of 2 columns (`minmax(0, 1fr)`), gap 12. Card: `<button type="button">`, height 142, padding `12px 6px 10px`, column, centred, gap 6, radius 16, background `#f6f6f8`, `border: 2px solid #f6f6f8`, no shadow. Picture 74 × 74, stroke 4. Name `700 15px`, centred. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: vote cards are dark kit tiles `#2a1d4f` and 132 px high (was 142).)
+- Marked: background `#fff4e8`, border colour `#f08a24`. No outline, no glow. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the marked card has a moon ring and tile tint `#3b2c6e`.)
 - Footer "Your vote: <name>" and "Ends in <s>": `700 15px`; labels `#6e6e78`, values `#1d1d1f`.
 - Vote view is the game's own `VoteView` for `createVoteInput` (`kit/inputs/vote-input.ts`): `render(open, marked)` builds one card per Choice, using the Picture at the same index for the SVG and `textContent` for the label.
 
@@ -234,17 +234,17 @@ Paint view (top 56, bottom 28, a column that fills the page height):
 
 - Header row (space between, centred): "Painting · <name>" (`700 15px`, `#6e6e78`) over the player's name (margin-top 2, `800 32px`). Gear button 52 × 52, round, `2px solid #e3e3e8`, background `#ffffff`, `aria-label="Brush settings"`, with an SVG gear icon (26 × 26, viewBox `0 0 24 24`, stroke `#1d1d1f`, width 2, round caps and joins: `circle cx 12 cy 12 r 3` and the path `M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1`), built with `createElementNS`. The "⚙" text is removed.
 - Colours: margin-top 22, 3-column grid, gap `16px 0`. Each a round button `min(72px, 22vw)` square, centred, no border (Bone white: `2px solid #d5d5dc`), `aria-label` = colour name. Marked: `box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #1d1d1f`.
-- Pad: grows to fill, margin-top 20, column, centred, gap 12, radius 22, background `#fff4e8`, `2px dashed #f0b778`, `touch-action: none`. The dot of the Brush colour (`phonePx * 1.5`) has `border: 3px solid #ffffff` and `box-shadow: 0 0 0 2px #1d1d1f` from the `.hc-pad-dot` class (no inline border). Pad text "Hold to paint" / "Painting…" (`800 28px`); line "Point the phone like a TV remote" (`16px`, `#6e6e78`). While down: `2px solid #f08a24` border, same tint.
+- Pad: grows to fill, margin-top 20, column, centred, gap 12, radius 22, background `#fff4e8`, `2px dashed #f0b778`, `touch-action: none`. The dot of the Brush colour (`phonePx * 1.5`) has `border: 3px solid #ffffff` and `box-shadow: 0 0 0 2px #1d1d1f` from the `.hc-pad-dot` class (no inline border). Pad text "Hold to paint" / "Painting…" (`800 28px`); line "Point the phone like a TV remote" (`16px`, `#6e6e78`). While down: `2px solid #f08a24` border, same tint. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the pad edge stays dashed pumpkin; the fill gets lighter (tint) while the thumb is down.)
 - "Center my brush": a ghost button, margin-top 14.
 - Fallback mode: pad text "Drag to paint", line "Motion is off. Drag on the pad." The pad's `pointermove` calls `point.drag(dx, dy, rect.width, rect.height)` while the finger is down.
 - Pad events: `pointerdown` (capture, down), `pointerup`, `pointercancel`, `lostpointercapture` (up). First pointer only.
 
 Settings_Sheet:
 
-- Dim layer `rgba(29,29,31,.35)`. Sheet at the bottom: padding `12px 24px 30px`, column, gap 22, radius `24px 24px 0 0`, background `#ffffff`, shadow `0 -10px 30px rgba(0,0,0,.12)`.
+- Dim layer `rgba(29,29,31,.35)`. Sheet at the bottom: padding `12px 24px 30px`, column, gap 22, radius `24px 24px 0 0`, background `#ffffff`, shadow `0 -10px 30px rgba(0,0,0,.12)`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the sheet has more space under Done (bottom padding 72 px).)
 - A handle first (`aria-hidden="true"`): 44 × 5, radius 3, `#d5d5dc`, centred.
 - Head row (gap 16, centred): the preview box 84 × 84, radius 16, `#f6f6f8`, with the dot (`phonePx` in the Brush colour, no border); then "Your brush" (`800 30px`) over the summary `<Size> brush · <Speed> speed` (margin-top 4, `16px`, `#6e6e78`).
-- Groups: column, gap 10. Label "Speed" / "Size" (small label). Options: a row, gap 8, each `flex: 1`, height 60 (Size 96), column, centred, gap 6, radius 14, `2px solid #e3e3e8`, background `#ffffff`, `700 18px`. Each Size option shows a dot of `phonePx` in the Brush colour above its name (the button `textContent` stays the name). Marked: border `#f08a24`, background `#fff4e8`. Speed hint `15px`, `#6e6e78`.
+- Groups: column, gap 10. Label "Speed" / "Size" (small label). Options: a row, gap 8, each `flex: 1`, height 60 (Size 96), column, centred, gap 6, radius 14, `2px solid #e3e3e8`, background `#ffffff`, `700 18px`. Each Size option shows a dot of `phonePx` in the Brush colour above its name (the button `textContent` stays the name). Marked: border `#f08a24`, background `#fff4e8`. Speed hint `15px`, `#6e6e78`. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the marked option is moon fill with ink text.)
 - "Done": a primary button.
 - Fits at 320 px: no element is wider than the page.
 
@@ -254,7 +254,7 @@ The Phone_Shell already has the option `joinHeader?: (doc) => HTMLElement`. It c
 
 `buildJoinHeader(doc)` returns `<div class="hc-join-head">` (plus class `has-room` when the page address has a room code) with, in order:
 
-1. `.hc-join-brand` (row, centred, gap 12): a logo box 52 × 52, radius 14, `#fff4e8`, with the Pumpkin SVG (38 × 38, viewBox `0 0 120 120`, stroke `#1d1d1f`, width 6, round caps and joins, `d` from `PICTURES[0]`); then "Haunted Canvas" (`800 26px/1.1`) over "Room <CODE>" (`15px`, `#6e6e78`). The room line is left out when there is no code.
+1. `.hc-join-brand` (row, centred, gap 12): a logo box 52 × 52, radius 14, `#fff4e8`, with the Pumpkin SVG (38 × 38, viewBox `0 0 120 120`, stroke `#1d1d1f`, width 6, round caps and joins, `d` from `PICTURES[0]`); then "Haunted Canvas" (`800 26px/1.1`) over "Room <CODE>" (`15px`, `#6e6e78`). The room line is left out when there is no code. (Changed by the haunted-canvas-kit-look spec, 2026-11-26: the logo box and text use the kit colours.)
 2. `h1.hc-join-title` "What is your name?": margin-top 56, `800 36px/1.1`, letter-spacing -0.5px.
 3. `p.hc-join-line` "It shows next to your brush on the big screen.": margin-top 10, `17px`, `#6e6e78`.
 4. `.hc-join-note`: row, gap 10, padding 16, radius 16, `#f6f6f8`: a phone SVG (22 × 22, viewBox `0 0 24 24`, stroke `#6e6e78`, width 2, `rect x 7 y 2 w 10 h 20 rx 2` and `path M11 18h2`, `aria-hidden="true"`), then the text "You point your brush by moving the phone. Allow motion when the phone asks." (`15px/1.4`, `#6e6e78`).
