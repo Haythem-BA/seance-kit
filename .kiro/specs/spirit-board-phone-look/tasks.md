@@ -8,7 +8,7 @@ The Correctness Properties are covered by example tests, so no property-based te
 
 ## Tasks
 
-- [ ] 1. Phone tokens, font and page
+- [x] 1. Phone tokens, font and page
   - In `games/spirit-board/theme.ts`, change the six phone values and add `muteBg` and `star` (design.md "Tokens"). Change no other token. Keep `phoneShadow` and `phonePressed` for now (task 3 removes them).
   - In `games/spirit-board/look/motion.ts`, set `PHONE_FLASH_OPACITY` to 0.29. Change no other Motion_Value.
   - In `games/spirit-board/phone.ts`, call `loadScreenFont` instead of `loadThemeFonts` (same arguments).

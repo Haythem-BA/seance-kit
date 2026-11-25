@@ -6,8 +6,8 @@ export const THEME = {
   colours: {
     room: "#1b1038", // room background, both pages
     roomLost: "#110a24", // Lost room
-    phoneBg: "#0d0907", // phone page background
-    phoneGlow: "#3a1e0c", // faint warm glow on the phone
+    phoneBg: "#1b1038", // phone page background (kit night)
+    phoneGlow: "#2d1a5c", // top of the phone page gradient (kit night-high)
     phoneShadow: "#07060a", // phone only: old `room` value for `.spirit-glass`
     phonePressed: "#2a1a10", // phone only: old `wood` value for `button:active`
     tile: "#2a1d4f", // base of the panels
@@ -47,7 +47,7 @@ export const THEME = {
     muted: "#9a8f7c", // join URL, Phantom_Mark
     greyItalic: "#8c857a", // "Empty seat"
     danger: "#d0352b", // Cost_Text, wrong Lock flash, join errors
-    dangerText: "#f06a5a", // join error text on the phone (4.5:1 on phoneBg)
+    dangerText: "#ff9d8f", // join error text on the phone (4.5:1 on phoneBg)
     heart: "#b01a34", // Heart
     heartDull: "#4a1a20", // Lost Heart
     heartGlow: "#ff4a6a", // Heart glow, Heart_Button glow
@@ -86,13 +86,15 @@ export const THEME = {
     wonTextGlow: "#b8c8ff", // cold glow of the Won text
     paper: "#e9dcbc", // QR_Card and Clue_Card paper
     paperInk: "#2a1e14", // QR_Card and Clue_Card ink
-    fakeTell: "#7a5cc8", // Fake_Tell flick card
+    fakeTell: "#7355c2", // Fake_Tell flick card (white text passes 4.5:1)
+    muteBg: "#221640ee", // phone Sound button fill (tileFoot at 93 %)
+    star: "#ffffff99", // the six star dots of the phone page
     glassDark: "#2a3240", // Spirit_Glass
     glassLit: "#e4f0ff", // the Flash (`--signal-flash-bg`)
     controlFill: "#1a120d", // buttons and inputs
     controlBorder: "#a8833f",
-    overlayBg: "#07060ad9", // Away overlay
-    overlayText: "#eadfc4",
+    overlayBg: "#1b1038e6", // Away overlay
+    overlayText: "#f4f0ff", // Away overlay text
     scareBg: "#000000", // jump scare
     scareFace: "#5e6458", // fallback face
     scareHighlight: "#9aa092", // fallback face: brow and nose

@@ -19,7 +19,7 @@ import { blend } from "./look/blend.ts";
 import { CLUE_BLINK_MS } from "./constants.ts";
 import { flickGate } from "./look/flash-guard.ts";
 import type { FlickGate } from "./look/flash-guard.ts";
-import { loadThemeFonts } from "./look/fonts.ts";
+import { loadScreenFont } from "./look/fonts.ts";
 import { CHIME, RUMBLE, STING, THUMP, WHISPER } from "./phone/phone-sounds.ts";
 import { CLUE_BLINK_CLASS, FAKE_TELL_CLASS, FLICK_CLASS, HEART_BUTTON_GLOW_CLASS, HEART_BUTTON_PULSE_CLASS, PHONE_CSS, themeVars } from "./look/look.ts";
 import { dialPlace } from "./phone/guide-dial.ts";
@@ -76,7 +76,7 @@ export function installPhoneLook(doc: Document): void {
   const style = doc.createElement("style");
   style.textContent = PHONE_CSS;
   (doc.head ?? root).append(style);
-  loadThemeFonts(doc, async (path) => {
+  loadScreenFont(doc, async (path) => {
     const res = await fetch(path, { credentials: "same-origin" });
     if (!res.ok) throw new Error(`font fetch failed: ${res.status}`);
     return res.arrayBuffer();
