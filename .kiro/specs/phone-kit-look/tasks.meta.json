@@ -24,6 +24,18 @@
         "chatSessionId": "sess_4e0c86ff-2529-4a65-af96-c091e4fa84de",
         "timestamp": 1795648777462
       }
+    ],
+    "3. Checkpoint - phone kit look": [
+      {
+        "executionId": "2827ef4d-0f23-43be-a54c-4fad657b4488",
+        "chatSessionId": "sess_ad607aeb-47ce-4515-b898-7801eb26f78b",
+        "timestamp": 1795648844066
+      },
+      {
+        "executionId": "2827ef4d-0f23-43be-a54c-4fad657b4488",
+        "chatSessionId": "sess_ad607aeb-47ce-4515-b898-7801eb26f78b",
+        "timestamp": 1795648859751
+      }
     ]
   }
 }

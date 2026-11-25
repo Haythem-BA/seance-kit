@@ -21,7 +21,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Do not change `shell.ts`, `join-form.ts`, `start-tap.ts` or `away-overlay.ts`.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 4.1, 4.3_
 
-- [ ] 3. Checkpoint - phone kit look
+- [x] 3. Checkpoint - phone kit look
   - Run `bash .kiro/hooks/check.sh`, `npx tsc --noEmit` and `npx vitest --run` from the workspace root. All three must pass.
   - _Requirements: 4.1, 4.2, 4.3_
 
