@@ -114,3 +114,19 @@ describe("Mute_Toggle press", () => {
     expect(reached).toBe(0);
   });
 });
+
+describe("Mute_Toggle look", () => {
+  // **Validates: Requirements 2.4**
+  it("reads the four --mute-* properties, with the old values as fallbacks", () => {
+    expect(TOGGLE_CSS).toContain("var(--mute-bg, rgba(7,6,10,0.85))");
+    expect(TOGGLE_CSS).toContain("var(--mute-fg, #eadfc4)");
+    expect(TOGGLE_CSS).toContain("var(--mute-line, #a8833f)");
+    expect(TOGGLE_CSS).toContain("var(--mute-radius, 6px)");
+  });
+
+  // **Validates: Requirements 2.1**
+  it("has 14 px side padding", () => {
+    expect(TOGGLE_CSS).toContain("padding:0 14px");
+    expect(TOGGLE_CSS).not.toContain("padding:0 12px");
+  });
+});

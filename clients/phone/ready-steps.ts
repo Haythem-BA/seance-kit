@@ -21,7 +21,7 @@ export function renderReadySteps(doc: Document): HTMLElement {
 
   const lead = doc.createElement("p");
   lead.textContent = READY_LEAD;
-  lead.style.cssText = "margin: 0 0 10px; font-weight: 700; font-size: 1.15em; text-align: center";
+  lead.style.cssText = "margin: 0 0 12px; font-weight: 700; font-size: 1.5em; text-align: center";
 
   const list = doc.createElement("ul");
   list.style.cssText = "list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px";
@@ -29,7 +29,7 @@ export function renderReadySteps(doc: Document): HTMLElement {
   for (const step of READY_STEPS) {
     const item = doc.createElement("li");
     item.style.cssText =
-      "display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, currentColor 10%, transparent); overflow-wrap: anywhere; min-width: 0";
+      "display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, currentColor 10%, transparent); overflow-wrap: anywhere; min-width: 0";
 
     const icon = doc.createElement("span");
     icon.setAttribute("aria-hidden", "true");

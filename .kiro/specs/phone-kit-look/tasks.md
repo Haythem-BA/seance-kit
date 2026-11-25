@@ -14,7 +14,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Change no other file. No game calls `phoneKitCss` in this spec.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 4.2, 4.3_
 
-- [ ] 2. Sound button and ready steps
+- [x] 2. Sound button and ready steps
   - In `clients/phone/mute-toggle.ts`, change `TOGGLE_CSS` as in design.md section 2 (padding 14 px; background, colour, border colour and radius read `--mute-bg`, `--mute-fg`, `--mute-line`, `--mute-radius` with the old values as fallback). Change nothing else in the file.
   - In `clients/phone/ready-steps.ts`, change the lead and row inline strings as in design.md section 3. Change nothing else.
   - Update `clients/phone/mute-toggle.test.ts` and `clients/phone/ready-steps.test.ts` as in the design Testing Strategy. Keep every other test.

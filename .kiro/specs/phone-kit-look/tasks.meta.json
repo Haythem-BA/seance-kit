@@ -12,6 +12,18 @@
         "chatSessionId": "sess_acd03a64-280a-4b85-a798-5a19ac8a817c",
         "timestamp": 1795648652463
       }
+    ],
+    "2. Sound button and ready steps": [
+      {
+        "executionId": "c3d01abc-d51e-4f67-8b66-d7ff8ce57240",
+        "chatSessionId": "sess_4e0c86ff-2529-4a65-af96-c091e4fa84de",
+        "timestamp": 1795648722606
+      },
+      {
+        "executionId": "c3d01abc-d51e-4f67-8b66-d7ff8ce57240",
+        "chatSessionId": "sess_4e0c86ff-2529-4a65-af96-c091e4fa84de",
+        "timestamp": 1795648777462
+      }
     ]
   }
 }
