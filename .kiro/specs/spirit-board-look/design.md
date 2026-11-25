@@ -239,7 +239,7 @@ export const FLICKER_FALL_MS = 60;            // design: fall to the low level
 export const FLICKER_RISE_MS = 120;           // design: rise back at the end
 export const GHOST_RISE = 60;
 export const GHOST_RISE_MS = 2400;
-export const GHOST_OPACITY = 0.6;
+export const GHOST_OPACITY = 0.6; // Changed by the spirit-board-kit-look spec (Requirement 5.5): now 0.85.
 export const GHOST_FLOAT = 7;                 // each way, 14 in total
 export const GHOST_FLOAT_LOOP_MS = 5000;
 export const LOST_SMOKE_EVERY_MS = 3000;
@@ -1158,7 +1158,7 @@ Starting values. Luminance means WCAG 2 relative luminance. The checks named in 
 | `goldBright` | `#f2d58a` | Focus mark, selected border | |
 | `goldCream` | `#ead7a0` | Letters A–Z | |
 | `letterGlow` | `#f5d78a66` | Glow round the letters | |
-| `darkLetter` | `#7a6f66` | Unlit Dark_Letter, dull brown-grey (L ≈ 0.165) | contrast with `wood` ≥ 3:1 (about 3.5) |
+| `darkLetter` | `#7a6f66` | Unlit Dark_Letter, dull brown-grey (L ≈ 0.165) | contrast with `wood` ≥ 3:1 (about 3.5) (Changed by the spirit-board-kit-look spec (Requirement 4.2): now `#b79c88`.) |
 | `wonLetter` | `#8a7d62` | Dimmed letters in Won | |
 | `cream` | `#eadfc4` | Body text, Player_Names (L ≈ 0.74) | contrast with `phoneBg` ≥ 4.5:1 |
 | `creamBright` | `#fff4d6` | Spelled_Letters, Won Ghost_Name | |

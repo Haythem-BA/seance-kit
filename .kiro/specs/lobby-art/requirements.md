@@ -46,7 +46,7 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 1. WHILE the Phase is Lobby, THE SB_Room SHALL draw the Lobby_Art with Cover over the whole window after the room fill, then the Art_Shade token `lobbyArtShade` over the whole window, then the Fog and the Dust as before.
 2. WHILE the Phase is Lobby, THE Game_Screen SHALL NOT draw the Lobby_Candle or the Board_Light round it. `scenePartsFor("lobby", ...)` SHALL return `["room", "fog", "dust", "lobby-art"]`.
 3. IF the Lobby_Art has not loaded or fails to load, THEN THE SB_Room SHALL draw the lobby as before this spec minus the Lobby_Candle: room fill, Fog and Dust.
-4. WHILE the Phase is Lobby, `.lobby-left` SHALL have the background `var(--c-overlay-bg)`, rounded corners and inner padding, so the title, rules, join URL and warnings stay readable at 4.5:1 (3:1 for large text).
+4. WHILE the Phase is Lobby, `.lobby-left` SHALL have the background `var(--c-overlay-bg)`, rounded corners and inner padding, so the title, rules, join URL and warnings stay readable at 4.5:1 (3:1 for large text). (Changed by the spirit-board-kit-look spec (Requirement 2.1): `.lobby-left` and `.lobby-middle` use `var(--c-tile-panel)`.)
 5. THE page background colour, the HTML body background and every Theme rule of the spirit-board-look spec SHALL stay as they are; the new colour SHALL be the Theme token `lobbyArtShade`.
 6. WHILE the Phase is not Lobby, THE Game_Screen SHALL draw exactly as before this spec.
 

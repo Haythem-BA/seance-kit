@@ -1,0 +1,122 @@
+/* ---------- SCREEN_CSS v2: copy from here (100vh becomes 720px in this mockup) ---------- */
+.frame h1 { margin: 0; font-family: var(--f-screen); font-weight: 700; color: var(--c-ghost-white); }
+.frame p { margin: 0; line-height: 1.3; }
+.frame button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 2px solid var(--c-pill-line);
+  border-radius: 999px;
+  background: var(--c-tile-foot);
+  color: var(--c-ghost-white);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.frame button:focus-visible { outline: 3px solid var(--c-slime); outline-offset: 2px; }
+.frame button:disabled { opacity: var(--m-disabled); }
+
+.lobby { box-sizing: border-box; height: calc(720px - 32px); gap: 48px; padding: 0 40px; align-items: center; }
+.lobby-left, .lobby-middle, .lobby-right { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
+.lobby-left, .lobby-middle {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--c-tile-panel);
+  box-shadow: 0 10px 30px var(--c-shadow), inset 0 0 0 2px var(--c-tile-line);
+}
+.lobby-left { gap: 10px; counter-reset: rule; }
+.lobby-middle { align-items: center; align-self: center; justify-self: center; max-width: 640px; gap: 14px; }
+
+.title { font-size: clamp(2.4rem, 4.4vw, 4rem); line-height: 1; white-space: nowrap; text-shadow: 0 4px 0 var(--c-tile-foot); }
+.task { font-size: clamp(1.05rem, 1.5vw, 1.4rem); font-weight: 500; color: var(--c-ghost-dim); margin-bottom: 4px; }
+.rule-line {
+  counter-increment: rule;
+  display: flex; align-items: center; gap: 12px;
+  font-size: clamp(1rem, 1.33vw, 1.3rem); font-weight: 500; color: var(--c-ghost-white);
+}
+.rule-line::before {
+  content: counter(rule);
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--c-moon); color: var(--c-ink);
+  font-weight: 700; line-height: 30px; text-align: center;
+}
+.qr-card {
+  box-sizing: border-box;
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; column-gap: 16px;
+  align-items: start; justify-items: start;
+  width: fit-content; max-width: 100%;
+  margin: 12px 0 6px 6px; padding: 12px 20px 12px 12px;
+  border-radius: 16px;
+  background: var(--c-ghost-white); color: var(--c-ink);
+  box-shadow: 0 5px 0 var(--c-tile-foot);
+  transform: rotate(var(--m-qr-turn));
+}
+.qr-card p { margin: 0; line-height: 1.15; }
+.qr-canvas { display: block; grid-column: 1; grid-row: 1 / 4; }
+.qr-scan { grid-column: 2; grid-row: 1; margin-top: 8px; font-size: 1.25rem; font-weight: 600; }
+.qr-label { grid-column: 2; grid-row: 2; margin-top: 14px; font-size: 0.9rem; font-weight: 500; }
+.qr-code { grid-column: 2; grid-row: 3; font-size: 2.6rem; font-weight: 700; letter-spacing: 0.06em; }
+.join-url { font-size: 0.85rem; color: var(--c-ghost-dim); overflow-wrap: anywhere; }
+
+/* Seats: four candles on a shelf. A candle lights when a player joins. */
+.seat-rows { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+.seat-row {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  min-width: 0; min-height: 168px; padding: 0 4px;
+  background: linear-gradient(var(--c-tile-foot), var(--c-tile-foot)) 0 115px / 100% 8px no-repeat;
+}
+.seat-row:first-child { border-radius: 4px 0 0 4px; }
+.seat-candle {
+  position: relative; flex: none; box-sizing: border-box;
+  width: 46px; height: 66px; margin-top: 46px;
+  border: 3px solid var(--c-ink); border-radius: 12px 12px 5px 5px;
+  background: linear-gradient(90deg, var(--c-wax) 70%, var(--c-wax-shade) 70%);
+}
+.seat-candle::before {
+  content: ""; position: absolute; left: 50%; bottom: calc(100% + 5px);
+  width: 22px; height: 34px; margin-left: -11px;
+  border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%;
+  background: radial-gradient(circle at 50% 72%, var(--c-flame-core) 0 16%, var(--c-flame-middle) 17% 46%, var(--c-flame-outer) 47%);
+  box-shadow: 0 0 22px 8px var(--c-glow);
+}
+.seat-candle::after {
+  content: ""; position: absolute; left: 50%; bottom: 100%;
+  width: 3px; height: 8px; margin-left: -1.5px; background: var(--c-ink);
+}
+.seat-candle.dim { opacity: var(--m-disabled); }
+.seat-candle.dim::before { box-shadow: none; }
+.seat-candle.out { border: 3px dashed var(--c-ghost-dim); background: none; opacity: 0.6; }
+.seat-candle.out::before { display: none; }
+.seat-candle.out::after { background: var(--c-ghost-dim); }
+.seat-slot { position: absolute; top: 70px; left: 0; right: 0; text-align: center; font-size: 1.3rem; font-weight: 700; color: var(--c-ink); }
+.seat-candle.out + .seat-slot { color: var(--c-ghost-dim); }
+.seat-name { margin-top: 16px; max-width: 100%; text-align: center; font-size: 1.1rem; font-weight: 600; line-height: 1.1; color: var(--c-ghost-white); overflow-wrap: anywhere; }
+.seat-name.empty { font-size: 0.9rem; font-weight: 500; color: var(--c-ghost-dim); }
+.phantom-mark, .seat-status { font-size: 0.8rem; color: var(--c-ghost-dim); }
+
+.reserved-row { flex: none; }
+.guides-block, .seat-block { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.guides-label, .seat-label { font-size: 1rem; font-weight: 600; color: var(--c-moon); }
+.guides-hint { font-size: 0.9rem; color: var(--c-ghost-dim); }
+.option-row, .guides-row { display: flex; flex-direction: row; gap: 8px; align-items: center; min-height: var(--option-row-h); }
+.frame button.option[aria-pressed="true"] { border-color: var(--c-moon); background: var(--c-moon); color: var(--c-ink); }
+.frame .start {
+  align-self: center; min-width: 240px; min-height: 58px; margin-top: 4px;
+  border: none; background: var(--c-pumpkin); color: var(--c-ink);
+  font-size: 1.6rem; font-weight: 700;
+  box-shadow: 0 5px 0 var(--c-pumpkin-dark);
+}
+
+/* Round_Screen DOM (round-view.ts) */
+.corner-title, .corner-room { position: absolute; top: 16px; font-size: 24px; line-height: 30px; font-weight: 600; white-space: nowrap; }
+.corner-title { left: 16px; color: var(--c-ghost-white); }
+.corner-room { right: 16px; color: var(--c-moon); }
+.frame .play-again {
+  position: absolute; left: 509px; top: 646px; width: 262px; height: 58px;
+  border: none; background: var(--c-pumpkin); color: var(--c-ink);
+  font-size: 24px; font-weight: 700; text-align: center;
+  box-shadow: 0 5px 0 var(--c-pumpkin-dark);
+}
