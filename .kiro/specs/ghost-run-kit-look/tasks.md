@@ -31,7 +31,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `screen/draw-ghosts.test.ts` where it pins the old drawing; add a small `screen/draw-shroud.test.ts` (rim with no dash, no patch, hands rim 16 then body 11).
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 4. HUD, tombstone and gate
+- [x] 4. HUD, tombstone and gate
   - In `games/ghost-run/screen/draw-hud.ts`, draw the Gap_Tape, Team_Marker, Gate_Icon, title, clock, gap text, Gate and Tombstone exactly as in design.md section 4 and its Constants table. Remove `pocketPath`, the spool fields of `DOOR` and `DOOR.scale`, and the five fixed colours. Keep every x, y and draw range.
   - In `games/ghost-run/screen/frame.ts`, `gapLabel` says "to the gate" (design.md section 4).
   - Update `screen/draw-hud.test.ts` and the `gapLabel` tests in `screen/frame.test.ts`.

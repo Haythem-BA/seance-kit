@@ -1,14 +1,24 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Ctx2D } from "./ctx2d.ts";
 import { drawHud, drawObstacles, drawSnagTint } from "./draw-hud.ts";
 import { flashLevel } from "../look/flash.ts";
 import { newRound } from "../rules/step.ts";
-import { PALETTE } from "../theme.ts";
+import { FONTS, PALETTE } from "../theme.ts";
 
-type Call = { op: string; args: unknown[]; fillStyle: unknown; alpha: unknown };
+type Call = {
+  op: string;
+  args: unknown[];
+  fillStyle: unknown;
+  strokeStyle: unknown;
+  lineWidth: unknown;
+  alpha: unknown;
+  font: unknown;
+  letterSpacing: unknown;
+};
 
 // A recording fake Ctx2D. Settable state is stored, and save and restore keep a copy of it. Every
-// other method call is recorded with the fillStyle and globalAlpha in force when it was called.
+// other method call is recorded with the drawing state in force when it was called.
 function recordingCtx(): { ctx: Ctx2D; calls: Call[] } {
   const state: Record<string, unknown> = {
     fillStyle: "#000000",
@@ -36,7 +46,16 @@ function recordingCtx(): { ctx: Ctx2D; calls: Call[] } {
         };
       }
       return (...args: unknown[]) => {
-        calls.push({ op: prop, args, fillStyle: target.fillStyle, alpha: target.globalAlpha });
+        calls.push({
+          op: prop,
+          args,
+          fillStyle: target.fillStyle,
+          strokeStyle: target.strokeStyle,
+          lineWidth: target.lineWidth,
+          alpha: target.globalAlpha,
+          font: target.font,
+          letterSpacing: target.letterSpacing,
+        });
       };
     },
     set(target, prop, value) {
@@ -53,41 +72,111 @@ function scene(time: number, gap: number) {
 }
 
 describe("drawHud", () => {
-  it("fills the gap tape with mustard across x 290 to 770", () => {
+  it("fills the gap tape in moon across x 290 to 770 with radius 12, clipped with ticks at 0.4", () => {
     const { ctx, calls } = recordingCtx();
     drawHud(ctx, scene(0, 10));
 
-    // The tape is a rounded rectangle at x 290 of width 480, filled mustard.
-    const tape = calls.find((c) => c.op === "roundRect" && c.args[0] === 290 && c.args[2] === 480);
-    expect(tape).toBeDefined();
-    expect(tape?.fillStyle).toBe(PALETTE.mustard);
-    expect((tape?.args[0] as number) + (tape?.args[2] as number)).toBe(770);
+    // The first rounded rectangle at x 290 is the fill of the tape.
+    const fill = calls.find((c) => c.op === "roundRect" && c.args[0] === 290 && c.args[2] === 480);
+    expect(fill?.fillStyle).toBe(PALETTE.moon);
+    expect(fill?.args[4]).toBe(12);
+    expect((fill?.args[0] as number) + (fill?.args[2] as number)).toBe(770);
+
+    expect(calls.some((c) => c.op === "clip")).toBe(true);
+    const ticks = calls.filter(
+      (c) => c.op === "stroke" && c.strokeStyle === PALETTE.ink && c.lineWidth === 1.5,
+    );
+    expect(ticks).toHaveLength(25);
+    expect(ticks.every((c) => c.alpha === 0.4)).toBe(true);
   });
 
-  it("writes the clock as m:ss", () => {
-    const { ctx: ctxStart, calls: callsStart } = recordingCtx();
-    drawHud(ctxStart, scene(0, 10));
-    const startTexts = callsStart.filter((c) => c.op === "fillText").map((c) => c.args[0]);
-    expect(startTexts).toContain("1:00");
+  it("draws the tape outline in ink with a 3-unit width", () => {
+    const { ctx, calls } = recordingCtx();
+    drawHud(ctx, scene(0, 10));
+    const outline = calls.find((c) => c.op === "stroke" && c.lineWidth === 3);
+    expect(outline?.strokeStyle).toBe(PALETTE.ink);
+  });
 
+  it("draws the Team_Marker in linen with a 3-unit ink outline at x 770 for gap 20", () => {
+    const { ctx, calls } = recordingCtx();
+    drawHud(ctx, scene(0, 20));
+    const first = calls.findIndex((c) => c.op === "arc" && c.args[2] === 9 && c.args[1] === 40);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(calls[first].args[0]).toBe(770);
+    const fill = calls.slice(first).find((c) => c.op === "fill");
+    expect(fill?.fillStyle).toBe(PALETTE.linen);
+    const outline = calls.slice(first).find((c) => c.op === "stroke");
+    expect(outline?.strokeStyle).toBe(PALETTE.ink);
+    expect(outline?.lineWidth).toBe(3);
+  });
+
+  it("draws the Gate_Icon in stone at the place of the Pocket icon", () => {
+    const { ctx, calls } = recordingCtx();
+    drawHud(ctx, scene(0, 10));
+    expect(calls.some((c) => c.op === "moveTo" && c.args[0] === 762 && c.args[1] === 57)).toBe(
+      true,
+    );
+    expect(calls.find((c) => c.op === "fill" && c.fillStyle === PALETTE.stone)).toBeDefined();
+  });
+
+  it("writes the title as Ghost Run in 600 28px with no letter-spacing", () => {
+    const { ctx, calls } = recordingCtx();
+    drawHud(ctx, scene(0, 10));
+    const title = calls.find((c) => c.op === "fillText" && c.args[0] === "Ghost Run");
+    expect(title?.font).toBe(`600 28px ${FONTS.titleStack}`);
+    expect(title?.letterSpacing).toBe("0px");
+    expect(title?.fillStyle).toBe(PALETTE.linen);
+  });
+
+  it("writes the clock as m:ss in 700 30px moon", () => {
     const { ctx, calls } = recordingCtx();
     drawHud(ctx, scene(30, 10));
-    const texts = calls.filter((c) => c.op === "fillText").map((c) => c.args[0]);
-    expect(texts).toContain("0:30");
+    const clock = calls.find((c) => c.op === "fillText" && c.args[0] === "0:30");
+    expect(clock?.font).toBe(`700 30px ${FONTS.titleStack}`);
+    expect(clock?.fillStyle).toBe(PALETTE.moon);
   });
 
-  it("moves the Team_Marker to x 770 when the gap is 20 or more", () => {
-    for (const gap of [20, 25]) {
-      const { ctx, calls } = recordingCtx();
-      drawHud(ctx, scene(0, gap));
-      // The marker is a circle of radius 9 at y 40.
-      const marker = calls.find(
-        (c) => c.op === "arc" && c.args[2] === 9 && c.args[1] === 40,
-      );
-      expect(marker?.args[0]).toBe(770);
-    }
+  it("writes the gap text in 500 15px linen at full opacity", () => {
+    const { ctx, calls } = recordingCtx();
+    drawHud(ctx, scene(0, 10));
+    const gap = calls.find((c) => c.op === "fillText" && String(c.args[0]).startsWith("gap "));
+    expect(gap?.font).toBe(`500 15px ${FONTS.textStack}`);
+    expect(gap?.alpha).toBe(1);
+    expect(gap?.fillStyle).toBe(PALETTE.linen);
   });
 
+  it("draws the Gate at the same x with no scale, and its text says to the gate", () => {
+    const { ctx, calls } = recordingCtx();
+    const state = { ...newRound(4, 3), time: 0, doorVisible: true, doorDistance: 10 };
+    // The drawn distance equals the door distance, so the Gate sits at x 740.
+    drawHud(ctx, { state, drawnGap: 10, drawnDistance: 10 });
+
+    const gateAt = calls.findIndex((c) => c.op === "translate" && c.args[1] === 444);
+    expect(gateAt).toBeGreaterThanOrEqual(0);
+    expect(calls[gateAt].args[0]).toBe(740);
+    // The mini Shroud on the tape also scales, so only the calls after the Gate translate count.
+    expect(calls.slice(gateAt).some((c) => c.op === "scale")).toBe(false);
+    expect(
+      calls.some((c) => c.op === "fillText" && String(c.args[0]).endsWith("m to the gate")),
+    ).toBe(true);
+    expect(calls.some((c) => c.op === "fillText" && String(c.args[0]).includes("pocket"))).toBe(
+      false,
+    );
+  });
+
+  it("does not draw the Gate before its distance is known", () => {
+    const { ctx, calls } = recordingCtx();
+    drawHud(ctx, scene(0, 10));
+    expect(calls.some((c) => c.op === "translate" && c.args[1] === 444)).toBe(false);
+  });
+
+  it("holds no literal hex colour, so every colour comes from theme.ts (Requirement 8.4)", () => {
+    const source = readFileSync(new URL("./draw-hud.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+
+describe("drawSnagTint", () => {
   it("sets the snag tint alpha to 0 with no flash and to 0.25 at the peak", () => {
     const alphaOf = (level: number): unknown => {
       const { ctx, calls } = recordingCtx();
@@ -99,7 +188,9 @@ describe("drawHud", () => {
     // One flash starts at 100 ms. Its peak is 80 ms later.
     expect(alphaOf(flashLevel([100], 180))).toBe(0.25);
   });
+});
 
+describe("drawObstacles", () => {
   it("skips an obstacle that is outside the visible range", () => {
     // At time 0 every obstacle is past the right edge, so none is drawn.
     const offscreen = recordingCtx();
@@ -113,5 +204,19 @@ describe("drawHud", () => {
     const pins = visible.calls.filter((c) => c.op === "translate" && c.args[1] === 444);
     expect(pins).toHaveLength(1);
     expect(pins[0].args[0]).toBe(740);
+  });
+
+  it("draws a Tombstone in stone, its shaded side and three grass tufts", () => {
+    const { ctx, calls } = recordingCtx();
+    const state = newRound(4, 3);
+    drawObstacles(ctx, { ...state, time: state.course[0].t0 });
+    const fills = calls.filter((c) => c.op === "fill").map((c) => c.fillStyle);
+    expect(fills).toEqual([
+      PALETTE.stone,
+      PALETTE.stoneShade,
+      PALETTE.grassLight,
+      PALETTE.grassLight,
+      PALETTE.grassLight,
+    ]);
   });
 });

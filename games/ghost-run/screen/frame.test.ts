@@ -96,8 +96,8 @@ describe("gapLabel", () => {
     expect(gapLabel(12.4, 100, null)).toBe("gap 12 m");
   });
 
-  it("adds the metres to the pocket when the door is placed", () => {
-    expect(gapLabel(12.4, 100, 115.2)).toBe("gap 12 m · 15 m to the pocket");
+  it("adds the metres to the gate when the door is placed", () => {
+    expect(gapLabel(12.4, 100, 115.2)).toBe("gap 12 m · 15 m to the gate");
   });
 });
 

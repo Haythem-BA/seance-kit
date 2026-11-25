@@ -131,14 +131,14 @@ export function jumpOf(
 }
 
 /**
- * The gap text, for example `gap 12 m`. When the Door is placed, it adds how far the pocket is,
- * for example ` · 15 m to the pocket`. Both numbers are rounded to whole metres.
+ * The gap text, for example `gap 12 m`. When the Door is placed, it adds how far the gate is,
+ * for example ` · 15 m to the gate`. Both numbers are rounded to whole metres.
  */
 export function gapLabel(gap: number, distance: number, doorDistance: number | null): string {
   let text = `gap ${String(Math.round(gap))} m`;
   if (doorDistance !== null) {
-    const toPocket = Math.round(Math.max(0, doorDistance - distance));
-    text += ` · ${String(toPocket)} m to the pocket`;
+    const toGate = Math.round(Math.max(0, doorDistance - distance));
+    text += ` · ${String(toGate)} m to the gate`;
   }
   return text;
 }
