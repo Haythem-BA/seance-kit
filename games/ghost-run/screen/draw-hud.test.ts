@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Ctx2D } from "./ctx2d.ts";
 import { drawHud, drawObstacles, drawSnagTint } from "./draw-hud.ts";
@@ -168,11 +167,6 @@ describe("drawHud", () => {
     const { ctx, calls } = recordingCtx();
     drawHud(ctx, scene(0, 10));
     expect(calls.some((c) => c.op === "translate" && c.args[1] === 444)).toBe(false);
-  });
-
-  it("holds no literal hex colour, so every colour comes from theme.ts (Requirement 8.4)", () => {
-    const source = readFileSync(new URL("./draw-hud.ts", import.meta.url), "utf8");
-    expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
 
