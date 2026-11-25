@@ -23,7 +23,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Create `screen/draw-scene.test.ts` (it does not exist yet) and update `screen/stage.test.ts` as in the design Testing Strategy (and `screen/lobby-view.test.ts` only if it pins the stage background).
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 8.4_
 
-- [ ] 3. Ghost face, rope and Shroud
+- [x] 3. Ghost face, rope and Shroud
   - Create `games/ghost-run/look/ghost-face.ts` with `GHOST_FACE`, `GHOST_OUTLINE` and `ghostFaceSvg` exactly as in design.md section 3, and `games/ghost-run/look/ghost-face.test.ts` (8 elements in order, fill and outline passed through).
   - In `games/ghost-run/screen/draw-ghosts.ts`, draw the body outline, highlight and face, the pill name tag and the Moon_Rope as in design.md section 3. Remove `drawStitch` and `drawPatch`. Keep `ghostPoses`, `bodyPath`, `hopLift` and `nameTagWidth` as they are.
   - In `games/ghost-run/screen/draw-shroud.ts`, draw the solid rim, remove the patch, and stroke each hand twice (design.md section 3, `HAND.width` 11, `HAND_RIM_WIDTH` 16).

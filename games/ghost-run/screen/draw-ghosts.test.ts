@@ -5,7 +5,8 @@ import { newRound } from "../rules/step.ts";
 import { SEAT_COLOURS } from "../theme.ts";
 import { JUMP_LIFT_PX } from "../look/motion.ts";
 
-type Call = { op: string; args: unknown[]; fillStyle: unknown; path: string[] };
+type PathOp = { op: string; args: unknown[] };
+type Call = { op: string; args: unknown[]; fillStyle: unknown; path: PathOp[] };
 
 // Path-building calls. A fill or stroke records the path ops that were built since beginPath.
 const PATH_OPS = new Set(["moveTo", "lineTo", "arc", "quadraticCurveTo", "roundRect", "closePath"]);
@@ -26,7 +27,7 @@ function recordingCtx(): { ctx: Ctx2D; calls: Call[] } {
   };
   const saved: Record<string, unknown>[] = [];
   const calls: Call[] = [];
-  let path: string[] = [];
+  let path: PathOp[] = [];
   const ctx = new Proxy(state, {
     get(target, prop) {
       if (typeof prop !== "string") return undefined;
@@ -40,7 +41,7 @@ function recordingCtx(): { ctx: Ctx2D; calls: Call[] } {
       }
       return (...args: unknown[]) => {
         if (prop === "beginPath") path = [];
-        else if (PATH_OPS.has(prop)) path.push(prop);
+        else if (PATH_OPS.has(prop)) path.push({ op: prop, args });
         const built = prop === "fill" || prop === "stroke" ? [...path] : [];
         calls.push({ op: prop, args, fillStyle: target.fillStyle, path: built });
       };
@@ -55,6 +56,13 @@ function recordingCtx(): { ctx: Ctx2D; calls: Call[] } {
 
 const DEG = Math.PI / 180;
 
+// The widths of the filled name tags (rounded rectangles), in the order they were drawn.
+function nameTagWidths(calls: Call[]): number[] {
+  return calls
+    .filter((c) => c.op === "fill" && c.path.some((p) => p.op === "roundRect"))
+    .map((c) => c.path.find((p) => p.op === "roundRect")?.args[2] as number);
+}
+
 // A round with four ghosts and no credits. Before the first obstacle, nothing jumps or snags.
 function idleScene() {
   return { ...newRound(4, 3), time: 0 };
@@ -67,33 +75,29 @@ describe("drawGhosts", () => {
 
     // Only the ghost body path has quadratic curves, so these fills are the four bodies in index order.
     const bodyFills = calls
-      .filter((c) => c.op === "fill" && c.path.includes("quadraticCurveTo"))
+      .filter((c) => c.op === "fill" && c.path.some((p) => p.op === "quadraticCurveTo"))
       .map((c) => c.fillStyle);
     expect(bodyFills).toHaveLength(4);
     expect(bodyFills).toEqual(SEAT_COLOURS);
   });
 
-  it("gives a short name a name tag 34 wide", () => {
+  it("gives a short name a name tag 40 wide (34 minimum plus 6)", () => {
     const { ctx, calls } = recordingCtx();
     drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"]);
 
-    // Name tags are rounded rectangles 21 tall. Patches are 11 tall, so they are not counted.
-    const widths = calls
-      .filter((c) => c.op === "roundRect" && c.args[3] === 21)
-      .map((c) => c.args[2]);
-    expect(widths[0]).toBe(34);
+    // Name tags are filled rounded rectangles 21 tall.
+    const widths = nameTagWidths(calls);
+    expect(widths[0]).toBe(40);
   });
 
   it("grows the name tag with a longer name", () => {
     const { ctx, calls } = recordingCtx();
     drawGhosts(ctx, idleScene(), ["Ada", "Maximilian", "Ben", "Cy"]);
 
-    const widths = calls
-      .filter((c) => c.op === "roundRect" && c.args[3] === 21)
-      .map((c) => c.args[2]);
-    // "Maximilian" has 10 characters: 12 + 5.5 * 10 = 67, which is wider than the 34 minimum.
-    expect(widths[1]).toBe(67);
-    expect(widths[1]).toBeGreaterThan(34);
+    const widths = nameTagWidths(calls);
+    // "Maximilian" has 10 characters: 12 + 5.5 * 10 = 67, plus 6 = 73.
+    expect(widths[1]).toBe(73);
+    expect(widths[1]).toBeGreaterThan(widths[0]);
   });
 
   it("leans a snagged ghost to about +14 degrees", () => {

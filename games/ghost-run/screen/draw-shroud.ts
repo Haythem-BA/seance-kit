@@ -15,7 +15,9 @@ const BIG = { x: -56, y: 1.6, scale: 6.2 } as const;
 const MINI = { x: 275, y: 20, scale: 0.5 } as const;
 
 /** Reaching hands (design, Decision 5). Both strokes use this path. */
-const HAND = { startX: 150, startY: 330, tipY: 410, controlY: 300, width: 12 } as const;
+const HAND = { startX: 150, startY: 330, tipY: 410, controlY: 300, width: 11 } as const;
+/** The solid violet rim under each hand, drawn wider than the body stroke. */
+const HAND_RIM_WIDTH = 16;
 /** The hand tip sits 40 px left of the Front_Ghost, and moves 6 px left per metre of lost gap. */
 const HAND_TIP_BASE_OFFSET = 40;
 const HAND_TIP_PX_PER_M = 6;
@@ -42,23 +44,8 @@ function drawFace(ctx: Ctx2D): void {
 
   ctx.strokeStyle = SHROUD.dashedOutline;
   ctx.lineWidth = 1;
-  ctx.setLineDash([3, 2.2]);
-  ctx.save();
-  ctx.translate(3, 3.4);
-  ctx.scale(0.9, 0.9);
   bodyPath(ctx);
   ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle = SHROUD.patch;
-  ctx.save();
-  ctx.translate(48.5, 38);
-  ctx.rotate(9 * DEG);
-  ctx.translate(-48.5, -38);
-  ctx.beginPath();
-  ctx.roundRect(44, 34, 9, 8, 1.5);
-  ctx.fill();
-  ctx.restore();
 
   ctx.fillStyle = SHROUD.linen;
   for (const [ex, angle] of [
@@ -113,14 +100,21 @@ export function drawBigShroud(ctx: Ctx2D, gap: number): void {
 
   const tipX = handTipX(gap);
   ctx.save();
-  ctx.strokeStyle = SHROUD.body;
-  ctx.lineWidth = HAND.width;
   ctx.lineCap = "round";
-  for (let hand = 0; hand < 2; hand += 1) {
-    ctx.beginPath();
-    ctx.moveTo(HAND.startX, HAND.startY);
-    ctx.quadraticCurveTo(tipX * 0.6, HAND.controlY, tipX, HAND.tipY);
-    ctx.stroke();
+  // Pass 0 is the violet rim, pass 1 the body colour on top of it.
+  const passes = [
+    { colour: SHROUD.dashedOutline, width: HAND_RIM_WIDTH },
+    { colour: SHROUD.body, width: HAND.width },
+  ] as const;
+  for (const pass of passes) {
+    ctx.strokeStyle = pass.colour;
+    ctx.lineWidth = pass.width;
+    for (let hand = 0; hand < 2; hand += 1) {
+      ctx.beginPath();
+      ctx.moveTo(HAND.startX, HAND.startY);
+      ctx.quadraticCurveTo(tipX * 0.6, HAND.controlY, tipX, HAND.tipY);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }

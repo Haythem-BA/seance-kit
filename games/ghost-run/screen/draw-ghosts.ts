@@ -1,9 +1,11 @@
-// Canvas drawing of the ghosts of the Ghost Run Screen (Requirements 3.1 to 3.11, 5.3, 5.4, 5.5):
-// the linen body in its Seat_Colour, the stitch line, the patch, the eyes, the name tag, the thread
-// and the knots. Ghost k sits at ghostX(k). A jump lifts it along a sine arc. A Snag_Visual keeps
-// it on the ground, leans it and wobbles it. Every pose comes from `credits`, `course` and `time`,
-// with no smoothing. The body is built from canvas calls, not Path2D, so a recording fake can read it.
+// Canvas drawing of the ghosts of the Ghost Run Screen (Requirements 3.1 to 3.11, 5.3, 5.4):
+// the body in its Seat_Colour with an ink outline, the highlight arc, the face, the pill name tag,
+// and the Moon_Rope with its knots. Ghost k sits at ghostX(k). A jump lifts it along a sine arc. A
+// Snag_Visual keeps it on the ground, leans it and wobbles it. Every pose comes from `credits`,
+// `course` and `time`, with no smoothing. The body is built from canvas calls, not Path2D, so a
+// recording fake can read it.
 import { HOP_S, JUMP_LIFT_PX, LEAN_DEG, WOBBLE_DEG, WOBBLE_HZ } from "../look/motion.ts";
+import { GHOST_FACE, GHOST_OUTLINE } from "../look/ghost-face.ts";
 import type { RoundState } from "../rules/step.ts";
 import { FONTS, PALETTE, SCENE, SEAT_COLOURS } from "../theme.ts";
 import type { Ctx2D } from "./ctx2d.ts";
@@ -49,13 +51,19 @@ const HAND_DROP_PX = 43;
 const HAND_OFFSET_Y = HAND_DROP_PX - BODY_HEIGHT_PX;
 
 const KNOT_RADIUS = 5.5;
+const KNOT_OUTLINE_WIDTH = 2;
 const THREAD_WIDTH = 4.5;
+/** The ink outline under the Moon_Rope is wider than the rope, so it shows as an edge. */
+const ROPE_OUTLINE_WIDTH = 8;
 /** Control point offset of a slack segment. The rope sags half of this, 12 px, at its midpoint. */
 const SLACK_CONTROL_DROP_PX = 24;
 
 const TAG = {
   height: 21,
-  radius: 3,
+  radius: 10.5,
+  /** The tag is this many pixels wider than its text width, 3 px each side. */
+  padX: 6,
+  outline: 2,
   minWidth: 34,
   basePad: 12,
   perChar: 5.5,
@@ -147,54 +155,60 @@ export function bodyPath(ctx: Ctx2D): void {
   ctx.closePath();
 }
 
-/** The dashed ink stitch line that runs along the body (Requirement 3.3). */
-function drawStitch(ctx: Ctx2D): void {
+/** The white highlight arc on the upper left of the body (design section 3). */
+function drawHighlight(ctx: Ctx2D): void {
+  const h = GHOST_FACE.highlight;
   ctx.save();
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(h.cx, h.cy, h.r, h.from, h.to, false);
+  ctx.strokeStyle = PALETTE.white;
+  ctx.globalAlpha = h.alpha;
+  ctx.lineWidth = h.width;
   ctx.lineCap = "round";
-  ctx.setLineDash([5, 3.5]);
-  ctx.translate(4.8, 5);
-  ctx.scale(0.84, 0.84);
-  bodyPath(ctx);
   ctx.stroke();
   ctx.restore();
 }
 
-/** The ink patch, rotated -8 degrees about (40, 50) (Requirement 3.4). */
-function drawPatch(ctx: Ctx2D): void {
+/**
+ * The face in ghost path space (Requirement 3.5): two ink eyes, each with a linen dot, a smile and
+ * two pink cheeks. The numbers come from GHOST_FACE, the same ones the SVG ghosts use.
+ */
+function drawFace(ctx: Ctx2D): void {
+  const f = GHOST_FACE;
   ctx.save();
-  ctx.globalAlpha = 0.16;
-  ctx.fillStyle = PALETTE.ink;
-  ctx.translate(40, 50);
-  ctx.rotate(-8 * DEG);
-  ctx.translate(-40, -50);
-  ctx.beginPath();
-  ctx.roundRect(33, 45, 14, 11, 1.5);
-  ctx.fill();
-  ctx.restore();
-}
-
-/** Two ink eyes, each with two linen dots (Requirement 3.5). */
-function drawEyes(ctx: Ctx2D): void {
-  ctx.save();
-  for (const eyeX of [21, 39]) {
+  for (const eyeX of f.eyeX) {
     ctx.fillStyle = PALETTE.ink;
     ctx.beginPath();
-    ctx.arc(eyeX, 29, 5.6, 0, TAU);
+    ctx.ellipse(eyeX, f.eyeY, f.eyeRx, f.eyeRy, 0, 0, TAU);
     ctx.fill();
     ctx.fillStyle = PALETTE.linen;
-    for (const dx of [-1.7, 1.7]) {
-      ctx.beginPath();
-      ctx.arc(eyeX + dx, 29, 1, 0, TAU);
-      ctx.fill();
-    }
+    ctx.beginPath();
+    ctx.arc(eyeX + f.dotDx, f.eyeY + f.dotDy, f.dotR, 0, TAU);
+    ctx.fill();
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(f.smile.fromX, f.smile.fromY);
+  ctx.quadraticCurveTo(f.smile.cx, f.smile.cy, f.smile.toX, f.smile.toY);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = f.smile.width;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  ctx.fillStyle = PALETTE.blush;
+  ctx.globalAlpha = f.cheekAlpha;
+  for (const [cx, cy] of f.cheeks) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, f.cheekR, 0, TAU);
+    ctx.fill();
   }
   ctx.restore();
 }
 
-/** The ghost body, the stitch, the patch and the eyes, in local ghost space (Requirements 3.1, 3.2). */
+/**
+ * The ghost body, its ink outline, the highlight and the face, in local ghost space (Requirements
+ * 3.1, 3.2, 3.5).
+ */
 function drawBody(ctx: Ctx2D, pose: GhostPose): void {
   ctx.save();
   ctx.translate(pose.pivotX, pose.pivotY);
@@ -204,9 +218,13 @@ function drawBody(ctx: Ctx2D, pose: GhostPose): void {
   ctx.fillStyle = SEAT_COLOURS[pose.k];
   bodyPath(ctx);
   ctx.fill();
-  drawStitch(ctx);
-  drawPatch(ctx);
-  drawEyes(ctx);
+  bodyPath(ctx);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = GHOST_OUTLINE.run;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  drawHighlight(ctx);
+  drawFace(ctx);
   ctx.restore();
 }
 
@@ -216,11 +234,11 @@ export function nameTagWidth(name: string): number {
 }
 
 /**
- * The name tag above the ghost (Requirement 3.6). The tag is not rotated, so the name stays
- * readable during a lean.
+ * The pill name tag above the ghost (Requirement 3.6). It is the text width plus TAG.padX, with an
+ * ink outline. The tag is not rotated, so the name stays readable during a lean.
  */
 function drawNameTag(ctx: Ctx2D, pose: GhostPose, name: string): void {
-  const width = nameTagWidth(name);
+  const width = nameTagWidth(name) + TAG.padX;
   const left = pose.pivotX - width / 2;
   const top = pose.pivotY - BODY_HEIGHT_PX - TAG.gapAboveBody;
   ctx.save();
@@ -228,8 +246,13 @@ function drawNameTag(ctx: Ctx2D, pose: GhostPose, name: string): void {
   ctx.beginPath();
   ctx.roundRect(left, top, width, TAG.height, TAG.radius);
   ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(left, top, width, TAG.height, TAG.radius);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = TAG.outline;
+  ctx.stroke();
   ctx.fillStyle = PALETTE.ink;
-  ctx.font = `800 13px ${FONTS.textStack}`;
+  ctx.font = `600 13px ${FONTS.textStack}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(name, pose.pivotX, top + TAG.height / 2);
@@ -247,20 +270,8 @@ export function drawGhosts(ctx: Ctx2D, scene: GhostScene, names: readonly string
   }
 }
 
-/**
- * Draws the linen thread through the hand points, then a knot at each hand point (Requirements 3.8,
- * 3.9, 3.10, 3.11). A slack segment is a quadratic curve that sags 12 px. A segment next to a
- * snagged ghost is straight.
- */
-export function drawThread(ctx: Ctx2D, scene: GhostScene): void {
-  const poses = ghostPoses(scene);
-  if (poses.length === 0) return;
-
-  ctx.save();
-  ctx.strokeStyle = PALETTE.linen;
-  ctx.lineWidth = THREAD_WIDTH;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+/** Traces the thread through the hand points. A segment next to a snagged ghost is straight. */
+function tracePath(ctx: Ctx2D, poses: readonly GhostPose[]): void {
   ctx.beginPath();
   ctx.moveTo(poses[0].handX, poses[0].handY);
   for (let j = 1; j < poses.length; j += 1) {
@@ -274,15 +285,36 @@ export function drawThread(ctx: Ctx2D, scene: GhostScene): void {
       ctx.quadraticCurveTo(midX, midY + SLACK_CONTROL_DROP_PX, b.handX, b.handY);
     }
   }
+}
+
+/**
+ * Draws the Moon_Rope through the hand points, then a knot at each hand point (Requirements 3.8,
+ * 3.9, 3.10, 3.11). The rope has an ink outline first (ROPE_OUTLINE_WIDTH), then the moon-coloured
+ * line (THREAD_WIDTH). A slack segment sags 12 px. A segment next to a snagged ghost is straight.
+ */
+export function drawThread(ctx: Ctx2D, scene: GhostScene): void {
+  const poses = ghostPoses(scene);
+  if (poses.length === 0) return;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  tracePath(ctx, poses);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = ROPE_OUTLINE_WIDTH;
+  ctx.stroke();
+  tracePath(ctx, poses);
+  ctx.strokeStyle = PALETTE.moon;
+  ctx.lineWidth = THREAD_WIDTH;
   ctx.stroke();
 
   for (const pose of poses) {
-    ctx.fillStyle = PALETTE.linen;
+    ctx.fillStyle = PALETTE.moon;
     ctx.beginPath();
     ctx.arc(pose.handX, pose.handY, KNOT_RADIUS, 0, TAU);
     ctx.fill();
     ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = KNOT_OUTLINE_WIDTH;
     ctx.beginPath();
     ctx.arc(pose.handX, pose.handY, KNOT_RADIUS, 0, TAU);
     ctx.stroke();
