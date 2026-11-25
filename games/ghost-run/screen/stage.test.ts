@@ -16,12 +16,11 @@ describe("createStage (Requirement 3.4)", () => {
     expect(background).not.toContain("url(");
   });
 
-  it("draws the shade over the picture, covering the stage, with the art option", () => {
+  it("is transparent with the art option, so the page draws the picture once (task 6)", () => {
     const background = createStage(stubDoc, { art: LOBBY_ART }).style.background;
 
-    expect(background).toBe(
-      `linear-gradient(${LOBBY_ART.shade}, ${LOBBY_ART.shade}), url("${LOBBY_ART.path}") center / cover no-repeat`,
-    );
+    expect(background).toBe("transparent");
+    expect(background).not.toContain("url(");
     expect(background).not.toContain(PALETTE.denim);
   });
 });

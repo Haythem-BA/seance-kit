@@ -22,12 +22,31 @@ const host: PaintHost = {
   clearAll: vi.fn(),
 };
 
+/** The body of the CSS rule whose selector line starts with `selector`, or "" when there is none. */
+function ruleBody(css: string, selector: string): string {
+  const start = css.indexOf(`\n${selector} {`);
+  if (start === -1) return "";
+  const open = css.indexOf("{", start);
+  const close = css.indexOf("}", open);
+  return css.slice(open + 1, close);
+}
+
 describe("Haunted Canvas screen look (Requirements 4.1 to 4.5, 5.4)", () => {
   it("styles the Pick stage lobby with the Lobby_Art picture", () => {
     const css = screenStyleText();
     expect(css).toContain(".hc-stage-lobby");
     expect(css).toContain(`url("${LOBBY_ART_PATH}")`);
     expect(css).toContain("html:has(.hc-stage-lobby)");
+  });
+
+  it("draws the picture once, on the page, and the stage is transparent (task 6)", () => {
+    const css = screenStyleText();
+    const pageRule = ruleBody(css, "html:has(.hc-stage-lobby)");
+    const stageRule = ruleBody(css, ".hc-stage.hc-stage-lobby");
+
+    expect(pageRule).toContain(`url("${LOBBY_ART_PATH}")`);
+    expect(stageRule.trim()).toBe("background: transparent;");
+    expect(css.split(LOBBY_ART_PATH).length - 1).toBe(1);
   });
 
   it("does not put hc-stage-lobby on the Paint stage", () => {

@@ -379,7 +379,7 @@ html:has(.hc-stage-lobby) {
   background: linear-gradient(${PALETTE.lobbyShade}, ${PALETTE.lobbyShade}), url("${LOBBY_ART_PATH}") center / cover no-repeat fixed;
 }
 .hc-stage.hc-stage-lobby {
-  background: linear-gradient(${PALETTE.lobbyShade}, ${PALETTE.lobbyShade}), url("${LOBBY_ART_PATH}") center / cover no-repeat;
+  background: transparent;
 }
 .hc-stage-lobby .hc-card:not(.lead),
 .hc-stage-lobby .hc-join {

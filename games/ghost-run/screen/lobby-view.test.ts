@@ -257,8 +257,8 @@ describe("lobby room code", () => {
   });
 });
 
-describe("lobby picture (Requirements 3.1, 3.2)", () => {
-  it("draws the lobby stage over the Lobby_Art picture with its shade", () => {
+describe("lobby picture (Requirements 3.1, 3.5)", () => {
+  it("has a transparent stage, so the page draws the Lobby_Art once (task 6)", () => {
     const lobby = createLobbyView({
       doc: document,
       win: window,
@@ -267,8 +267,8 @@ describe("lobby picture (Requirements 3.1, 3.2)", () => {
     });
     const background = lobby.element.style.background;
 
-    expect(background).toContain("/lobby/ghost-run.jpg");
-    expect(background).toContain("cover");
+    expect(background).toBe("transparent");
+    expect(background).not.toContain("/lobby/ghost-run.jpg");
     lobby.dispose();
   });
 });

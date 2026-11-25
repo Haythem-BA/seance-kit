@@ -42,7 +42,7 @@ The one Correctness Property is covered by the example tests in tasks 2-4, so no
   - Run `npx tsc --noEmit` and `npx vitest --run` from the workspace root. Both must pass.
   - _Requirements: 5.2, 5.3_
 
-- [ ] 6. Lobby seam fix
+- [x] 6. Lobby seam fix
   - In `games/ghost-run/screen/stage.ts`, `createStage` with `art` sets `stage.style.background = "transparent"` (design section 2). Update its doc comment. The default (no `art`) stays the denim dots. Do not change `lobby-view.ts`, `look/look.ts` or `screen.ts`.
   - In `games/haunted-canvas/look/screen-style.ts`, the `.hc-stage.hc-stage-lobby` rule becomes `background: transparent;` (design section 3). Keep the `html:has(.hc-stage-lobby)` rule and every other rule as they are.
   - Update the tests in design Testing Strategy marked "task 6": `games/ghost-run/screen/stage.test.ts`, `games/ghost-run/screen/lobby-view.test.ts`, `games/haunted-canvas/look/screen-style.test.ts`. Keep all other tests.
