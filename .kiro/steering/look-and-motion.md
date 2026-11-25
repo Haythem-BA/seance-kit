@@ -21,6 +21,7 @@ Each limit has a guard file and a test file next to it.
 ## Look sources
 
 - Each game has its own look. Spirit Board uses `games/spirit-board/look/`. Ghost Run uses `games/ghost-run/look/`. Do not share look code between the two games.
+- Shared phone parts: `kit/look/phone-kit.ts` (`PHONE_KIT_COLOURS`, `phoneKitCss`) is the one shared look file. It imports nothing; each game passes its own colours from its Theme_File (phone-kit-look spec).
 - Colours come from the Theme_File of the game: `games/spirit-board/theme.ts` (`THEME.colours`) and `games/ghost-run/theme.ts` (`PALETTE`, `SEAT_COLOURS`, `SHROUD`).
 - Motion values come from the Motion_File of the game: `games/spirit-board/look/motion.ts` and `games/ghost-run/look/motion.ts`.
 - Do not write a colour or a motion value as a literal in game code. Add it to the source file first.
