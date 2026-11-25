@@ -25,7 +25,7 @@ describe("look (1.3)", () => {
   it("uses the dark page background", () => {
     expect(BACKGROUND).toBe(THEME.colours.room);
     expect(luminance(THEME.colours.room)).toBeLessThanOrEqual(0.05);
-    expect(PHONE_CSS).toContain("background-color: var(--c-phone-bg)");
+    expect(PHONE_CSS).toContain("background: var(--c-phone-bg)");
     expect(luminance(THEME.colours.phoneBg)).toBeLessThanOrEqual(0.05);
     expect(SCREEN_CSS).toContain("background: var(--c-room)");
   });
@@ -39,8 +39,9 @@ describe("look (1.3)", () => {
     expect(PHONE_CSS).toMatch(/@keyframes heart-pulse-glow\s*\{[^@]*var\(--m-heart-peak-glow\)/);
   });
 
-  it("15.3: starts with the [hidden] rule", () => {
-    expect(PHONE_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
+  it("2.1: PHONE_CSS starts with the phone kit CSS; SCREEN_CSS starts with the [hidden] rule", () => {
+    expect(PHONE_CSS.startsWith("html, body { margin: 0; min-height: 100%; }\nbody, body * { box-sizing: border-box; }\n")).toBe(true);
+    expect(PHONE_CSS).toContain("[hidden] { display: none !important; }");
     expect(SCREEN_CSS.trimStart().startsWith("[hidden] { display: none !important; }")).toBe(true);
   });
 
@@ -119,8 +120,7 @@ describe("Theme variables (1.1, 1.3, 1.4)", () => {
     expect(m![1]).not.toMatch(/--c-danger\)/);
   });
 
-  it("17.4, 18.11: the join glow reaches 0 at the closest side, and the Flash opacity comes from its variable", () => {
-    expect(PHONE_CSS).toMatch(/\.join-header\s*\{[^}]*radial-gradient\(ellipse closest-side at 50% 30%/);
+  it("18.11: the Flash opacity comes from its variable", () => {
     expect(PHONE_CSS).toMatch(/\.signal-flash\s*\{\s*opacity: var\(--m-phone-flash-opacity\);?\s*\}/);
     expect(themeVars()["--m-phone-flash-opacity"]).toBe(`${M.PHONE_FLASH_OPACITY}`);
   });
@@ -160,5 +160,26 @@ describe("Lobby style (6.1, 6.5, 6.12)", () => {
     expect(m).not.toBeNull();
     expect(m![1]).toContain("var(--c-ghost-dim)");
     expect(m![1]).not.toContain("--c-danger");
+  });
+});
+
+describe("phone candle and shared parts (2.2 to 2.5)", () => {
+  it("2.5: keeps the four candle @keyframes", () => {
+    for (const name of ["join-flame-breathe", "join-flame-sway", "join-glow-breathe", "join-smoke-rise"]) {
+      expect(PHONE_CSS, name).toMatch(new RegExp(`@keyframes ${name} \\{`));
+    }
+  });
+
+  it("2.5: keeps the candle animation lines", () => {
+    expect(PHONE_CSS).toMatch(/\.join-glow \{[^}]*animation: join-glow-breathe var\(--m-glow-loop\)/);
+    expect(PHONE_CSS).toMatch(/\.join-flame \{[^}]*animation: join-flame-breathe var\(--m-flame-outer-loop\)[^}]*join-flame-sway var\(--m-flame-sway-loop\)/);
+    expect(PHONE_CSS).toMatch(/\.join-flame-middle \{[^}]*animation-duration: var\(--m-flame-middle-loop\), var\(--m-flame-sway-loop\)/);
+    expect(PHONE_CSS).toMatch(/\.join-flame-core \{[^}]*animation-duration: var\(--m-flame-core-loop\), var\(--m-flame-sway-loop\)/);
+    expect(PHONE_CSS).toMatch(/\.join-smoke \{[^}]*animation: join-smoke-rise var\(--m-lost-smoke-life\)/);
+  });
+
+  it("2.2: the seat view name and the end message read their Theme colours", () => {
+    expect(PHONE_CSS).toMatch(/\.seat-view-name \{[^}]*color: var\(--c-moon\)/);
+    expect(PHONE_CSS).toMatch(/\.end-view \{[^}]*color: var\(--c-ghost-white\)/);
   });
 });

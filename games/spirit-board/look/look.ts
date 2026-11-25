@@ -4,6 +4,8 @@
 import { BEAT_INTERVAL_MS } from "../constants.ts";
 import * as M from "./motion.ts";
 import { THEME } from "../theme.ts";
+import { phoneKitCss } from "../../../kit/look/phone-kit.ts";
+import type { PhoneKitColours } from "../../../kit/look/phone-kit.ts";
 
 /** Page background. Relative luminance about 0.002 (limit 0.05). */
 export const BACKGROUND = THEME.colours.room;
@@ -252,213 +254,64 @@ export const HEART_BUTTON_GLOW_CLASS = "pulse-glow";
 /** Class the phone adds to a Fake_Clue card for FAKE_TELL_FLICK_MS while a flick shows. */
 export const FLICK_CLASS = "flick";
 
+/** The phone kit colours as Theme variables, so PHONE_CSS keeps no colour literal. */
+const PHONE_KIT_VARS: PhoneKitColours = {
+  night: "var(--c-phone-bg)", nightHigh: "var(--c-phone-glow)", tile: "var(--c-tile)",
+  tileFoot: "var(--c-tile-foot)", tileLine: "var(--c-tile-line)", pillLine: "var(--c-pill-line)",
+  shadow: "var(--c-shadow)", pumpkin: "var(--c-pumpkin)", pumpkinDark: "var(--c-pumpkin-dark)",
+  ink: "var(--c-ink)", slime: "var(--c-slime)", ghostWhite: "var(--c-ghost-white)",
+  ghostDim: "var(--c-ghost-dim)", moon: "var(--c-moon)", dangerText: "var(--c-danger-text)",
+  awayBg: "var(--c-overlay-bg)", muteBg: "var(--c-mute-bg)", sheetDim: "var(--c-night-shade)",
+  star: "var(--c-star)",
+};
+
 /**
- * CSS of the Game_Phone page. Colours, fonts, times, angles, scales and opacities are `var(--…)` only.
+ * CSS of the Game_Phone page, one <style> element in three parts:
+ * 1. the phone kit CSS (`phoneKitCss`, kit/look/phone-kit.ts), given the Theme colours as
+ *    `var(--c-…)` strings (`PHONE_KIT_VARS`) and the Screen_Font stack;
+ * 2. the shared parts and the candle (Part A): the join header candle, the seat view, the signal
+ *    flash and the Grant_Dots;
+ * 3. the role views: one Role_Panel per held Role, the clue cards, the Guide_Dial, the Spirit_Glass
+ *    and the Heart_Button.
+ * Every colour is a `var(--c-…)`, and fonts, times, angles, scales and opacities are `var(--…)`.
+ * The kit part holds two fixed opacities (0.45 for disabled buttons, 0.5 for the grants).
  * Hooks for kit parts: .screen-away-overlay (Away overlay), .upright-note (Upright_Note), .grants,
  * .join-form, .join-message, and the plain sections of the Phone_Shell.
  */
-export const PHONE_CSS = `[hidden] { display: none !important; }
-html, body {
-  margin: 0;
-  min-height: 100%;
-  background-color: var(--c-phone-bg);
-  background-image: radial-gradient(ellipse at 50% 0%, var(--c-phone-glow), var(--c-phone-bg) 70%);
-  color: var(--c-cream);
-  font-family: var(--f-body);
-  font-size: 16px;
-  line-height: 1.4;
-}
-#app {
-  box-sizing: border-box;
-  min-height: 100vh;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  overflow-wrap: anywhere;
-}
-.join-header {
-  background: radial-gradient(ellipse closest-side at 50% 30%, var(--c-phone-glow), transparent);
-}
-.join-header h1 {
-  margin: 0 0 8px;
-  text-align: center;
-  font-size: 2rem;
-  text-shadow: 0 0 12px var(--c-gold);
-}
-h1, h2 {
-  margin: 0 0 8px;
-  font-family: var(--f-caps);
-  font-weight: normal;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--c-gold);
-}
-p {
-  margin: 0 0 8px;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-label {
-  display: block;
-  margin: 0 0 12px;
-  font-family: var(--f-caps);
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
-button, input {
-  box-sizing: border-box;
-  max-width: 100%;
-  min-height: 48px;
-  padding: 8px 20px;
-  border: 1px solid var(--c-control-border);
-  border-radius: 8px;
-  background: var(--c-control-fill);
-  color: var(--c-cream);
-  font-family: var(--f-body);
-  font-size: 1.1rem;
-  letter-spacing: 0.05em;
-  box-shadow: none;
-  -webkit-appearance: none;
-  appearance: none;
-}
-button {
-  cursor: pointer;
-}
-input {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  text-transform: none;
-}
-input::placeholder {
-  color: var(--c-muted);
-}
-button:focus-visible, input:focus-visible {
-  outline: 2px solid var(--c-gold-bright);
-  outline-offset: -1px;
-}
-button:active {
-  background: var(--c-phone-pressed);
-  border-color: var(--c-gold-bright);
-  color: var(--c-cream-bright);
-}
-button:disabled, input:disabled {
-  opacity: var(--m-disabled);
-  box-shadow: none;
-}
+export const PHONE_CSS = `${phoneKitCss(PHONE_KIT_VARS, "var(--f-screen)")}
+#app > section { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.join-header { text-align: center; }
+.join-header h1 { margin: 0 0 6px; font-size: 34px; text-shadow: 0 4px 0 var(--c-tile-foot); }
 
-/* Phone_Shell views: Touch to start, join form, joining, reconnecting, ended */
-section {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-}
-section > button, .join-form button {
-  width: 100%;
-  font-family: var(--f-caps);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  border-color: var(--c-gold);
-  box-shadow: 0 0 14px var(--c-gold);
-}
-section > button:disabled, .join-form button:disabled {
-  box-shadow: none;
-}
-.start-view {
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  min-height: calc(100svh - 32px);
-}
-.start-view > button {
-  min-height: 64px;
-  min-width: 70%;
-  width: auto;
-  font-size: 1.4rem;
-}
-.join-form input[name="room"] {
-  text-align: center;
-  font-size: 2rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-}
-.join-message p {
-  margin: 8px 0 0;
-  color: var(--c-danger-text);
-  overflow-wrap: anywhere;
-}
-.join-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Join header: a small CSS candle. Flame layers sway and breathe by the --m-flame-* variables; the Glow breathes behind them. */
-.join-candle {
-  position: relative;
-  width: 4.5rem;
-  height: 9rem;
-  margin: 8px auto 4px;
-}
+/* Join header and Seat_View candle: the cartoon seat candle of the TV lobby. Flame layers sway and breathe by the --m-flame-* variables; the Glow breathes behind them. */
+.join-candle { position: relative; width: 72px; height: 150px; margin: 8px auto 12px; }
 .join-glow {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 7rem;
-  height: 7rem;
-  margin-left: -3.5rem;
+  position: absolute; left: 50%; top: 0; width: 112px; height: 112px; margin-left: -56px;
   border-radius: 50%;
   background: radial-gradient(circle, var(--c-glow), transparent 70%);
   animation: join-glow-breathe var(--m-glow-loop) ease-in-out infinite alternate;
 }
 .join-flame {
-  position: absolute;
-  left: 50%;
-  bottom: 5.4rem;
+  position: absolute; left: 50%; bottom: 92px;
   border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
   transform-origin: 50% 100%;
   animation: join-flame-breathe var(--m-flame-outer-loop) ease-in-out infinite alternate, join-flame-sway var(--m-flame-sway-loop) ease-in-out infinite alternate;
 }
-.join-flame-outer {
-  width: 1.8rem;
-  height: 4.2rem;
-  margin-left: -0.9rem;
-  background: var(--c-flame-outer);
-}
+.join-flame-outer { width: 28px; height: 54px; margin-left: -14px; background: var(--c-flame-outer); }
 .join-flame-middle {
-  width: 1.2rem;
-  height: 3rem;
-  margin-left: -0.6rem;
-  background: var(--c-flame-middle);
+  width: 19px; height: 38px; margin-left: -9.5px; background: var(--c-flame-middle);
   animation-duration: var(--m-flame-middle-loop), var(--m-flame-sway-loop);
 }
 .join-flame-core {
-  width: 0.6rem;
-  height: 1.7rem;
-  margin-left: -0.3rem;
-  background: var(--c-flame-core);
+  width: 10px; height: 22px; margin-left: -5px; background: var(--c-flame-core);
   animation-duration: var(--m-flame-core-loop), var(--m-flame-sway-loop);
 }
-.join-wick {
-  position: absolute;
-  left: 50%;
-  bottom: 5rem;
-  width: 0.2rem;
-  height: 0.5rem;
-  margin-left: -0.1rem;
-  background: var(--c-crack);
-}
+.join-wick { position: absolute; left: 50%; bottom: 86px; width: 4px; height: 10px; margin-left: -2px; background: var(--c-ink); }
 .join-wax {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 3rem;
-  height: 5rem;
-  margin-left: -1.5rem;
-  border-radius: 6px 6px 2px 2px;
-  background: var(--c-cream);
-  border-bottom: 6px solid var(--c-brass);
+  position: absolute; left: 50%; bottom: 8px; width: 52px; height: 80px; margin-left: -26px;
+  border: 3px solid var(--c-ink); border-radius: 13px 13px 5px 5px;
+  background: linear-gradient(90deg, var(--c-wax) 70%, var(--c-wax-shade) 70%);
+  box-shadow: 0 8px 0 -1px var(--c-pumpkin-dark), 0 8px 0 2px var(--c-ink);
 }
 @keyframes join-flame-breathe {
   from { scale: ${M.FLAME_WIDTH_MIN_CALM_PCT / 100} ${M.FLAME_HEIGHT_MIN_CALM_PCT / 100}; }
@@ -472,133 +325,37 @@ section > button:disabled, .join-form button:disabled {
   from { opacity: ${M.GLOW_MIN_CALM_PCT / 100}; }
   to { opacity: ${M.GLOW_MAX_CALM_PCT / 100}; }
 }
+
 /* Seat view: the candle (lit, out or cold), the name with the seat, the hint and the message. */
-.seat-view {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: calc(100svh - 32px);
-  text-align: center;
-}
-.seat-view p {
-  margin: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.seat-view-name {
-  font-family: var(--f-caps);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--c-gold);
-}
-.seat-view-hint {
-  font-style: italic;
-  color: var(--c-muted);
-}
-.seat-view > p:last-child {
-  font-family: var(--f-caps);
-  font-size: 1.6rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.join-candle.out .join-glow {
-  display: none;
-}
+.seat-view { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: calc(100svh - 150px); text-align: center; }
+.seat-view p { margin: 0; max-width: 100%; overflow-wrap: anywhere; }
+.seat-view-name { font-size: 20px; font-weight: 600; color: var(--c-moon); }
+.seat-view-hint { font-size: 17px; font-weight: 500; font-style: normal; color: var(--c-ghost-dim); }
+.seat-view > p:last-child, .end-view { margin-top: 10px; font-size: 28px; font-weight: 700; font-style: normal; line-height: 1.15; letter-spacing: 0; text-transform: none; color: var(--c-ghost-white); }
+.waiting-view, .watcher-view { text-align: center; font-style: normal; }
+.join-candle.out .join-glow { display: none; }
 .join-smoke {
-  position: absolute;
-  left: 50%;
-  bottom: 5.5rem;
-  width: 2px;
-  height: 2.5rem;
-  margin-left: -1px;
+  position: absolute; left: 50%; bottom: 96px; width: 3px; height: 40px; margin-left: -1.5px;
+  border-radius: 2px;
   background: linear-gradient(to top, var(--c-smoke), transparent);
   opacity: 0;
   animation: join-smoke-rise var(--m-lost-smoke-life) ease-out infinite;
 }
-.join-candle.cold .join-glow {
-  background: radial-gradient(circle, var(--c-ghost), transparent 70%);
-  animation: none;
-  opacity: 0.4;
-}
+.join-candle.cold .join-glow { background: radial-gradient(circle, var(--c-ghost), transparent 70%); animation: none; opacity: 0.4; }
 @keyframes join-smoke-rise {
   from { opacity: var(--m-phone-smoke-opacity); transform: translateY(0); }
   to { opacity: 0; transform: translateY(calc(var(--m-phone-smoke-rise) * -1)); }
 }
+
 /* Flash: the kit's full-page layer is dimmed, so the lit Spirit_Glass under it stays the bright spot. */
-.signal-flash {
-  opacity: var(--m-phone-flash-opacity);
-}
-.grants {
-  margin-top: 16px;
-}
-.grants p {
-  margin: 0 0 4px;
-  color: var(--c-muted);
-}
-.grant-dots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 16px;
-  color: var(--c-muted);
-}
-.grant-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.grant-dots.all-granted {
-  display: none;
-}
-.grant-dot {
-  box-sizing: border-box;
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid var(--c-gold);
-  line-height: 10px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--c-gold);
-}
-.grant-dot.filled {
-  background: var(--c-gold);
-}
-.grant-dot.ring {
-  background: transparent;
-}
-.grant-dot.cross {
-  background: transparent;
-  border-style: dashed;
-}
-.upright-note {
-  margin: 0 0 12px;
-  color: var(--c-gold-bright);
-  text-align: center;
-}
-/* Away overlay: covers the whole page, the Grant_Dots included. Its colours come from --away-bg and --away-fg. */
-.screen-away-overlay {
-  font-family: var(--f-body);
-}
-.waiting-view, .watcher-view, .end-view {
-  margin: 24px 0;
-  text-align: center;
-  font-style: italic;
-  font-size: 1.2rem;
-  color: var(--c-cream);
-}
-.end-view {
-  font-family: var(--f-caps);
-  font-style: normal;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--c-gold);
-}
+.signal-flash { opacity: var(--m-phone-flash-opacity); }
+.grant-dots { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0 20px; font-size: 15px; color: var(--c-ghost-dim); }
+.grant-row { display: inline-flex; align-items: center; gap: 6px; }
+.grant-dots.all-granted { display: none; }
+.grant-dot { box-sizing: border-box; display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c-moon); line-height: 10px; text-align: center; font-size: 12px; color: var(--c-moon); }
+.grant-dot.filled { background: var(--c-moon); }
+.grant-dot.ring { background: transparent; }
+.grant-dot.cross { background: transparent; border-style: dashed; }
 
 /* Phone: one block per held Role */
 .role {

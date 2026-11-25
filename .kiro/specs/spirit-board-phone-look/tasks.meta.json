@@ -12,6 +12,18 @@
         "chatSessionId": "sess_a03a6d62-8584-4b01-a157-ff4be7610d45",
         "timestamp": 1795650841278
       }
+    ],
+    "2. Phone kit CSS and candle": [
+      {
+        "executionId": "fef79d85-ca16-4d9c-8785-079b1d90e2fb",
+        "chatSessionId": "sess_e54a971d-8f10-499e-8321-fb78ccd1a399",
+        "timestamp": 1795650898833
+      },
+      {
+        "executionId": "fef79d85-ca16-4d9c-8785-079b1d90e2fb",
+        "chatSessionId": "sess_e54a971d-8f10-499e-8321-fb78ccd1a399",
+        "timestamp": 1795651047940
+      }
     ]
   }
 }

@@ -16,7 +16,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update the tests that pin the old values: `look/motion.test.ts`, `look/look.test.ts`, `phone.test.ts`, `tests/spirit-board-look-files.test.ts` and `tests/spirit-board-files.test.ts` (the phone HTML colour now equals `phoneBg`, not `phoneShadow`). `look/flash-guard.test.ts` must pass; do not loosen a flash or contrast limit; if one fails, stop and ask.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 5.2, 5.4_
 
-- [ ] 2. Phone kit CSS and candle
+- [x] 2. Phone kit CSS and candle
   - In `games/spirit-board/look/look.ts`, add `PHONE_KIT_VARS` and start `PHONE_CSS` with `phoneKitCss(PHONE_KIT_VARS, "var(--f-screen)")` (design.md section 1).
   - Remove the old `PHONE_CSS` text from its start to the end of the `.end-view` rule, and put Part A of design.md section 2 in its place. Keep the four candle `@keyframes` exactly as they are. Do not change the role part (from `/* Phone: one block per held Role */` on) in this task.
   - Update the `PHONE_CSS` doc comment (design.md section 1).
