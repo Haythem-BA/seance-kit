@@ -56,10 +56,11 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 
 #### Acceptance Criteria
 
-1. WHILE the GR_Lobby is shown, THE lobby stage SHALL show the Art_Shade `LOBBY_ART.shade` over the Lobby_Art with Cover, instead of the denim dot background.
+1. WHILE the GR_Lobby is shown, THE lobby stage SHALL have a transparent background, so the page Art_Shade `LOBBY_ART.shade` and Lobby_Art (criterion 2) show through it instead of the denim dot background. (Changed 2026-11-25: a second copy of the picture on the scaled stage had a different Cover size and made a seam at the stage edges.)
 2. WHILE the GR_Lobby is shown, THE page (`html`) SHALL show the same Art_Shade and Lobby_Art with Cover, so no denim band shows round the stage.
 3. THE positions, sizes, texts and elements of the GR_Lobby children (title, tagline, QR card, room code, rule lines, thread, seats, notice, Start, hint) SHALL NOT change.
 4. THE Ghost Run end view and play view SHALL keep the denim background (the shared `createStage` default does not change).
+5. THE Lobby_Art SHALL be drawn once, by the page, so the picture has no seam or break at the stage edges at any window size.
 
 ### Requirement 4: Haunted Canvas lobby
 
@@ -67,11 +68,12 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 
 #### Acceptance Criteria
 
-1. WHILE the HC_Pick is shown, THE stage SHALL have the extra class `hc-stage-lobby` and SHALL show the Art_Shade `PALETTE.lobbyShade` over the Lobby_Art with Cover.
+1. WHILE the HC_Pick is shown, THE stage SHALL have the extra class `hc-stage-lobby` and a transparent background, so the page Art_Shade `PALETTE.lobbyShade` and Lobby_Art (criterion 2) show through it. (Changed 2026-11-25: same seam fix as Requirement 3.1.)
 2. WHILE the HC_Pick is shown, THE page (`html`) SHALL show the same Art_Shade and Lobby_Art with Cover, so no plain band shows round the stage.
 3. WHILE the HC_Pick is shown, every `.hc-card` and the `.hc-join` card SHALL have the background `PALETTE.cardGlass`; the lead card keeps its tint and accent.
 4. WHILE the HC_Pick is shown, `.hc-title`, `.hc-line` and `.hc-count` SHALL each sit on a `PALETTE.headGlass` panel with rounded corners and inner padding, and keep their positions.
 5. THE paint view SHALL look exactly as before this spec.
+6. THE Lobby_Art SHALL be drawn once, by the page, so the picture has no seam or break at the stage edges at any window size.
 
 ### Requirement 5: Kept behaviour
 
@@ -91,3 +93,4 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 - The Lobby_Art for Spirit Board is drawn on the canvas (like the Scare_Image) so the page background, the HTML files and the CSS `url()` ban of `SCREEN_CSS` stay as they are.
 - `drawLobbyCandle` and `lobbyCandlePlace` stay in the code: the candle column width still comes from the layout. Removing unused candle code is out of scope.
 - No property-based tests; every criterion is a fixed example test or a Chrome look check by Claude.
+- User, 2026-11-25: the Ghost Run and Haunted Canvas lobby pictures showed a seam at the stage edges (page copy and stage copy had different Cover sizes). The stage is now transparent in the lobby and the page draws the picture once. `background-attachment: fixed` on the stage was not used: the stage has a `transform`, and fixed backgrounds do not work on transformed elements.

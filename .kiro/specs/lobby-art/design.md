@@ -50,7 +50,7 @@ Every game imports only from its own folder and the allowed kit folders (ghost-r
 
 ### 2. Ghost Run (requirement 3)
 
-- `createStage` with `art`: `stage.style.background = \`linear-gradient(${art.shade}, ${art.shade}), url("${art.path}") center / cover no-repeat\``.
+- `createStage` with `art`: `stage.style.background = "transparent"`; the page draws the picture (next line). The `art` option stays, so the call in `lobby-view.ts` does not change. (Changed 2026-11-25, task 6: the old stage copy of the picture made a seam.)
 - `html.gr-lobby` in `pageStyleText()`: same layers plus `background-attachment: fixed`.
 - `end-view.ts` and the play canvas keep `createStage(doc)` with no option: denim as today.
 
@@ -58,7 +58,7 @@ Every game imports only from its own folder and the allowed kit folders (ghost-r
 
 ```css
 html:has(.hc-stage-lobby) { background: linear-gradient(${PALETTE.lobbyShade}, ${PALETTE.lobbyShade}), url("${LOBBY_ART_PATH}") center / cover no-repeat fixed; }
-.hc-stage.hc-stage-lobby  { background: linear-gradient(${PALETTE.lobbyShade}, ${PALETTE.lobbyShade}), url("${LOBBY_ART_PATH}") center / cover no-repeat; }
+.hc-stage.hc-stage-lobby  { background: transparent; } /* changed 2026-11-25, task 6: the page draws the picture once */
 .hc-stage-lobby .hc-card, .hc-stage-lobby .hc-join { background: ${PALETTE.cardGlass}; }
 .hc-stage-lobby .hc-card.lead { /* keep the existing lead tint and accent rule winning: same or higher specificity */ }
 .hc-stage-lobby .hc-title, .hc-stage-lobby .hc-line, .hc-stage-lobby .hc-count { background: ${PALETTE.headGlass}; border-radius: 12px; padding: 4px 12px; }
@@ -98,7 +98,11 @@ Check each is 1376 x 768 and at most 250 KB. If one is larger, rerun that file w
 For every phase other than the lobby, each game's Screen draws the same parts and uses the same stage background and classes as before this spec.
 **Validates: Requirements 2.6, 3.4, 4.5, 5.1**
 
-This property is covered by the fixed example tests in tasks 2-4 (scene parts per phase, the default `createStage`, the paint stage class). No property-based test is added.
+### Property 2: One picture, no seam
+In the Ghost Run and Haunted Canvas lobbies the Lobby_Art is drawn only by the page (`html`), and the stage background is transparent.
+**Validates: Requirements 3.1, 3.5, 4.1, 4.6**
+
+These properties are covered by the fixed example tests in tasks 2-4 and 6 (scene parts per phase, the default `createStage`, the paint stage class). No property-based test is added.
 
 ## Error Handling
 
@@ -114,14 +118,15 @@ This property is covered by the fixed example tests in tasks 2-4 (scene parts pe
   - `look/look.test.ts`: `SCREEN_CSS` still has no `url(`, `@import` or colour literal; `.lobby-left` rule uses a `var(--c-...)` background that exists in `themeVars()`.
   - `tests/spirit-board-look-files.test.ts` and `tests/spirit-board-files.test.ts` keep passing (no edits expected).
 - Ghost Run:
-  - `screen/lobby-view.test.ts`: the lobby stage background contains `/lobby/ghost-run.jpg` and the shade; all existing tests stay.
+  - `screen/lobby-view.test.ts`: the lobby stage background is `transparent` (task 6; before: the picture path and shade); all other existing tests stay.
+  - `screen/stage.test.ts`: `createStage(doc, { art: LOBBY_ART })` gives `transparent` and no `url(` (task 6).
   - `screen/stage.test.ts` (new or existing): `createStage(doc)` keeps the denim background (contains `PALETTE.denim`, no `url(`).
   - `look/look.test.ts` or a new test: `pageStyleText()` has an `html.gr-lobby` rule with the picture path.
   - `screen.test.ts` (if it exists for the screen): `gr-lobby` is on `documentElement` in the lobby phase and gone in playing.
 - Haunted Canvas:
   - `theme.test.ts`: the exact PALETTE key list gets `lobbyShade`, `cardGlass`, `headGlass`; values match the allowed forms.
   - `screen/pick-view.test.ts`: the Pick stage has class `hc-stage-lobby`; existing tests stay.
-  - A test on `screenStyleText()`: it contains `.hc-stage-lobby` and the picture path; the paint view element has no `hc-stage-lobby`.
+  - A test on `screenStyleText()`: it contains `.hc-stage-lobby` and the picture path; the paint view element has no `hc-stage-lobby`. Task 6: the picture path appears only in the `html:has(.hc-stage-lobby)` rule, and the `.hc-stage.hc-stage-lobby` rule has `background: transparent`.
 - Chrome look check by Claude (not Kiro): each lobby at 1280 x 720 and one wider window, against the in-browser test of 2026-11-24; each play view once, unchanged.
 
 ## Decisions
@@ -130,3 +135,4 @@ This property is covered by the fixed example tests in tasks 2-4 (scene parts pe
 - The `.lobby-left` panel reuses `overlayBg`; one new token (`lobbyArtShade`) is enough.
 - Ghost Run and Haunted Canvas use CSS backgrounds (their look rules allow theme values in style strings).
 - Sizes: the Lobby_Art is 1376 x 768 (the tool's size); on a big TV it is a little soft, which the cartoon style hides.
+- 2026-11-25 (task 6): the lobby picture is drawn once, by the page, with `fixed` Cover; the stage is transparent. A second copy on the stage had a different Cover size and showed a seam. `background-attachment: fixed` on the stage would not help, because the stage has a `transform`.
