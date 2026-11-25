@@ -52,7 +52,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `look/phone-style.test.ts`, `phone/views.test.ts`, `phone/text.test.ts` and `games/ghost-run/phone.test.ts`. `phone/flash-limiter.test.ts` must pass unchanged.
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 8.2_
 
-- [ ] 7. Checkpoint - ghost run kit look
+- [x] 7. Checkpoint - ghost run kit look
   - Run `bash .kiro/hooks/check.sh`, `npx tsc --noEmit` and `npx vitest --run` from the workspace root. All three must pass, with `look/flash.test.ts` and `phone/flash-limiter.test.ts` unchanged.
   - _Requirements: 8.1, 8.2, 8.3, 8.5_
 
