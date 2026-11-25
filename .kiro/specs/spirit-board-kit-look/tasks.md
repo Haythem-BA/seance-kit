@@ -38,7 +38,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Add the tests of the Testing Strategy for `screen-frame.test.ts`, `draw-room.test.ts` and the Night_Shade flash test (Property 2) in `look/flash-guard.test.ts`.
   - _Requirements: 4.4, 4.5, 4.6, 4.7, 6.3_
 
-- [ ] 5. Candle, Heart and ends
+- [x] 5. Candle, Heart and ends
   - In `games/spirit-board/screen/draw/draw-candle.ts`, change the wax, shade, outline, dish and Cost_Text as in design section 5. Do not change burn-down, flicker, stub, smoke, ember or glow.
   - In `games/spirit-board/screen/draw/draw-heart.ts`, add the outline and the fixed highlight.
   - In `games/spirit-board/screen/draw/draw-ends.ts`, change the Won and Lost text fonts and draw the new Ghost_Figure face and tail (design section 5); set `GHOST_EYE_STRETCH` 1.15 and `GHOST_OPACITY` 0.85. Do not change the jump scare.

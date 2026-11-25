@@ -4,14 +4,13 @@
 // random source. The Ghost_Name in the blanks is drawn with the blanks row, not here.
 import { JUMP_SCARE_MS } from "../../constants.ts";
 import type { Ctx2D } from "./draw-candle.ts";
-import { fontStack } from "../../look/look.ts";
+import { screenFontStack } from "../../look/look.ts";
 import {
   GHOST_BLUR,
   GHOST_EYE_SOFT,
   GHOST_GLOW_BLUR,
   GHOST_EDGE_ALPHA,
   GHOST_EYE_STRETCH,
-  GHOST_MOUTH_SHARE,
   GHOST_HALO_NAME_GAP,
   GHOST_HALO_PEAK,
   GHOST_HALO_REACH,
@@ -56,17 +55,25 @@ function withAlpha(hex: string, a: number): string {
   return hex.slice(0, 7) + v.toString(16).padStart(2, "0");
 }
 
-// The torn lower edge: (share of the width, share of the height above the bottom) of each tooth,
-// from right to left. Heights differ so the edge looks ragged.
-const TEETH = [
-  [1, 0.1], [0.88, 0.02], [0.78, 0.12], [0.66, 0.03], [0.55, 0.15], [0.44, 0.01],
-  [0.33, 0.11], [0.22, 0.04], [0.11, 0.13], [0, 0.08],
-] as const;
+/** The Ghost_Figure design units: its path, eyes and cheeks are drawn in a 150 × 340 box. */
+const GHOST_PATH_W = 150;
+const GHOST_PATH_H = 340;
+const EYE_RX = 12; // eye radius across, in design units
+const EYE_Y = 68;
+const EYE_XS = [51, 99] as const;
+const DOT_R = 4; // the small ghostWhite highlight in each eye
+const DOT_DX = 4;
+const DOT_DY = -5;
+const MOUTH_W = 6; // smile stroke width
+const CHEEK_R = 11;
+const CHEEK_Y = 94;
+const CHEEK_XS = [28, 122] as const;
+const CHEEK_ALPHA = 0.55;
 
 /**
  * The Ghost_Figure: a tall soft sheet in `box`, moved up by `offset` and drawn at `opacity`, with a cold
- * glow, a big cold halo behind it, two dark eyes and a dark mouth, and a torn lower edge that fades to nothing.
- * The halo stops above the Ghost_Name row, so it covers no text.
+ * glow, a big cold halo behind it, round dark eyes with a small highlight, a smile arc and two cheeks. The
+ * sheet ends in one smooth tail that curves to a point. The halo stops above the Ghost_Name row, so it covers no text.
  */
 function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFrame["ghost"]>): void {
   const a = clamp01(g.opacity);
@@ -75,6 +82,9 @@ function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFram
   if (!(a > 0) || !(w > 0) || !(h > 0)) return;
   const k = scene.layout.scale > 0 ? scene.layout.scale : 1;
   const bottom = y + h;
+  const sx = w / GHOST_PATH_W;
+  const sy = h / GHOST_PATH_H;
+  const P = (px: number, py: number): [number, number] => [x + px * sx, y + py * sy];
   ctx.save();
   // The halo: a radial gradient centred on the sheet, cut off above the Ghost_Name row.
   const names = scene.ghostName?.underlines ?? [];
@@ -99,11 +109,15 @@ function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFram
   fade.addColorStop(0.7, withAlpha(g.colour, 0.8));
   fade.addColorStop(1, withAlpha(g.colour, 0));
   const sheet = (): void => {
+    const [x0, y0] = P(0, 150);
     ctx.beginPath();
-    ctx.moveTo(x, bottom);
-    ctx.bezierCurveTo(x - w * 0.05, y + h * 0.3, x + w * 0.05, y, x + w / 2, y); // left side and dome
-    ctx.bezierCurveTo(x + w * 0.95, y, x + w * 1.05, y + h * 0.3, x + w, bottom); // dome and right side
-    for (const [sx, sy] of TEETH) ctx.lineTo(x + w * sx, bottom - h * sy);
+    ctx.moveTo(x0, y0);
+    ctx.bezierCurveTo(...P(0, 30), ...P(30, 0), ...P(75, 0)); // left side and dome
+    ctx.bezierCurveTo(...P(120, 0), ...P(150, 30), ...P(150, 150)); // dome and right side
+    ctx.bezierCurveTo(...P(150, 215), ...P(138, 262), ...P(112, 300)); // right side to the tail
+    ctx.bezierCurveTo(...P(100, 318), ...P(92, 330), ...P(96, 340)); // the tail tip
+    ctx.bezierCurveTo(...P(70, 318), ...P(44, 286), ...P(22, 240)); // left side of the tail
+    ctx.bezierCurveTo(...P(8, 210), ...P(0, 182), ...P(0, 150)); // left side
     ctx.closePath();
   };
   // The sheet with its cold glow, then a soft edge.
@@ -118,23 +132,46 @@ function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFram
   ctx.lineWidth = GHOST_BLUR * k;
   sheet();
   ctx.stroke();
-  // Dark eyes and a dark mouth, filled with a soft edge (not cut out).
+  // Dark eyes with a small highlight, and a smile arc; then two cheeks with no soft edge.
   ctx.shadowColor = THEME.colours.ghostEye;
   ctx.shadowBlur = GHOST_EYE_SOFT * k;
   ctx.fillStyle = THEME.colours.ghostEye;
-  const r = w * 0.09;
-  // Tall dark ovals (look A): two eyes and a long "O" mouth, each a circle stretched up and down.
-  const oval = (cx: number, cy: number, rx: number): void => {
+  for (const ex of EYE_XS) {
+    const [cx, cy] = P(ex, EYE_Y);
+    const rx = EYE_RX * sx;
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.scale(1, GHOST_EYE_STRETCH);
+    ctx.scale(rx, rx * GHOST_EYE_STRETCH);
     ctx.beginPath();
-    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-  };
-  for (const ex of [0.34, 0.66]) oval(x + w * ex, y + h * 0.2, r);
-  oval(x + w * 0.5, y + h * 0.35, r * GHOST_MOUTH_SHARE);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = THEME.colours.ghostWhite;
+    const [dx, dy] = P(ex + DOT_DX, EYE_Y + DOT_DY);
+    ctx.beginPath();
+    ctx.arc(dx, dy, DOT_R * sx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = THEME.colours.ghostEye;
+    ctx.shadowBlur = GHOST_EYE_SOFT * k;
+  }
+  ctx.strokeStyle = THEME.colours.ghostEye;
+  ctx.lineWidth = MOUTH_W * sx;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(...P(58, 98));
+  ctx.quadraticCurveTo(...P(75, 118), ...P(92, 98));
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  // the cheeks: soft pink, no soft edge
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = withAlpha(THEME.colours.ghostBlush, CHEEK_ALPHA);
+  for (const cxk of CHEEK_XS) {
+    const [cx, cy] = P(cxk, CHEEK_Y);
+    ctx.beginPath();
+    ctx.arc(cx, cy, CHEEK_R * sx, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -142,19 +179,18 @@ function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFram
 function drawLine(
   ctx: Ctx2D,
   t: TextLook,
-  style: string,
-  family: string,
+  weight: number,
   maxW: number,
   shadow?: { colour: string; blur: number; dy: number },
 ): void {
   if (t.text === "" || !(t.size > 0)) return;
-  const stack = fontStack(family);
+  const stack = screenFontStack();
   let size = t.size;
-  ctx.font = `${style}${size}px ${stack}`;
+  ctx.font = `${weight} ${size}px ${stack}`;
   const w = ctx.measureText(t.text).width; // measured each frame, so a font that just loaded is used
   if (w > maxW && maxW > 0 && w > 0) {
     size = (size * maxW) / w;
-    ctx.font = `${style}${size}px ${stack}`;
+    ctx.font = `${weight} ${size}px ${stack}`;
   }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -176,12 +212,12 @@ export function drawEnds(ctx: Ctx2D, scene: SceneFrame): void {
   if (scene.ghost !== undefined) drawGhostFigure(ctx, scene, scene.ghost);
   if (scene.wonText !== undefined) {
     ctx.save();
-    drawLine(ctx, scene.wonText, "italic ", THEME.fonts.body, maxW, { colour: THEME.colours.wonTextGlow, blur: WON_TEXT_GLOW_BLUR * k, dy: 0 });
+    drawLine(ctx, scene.wonText, WON_TEXT_WEIGHT, maxW, { colour: THEME.colours.wonTextGlow, blur: WON_TEXT_GLOW_BLUR * k, dy: 0 });
     ctx.restore();
   }
   if (scene.lostText !== undefined) {
     ctx.save();
-    drawLine(ctx, scene.lostText, "", THEME.fonts.caps, maxW, {
+    drawLine(ctx, scene.lostText, LOST_TEXT_WEIGHT, maxW, {
       colour: THEME.colours.lostTextShadow,
       blur: LOST_TEXT_SHADOW_BLUR * k,
       dy: LOST_TEXT_SHADOW_DY * k,
@@ -190,6 +226,9 @@ export function drawEnds(ctx: Ctx2D, scene: SceneFrame): void {
   }
   ctx.restore();
 }
+
+const WON_TEXT_WEIGHT = 600; // Screen_Font, no italic
+const LOST_TEXT_WEIGHT = 700; // Screen_Font
 
 const SCARE_IMAGE_W = 1376; // used when the image reports no size
 const SCARE_IMAGE_H = 768;

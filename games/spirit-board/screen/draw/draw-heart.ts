@@ -9,6 +9,13 @@ import { THEME } from "../../theme.ts";
 
 const GLOW_RADIUS = 90; // Board units from the Heart centre to where the glow falls to nothing
 const GLOW_PEAK_ALPHA = 1; // the frame's glow level is the opacity at the centre
+const HEART_OUTLINE_UNITS = 5; // ink outline, in Board units
+const HEART_HIGHLIGHT_ALPHA = 0.45;
+// the highlight ellipse: centre at (27 %, 26 %) of the heart box, radii as shares of the box
+const HIGHLIGHT_X = 0.27;
+const HIGHLIGHT_Y = 0.26;
+const HIGHLIGHT_RX = 0.1;
+const HIGHLIGHT_RY = 0.08;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
@@ -57,5 +64,20 @@ export function drawHeart(ctx: Ctx2D, scene: SceneFrame): void {
   ctx.fillStyle = dull ? THEME.colours.heartDull : THEME.colours.heart;
   heartPath(ctx, HEART_REST_W, HEART_REST_H);
   ctx.fill();
+  ctx.strokeStyle = dull ? THEME.colours.roomLost : THEME.colours.ink;
+  ctx.lineWidth = HEART_OUTLINE_UNITS;
+  heartPath(ctx, HEART_REST_W, HEART_REST_H);
+  ctx.stroke();
+  if (!dull) {
+    // one fixed highlight, upper left; it does not move or pulse
+    ctx.fillStyle = withAlpha(THEME.colours.ghostWhite, HEART_HIGHLIGHT_ALPHA);
+    ctx.save();
+    ctx.translate(-HEART_REST_W / 2 + HEART_REST_W * HIGHLIGHT_X, -HEART_REST_H / 2 + HEART_REST_H * HIGHLIGHT_Y);
+    ctx.scale(HEART_REST_W * HIGHLIGHT_RX, HEART_REST_H * HIGHLIGHT_RY);
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   ctx.restore();
 }

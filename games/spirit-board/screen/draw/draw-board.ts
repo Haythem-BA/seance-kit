@@ -130,8 +130,10 @@ function paintWood(ctx: BoardCtx, w: number, h: number, colour: string, k: numbe
   ctx.fillStyle = colour;
   ctx.fill();
   ctx.clip();
+  // The cold Lost Board has no warm grain and no candle light (the agreed Lost look).
+  const warm = colour !== THEME.colours.woodLost;
   const pitch = GRAIN_PITCH * k;
-  const n = Math.ceil(w / pitch);
+  const n = warm ? Math.ceil(w / pitch) : 0;
   ctx.strokeStyle = THEME.colours.woodGrainLine;
   for (let i = 0; i < n; i++) {
     const x = (i + hash01(i)) * pitch;
@@ -149,7 +151,7 @@ function paintWood(ctx: BoardCtx, w: number, h: number, colour: string, k: numbe
   light.addColorStop(0, THEME.colours.woodLight);
   light.addColorStop(1, withAlpha(THEME.colours.woodLight, 0));
   ctx.fillStyle = light;
-  ctx.fillRect(0, 0, w, h);
+  if (warm) ctx.fillRect(0, 0, w, h);
   // Darker edges (vignette).
   const half = Math.hypot(w, h) / 2;
   const edge = ctx.createRadialGradient(w / 2, h / 2, half * VIGNETTE_INNER, w / 2, h / 2, half);

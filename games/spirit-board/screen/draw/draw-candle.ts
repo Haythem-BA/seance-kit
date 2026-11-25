@@ -3,7 +3,7 @@
 // Smoke_Wisps, the Stub with its Wick_Ember and the Cost_Text. It draws only what the `SceneFrame`
 // holds, reads colours and font names from `THEME`, and reads no clock, state or random source.
 // The flame's soft edge is made with radial gradients, never `ctx.filter`.
-import { fontStack } from "../../look/look.ts";
+import { screenFontStack } from "../../look/look.ts";
 import {
   CANDLE_BULGE,
   CANDLE_DISH_OVERHANG,
@@ -35,6 +35,7 @@ export type Ctx2D = Pick<
   | "fillStyle"
   | "strokeStyle"
   | "lineWidth"
+  | "lineCap"
   | "font"
   | "textAlign"
   | "textBaseline"
@@ -82,6 +83,8 @@ const EMBER_R = 5;
 const COST_FONT_UNITS = 60;
 const COST_GLOW_UNITS = 10;
 const COST_FONT_MIN_UNITS = 12;
+const WAX_OUTLINE_UNITS = 4;
+const DISH_OUTLINE_UNITS = 4;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
@@ -219,7 +222,7 @@ function drawWax(ctx: Ctx2D, c: NonNullable<SceneFrame["candle"]>, k: number): v
   const dw = b.w + 2 * CANDLE_DISH_OVERHANG * k;
   const dy = bottom - dishH;
   const foot = dw * 0.12;
-  ctx.fillStyle = THEME.colours.brass;
+  ctx.fillStyle = THEME.colours.pumpkinDark;
   ctx.beginPath();
   ctx.moveTo(dx, dy);
   ctx.lineTo(dx + dw, dy);
@@ -228,10 +231,11 @@ function drawWax(ctx: Ctx2D, c: NonNullable<SceneFrame["candle"]>, k: number): v
   ctx.quadraticCurveTo(dx + foot * 0.2, bottom, dx, dy);
   ctx.closePath();
   ctx.fill();
-  ctx.globalAlpha = 0.5;
-  ctx.fillStyle = THEME.colours.cream;
+  ctx.strokeStyle = THEME.colours.ink;
+  ctx.lineWidth = DISH_OUTLINE_UNITS * k;
+  ctx.stroke();
+  ctx.fillStyle = THEME.colours.pumpkin;
   ctx.fillRect(dx, dy, dw, Math.max(1, 3 * k));
-  ctx.globalAlpha = 1;
   // the cream wax stands on the dish: rounded top, a slight bulge at the middle
   const waxH = Math.max(0, c.waxHeight);
   const top = bottom - dishH - waxH;
@@ -251,29 +255,34 @@ function drawWax(ctx: Ctx2D, c: NonNullable<SceneFrame["candle"]>, k: number): v
     ctx.quadraticCurveTo(b.x + b.w + inset, mid, right, wb);
     ctx.closePath();
   };
-  ctx.fillStyle = THEME.colours.cream;
+  ctx.fillStyle = THEME.colours.wax;
   bodyPath();
   ctx.fill();
   // the right part in shade
   const shadeW = b.w * WAX_SHADE_SHARE;
   const shade = ctx.createLinearGradient(b.x + b.w - shadeW - inset, 0, b.x + b.w, 0);
-  shade.addColorStop(0, withAlpha(THEME.colours.woodGrain, 0));
-  shade.addColorStop(1, withAlpha(THEME.colours.woodGrain, 0.4));
+  shade.addColorStop(0, withAlpha(THEME.colours.waxShade, 0));
+  shade.addColorStop(1, withAlpha(THEME.colours.waxShade, 1));
   ctx.fillStyle = shade;
   bodyPath();
   ctx.fill();
+  // the wax outline, drawn over the shade so the edge stays ink
+  ctx.strokeStyle = THEME.colours.ink;
+  ctx.lineWidth = WAX_OUTLINE_UNITS * k;
+  bodyPath();
+  ctx.stroke();
   // the drips: rounded runs down the wax from its top edge, with a faint edge so they read
   for (let n = 0; n < CANDLE_DRIP_SHARES.length; n++) {
     const h = Math.min((CANDLE_DRIP_LENS[n] ?? 0) * k, waxH);
     const w = (CANDLE_DRIP_WIDTHS[n] ?? 0) * k;
     const x = b.x + b.w * (CANDLE_DRIP_SHARES[n] ?? 0);
     const y0 = top + round * 0.5;
-    ctx.fillStyle = THEME.colours.cream;
+    ctx.fillStyle = THEME.colours.wax;
     ctx.fillRect(x - w / 2, y0, w, Math.max(0, h - round * 0.5));
     ctx.beginPath();
     ctx.arc(x, top + h, w / 2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = withAlpha(THEME.colours.woodGrain, 0.3);
+    ctx.fillStyle = withAlpha(THEME.colours.waxShade, 1);
     ctx.fillRect(x + w / 2 - Math.max(1, k), y0, Math.max(1, k), Math.max(0, h - round * 0.5));
   }
   // the wick
@@ -301,22 +310,22 @@ function drawEmber(ctx: Ctx2D, cx: number, y: number, k: number, level: number):
 /** The Cost_Text, right-aligned in its box, in danger red, centred on `y` (Requirement 10.9). */
 function drawCostText(ctx: Ctx2D, text: string, box: Box, y: number, k: number): void {
   if (text === "" || !(k > 0)) return;
-  const stack = fontStack(THEME.fonts.body);
+  const stack = screenFontStack();
   let size = COST_FONT_UNITS * k;
   const min = COST_FONT_MIN_UNITS * k;
-  ctx.font = `bold ${size}px ${stack}`;
+  ctx.font = `700 ${size}px ${stack}`;
   const w = ctx.measureText(text).width; // measured each frame, so a font that just loaded is used
   const glow = COST_GLOW_UNITS * k;
   const fit = box.w - 2 * glow;
   if (w > fit && w > 0) {
     size = Math.max(min, (size * fit) / w);
-    ctx.font = `bold ${size}px ${stack}`;
+    ctx.font = `700 ${size}px ${stack}`;
   }
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   ctx.fillStyle = THEME.colours.danger;
-  // a steady glow: no function of time, so it adds no flash
-  ctx.shadowColor = THEME.colours.danger;
+  // a steady shadow: no function of time, so it adds no flash
+  ctx.shadowColor = THEME.colours.room;
   ctx.shadowBlur = glow;
   ctx.fillText(text, box.x + box.w - glow, y);
 }
