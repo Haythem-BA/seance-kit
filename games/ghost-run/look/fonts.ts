@@ -1,27 +1,23 @@
-// Loads the two Ghost Run fonts with FontFace. Each font is added to `document.fonts` only after it
-// has loaded. A failed load is caught, so the fallback stacks in theme.ts stay in use and the round
-// keeps running.
+// Loads the Ghost Run font (Fredoka, one variable face) with FontFace. The face is added to
+// `document.fonts` only after it has loaded. A failed load is caught, so the fallback stacks in
+// theme.ts stay in use and the round keeps running.
 import { FONTS } from "../theme.ts";
 
 export const FONT_FILES = {
-  title: "/fonts/LondrinaSolid-Black.ttf",
-  text: "/fonts/Figtree-Variable.ttf",
+  kit: "/fonts/Fredoka-Variable.ttf",
 } as const;
 
-async function loadOne(doc: Document, family: string, path: string): Promise<void> {
-  try {
-    const face = new FontFace(family, `url(${path})`);
-    await face.load();
-    doc.fonts.add(face);
-  } catch {
-    // The fallback stack from theme.ts stays in use.
-  }
-}
-
-/** Starts loading both fonts. It returns a promise that always resolves, even when a load fails. */
+/** Starts loading the one Fredoka face. It returns a promise that always resolves. */
 export function ensureFonts(doc: Document): Promise<void> {
-  return Promise.all([
-    loadOne(doc, FONTS.titleFamily, FONT_FILES.title),
-    loadOne(doc, FONTS.textFamily, FONT_FILES.text),
-  ]).then(() => undefined);
+  return (async () => {
+    try {
+      const face = new FontFace(FONTS.titleFamily, `url(${FONT_FILES.kit})`, {
+        weight: "300 700",
+      });
+      await face.load();
+      doc.fonts.add(face);
+    } catch {
+      // The fallback stack from theme.ts stays in use.
+    }
+  })();
 }

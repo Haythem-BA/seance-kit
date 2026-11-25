@@ -8,7 +8,7 @@ The Correctness Properties are covered by example tests, so no property-based te
 
 ## Tasks
 
-- [ ] 1. Tokens, font and page
+- [x] 1. Tokens, font and page
   - In `games/ghost-run/theme.ts`, change the values and add the tokens of design.md "Tokens" (PALETTE changed values, PALETTE new tokens, SHROUD), set `FONTS` as in design.md "Font", and change the header comment. Change no other export.
   - In `games/ghost-run/look/fonts.ts`, load the one Fredoka face as in design.md "Font" (`FONT_FILES = { kit: … }`). The promise still always resolves.
   - In `games/ghost-run/look/look.ts`, change `pageStyleText()` as in design.md section 1 (h1, button, button:disabled, button:focus-visible).

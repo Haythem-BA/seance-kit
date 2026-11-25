@@ -1,6 +1,6 @@
 // The page look of the Ghost Run Screen: one <style> element with the Theme colours and the two
 // font families. The page loads no other stylesheet.
-import { FONTS, LOBBY_ART, PALETTE, SHROUD } from "../theme.ts";
+import { FONTS, LOBBY_ART, PALETTE } from "../theme.ts";
 
 /** The CSS text. It uses only the Theme colours and the two font families (Requirement 1.7). */
 export function pageStyleText(): string {
@@ -19,18 +19,23 @@ html.gr-lobby body {
 }
 h1 {
   font-family: ${FONTS.titleStack};
-  font-weight: normal;
-  color: ${PALETTE.mustard};
+  font-weight: 700;
+  color: ${PALETTE.linen};
 }
 button {
   font-family: ${FONTS.titleStack};
+  font-weight: 700;
   color: ${PALETTE.ink};
-  background: ${PALETTE.mustard};
-  border: 2px solid ${PALETTE.ink};
+  background: ${PALETTE.pumpkin};
+  border: none;
 }
 button:disabled {
-  background: ${PALETTE.linenShade};
-  color: ${SHROUD.body};
+  background: ${PALETTE.tileFoot};
+  color: ${PALETTE.linenShade};
+}
+button:focus-visible {
+  outline: 3px solid ${PALETTE.slime};
+  outline-offset: 2px;
 }
 `;
 }

@@ -277,7 +277,7 @@ export function drawObstacles(ctx: Ctx2D, s: RoundState): void {
 export function drawSnagTint(ctx: Ctx2D, flashLevel: number): void {
   ctx.save();
   ctx.globalAlpha = flashLevel;
-  ctx.fillStyle = PALETTE.red;
+  ctx.fillStyle = PALETTE.snagTint;
   ctx.fillRect(0, 0, SCENE_W, SCENE_H);
   ctx.restore();
 }
