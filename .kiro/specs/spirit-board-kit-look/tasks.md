@@ -45,7 +45,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `screen/draw/draw-ends.test.ts`, `look/motion.test.ts` and `look/motion-paths.test.ts` where they pin these values.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 6.2_
 
-- [ ] 6. Checkpoint - spirit board kit look
+- [x] 6. Checkpoint - spirit board kit look
   - Run `bash .kiro/hooks/check.sh`, `npx tsc --noEmit` and `npx vitest --run` from the workspace root. All three must pass.
   - _Requirements: 6.1, 6.6_
 
