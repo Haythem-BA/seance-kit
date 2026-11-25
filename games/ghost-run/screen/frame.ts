@@ -176,13 +176,13 @@ export function lobbyStatusText(view: {
 function escapedLine(ghostCount: number): string {
   switch (ghostCount) {
     case 1:
-      return "The ghost is in the pocket. Still tied.";
+      return "The ghost is through the gate. Still tied.";
     case 2:
-      return "Both are in the pocket. Still tied.";
+      return "Both are through the gate. Still tied.";
     case 3:
-      return "All three in the pocket. Still tied.";
+      return "All three through the gate. Still tied.";
     case 4:
-      return "All four in the pocket. Still tied.";
+      return "All four through the gate. Still tied.";
     default:
       throw new RangeError(`No End line for ghost count ${String(ghostCount)}`);
   }
@@ -202,7 +202,7 @@ export function endLabels(
 } {
   const escaped = result.outcome === "ESCAPED";
   return {
-    title: escaped ? "ESCAPED!" : "CAUGHT!",
+    title: escaped ? "Escaped!" : "Caught!",
     line: escaped ? escapedLine(ghostCount) : "The Shroud got the last ghost.",
     plates: [
       { value: String(Math.round(result.distance)), label: "m run" },

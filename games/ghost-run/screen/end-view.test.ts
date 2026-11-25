@@ -23,19 +23,19 @@ describe("end view title and line", () => {
     const { end } = makeEnd();
     end.update(ESCAPED, 4);
 
-    expect(end.element.textContent).toContain("ESCAPED!");
-    expect(end.element.textContent).toContain("All four in the pocket. Still tied.");
-    expect(end.element.textContent).not.toContain("CAUGHT!");
+    expect(end.element.textContent).toContain("Escaped!");
+    expect(end.element.textContent).toContain("All four through the gate. Still tied.");
+    expect(end.element.textContent).not.toContain("Caught!");
     end.dispose();
   });
 
-  it("shows CAUGHT! and its line for a LOST result", () => {
+  it("shows Caught! and its line for a LOST result", () => {
     const { end } = makeEnd();
     end.update(LOST, 4);
 
-    expect(end.element.textContent).toContain("CAUGHT!");
+    expect(end.element.textContent).toContain("Caught!");
     expect(end.element.textContent).toContain("The Shroud got the last ghost.");
-    expect(end.element.textContent).not.toContain("ESCAPED!");
+    expect(end.element.textContent).not.toContain("Escaped!");
     end.dispose();
   });
 
@@ -43,16 +43,16 @@ describe("end view title and line", () => {
     const { end } = makeEnd();
     end.update(ESCAPED, 1);
 
-    expect(end.element.textContent).toContain("The ghost is in the pocket. Still tied.");
-    expect(end.element.textContent).not.toContain("All four in the pocket");
+    expect(end.element.textContent).toContain("The ghost is through the gate. Still tied.");
+    expect(end.element.textContent).not.toContain("All four through the gate");
     end.dispose();
   });
 
   it("shows the two, three and four ghost End lines for ghost counts 2 to 4", () => {
     const expected = [
-      [2, "Both are in the pocket. Still tied."],
-      [3, "All three in the pocket. Still tied."],
-      [4, "All four in the pocket. Still tied."],
+      [2, "Both are through the gate. Still tied."],
+      [3, "All three through the gate. Still tied."],
+      [4, "All four through the gate. Still tied."],
     ] as const;
     for (const [count, line] of expected) {
       const { end } = makeEnd();
@@ -90,6 +90,46 @@ describe("end view Another run button", () => {
 
     expect(playAgain).toHaveBeenCalledTimes(1);
     expect(end.element.textContent).toContain("Start for another run");
+    end.dispose();
+  });
+});
+
+describe("end view look (design section 6)", () => {
+  it("sets the title to 96 px Fredoka at weight 700 with the dark title shadow", () => {
+    const { end } = makeEnd();
+    end.update(ESCAPED, 4);
+
+    const title = [...end.element.querySelectorAll<HTMLElement>("div")].find(
+      (d) => d.textContent === "Escaped!",
+    );
+    expect(title?.style.font).toContain("700 96px");
+    expect(title?.style.textShadow).toBe("0 6px 0 #221640");
+    end.dispose();
+  });
+
+  it("draws the gate art on ESCAPED and the Shroud art on CAUGHT", () => {
+    const { end } = makeEnd();
+    end.update(ESCAPED, 4);
+    expect(end.element.querySelector('path[d="M536 492 V340 A180 180 0 0 1 896 340 V492 Z"]')).not.toBeNull();
+    expect(end.element.querySelector('[stroke-dasharray]')).toBeNull();
+    end.dispose();
+
+    const other = makeEnd();
+    other.end.update(LOST, 4);
+    expect(other.end.element.querySelector('path[d="M735,262 Q700,300 705,352"]')).not.toBeNull();
+    expect(other.end.element.querySelector('path[d="M536 492 V340 A180 180 0 0 1 896 340 V492 Z"]')).toBeNull();
+    other.end.dispose();
+  });
+
+  it("builds each ghost from the shared face, with 9 SVG children", () => {
+    const { end } = makeEnd();
+    end.update(ESCAPED, 4);
+
+    const ghosts = [...end.element.querySelectorAll("g")].filter(
+      (g) => g.querySelector("path[stroke-linejoin='round']") !== null,
+    );
+    expect(ghosts.length).toBe(4);
+    for (const ghost of ghosts) expect(ghost.children.length).toBe(9);
     end.dispose();
   });
 });

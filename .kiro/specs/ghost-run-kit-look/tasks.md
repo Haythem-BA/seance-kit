@@ -37,7 +37,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `screen/draw-hud.test.ts` and the `gapLabel` tests in `screen/frame.test.ts`.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 8.4_
 
-- [ ] 5. Lobby and end views
+- [x] 5. Lobby and end views
   - In `games/ghost-run/screen/lobby-view.ts`, set the inline styles of design.md section 5 (table and `makeStartButton`), add the rule panel, remove the dashed QR border and the inner button span, hide the notice when empty, and use `ghostFaceSvg(doc, colour, GHOST_OUTLINE.seat)` for the seat ghosts. Keep the texts (except the title "Ghost Run"), the element order and the click handlers.
   - In `games/ghost-run/screen/end-view.ts`, set the inline styles and draw the escaped and caught art of design.md section 6. Use `ghostFaceSvg(doc, colour, GHOST_OUTLINE.end)` in `ghostGroup`. No animation.
   - In `games/ghost-run/screen/frame.ts`, change the end titles and the four escaped lines (design.md section 6). Keep the outcome values.

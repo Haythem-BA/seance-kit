@@ -140,7 +140,7 @@ describe("mountGhostRunScreen", () => {
       ticks += 1;
     }
     expect(ticks).toBeLessThan(cap);
-    expect(app.textContent).toMatch(/ESCAPED!|CAUGHT!/);
+    expect(app.textContent).toMatch(/Escaped!|Caught!/);
     expect(app.textContent).toContain("clean waves");
     expect(app.textContent).toContain("snags");
     screen.dispose();
@@ -168,7 +168,7 @@ describe("mountGhostRunScreen", () => {
     expect(ticks).toBeLessThan(cap);
 
     buttonByLabel(app, "Another run").click();
-    expect(app.textContent).toContain("GHOST RUN");
+    expect(app.textContent).toContain("Ghost Run");
     expect(buttonByLabel(app, "Start").disabled).toBe(false);
     screen.dispose();
   });

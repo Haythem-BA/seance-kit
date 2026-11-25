@@ -33,7 +33,7 @@ export function handTipX(gap: number): number {
 }
 
 /**
- * The Shroud face in its own path space: the body, the dashed outline, the patch, the ears, the
+ * The Shroud face in its own path space: the body, the solid rim, the ears, the
  * mouth and the two rows of teeth (Requirement 4.1). The caller sets the transform.
  */
 function drawFace(ctx: Ctx2D): void {

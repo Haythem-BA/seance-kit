@@ -272,3 +272,56 @@ describe("lobby picture (Requirements 3.1, 3.5)", () => {
     lobby.dispose();
   });
 });
+
+describe("lobby look (design section 5)", () => {
+  it("hides the notice when there is no notice text", () => {
+    const lobby = createLobbyView({
+      doc: document,
+      win: window,
+      shell: shellWith(null),
+      host: { start: vi.fn(() => "started" as const) },
+    });
+    lobby.update({ ...BASE_VIEW, humans: 1 });
+
+    const notice = [...lobby.element.querySelectorAll<HTMLElement>("div")].find((d) =>
+      d.style.font.includes("600 18px"),
+    );
+    expect(notice?.hidden).toBe(true);
+    lobby.update({ ...BASE_VIEW, humans: 1, waiting: true });
+    expect(lobby.element.textContent).toContain("The ghosts are joining...");
+    lobby.dispose();
+  });
+
+  it("draws the rule panel and no dashed red QR border", () => {
+    const lobby = createLobbyView({
+      doc: document,
+      win: window,
+      shell: shellWith(null),
+      host: { start: vi.fn(() => "started" as const) },
+    });
+    lobby.update({ ...BASE_VIEW });
+
+    const panel = [...lobby.element.querySelectorAll<HTMLElement>("div")].find(
+      (d) => d.style.width === "578px",
+    );
+    expect(panel?.style.height).toBe("184px");
+    expect(lobby.element.innerHTML).not.toContain("dashed");
+    lobby.dispose();
+  });
+
+  it("gives the Start button no inner span and the enabled pumpkin look", () => {
+    const lobby = createLobbyView({
+      doc: document,
+      win: window,
+      shell: shellWith(null),
+      host: { start: vi.fn(() => "started" as const) },
+    });
+    lobby.update({ ...BASE_VIEW, humans: 1 });
+
+    const button = startButton(lobby.element);
+    expect(button.querySelector("span")).toBeNull();
+    expect(button.style.borderRadius).toBe("999px");
+    expect(button.style.background).toBe("#ff8a2a");
+    lobby.dispose();
+  });
+});

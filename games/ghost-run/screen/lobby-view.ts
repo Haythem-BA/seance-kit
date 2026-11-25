@@ -1,9 +1,10 @@
-// The DOM lobby of the Ghost Run Screen (Requirement 6). It is built in the 960 x 540 stage: the
-// title, tagline, QR card, room code, three rule lines, the seat row with the wavy thread, the hint,
-// the notice and the Start button. The text and the disabled state come from lobbyStatusText.
-// Positions are scene units from the design (see the constants in this file).
+// The DOM lobby of the Ghost Run Screen (Requirement 5). It is built in the 960 x 540 stage: the
+// title, tagline, QR card, room code, the rule panel with three rule lines, the seat row with the
+// Moon_Rope, the hint, the notice and the Start button. The text and the disabled state come from
+// lobbyStatusText. Positions and the inline styles are scene units from design.md section 5.
 import type { HostView, RoundHost } from "../host/round-host.ts";
-import { FONTS, GHOST_BODY_PATH, LOBBY_ART, PALETTE, SEAT_COLOURS, SHROUD } from "../theme.ts";
+import { FONTS, GHOST_BODY_PATH, LOBBY_ART, PALETTE, SEAT_COLOURS } from "../theme.ts";
+import { GHOST_OUTLINE, ghostFaceSvg } from "../look/ghost-face.ts";
 import { nameTagWidth } from "./draw-ghosts.ts";
 import { lobbyStatusText } from "./frame.ts";
 import { applyFit, createStage, fitScene } from "./stage.ts";
@@ -64,18 +65,30 @@ function place(el: HTMLElement, x: number, y: number, w?: number, h?: number): H
   return el;
 }
 
+/** Gives an element the pill look over the picture: a rounded panel with a thin inner line. */
+function pill(el: HTMLElement): HTMLElement {
+  el.style.borderRadius = "14px";
+  el.style.background = PALETTE.tilePanel;
+  el.style.boxShadow = `inset 0 0 0 2px ${PALETTE.tileLine}`;
+  return el;
+}
+
 function svgNode(doc: Document, tag: string, attrs: Record<string, string>): SVGElement {
   const el = doc.createElementNS(SVG_NS, tag);
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
   return el as SVGElement;
 }
 
-/** A seat ghost: a solid body in its Seat_Colour with eyes, or a dashed linen outline. */
+/**
+ * A seat ghost. A seat with a colour gets the solid ghost from ghostFaceSvg. An empty or Phantom
+ * seat (colour null) gets a dashed linen outline.
+ */
 function ghostIcon(doc: Document, colour: string | null): SVGSVGElement {
   const svg = svgNode(doc, "svg", {
     viewBox: "0 0 60 72",
     width: String(GHOST_W),
     height: String(GHOST_H),
+    overflow: "visible",
   }) as SVGSVGElement;
   if (colour === null) {
     // Stroke 2.4 and dash 5 4 in scene units, divided by the scale to match the viewBox units.
@@ -83,30 +96,23 @@ function ghostIcon(doc: Document, colour: string | null): SVGSVGElement {
       svgNode(doc, "path", {
         d: GHOST_BODY_PATH,
         fill: "none",
-        stroke: PALETTE.linen,
-        "stroke-opacity": "0.6",
+        stroke: PALETTE.linenShade,
+        "stroke-opacity": "0.8",
         "stroke-width": String(2.4 / SEAT_GHOST_SCALE),
         "stroke-dasharray": `${String(5 / SEAT_GHOST_SCALE)} ${String(4 / SEAT_GHOST_SCALE)}`,
       }),
     );
     return svg;
   }
-  svg.append(svgNode(doc, "path", { d: GHOST_BODY_PATH, fill: colour }));
-  for (const cx of [21, 39]) {
-    svg.append(svgNode(doc, "circle", { cx: String(cx), cy: "29", r: "5.6", fill: PALETTE.ink }));
-    for (const dx of [-1.7, 1.7]) {
-      svg.append(
-        svgNode(doc, "circle", { cx: String(cx + dx), cy: "29", r: "1", fill: PALETTE.linen }),
-      );
-    }
-  }
+  for (const child of ghostFaceSvg(doc, colour, GHOST_OUTLINE.seat)) svg.append(child);
   return svg;
 }
 
 /**
- * A Start-style button (Requirement 6.9): mustard, ink text in Londrina Solid at 32 px, radius 6,
- * and a dashed ink inner outline. The caller places it and sets its colours. The lobby and the end
- * view both use it, so their buttons match (Requirement 7.7). It has no click handler.
+ * The Start button (Requirement 5.9). It is a pill 52 px high, with 26 px Fredoka text in the
+ * title stack and no inner element. It starts in the enabled look (pumpkin, ink text, the dark
+ * pumpkin edge). The lobby changes it to the disabled look, and the end view uses the enabled look
+ * as it is. The caller places it and sets its text and click handler. It has no click handler.
  */
 export function makeStartButton(doc: Document): HTMLButtonElement {
   const button = doc.createElement("button");
@@ -115,19 +121,13 @@ export function makeStartButton(doc: Document): HTMLButtonElement {
   button.style.minWidth = "300px";
   button.style.padding = "0 18px";
   button.style.border = "none";
-  button.style.borderRadius = "6px";
-  button.style.font = `32px ${FONTS.titleStack}`;
+  button.style.borderRadius = "999px";
+  button.style.font = `700 26px ${FONTS.titleStack}`;
   button.style.whiteSpace = "nowrap";
-  const inner = doc.createElement("span");
-  inner.style.position = "absolute";
-  inner.style.left = "5px";
-  inner.style.top = "5px";
-  inner.style.right = "5px";
-  inner.style.bottom = "5px";
-  inner.style.border = `1.5px dashed ${PALETTE.ink}`;
-  inner.style.borderRadius = "3px";
-  inner.style.pointerEvents = "none";
-  button.append(inner);
+  button.style.boxSizing = "border-box";
+  button.style.background = PALETTE.pumpkin;
+  button.style.color = PALETTE.ink;
+  button.style.boxShadow = `0 5px 0 ${PALETTE.pumpkinDark}`;
   return button;
 }
 
@@ -135,31 +135,30 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   const { doc, win, shell, host } = parts;
   const stage = createStage(doc, { art: LOBBY_ART });
 
-  const title = place(doc.createElement("div"), 56, 24);
-  title.textContent = "GHOST RUN";
-  title.style.font = `72px ${FONTS.titleStack}`;
+  const title = pill(place(doc.createElement("div"), 42, 20));
+  title.textContent = "Ghost Run";
+  title.style.padding = "0 14px 6px";
+  title.style.font = `700 64px ${FONTS.titleStack}`;
   title.style.lineHeight = "72px";
   title.style.color = PALETTE.linen;
+  title.style.textShadow = `0 4px 0 ${PALETTE.tileFoot}`;
   title.style.whiteSpace = "nowrap";
   stage.append(title);
 
-  const tagline = place(doc.createElement("div"), 56, 104);
+  const tagline = pill(place(doc.createElement("div"), 42, 104));
   tagline.textContent = "Little ghosts. One thread. Run.";
-  tagline.style.font = `600 22px ${FONTS.textStack}`;
+  tagline.style.padding = "2px 14px";
+  tagline.style.font = `500 22px ${FONTS.textStack}`;
   tagline.style.lineHeight = "28px";
-  tagline.style.color = PALETTE.linen;
-  tagline.style.opacity = "0.8";
+  tagline.style.color = PALETTE.linenShade;
   tagline.style.whiteSpace = "nowrap";
   stage.append(tagline);
 
-  // QR card: 236 px square, linen, radius 8. The dashed red inner border is inset 8 px.
+  // QR card: 236 px square, linen, radius 16, with a 5 px dark edge under it.
   const card = place(doc.createElement("div"), 56, 164, 236, 236);
   card.style.background = PALETTE.linen;
-  card.style.borderRadius = "8px";
-  const cardBorder = place(doc.createElement("div"), 8, 8, 220, 220);
-  cardBorder.style.border = `2px dashed ${PALETTE.red}`;
-  cardBorder.style.borderRadius = "4px";
-  card.append(cardBorder);
+  card.style.borderRadius = "16px";
+  card.style.boxShadow = `0 5px 0 ${PALETTE.tileFoot}`;
   const canvas = doc.createElement("canvas");
   place(canvas, 20, 20, QR_PX, QR_PX);
   canvas.style.width = `${String(QR_PX)}px`;
@@ -167,22 +166,31 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   card.append(canvas);
   stage.append(card);
 
-  const code = place(doc.createElement("div"), 56, 412, 236, 36);
-  code.style.font = `30px ${FONTS.titleStack}`;
-  code.style.lineHeight = "36px";
-  code.style.letterSpacing = "2px";
-  code.style.color = PALETTE.mustard;
+  const code = place(doc.createElement("div"), 56, 410, 236);
+  code.style.borderRadius = "12px";
+  code.style.background = PALETTE.tilePanel;
+  code.style.font = `700 28px ${FONTS.titleStack}`;
+  code.style.lineHeight = "40px";
+  code.style.letterSpacing = "0.06em";
+  code.style.color = PALETTE.moon;
   code.style.textAlign = "center";
   code.style.whiteSpace = "nowrap";
   stage.append(code);
 
-  // Rule lines: a 38 px linen circle with the number, and the text 14 px to its right.
+  // The rule panel sits behind the three rule lines and their number bubbles.
+  const rulePanel = place(doc.createElement("div"), 326, 158, 578, 184);
+  rulePanel.style.borderRadius = "20px";
+  rulePanel.style.background = PALETTE.tilePanel;
+  rulePanel.style.boxShadow = `0 10px 30px ${PALETTE.shadow}, inset 0 0 0 2px ${PALETTE.tileLine}`;
+  stage.append(rulePanel);
+
+  // Rule lines: a 38 px moon circle with the number, and the text 14 px to its right.
   RULE_Y.forEach((y, i) => {
     const bubble = place(doc.createElement("div"), 346, y - 19, 38, 38);
     bubble.style.borderRadius = "50%";
-    bubble.style.background = PALETTE.linen;
+    bubble.style.background = PALETTE.moon;
     bubble.style.color = PALETTE.ink;
-    bubble.style.font = `26px ${FONTS.titleStack}`;
+    bubble.style.font = `700 24px ${FONTS.titleStack}`;
     bubble.style.lineHeight = "38px";
     bubble.style.textAlign = "center";
     bubble.textContent = String(i + 1);
@@ -190,14 +198,15 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
 
     const line = place(doc.createElement("div"), 398, y - 19, 480, 38);
     line.textContent = RULE_TEXT[i] ?? "";
-    line.style.font = `600 23px ${FONTS.textStack}`;
+    line.style.font = `500 23px ${FONTS.textStack}`;
     line.style.lineHeight = "38px";
     line.style.color = PALETTE.linen;
     line.style.whiteSpace = "nowrap";
     stage.append(line);
   });
 
-  // Seat row: the wavy thread, then the four seats (ghost icons and name tags).
+  // Seat row: the Moon_Rope (a dark edge, then the moon stroke), then the four seats.
+  const threadD = "M400,452 Q470,476 540,452 Q610,476 680,452 Q750,476 820,452";
   const threadSvg = svgNode(doc, "svg", {
     width: "960",
     height: "540",
@@ -209,10 +218,18 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   threadSvg.style.pointerEvents = "none";
   threadSvg.append(
     svgNode(doc, "path", {
-      d: "M400,452 Q470,476 540,452 Q610,476 680,452 Q750,476 820,452",
+      d: threadD,
       fill: "none",
-      stroke: PALETTE.linen,
+      stroke: PALETTE.ink,
+      "stroke-width": "7.5",
+      "stroke-linecap": "round",
+    }),
+    svgNode(doc, "path", {
+      d: threadD,
+      fill: "none",
+      stroke: PALETTE.moon,
       "stroke-width": "4",
+      "stroke-linecap": "round",
     }),
   );
   stage.append(threadSvg);
@@ -221,7 +238,9 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   seats.style.pointerEvents = "none";
   stage.append(seats);
 
-  const notice = place(doc.createElement("div"), 400, 484, 480, 22);
+  const notice = pill(place(doc.createElement("div"), 388, 480));
+  notice.hidden = true;
+  notice.style.padding = "4px 12px";
   notice.style.font = `600 18px ${FONTS.textStack}`;
   notice.style.lineHeight = "22px";
   notice.style.color = PALETTE.linen;
@@ -237,13 +256,15 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
   });
   stage.append(start);
 
-  const hint = place(doc.createElement("div"), 424, 512, 480, 18);
+  const hint = pill(doc.createElement("div"));
+  hint.style.position = "absolute";
+  hint.style.right = "44px";
+  hint.style.top = "510px";
   hint.textContent = "1-4 players. Play solo to practise.";
-  hint.style.font = `600 14px ${FONTS.textStack}`;
+  hint.style.padding = "3px 12px";
+  hint.style.font = `500 14px ${FONTS.textStack}`;
   hint.style.lineHeight = "18px";
   hint.style.color = PALETTE.linen;
-  hint.style.opacity = "0.7";
-  hint.style.textAlign = "right";
   hint.style.whiteSpace = "nowrap";
   stage.append(hint);
 
@@ -274,25 +295,23 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
       const phantomSeat = !solid && k < phantomEnd;
       if (solid || phantomSeat) {
         const label = solid ? (view.names[k] ?? "") : "Phantom";
-        const tag = place(
-          doc.createElement("div"),
-          cx - nameTagWidth(label) / 2,
-          TAG_TOP,
-          nameTagWidth(label),
-          TAG_H,
-        );
+        const tagWidth = nameTagWidth(label) + 8;
+        const tag = place(doc.createElement("div"), cx - tagWidth / 2, TAG_TOP, tagWidth, TAG_H);
         tag.dataset.seatLabel = String(k);
-        tag.style.borderRadius = "3px";
-        tag.style.font = `800 13px ${FONTS.textStack}`;
+        tag.style.borderRadius = "10.5px";
+        tag.style.font = `600 13px ${FONTS.textStack}`;
         tag.style.lineHeight = `${String(TAG_H)}px`;
         tag.style.textAlign = "center";
         tag.style.whiteSpace = "nowrap";
+        tag.style.boxSizing = "border-box";
         if (solid) {
           tag.style.background = SEAT_COLOURS[k] ?? PALETTE.linen;
           tag.style.color = PALETTE.ink;
+          tag.style.boxShadow = `0 0 0 2px ${PALETTE.ink}`;
         } else {
-          tag.style.border = `1.5px dashed ${PALETTE.linen}`;
+          tag.style.background = PALETTE.tilePanel;
           tag.style.color = PALETTE.linen;
+          tag.style.border = `1.5px dashed ${PALETTE.linenShade}`;
         }
         tag.textContent = label;
         seats.append(tag);
@@ -310,10 +329,18 @@ export function createLobbyView(parts: LobbyViewParts): LobbyView {
     const status = lobbyStatusText(view);
     start.textContent = status.startLabel;
     start.disabled = status.startDisabled;
-    start.style.background = status.startDisabled ? PALETTE.linenShade : PALETTE.mustard;
-    start.style.color = status.startDisabled ? SHROUD.body : PALETTE.ink;
+    if (status.startDisabled) {
+      start.style.background = PALETTE.tileFoot;
+      start.style.color = PALETTE.linenShade;
+      start.style.boxShadow = `0 5px 0 ${PALETTE.shadow}, inset 0 0 0 2px ${PALETTE.pillLine}`;
+    } else {
+      start.style.background = PALETTE.pumpkin;
+      start.style.color = PALETTE.ink;
+      start.style.boxShadow = `0 5px 0 ${PALETTE.pumpkinDark}`;
+    }
     start.style.cursor = status.startDisabled ? "default" : "pointer";
     notice.textContent = status.notice ?? "";
+    notice.hidden = (status.notice ?? "") === "";
   }
 
   const fit = (): void => {

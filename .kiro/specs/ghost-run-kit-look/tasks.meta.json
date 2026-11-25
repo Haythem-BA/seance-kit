@@ -48,6 +48,18 @@
         "chatSessionId": "sess_3c642c47-e513-4947-b5dc-26b3ae70b3fc",
         "timestamp": 1795649713313
       }
+    ],
+    "5. Lobby and end views": [
+      {
+        "executionId": "5a46b765-627e-4247-83bf-cd888e0b8fdd",
+        "chatSessionId": "sess_2e8a91c2-7e6d-4f6f-bf9a-1158af14a92e",
+        "timestamp": 1795649942942
+      },
+      {
+        "executionId": "5a46b765-627e-4247-83bf-cd888e0b8fdd",
+        "chatSessionId": "sess_2e8a91c2-7e6d-4f6f-bf9a-1158af14a92e",
+        "timestamp": 1795650134015
+      }
     ]
   }
 }

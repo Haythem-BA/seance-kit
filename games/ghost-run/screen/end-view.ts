@@ -1,10 +1,12 @@
-// The DOM end screen of the Ghost Run Screen (Requirement 7). It is built in the 960 x 540 stage:
-// the title and line, the art (the pocket with four ghosts on ESCAPED, or the Shroud with its
-// reaching hands on LOST), three Stat_Plates and the Another run button. The text comes from
-// endLabels. Positions are scene units from the design. No Snag_Flash starts in this view.
+// The DOM end screen of the Ghost Run Screen (Requirement 6). It is built in the 960 x 540 stage:
+// the title and line, the art (the gate with four ghosts on ESCAPED, or the Shroud with its reaching
+// hands on CAUGHT), three Stat_Plates and the Another run button. The text comes from endLabels.
+// The inline styles and the art follow design.md section 6. The art does not animate, and no
+// Snag_Flash starts in this view.
 import type { RoundHost } from "../host/round-host.ts";
 import type { RoundResult } from "../rules/step.ts";
 import { FONTS, GHOST_BODY_PATH, PALETTE, SCENE, SEAT_COLOURS, SHROUD } from "../theme.ts";
+import { GHOST_OUTLINE, ghostFaceSvg } from "../look/ghost-face.ts";
 import { endLabels } from "./frame.ts";
 import { makeStartButton } from "./lobby-view.ts";
 import { applyFit, createStage, fitScene } from "./stage.ts";
@@ -26,8 +28,9 @@ export type EndView = {
 const SVG_NS = "http://www.w3.org/2000/svg";
 const GHOST_SCALE = SCENE.ghostScale;
 
-/** Title and line (Requirements 7.1, 7.3). The title is 112 px with its baseline near y 150. */
+/** Title and line. The title is 96 px Fredoka on a 112 px line box (design section 6). */
 const TITLE_TOP = 58;
+const TITLE_FONT_PX = 96;
 const TITLE_PX = 112;
 const LINE_TOP = 176;
 
@@ -44,19 +47,15 @@ const BUTTON_X = 56;
 const BUTTON_Y = 430;
 const HINT_Y = 492;
 
-/** ESCAPED: the four ghosts sit in the pocket, with the first ghost (index 0) on the right. */
-const POCKET_GHOST_TOP = 200;
-const POCKET_GHOST_X = [842, 758, 674, 590];
-const POCKET_PATH = "M540,262 H900 V410 Q900,486 720,496 Q540,486 540,410Z";
+/** ESCAPED: the gate, and the four ghosts in front of it with the first ghost (index 0) on the right. */
+const GATE_GHOST_TOP = 486 - 72 * GHOST_SCALE;
+const GATE_GHOST_X = [842, 758, 674, 590];
 
 /** CAUGHT: the Shroud at scale 1.5 on the right, with its hands reaching over the ghosts. */
 const LOST_SHROUD = { x: 720, y: 170, scale: 1.5 } as const;
 const LOST_GHOST_TOP = 330;
 const LOST_GHOST_X = [842, 758, 674, 590];
-const HANDS = [
-  "M735,262 Q700,300 705,352",
-  "M795,262 Q812,300 812,352",
-] as const;
+const HANDS = ["M735,262 Q700,300 705,352", "M795,262 Q812,300 812,352"] as const;
 
 /** Creates an SVG element in the SVG namespace, with the given attributes. */
 function svgNode(doc: Document, tag: string, attrs: Record<string, string>): SVGElement {
@@ -75,26 +74,18 @@ function place(el: HTMLElement, x: number, y: number, w?: number, h?: number): H
   return el;
 }
 
-/** A ghost body in its Seat_Colour with its two eyes, drawn at the given centre x and top y. */
+/** A ghost in its Seat_Colour, drawn with the shared face at the given centre x and top y. */
 function ghostGroup(doc: Document, centreX: number, top: number, colour: string): SVGElement {
   const g = svgNode(doc, "g", {
     transform: `translate(${String(centreX - 30 * GHOST_SCALE)} ${String(top)}) scale(${String(GHOST_SCALE)})`,
   });
-  g.append(svgNode(doc, "path", { d: GHOST_BODY_PATH, fill: colour }));
-  for (const cx of [21, 39]) {
-    g.append(svgNode(doc, "circle", { cx: String(cx), cy: "29", r: "5.6", fill: PALETTE.ink }));
-    for (const dx of [-1.7, 1.7]) {
-      g.append(
-        svgNode(doc, "circle", { cx: String(cx + dx), cy: "29", r: "1", fill: PALETTE.linen }),
-      );
-    }
-  }
+  for (const child of ghostFaceSvg(doc, colour, GHOST_OUTLINE.end)) g.append(child);
   return g;
 }
 
 /**
  * The Shroud face and body in path space (60 x 72), with the transform set by the caller. The
- * shapes match draw-shroud.ts: the body, the dashed outline, the patch, two ears, the mouth and
+ * shapes match draw-shroud.ts: the body, a solid rim (no dash, no patch), two ears, the mouth and
  * two rows of linen teeth.
  */
 function shroudGroup(doc: Document, x: number, y: number, scale: number): SVGElement {
@@ -108,19 +99,6 @@ function shroudGroup(doc: Document, x: number, y: number, scale: number): SVGEle
       fill: "none",
       stroke: SHROUD.dashedOutline,
       "stroke-width": "1",
-      "stroke-dasharray": "3 2.2",
-      transform: "translate(3 3.4) scale(0.9)",
-    }),
-  );
-  g.append(
-    svgNode(doc, "rect", {
-      x: "44",
-      y: "34",
-      width: "9",
-      height: "8",
-      rx: "1.5",
-      fill: SHROUD.patch,
-      transform: "rotate(9 48.5 38)",
     }),
   );
   g.append(
@@ -168,24 +146,70 @@ function shroudGroup(doc: Document, x: number, y: number, scale: number): SVGEle
   return g;
 }
 
-/** The ESCAPED art: four ghosts in their Seat_Colours, then the pocket with its top band and stitch. */
+/**
+ * The ESCAPED art in scene units, in the order of design section 6: the mound, the gate with its
+ * light and moon arc, the ghost shadows, the four ghosts, and the ground line in front of them.
+ */
 function escapedArt(doc: Document): SVGElement[] {
-  const parts: SVGElement[] = POCKET_GHOST_X.map((x, k) =>
-    ghostGroup(doc, x, POCKET_GHOST_TOP, SEAT_COLOURS[k] ?? PALETTE.linen),
-  );
-  parts.push(svgNode(doc, "path", { d: POCKET_PATH, fill: PALETTE.hill }));
+  const parts: SVGElement[] = [
+    svgNode(doc, "ellipse", {
+      cx: "716",
+      cy: "512",
+      rx: "250",
+      ry: "40",
+      fill: PALETTE.plum,
+      stroke: PALETTE.ink,
+      "stroke-width": "3",
+    }),
+    svgNode(doc, "circle", { cx: "716", cy: "330", r: "250", fill: PALETTE.gateLight, opacity: "0.05" }),
+    svgNode(doc, "circle", { cx: "716", cy: "330", r: "212", fill: PALETTE.gateLight, opacity: "0.07" }),
+    svgNode(doc, "path", {
+      d: "M536 492 V340 A180 180 0 0 1 896 340 V492 Z",
+      fill: PALETTE.stone,
+      stroke: PALETTE.ink,
+      "stroke-width": "4",
+      "stroke-linejoin": "round",
+    }),
+    svgNode(doc, "path", {
+      d: "M820 192 A180 180 0 0 1 896 340 V492 H872 V340 A156 156 0 0 0 800 208 Z",
+      fill: PALETTE.stoneShade,
+    }),
+    svgNode(doc, "path", {
+      d: "M562 492 V340 A154 154 0 0 1 870 340 V492 Z",
+      fill: PALETTE.gateLight,
+      stroke: PALETTE.ink,
+      "stroke-width": "4",
+      "stroke-linejoin": "round",
+    }),
+    svgNode(doc, "path", {
+      d: "M562 340 A154 154 0 0 1 870 340",
+      fill: "none",
+      stroke: PALETTE.moon,
+      "stroke-width": "8",
+    }),
+  ];
+  for (const cx of GATE_GHOST_X) {
+    parts.push(
+      svgNode(doc, "ellipse", {
+        cx: String(cx),
+        cy: "489",
+        rx: "30",
+        ry: "5",
+        fill: PALETTE.ink,
+        opacity: "0.25",
+      }),
+    );
+  }
+  GATE_GHOST_X.forEach((x, k) => {
+    parts.push(ghostGroup(doc, x, GATE_GHOST_TOP, SEAT_COLOURS[k] ?? PALETTE.linen));
+  });
   parts.push(
-    svgNode(doc, "rect", { x: "540", y: "262", width: "360", height: "26", fill: PALETTE.farHill }),
-  );
-  parts.push(
-    svgNode(doc, "line", {
-      x1: "552",
-      y1: "275",
-      x2: "888",
-      y2: "275",
-      stroke: PALETTE.linen,
-      "stroke-width": "2",
-      "stroke-dasharray": "8 6",
+    svgNode(doc, "path", {
+      d: "M524 492 H908",
+      fill: "none",
+      stroke: PALETTE.ink,
+      "stroke-width": "4",
+      "stroke-linecap": "round",
     }),
   );
   return parts;
@@ -197,13 +221,23 @@ function lostArt(doc: Document): SVGElement[] {
     ghostGroup(doc, x, LOST_GHOST_TOP, SEAT_COLOURS[k] ?? PALETTE.linen),
   );
   parts.push(shroudGroup(doc, LOST_SHROUD.x, LOST_SHROUD.y, LOST_SHROUD.scale));
+  // Each hand is stroked twice: the rim (16) first, then the body (11) on top of it.
   for (const d of HANDS) {
     parts.push(
       svgNode(doc, "path", {
         d,
         fill: "none",
+        stroke: SHROUD.dashedOutline,
+        "stroke-width": "16",
+        "stroke-linecap": "round",
+      }),
+    );
+    parts.push(
+      svgNode(doc, "path", {
+        d,
+        fill: "none",
         stroke: SHROUD.body,
-        "stroke-width": "12",
+        "stroke-width": "11",
         "stroke-linecap": "round",
       }),
     );
@@ -228,38 +262,41 @@ export function createEndView(parts: EndViewParts): EndView {
   stage.append(art);
 
   const title = place(doc.createElement("div"), LEFT_X, TITLE_TOP);
-  title.style.font = `${String(TITLE_PX)}px ${FONTS.titleStack}`;
+  title.style.font = `700 ${String(TITLE_FONT_PX)}px ${FONTS.titleStack}`;
   title.style.lineHeight = `${String(TITLE_PX)}px`;
   title.style.color = PALETTE.linen;
+  title.style.textShadow = `0 6px 0 ${PALETTE.tileFoot}`;
   title.style.whiteSpace = "nowrap";
   stage.append(title);
 
   const line = place(doc.createElement("div"), LEFT_X, LINE_TOP);
-  line.style.font = `600 24px ${FONTS.textStack}`;
+  line.style.font = `500 24px ${FONTS.textStack}`;
   line.style.lineHeight = "30px";
-  line.style.color = PALETTE.linen;
+  line.style.color = PALETTE.linenShade;
   line.style.whiteSpace = "nowrap";
   stage.append(line);
 
-  // The three Stat_Plates. The text is set in update. The snags plate is mustard.
+  // The three Stat_Plates. The text is set in update. The third (the snags plate) is moon.
   const plates = PLATE_Y.map((y, i) => {
+    const last = i === 2;
     const plate = place(doc.createElement("div"), PLATE_X, y, PLATE_W, PLATE_H);
     plate.className = "stat-plate";
-    plate.style.background = i === 2 ? PALETTE.mustard : PALETTE.linen;
-    plate.style.borderRadius = "4px";
+    plate.style.background = last ? PALETTE.moon : PALETTE.tile;
+    plate.style.borderRadius = "16px";
+    plate.style.boxShadow = last ? "none" : `inset 0 0 0 2px ${PALETTE.tileLine}`;
 
     const value = place(doc.createElement("div"), PLATE_PAD, 0, PLATE_W / 2, PLATE_H);
     value.className = "stat-value";
-    value.style.font = `32px ${FONTS.titleStack}`;
+    value.style.font = `700 30px ${FONTS.titleStack}`;
     value.style.lineHeight = `${String(PLATE_H)}px`;
-    value.style.color = PALETTE.ink;
+    value.style.color = last ? PALETTE.ink : PALETTE.moon;
     value.style.whiteSpace = "nowrap";
 
     const label = place(doc.createElement("div"), PLATE_PAD, 0, PLATE_W - 2 * PLATE_PAD, PLATE_H);
     label.className = "stat-label";
-    label.style.font = `800 18px ${FONTS.textStack}`;
+    label.style.font = `600 18px ${FONTS.textStack}`;
     label.style.lineHeight = `${String(PLATE_H)}px`;
-    label.style.color = PALETTE.ink;
+    label.style.color = last ? PALETTE.ink : PALETTE.linenShade;
     label.style.textAlign = "right";
     label.style.whiteSpace = "nowrap";
 
@@ -270,8 +307,6 @@ export function createEndView(parts: EndViewParts): EndView {
 
   const button = makeStartButton(doc);
   button.textContent = "Another run";
-  button.style.background = PALETTE.mustard;
-  button.style.color = PALETTE.ink;
   button.style.cursor = "pointer";
   place(button, BUTTON_X, BUTTON_Y);
   button.addEventListener("click", () => {
@@ -281,10 +316,9 @@ export function createEndView(parts: EndViewParts): EndView {
 
   const hint = place(doc.createElement("div"), LEFT_X, HINT_Y, 330, 18);
   hint.textContent = "Start for another run";
-  hint.style.font = `600 14px ${FONTS.textStack}`;
+  hint.style.font = `500 14px ${FONTS.textStack}`;
   hint.style.lineHeight = "18px";
-  hint.style.color = PALETTE.linen;
-  hint.style.opacity = "0.7";
+  hint.style.color = PALETTE.linenShade;
   hint.style.whiteSpace = "nowrap";
   stage.append(hint);
 
@@ -294,9 +328,7 @@ export function createEndView(parts: EndViewParts): EndView {
     if (result === shown) return;
     shown = result;
     const labels = endLabels(result, ghostCount);
-    art.replaceChildren(
-      ...(result.outcome === "ESCAPED" ? escapedArt(doc) : lostArt(doc)),
-    );
+    art.replaceChildren(...(result.outcome === "ESCAPED" ? escapedArt(doc) : lostArt(doc)));
     title.textContent = labels.title;
     line.textContent = labels.line;
     plates.forEach((plate, i) => {
