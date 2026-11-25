@@ -1,0 +1,106 @@
+/* Ghost Run kit look: the mockup CSS (reference only, not loaded by the game).
+   In the mockup a var(--g-<name>) is the Ghost Run PALETTE token of the same name (kebab-case),
+   var(--c-<name>) a phone kit token, var(--f-kit) the Kit_Font stack, and .frame / .stage the 1280 x 720
+   frame around the 960 x 540 stage. design.md sections 5 to 7 give the values the game uses; design.md wins.
+
+   Token values used by the mockup (kebab-case):
+const G = {
+  // changed values (same PALETTE names)
+  denim: "#2d1a5c", hill: "#40287c", "far-hill": "#24553a", plum: "#2f6b3a", "ground-pad": "#3a7d44",
+  linen: "#f4f0ff", "linen-shade": "#c9bfe8", ink: "#2a1300",
+  mustard: "#ffc93c", red: "#ff6b6b", mint: "#4fd8a8", "sky-white": "#d3eaff",
+  // new PALETTE tokens
+  "snag-tint": "#d63a45", moon: "#f3d98a", "moon-light": "#fff6d6", "moon-shade": "#e0b85a", blush: "#ff9ab0",
+  pumpkin: "#ff8a2a", "pumpkin-dark": "#d9621a", slime: "#8cf06a",
+  tile: "#2a1d4f", "tile-panel": "#2a1d4feb", "tile-foot": "#221640", "tile-line": "#ffffff14", "pill-line": "#ffffff30", shadow: "#00000066",
+  stone: "#8fa3b0", "stone-shade": "#6b7f8c", "grass-light": "#7fce6a", "fog-glow": "#8cf0a0", "gate-light": "#ffe9b8",
+  // SHROUD
+  "shroud-body": "#110a24", "shroud-rim": "#8a6fd0", "shroud-linen": "#f4f0ff", "shroud-mouth": "#8a1e3c",
+  // LOBBY_ART.shade (unchanged)
+  "lobby-shade": "#12082673",
+*/
+
+.frame { position: relative; width: 1280px; height: 720px; margin: 0 auto; overflow: hidden; background: var(--g-denim); color: var(--g-linen); font-family: var(--f-kit); }
+.frame svg { display: block; }
+.frame .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.frame .art-shade { position: absolute; inset: 0; background: var(--g-lobby-shade); }
+.stage { position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; transform: scale(1.33333); }
+.stage > * { position: absolute; }
+/* createStage background for the end view (no felt dots): the kit night with a few stars */
+.end-stage {
+  background:
+    radial-gradient(2px 2px at 12% 18%, #ffffff99 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 30% 8%, #ffffff88 50%, transparent 51%),
+    radial-gradient(2px 2px at 55% 14%, #ffffffaa 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 72% 26%, #ffffff77 50%, transparent 51%),
+    radial-gradient(2px 2px at 90% 10%, #ffffff99 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 30%, #ffffff66 50%, transparent 51%),
+    var(--g-denim);
+}
+/* lobby */
+.lobby-title, .lobby-tagline, .notice, .lobby-hint { border-radius: 14px; background: var(--g-tile-panel); box-shadow: inset 0 0 0 2px var(--g-tile-line); }
+.lobby-title { left: 42px; top: 20px; padding: 0 14px 6px; font-size: 64px; line-height: 72px; font-weight: 700; white-space: nowrap; color: var(--g-linen); text-shadow: 0 4px 0 var(--g-tile-foot); }
+.lobby-tagline { left: 42px; top: 104px; padding: 2px 14px; font-size: 22px; line-height: 28px; font-weight: 500; white-space: nowrap; color: var(--g-linen-shade); }
+.qr-card { left: 56px; top: 164px; width: 236px; height: 236px; border-radius: 16px; background: var(--g-linen); box-shadow: 0 5px 0 var(--g-tile-foot); }
+.qr-card svg { position: absolute; left: 20px; top: 20px; }
+.room-code { left: 56px; top: 410px; width: 236px; border-radius: 12px; background: var(--g-tile-panel); font-size: 28px; line-height: 40px; font-weight: 700; letter-spacing: 0.06em; text-align: center; white-space: nowrap; color: var(--g-moon); }
+.rule-panel { left: 326px; top: 158px; width: 578px; height: 184px; border-radius: 20px; background: var(--g-tile-panel); box-shadow: 0 10px 30px var(--g-shadow), inset 0 0 0 2px var(--g-tile-line); }
+.rule-bubble { left: 346px; width: 38px; height: 38px; border-radius: 50%; background: var(--g-moon); color: var(--g-ink); font-size: 24px; font-weight: 700; line-height: 38px; text-align: center; }
+.rule-text { left: 398px; width: 480px; height: 38px; font-size: 23px; font-weight: 500; line-height: 38px; white-space: nowrap; color: var(--g-linen); }
+.thread { left: 0; top: 0; pointer-events: none; }
+.seat-tag { height: 21px; border-radius: 10.5px; font-size: 13px; font-weight: 600; line-height: 21px; text-align: center; white-space: nowrap; color: var(--g-ink); box-shadow: 0 0 0 2px var(--g-ink); }
+.seat-tag.phantom { background: var(--g-tile-panel); color: var(--g-linen); box-shadow: none; border: 1.5px dashed var(--g-linen-shade); line-height: 18px; box-sizing: border-box; }
+.notice { left: 388px; top: 480px; padding: 4px 12px; font-size: 18px; font-weight: 600; line-height: 22px; white-space: nowrap; color: var(--g-linen); }
+.notice:empty { display: none; }
+.hint { font-size: 14px; font-weight: 500; line-height: 18px; white-space: nowrap; color: var(--g-linen-shade); }
+.lobby-hint { right: 44px; top: 510px; padding: 3px 12px; color: var(--g-linen); }
+.frame .start {
+  box-sizing: border-box; height: 52px; min-width: 300px; padding: 0 18px;
+  border: none; border-radius: 999px; background: var(--g-pumpkin); color: var(--g-ink);
+  font-family: var(--f-kit); font-size: 26px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 5px 0 var(--g-pumpkin-dark);
+}
+.frame .start:disabled { background: var(--g-tile-foot); color: var(--g-linen-shade); box-shadow: 0 5px 0 var(--g-shadow), inset 0 0 0 2px var(--g-pill-line); }
+.frame .start:focus-visible { outline: 3px solid var(--g-slime); outline-offset: 2px; }
+/* end */
+.end-art { left: 0; top: 0; pointer-events: none; }
+.end-title { left: 56px; top: 58px; font-size: 96px; line-height: 112px; font-weight: 700; white-space: nowrap; color: var(--g-linen); text-shadow: 0 6px 0 var(--g-tile-foot); }
+.end-line { left: 56px; top: 176px; font-size: 24px; line-height: 30px; font-weight: 500; white-space: nowrap; color: var(--g-linen-shade); }
+.stat-plate { left: 60px; width: 330px; height: 50px; border-radius: 16px; background: var(--g-tile); box-shadow: inset 0 0 0 2px var(--g-tile-line); }
+.stat-value { position: absolute; left: 18px; top: 0; font-size: 30px; font-weight: 700; line-height: 50px; white-space: nowrap; color: var(--g-moon); }
+.stat-label { position: absolute; left: 18px; top: 0; width: 294px; font-size: 18px; font-weight: 600; line-height: 50px; text-align: right; white-space: nowrap; color: var(--g-linen-shade); }
+.stat-plate.last { background: var(--g-moon); box-shadow: none; }
+.stat-plate.last .stat-value, .stat-plate.last .stat-label { color: var(--g-ink); }
+
+.ph.gr .app > section:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: calc(844px - 80px);
+  text-align: center;
+}
+.ph.gr h2 { font-size: 36px; }
+.ph.gr .ghost-run-view svg { max-width: 60%; height: auto; overflow: visible; }
+.ph.gr .ghost-run-view > p { font-size: 20px; font-weight: 500; color: var(--c-ghost-dim); }
+.ph.gr .ghost-run-view .jump-text { font-size: 30px; font-weight: 700; color: var(--c-ghost-white); }
+.ph.gr .ghost-run-view .ready-badge {
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: var(--c-moon);
+  color: var(--c-ink);
+  font-size: 24px;
+  font-weight: 700;
+}
+.ph.gr .ghost-run-view .end-distance, .ph.gr .ghost-run-view .end-snags {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--c-tile);
+  box-shadow: inset 0 0 0 2px var(--c-tile-line);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--c-moon);
+}
+.ph.gr .signal-flash { opacity: 0.29; }

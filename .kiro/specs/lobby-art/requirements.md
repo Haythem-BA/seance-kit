@@ -59,7 +59,7 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 1. WHILE the GR_Lobby is shown, THE lobby stage SHALL have a transparent background, so the page Art_Shade `LOBBY_ART.shade` and Lobby_Art (criterion 2) show through it instead of the denim dot background. (Changed 2026-11-25: a second copy of the picture on the scaled stage had a different Cover size and made a seam at the stage edges.)
 2. WHILE the GR_Lobby is shown, THE page (`html`) SHALL show the same Art_Shade and Lobby_Art with Cover, so no denim band shows round the stage.
 3. THE positions, sizes, texts and elements of the GR_Lobby children (title, tagline, QR card, room code, rule lines, thread, seats, notice, Start, hint) SHALL NOT change.
-4. THE Ghost Run end view and play view SHALL keep the denim background (the shared `createStage` default does not change).
+4. THE Ghost Run end view and play view SHALL keep the denim background (the shared `createStage` default does not change). (Changed by the ghost-run-kit-look spec, 2026-11-26: the end and play background is now the night `#2d1a5c` with stars (six star dots on the end stage), not denim with felt dots.)
 5. THE Lobby_Art SHALL be drawn once, by the page, so the picture has no seam or break at the stage edges at any window size.
 
 ### Requirement 4: Haunted Canvas lobby

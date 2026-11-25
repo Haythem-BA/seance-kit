@@ -2,7 +2,7 @@
 
 ## Overview
 
-This design replaces the text stub of the Ghost Run big screen with the Stitchwork look: a canvas scene for play, DOM lobby and end screens, and a flash-safe snag tint. The rules, the Round_Host and the phone stub do not change.
+This design replaces the text stub of the Ghost Run big screen with the Stitchwork look: a canvas scene for play, DOM lobby and end screens, and a flash-safe snag tint. The rules, the Round_Host and the phone stub do not change. (Changed by the ghost-run-kit-look spec, 2026-11-26: the look is now the kit look (purple graveyard night, Fredoka, kit ghosts); see the ghost-run-kit-look spec.)
 
 The screen reads `host.view` and `host.onChange` and draws them. It computes no game results. Pure maths (smoothing, clock text, positions, flash level) sits in files that import no DOM, so Vitest runs them in Node. Drawing code takes a `Ctx2D` type, like `games/spirit-board/screen/draw/draw-candle.ts`, so a recording fake can check the calls.
 
@@ -40,12 +40,12 @@ Import rules (Requirements 1.7, 1.8): every file in `games/ghost-run/` imports o
 | `games/ghost-run/screen/ctx2d.ts` | pure (type only) | The `Ctx2D` type, a `Pick` of `CanvasRenderingContext2D` as in `draw-candle.ts`. |
 | `games/ghost-run/look/fonts.ts` | DOM | Loads the two fonts with `FontFace`, adds them to `document.fonts`. |
 | `games/ghost-run/look/look.ts` | DOM | Injects the page `<style>` (body, fonts, colours). |
-| `games/ghost-run/screen/draw-scene.ts` | canvas | Felt tile, sky, stars, moon, hills, ground, pads, shadows. |
-| `games/ghost-run/screen/draw-ghosts.ts` | canvas | Ghost body, stitch, patch, eyes, name tags, thread, knots. |
+| `games/ghost-run/screen/draw-scene.ts` | canvas | Felt tile, sky, stars, moon, hills, ground, pads, shadows. | (Changed by the ghost-run-kit-look spec, 2026-11-26: no felt tile now; the sky is plain, with sparkle stars and a smiling moon.)
+| `games/ghost-run/screen/draw-ghosts.ts` | canvas | Ghost body, stitch, patch, eyes, name tags, thread, knots. | (Changed by the ghost-run-kit-look spec, 2026-11-26: no stitch and no patch now; ghosts have the kit face, and the rope and knots are moon colour with an ink outline.)
 | `games/ghost-run/screen/draw-shroud.ts` | canvas | Big Shroud, mini Shroud, reaching hands. |
-| `games/ghost-run/screen/draw-hud.ts` | canvas | Title, gap tape, pocket, gap text, clock, door spool, obstacles, snag tint. |
+| `games/ghost-run/screen/draw-hud.ts` | canvas | Title, gap tape, pocket, gap text, clock, door spool, obstacles, snag tint. | (Changed by the ghost-run-kit-look spec, 2026-11-26: the tape is a moon bar, the pocket icon is a gate icon, the door spool is a stone gate, the obstacles are tombstones.)
 | `games/ghost-run/screen/lobby-view.ts` | DOM + inline SVG | Lobby: title, QR card, room code, rule lines, seat row, Start button. |
-| `games/ghost-run/screen/end-view.ts` | DOM + inline SVG | End screens: title, pocket or Shroud art, three stat plates, Another run button. |
+| `games/ghost-run/screen/end-view.ts` | DOM + inline SVG | End screens: title, pocket or Shroud art, three stat plates, Another run button. | (Changed by the ghost-run-kit-look spec, 2026-11-26: the ESCAPED art is the four ghosts in the light of a big gate, with no pocket.)
 | `games/ghost-run/screen.ts` | DOM | `mountGhostRunScreen`, rAF loop, host listener, snag detection, flash starts. |
 
 Changed files outside `games/ghost-run/`: `clients/screen/ghost-run.ts` passes `shell` into `mountGhostRunScreen` (Requirement 1.10). The page HTML and CSS use only the Theme colours and the two fonts (Requirement 1.7).
@@ -54,7 +54,7 @@ Changed files outside `games/ghost-run/`: `clients/screen/ghost-run.ts` passes `
 
 ```ts
 // theme.ts
-export const SEAT_COLOURS: readonly string[]; // ["#D63A45", "#F6BC3A", "#35B39A", "#D3EAFF"]
+export const SEAT_COLOURS: readonly string[]; // ["#D63A45", "#F6BC3A", "#35B39A", "#D3EAFF"] (Changed by the ghost-run-kit-look spec, 2026-11-26: seat colours are now red `#ff6b6b`, mustard `#ffc93c`, mint `#4fd8a8`, sky-white `#d3eaff`.)
 
 // look/flash.ts
 export function flashLevel(startsMs: readonly number[], nowMs: number): number;
@@ -117,7 +117,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
 
 `lobby-view.ts` builds the DOM for Requirement 6. Its text and disabled state come from `lobbyStatusText(view)`. The QR canvas is drawn with `shell.drawQr(canvas, url)`, using `shell.info().room.url`. It redraws on `shell.onInfo`.
 
-`end-view.ts` builds the DOM for Requirement 7 from `endLabels(result)`. It draws the ESCAPED pocket or the CAUGHT Shroud art with inline SVG using the paths in the constants table.
+`end-view.ts` builds the DOM for Requirement 7 from `endLabels(result)`. It draws the ESCAPED pocket or the CAUGHT Shroud art with inline SVG using the paths in the constants table. (Changed by the ghost-run-kit-look spec, 2026-11-26: the ESCAPED art is a big gate with warm light, not a pocket.)
 
 ### Draw modules
 
@@ -146,10 +146,10 @@ Scene is 960 x 540 CSS-scaled to the window.
 | `GAP_PX_PER_M` | 24 | tape scale, 20 m fills it |
 | `GAP_CAP_M` | 20 | tape maximum |
 | `TEAM_Y` | 40, radius 9 | Team_Marker |
-| `CLOCK` | (932, 50), right, Londrina 30 px | clock |
-| `GAP_TEXT` | (545, 76), centre, Figtree 600 14 px | gap text |
-| `TITLE` | (28, 50), Londrina 30 px, letter-spacing 1 | HUD title |
-| `DOOR_Y` | 444, scale 1.7 | door spool |
+| `CLOCK` | (932, 50), right, Londrina 30 px | clock | (Changed by the ghost-run-kit-look spec, 2026-11-26: now Fredoka 700 30 px in moon colour.)
+| `GAP_TEXT` | (545, 76), centre, Figtree 600 14 px | gap text | (Changed by the ghost-run-kit-look spec, 2026-11-26: now Fredoka 500 15 px at full opacity.)
+| `TITLE` | (28, 50), Londrina 30 px, letter-spacing 1 | HUD title | (Changed by the ghost-run-kit-look spec, 2026-11-26: now "Ghost Run" in Fredoka 600 28 px, no letter-spacing.)
+| `DOOR_Y` | 444, scale 1.7 | door spool | (Changed by the ghost-run-kit-look spec, 2026-11-26: now a stone gate 88 x 108, no scale 1.7.)
 | `OBSTACLE_VISIBLE` | -80 .. 1040 | draw range |
 | `JUMP_LIFT_PX` | 90 | jump height |
 | `JUMP_WINDOW_S` | 0.3 (from constants.ts) | half window |
@@ -165,7 +165,7 @@ Scene is 960 x 540 CSS-scaled to the window.
 | `FLASH_RISE_MS` | 80 | flash rise |
 | `FLASH_FALL_MS` | 420 | flash fall |
 | `FLASH_COOLDOWN_MS` | 500 | minimum gap between flash starts |
-| `FLASH_COLOUR` | `#D63A45` | snag tint colour |
+| `FLASH_COLOUR` | `#D63A45` | snag tint colour | (Changed by the ghost-run-kit-look spec, 2026-11-26: this is now the token snagTint; the value is unchanged.)
 | `GHOST_BODY` | see below | ghost and Shroud body path |
 
 Ghost body path (60 x 72, feet at y 72 in path space; the body top is y 0):
@@ -180,30 +180,30 @@ Ghost parts (path space, before the scale):
 
 | Part | Values |
 |---|---|
-| Stitch line | body path, no fill, ink 50 %, width 2.2, dash 5 3.5, round caps, `translate(4.8, 5) scale(.84)` |
-| Patch | rect (33, 45, 14, 11), radius 1.5, ink 16 %, rotate -8 about (40, 50) |
-| Eyes | circles (21, 29) and (39, 29), radius 5.6, ink; linen dots radius 1 at x offsets -1.7 and +1.7 |
-| Name tag | rounded rect, radius 3, height 21, width `max(34, 12 + 5.5 * chars)`, Seat_Colour; text Figtree 800 13 px, ink, centred, placed at top = ghost top - 28 |
+| Stitch line | body path, no fill, ink 50 %, width 2.2, dash 5 3.5, round caps, `translate(4.8, 5) scale(.84)` | (Changed by the ghost-run-kit-look spec, 2026-11-26: removed: the ghost has no stitch line.)
+| Patch | rect (33, 45, 14, 11), radius 1.5, ink 16 %, rotate -8 about (40, 50) | (Changed by the ghost-run-kit-look spec, 2026-11-26: removed: the ghost has no patch.)
+| Eyes | circles (21, 29) and (39, 29), radius 5.6, ink; linen dots radius 1 at x offsets -1.7 and +1.7 | (Changed by the ghost-run-kit-look spec, 2026-11-26: replaced by the kit ghost face: oval ink eyes with one white dot, a smile and pink cheeks.)
+| Name tag | rounded rect, radius 3, height 21, width `max(34, 12 + 5.5 * chars)`, Seat_Colour; text Figtree 800 13 px, ink, centred, placed at top = ghost top - 28 | (Changed by the ghost-run-kit-look spec, 2026-11-26: the tag is a pill with radius 10.5 and an ink outline, in Fredoka.)
 | Hand point | (ghostX(k), 347.2 + 43) = (x, 390.2) |
-| Knot | circle radius 5.5, linen, ink 2 px stroke |
+| Knot | circle radius 5.5, linen, ink 2 px stroke | (Changed by the ghost-run-kit-look spec, 2026-11-26: the knot is moon colour with an ink outline.)
 | Shadow | ellipse (ghostX(k), 446), rx 32, ry 5, black 32 % |
 
 Shroud (big, `translate(-56, 1.6)`, scale 6.2, body uses GHOST_BODY):
 
 | Part | Values |
 |---|---|
-| Body | GHOST_BODY filled `#17132E` |
-| Dashed outline | GHOST_BODY, stroke `#6C5FB0`, width 1, dash 3 2.2, `translate(3, 3.4) scale(.9)` |
-| Patch | rect (44, 34, 9, 8) fill `#2E2559`, rotate 9 |
+| Body | GHOST_BODY filled `#17132E` | (Changed by the ghost-run-kit-look spec, 2026-11-26: body `#110a24`.)
+| Dashed outline | GHOST_BODY, stroke `#6C5FB0`, width 1, dash 3 2.2, `translate(3, 3.4) scale(.9)` | (Changed by the ghost-run-kit-look spec, 2026-11-26: now a solid violet rim `#8a6fd0`, no dash.)
+| Patch | rect (44, 34, 9, 8) fill `#2E2559`, rotate 9 | (Changed by the ghost-run-kit-look spec, 2026-11-26: removed: the Shroud has no patch.)
 | Ears | ellipse (21, 25) rx 5.4 ry 8.4 rotate 10, and (41, 25) rx 5.4 ry 8.4 rotate -10; linen |
 | Mouth | rect (19, 41, 24, 17) radius 7.5 fill `#8A1E3C` |
 | Teeth | `M21.5,41.6 L24.5,47 L27.5,41.6 L31,47.6 L34.5,41.6 L37.5,47 L40.5,41.6Z` and `M22,57.4 L25,52.6 L28,57.4 L31,52 L34,57.4 L37,52.6 L40,57.4Z`; linen |
 
 Mini Shroud: the same shape at scale 0.5, `translate(275, 20)`.
 
-Reaching hands (Decision 5): two strokes of width 12, round caps, `#17132E`, from (150, 330) to the tip (tipX, 410), control (tipX * 0.6, 300), where `tipX = FRONT_X - 40 - 6 * clamp(gap, 0, 20)`.
+Reaching hands (Decision 5): two strokes of width 12, round caps, `#17132E`, from (150, 330) to the tip (tipX, 410), control (tipX * 0.6, 300), where `tipX = FRONT_X - 40 - 6 * clamp(gap, 0, 20)`. (Changed by the ghost-run-kit-look spec, 2026-11-26: the hands are stroked rim 16 then body 11.)
 
-Pin cushion (drawn at `translate(obstacleX, OBSTACLE_Y)`):
+Pin cushion (drawn at `translate(obstacleX, OBSTACLE_Y)`): (Changed by the ghost-run-kit-look spec, 2026-11-26: now a tombstone, 72 x 88, at the same x and y; the pin cushion drawing is replaced.)
 
 | Part | Values |
 |---|---|
@@ -213,25 +213,25 @@ Pin cushion (drawn at `translate(obstacleX, OBSTACLE_Y)`):
 | Pins | 5 lines from (0, -10), colour `#DCE1EE`, width 5, round caps; angles -50, -25, 0, 25, 50 degrees from vertical; lengths 62, 74, 86, 74, 62 (Decision 6) |
 | Pin heads | white circle radius 10 at each pin end, ink 2 px stroke |
 
-Thread: linen rope width 4.5, round caps and joins, quadratic curve through the hand points. Slack sag between neighbours is 12 px at the midpoint, so the control point is 24 px below the chord midpoint. A snagged ghost makes the segments on both sides straight (Decision 7).
+Thread: linen rope width 4.5, round caps and joins, quadratic curve through the hand points. Slack sag between neighbours is 12 px at the midpoint, so the control point is 24 px below the chord midpoint. A snagged ghost makes the segments on both sides straight (Decision 7). (Changed by the ghost-run-kit-look spec, 2026-11-26: the rope is moon colour with an 8 wide ink outline under it.)
 
-Gap tape (`GAP_TAPE`): mustard rounded rect, ruler ticks at x = 290 + 20 * i for i = 0..24. Every 5th tick is 14 px tall, the others 8 px, ink, width 1.5. Dark fill `#17132E` from x 290 to the Team_Marker. Team_Marker: linen circle radius 9 at (tapeMarkerX(gap), 40), ink 2 px stroke. Pocket icon: path `M762,24 h30 v20 q0,12 -15,13 q-15,-1 -15,-13z` fill `#3A5391`, dashed linen stroke width 2, dash 4 3.
+Gap tape (`GAP_TAPE`): mustard rounded rect, ruler ticks at x = 290 + 20 * i for i = 0..24. Every 5th tick is 14 px tall, the others 8 px, ink, width 1.5. Dark fill `#17132E` from x 290 to the Team_Marker. Team_Marker: linen circle radius 9 at (tapeMarkerX(gap), 40), ink 2 px stroke. Pocket icon: path `M762,24 h30 v20 q0,12 -15,13 q-15,-1 -15,-13z` fill `#3A5391`, dashed linen stroke width 2, dash 4 3. (Changed by the ghost-run-kit-look spec, 2026-11-26: now a moon bar with rounded ends (radius 12), ink outline 3 and ink ticks at 40 %; the Team_Marker has an ink outline of 3; the pocket icon is a small gate icon.)
 
-Door spool (at `translate(doorX, 444) scale(1.7)`, doorX = `FRONT_X + (doorDistance - distance) * PX_PER_M`, drawn x = min(doorX, 960) to slide in from the right edge): body rect (-22, -50, 44, 42) fill `#A995E0` with lines `#6F5BB5`; flanges (-30, -59, 60, 10) and (-30, -10, 60, 10), radius 2, linen.
+Door spool (at `translate(doorX, 444) scale(1.7)`, doorX = `FRONT_X + (doorDistance - distance) * PX_PER_M`, drawn x = min(doorX, 960) to slide in from the right edge): body rect (-22, -50, 44, 42) fill `#A995E0` with lines `#6F5BB5`; flanges (-30, -59, 60, 10) and (-30, -10, 60, 10), radius 2, linen. (Changed by the ghost-run-kit-look spec, 2026-11-26: now a stone gate with warm light, 88 x 108, at the same x and y and without scale 1.7.)
 
-Moon (fixed, play scene): linen circle radius 46 at (872, 150); ring radius 34, stroke `#D9C9A8`, width 4; four holes radius 3.9 fill `#2B3F73` at (872 +- 9.2, 150 +- 9.2).
+Moon (fixed, play scene): linen circle radius 46 at (872, 150); ring radius 34, stroke `#D9C9A8`, width 4; four holes radius 3.9 fill `#2B3F73` at (872 +- 9.2, 150 +- 9.2). (Changed by the ghost-run-kit-look spec, 2026-11-26: now a smiling moon at the same centre with radius 46, without the ring and holes.)
 
-Hills and ground: far hill `M0,372 Q160,292 330,352 T640,342 T960,322 L960,540 L0,540Z` fill `#3A5391`, with a dashed linen line 12 px below its top edge (width 2, dash 8 7, 35 %). Near hill `M0,428 Q200,378 420,418 T960,396 L960,540 L0,540Z` fill `#1E2B55`. Ground rect from y 440 to 540 fill `#2A2350`. Pads: `#352C63`, y 462 to 540, width 140, pad k at x = k * 240 - (groundPx mod 240), dashed linen outline at 30 %. Ground line at y 452, linen, width 3, dash 12 9, 60 %. Each hill tiles over 960 px: draw at offset and offset - 960.
+Hills and ground: far hill `M0,372 Q160,292 330,352 T640,342 T960,322 L960,540 L0,540Z` fill `#3A5391`, with a dashed linen line 12 px below its top edge (width 2, dash 8 7, 35 %). Near hill `M0,428 Q200,378 420,418 T960,396 L960,540 L0,540Z` fill `#1E2B55`. Ground rect from y 440 to 540 fill `#2A2350`. Pads: `#352C63`, y 462 to 540, width 140, pad k at x = k * 240 - (groundPx mod 240), dashed linen outline at 30 %. Ground line at y 452, linen, width 3, dash 12 9, 60 %. Each hill tiles over 960 px: draw at offset and offset - 960. (Changed by the ghost-run-kit-look spec, 2026-11-26: far hill is violet `#40287c` without the dashed line; near hill is `#24553a` with a slime-green fog glow line; ground `#2f6b3a`; pads `#3a7d44`, rounded, no dashed outline; the ground line is grass-light dashed.)
 
-Felt tile: 7 x 7 offscreen canvas, white circle at (1.5, 1.5) radius 0.8 alpha 0.06, black circle at (5, 5) radius 0.8 alpha 0.08, applied with `createPattern` over the sky and the ground.
+Felt tile: 7 x 7 offscreen canvas, white circle at (1.5, 1.5) radius 0.8 alpha 0.06, black circle at (5, 5) radius 0.8 alpha 0.08, applied with `createPattern` over the sky and the ground. (Changed by the ghost-run-kit-look spec, 2026-11-26: removed: there is no felt tile.)
 
-Stars: 12 linen "x" stitches, 2 px, alpha 0.45. Star i at x = (i * 131 + 40) mod 960 and y = (i * 67 + 30) mod 260, shifted by `-(STAR_FACTOR * groundPx) mod 960`.
+Stars: 12 linen "x" stitches, 2 px, alpha 0.45. Star i at x = (i * 131 + 40) mod 960 and y = (i * 67 + 30) mod 260, shifted by `-(STAR_FACTOR * groundPx) mod 960`. (Changed by the ghost-run-kit-look spec, 2026-11-26: now 12 sparkle stars and dots in the same places.)
 
-Sky: `#2B3F73`. Titles: Londrina Solid. Text: Figtree.
+Sky: `#2B3F73`. Titles: Londrina Solid. Text: Figtree. (Changed by the ghost-run-kit-look spec, 2026-11-26: sky is now `#2d1a5c`; all text is Fredoka.)
 
-Lobby: title "GHOST RUN" at left 56, top 24, Londrina 72 px. Tagline at 22 px Figtree 600, 80 % linen. QR card 236 px, radius 8, linen, dashed red inner border 2 px, dash 7 5, QR canvas 196 px. Room code text "Room " + code, Londrina 30 px mustard, letter-spacing 2. Rule lines at x 346, y 192, 250, 308: circle radius 19 with the number (Londrina 26 px, ink), text Figtree 600 23 px linen. Seat row path `M400,452 Q470,476 540,452 Q610,476 680,452 Q750,476 820,452`, width 4, linen. Start button mustard, Londrina 32 px ink, radius 6, dashed inner outline. Hint at bottom right: Figtree 600 14 px, linen 70 %.
+Lobby: title "GHOST RUN" at left 56, top 24, Londrina 72 px. Tagline at 22 px Figtree 600, 80 % linen. QR card 236 px, radius 8, linen, dashed red inner border 2 px, dash 7 5, QR canvas 196 px. Room code text "Room " + code, Londrina 30 px mustard, letter-spacing 2. Rule lines at x 346, y 192, 250, 308: circle radius 19 with the number (Londrina 26 px, ink), text Figtree 600 23 px linen. Seat row path `M400,452 Q470,476 540,452 Q610,476 680,452 Q750,476 820,452`, width 4, linen. Start button mustard, Londrina 32 px ink, radius 6, dashed inner outline. Hint at bottom right: Figtree 600 14 px, linen 70 %. (Changed by the ghost-run-kit-look spec, 2026-11-26: the lobby is now on kit pills with a pumpkin Start button, a flat-edge QR card without the dashed border and moon rule bubbles; all text is Fredoka.)
 
-End: "ESCAPED!" or "CAUGHT!" Londrina 112 px linen at left 56, baseline near y 150. Line Figtree 600 24 px. Pocket path `M540,262 H900 V410 Q900,486 720,496 Q540,486 540,410Z` fill `#3A5391`, top band rect (540, 262, 360, 26) `#1E2B55`, dashed linen stitch line. Stat plates: 330 x 50, radius 4, linen; number Londrina 32 px ink, left; label Figtree 800 18 px ink, right-aligned. Third plate mustard.
+End: "ESCAPED!" or "CAUGHT!" Londrina 112 px linen at left 56, baseline near y 150. Line Figtree 600 24 px. Pocket path `M540,262 H900 V410 Q900,486 720,496 Q540,486 540,410Z` fill `#3A5391`, top band rect (540, 262, 360, 26) `#1E2B55`, dashed linen stitch line. Stat plates: 330 x 50, radius 4, linen; number Londrina 32 px ink, left; label Figtree 800 18 px ink, right-aligned. Third plate mustard. (Changed by the ghost-run-kit-look spec, 2026-11-26: the end titles are "Escaped!" and "Caught!"; the plates are dark tiles `#2a1d4f` radius 16; the art is a big gate, not a pocket.)
 
 ### Types from the existing code
 

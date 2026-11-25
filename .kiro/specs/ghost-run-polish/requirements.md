@@ -17,8 +17,8 @@ Out of scope: the phone End view. It already shows "m run" and does not change. 
 - **Host_View**: The Screen state that holds the phase of the round and the room data (ghost-run-screen glossary).
 - **Lobby_View**: The Screen view shown while the Host_View phase is `lobby` (ghost-run-screen glossary).
 - **End_View**: The Screen view shown while the Host_View phase is `ended` (ghost-run-screen glossary).
-- **Stat_Plate**: One of the three linen plates on the End_View, each with a number and a label (ghost-run-screen glossary).
-- **Tagline**: The line of text below the title "GHOST RUN" on the Lobby_View.
+- **Stat_Plate**: One of the three linen plates on the End_View, each with a number and a label (ghost-run-screen glossary). (Changed by the ghost-run-kit-look spec, 2026-11-26: the plates are now dark tiles.)
+- **Tagline**: The line of text below the title "GHOST RUN" on the Lobby_View. (Changed by the ghost-run-kit-look spec, 2026-11-26: the title text is now "Ghost Run".)
 
 ## Requirements
 
@@ -28,8 +28,8 @@ Out of scope: the phone End view. It already shows "m run" and does not change. 
 
 #### Acceptance Criteria
 
-1. WHILE the Host_View phase is `lobby`, THE Lobby_View SHALL show the Tagline "Little ghosts. One thread. Run." below the title "GHOST RUN".
-2. THE Lobby_View SHALL show the Tagline in Figtree 600 at 22 px in linen at 80 % opacity, at the same position and with the same line height as the text it replaces.
+1. WHILE the Host_View phase is `lobby`, THE Lobby_View SHALL show the Tagline "Little ghosts. One thread. Run." below the title "GHOST RUN". (Changed by the ghost-run-kit-look spec, 2026-11-26: the title text is now "Ghost Run".)
+2. THE Lobby_View SHALL show the Tagline in Figtree 600 at 22 px in linen at 80 % opacity, at the same position and with the same line height as the text it replaces. (Changed by the ghost-run-kit-look spec, 2026-11-26: the Tagline is now Fredoka, on a dark kit pill.)
 3. WHILE the Host_View phase is `lobby` and the number of connected humans is 1, 2, 3 or 4, THE Lobby_View SHALL show the same Tagline text, so that the Tagline fits every lobby of one to four players.
 4. WHILE the Host_View phase is `lobby`, THE Lobby_View SHALL NOT show the text "Four little ghosts. One thread. Run."
 

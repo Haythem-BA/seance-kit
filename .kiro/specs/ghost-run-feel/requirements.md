@@ -25,7 +25,7 @@ Constraints for this spec:
 - **Star_List**: The `STARS` list in `games/ghost-run/screen/lobby-view.ts` and the loop that draws it.
 - **Phone**: A player's controller. Its ghost badge is drawn by `ghostBadge()` in `games/ghost-run/phone/views.ts`.
 - **Ghost_Badge**: The small ghost picture on the Phone drawn by `ghostBadge()`.
-- **Eye_Pair**: The two eyes of a ghost. Each eye is one ink circle with two linen highlight dots.
+- **Eye_Pair**: The two eyes of a ghost. Each eye is one ink circle with two linen highlight dots. (Changed by the ghost-run-kit-look spec, 2026-11-26: the Eye_Pair is now the kit ghost face: oval ink eyes with one white dot, a smile and pink cheeks.)
 - **Flick_Input**: The object returned by `createFlickInput` in `kit/inputs/flick-input.ts`. It counts Jumps from upward flicks of the phone.
 - **Flick_Callback**: The new optional `onFlick` option of the Flick_Input. It runs once for each counted Jump, after the Jump is added to the count.
 - **Flick_Feedback**: The instant flash and short sound the Phone plays for one counted Flick.
@@ -61,9 +61,9 @@ Constraints for this spec:
 
 1. WHEN `ghostBadge()` draws a Ghost_Badge, THE Ghost_Badge SHALL draw one Eye_Pair in addition to its body.
 2. WHEN `ghostBadge()` draws an Eye_Pair, THE Eye_Pair SHALL draw an ink circle with radius 5.6 centred at (21, 29) and another centred at (39, 29).
-3. WHEN `ghostBadge()` draws an Eye_Pair, THE Eye_Pair SHALL draw two linen dots of radius 1 on each ink circle, at 1.7 units to the left and 1.7 units to the right of the centre of that circle, in the same order as `drawEyes` in `games/ghost-run/screen/draw-ghosts.ts`.
+3. WHEN `ghostBadge()` draws an Eye_Pair, THE Eye_Pair SHALL draw two linen dots of radius 1 on each ink circle, at 1.7 units to the left and 1.7 units to the right of the centre of that circle, in the same order as `drawEyes` in `games/ghost-run/screen/draw-ghosts.ts`. (Changed by the ghost-run-kit-look spec, 2026-11-26: the eyes are now the kit ghost face with one white dot per eye, not two linen dots.)
 4. WHEN `ghostBadge()` is called with any seat colour, THE Ghost_Badge SHALL draw the Eye_Pair with the same geometry, so the eyes do not depend on the seat.
-5. THE test file for `games/ghost-run/phone/views.ts` SHALL include one example test that records the drawing calls of `ghostBadge()` and checks the two ink circles and the four linen dots at the positions in criteria 2 and 3.
+5. THE test file for `games/ghost-run/phone/views.ts` SHALL include one example test that records the drawing calls of `ghostBadge()` and checks the two ink circles and the four linen dots at the positions in criteria 2 and 3. (Changed by the ghost-run-kit-look spec, 2026-11-26: the test now checks the kit ghost face, not two circles and four dots.)
 
 ### Requirement 3: Flick feedback on the Phone
 
