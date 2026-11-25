@@ -14,3 +14,6 @@ export const FLASH_WINDOW_MS = 1000;
 
 /** How long one flick flash stays lit, in milliseconds. */
 export const FLICK_FLASH_MS = 120;
+
+/** Opacity of the kit flash layer on the Game_Phone (was full strength). */
+export const SNAG_FLASH_OPACITY = 0.29;

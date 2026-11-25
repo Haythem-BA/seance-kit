@@ -6,19 +6,19 @@ export type GhostIndex = 0 | 1 | 2 | 3;
 
 export const TEXT = {
   // Ready view (Requirement 2)
-  ready: "YOU ARE A GHOST",
-  readyBadge: "I'M READY",
+  ready: "You are a ghost",
+  readyBadge: "I'm ready",
   // Play view (Requirement 3 and 4)
-  flickJump: "FLICK UP to jump",
-  tapJump: "TAP TO JUMP",
+  flickJump: "Flick up to jump",
+  tapJump: "Tap to jump",
   // Snagged view (Requirement 5)
-  snagged: "SNAGGED!",
+  snagged: "Snagged!",
   snagHauling: "The team is hauling you over",
   // Watch view (Requirement 6.1)
   watching: "You are watching this round",
   // End view (Requirement 6.2 to 6.4)
-  escaped: "ESCAPED!",
-  caught: "CAUGHT!",
+  escaped: "Escaped!",
+  caught: "Caught!",
   metresLabel: "m run",
   snagsLabel: "snags",
 } as const;
@@ -36,7 +36,7 @@ export function positionText(ghost: GhostIndex): string {
 }
 
 /**
- * The round end strings for the End view. `title` is "ESCAPED!" or "CAUGHT!", or null when the
+ * The round end strings for the End view. `title` is "Escaped!" or "Caught!", or null when the
  * outcome is neither "ESCAPED" nor "LOST". `distance` is whole metres (Math.floor). `snags` is a
  * whole number. A value that is not a finite number shows "0" (Requirement 6.5).
  */

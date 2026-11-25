@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
+import { GHOST_OUTLINE, ghostFaceSvg } from "../look/ghost-face.ts";
 import { PALETTE, SEAT_COLOURS, SEAT_NAMES } from "../theme.ts";
 import { showEnd, showPlay, showReady, showSnagged, showWatch } from "./views.ts";
 import type { GhostIndex, RoundEnd } from "./text.ts";
@@ -11,11 +12,11 @@ function newView(): HTMLElement {
 }
 
 describe("showReady", () => {
-  it("shows the ghost text and the I'M READY badge, and no button", () => {
+  it("shows the ghost text and the I'm ready badge, and no button", () => {
     const view = newView();
     showReady(view);
-    expect(view.textContent).toContain("YOU ARE A GHOST");
-    expect(view.textContent).toContain("I'M READY");
+    expect(view.textContent).toContain("You are a ghost");
+    expect(view.textContent).toContain("I'm ready");
     expect(view.querySelectorAll("button")).toHaveLength(0);
   });
 
@@ -26,26 +27,25 @@ describe("showReady", () => {
     expect(path).not.toBeNull();
     expect(path?.getAttribute("fill")).toBe(PALETTE.linen);
   });
+});
 
-  it("draws two ink eyes with two linen dots each in the badge", () => {
+describe("ghost badge (Requirement 7.2)", () => {
+  it("uses the viewBox -2 -2 64 76", () => {
     const view = newView();
     showReady(view);
-    const eyes = view.querySelector("svg.ghost-badge g");
-    expect(eyes).not.toBeNull();
-    const circles = Array.from(eyes?.querySelectorAll("circle") ?? []).map((c) => ({
-      cx: Number(c.getAttribute("cx")),
-      cy: Number(c.getAttribute("cy")),
-      r: Number(c.getAttribute("r")),
-      fill: c.getAttribute("fill"),
-    }));
-    expect(circles).toEqual([
-      { cx: 21, cy: 29, r: 5.6, fill: PALETTE.ink },
-      { cx: 19.3, cy: 29, r: 1, fill: PALETTE.linen },
-      { cx: 22.7, cy: 29, r: 1, fill: PALETTE.linen },
-      { cx: 39, cy: 29, r: 5.6, fill: PALETTE.ink },
-      { cx: 37.3, cy: 29, r: 1, fill: PALETTE.linen },
-      { cx: 40.7, cy: 29, r: 1, fill: PALETTE.linen },
-    ]);
+    expect(view.querySelector("svg.ghost-badge")?.getAttribute("viewBox")).toBe("-2 -2 64 76");
+  });
+
+  it("has the Kit_Ghost_Face from look/ghost-face.ts with outline 3", () => {
+    const view = newView();
+    showPlay(view, 0, "tap");
+    const badge = view.querySelector("svg.ghost-badge");
+    const expected = ghostFaceSvg(document, SEAT_COLOURS[0] ?? PALETTE.linen, GHOST_OUTLINE.badge);
+    expect(badge?.children.length).toBe(expected.length);
+    expected.forEach((el, i) => {
+      expect(badge?.children[i]?.outerHTML).toBe(el.outerHTML);
+    });
+    expect(badge?.querySelector("path")?.getAttribute("stroke-width")).toBe("3");
   });
 });
 
@@ -62,21 +62,24 @@ describe("showPlay", () => {
     expect(view.querySelector("svg.ghost-badge path")?.getAttribute("fill")).toBe(SEAT_COLOURS[ghost]);
   });
 
-  it("in flick mode shows the flick text and a linen up-arrow", () => {
+  it("in flick mode shows the flick text and a pumpkin up-arrow", () => {
     const view = newView();
     showPlay(view, 0, "flick");
-    expect(view.textContent).toContain("FLICK UP to jump");
-    expect(view.textContent).not.toContain("TAP TO JUMP");
+    expect(view.textContent).toContain("Flick up to jump");
+    expect(view.textContent).not.toContain("Tap to jump");
     const arrow = view.querySelector("svg.flick-arrow polygon");
     expect(arrow).not.toBeNull();
-    expect(arrow?.getAttribute("fill")).toBe(PALETTE.linen);
+    expect(arrow?.getAttribute("fill")).toBe(PALETTE.pumpkin);
+    expect(arrow?.getAttribute("stroke")).toBe(PALETTE.ink);
+    expect(arrow?.getAttribute("stroke-width")).toBe("5");
+    expect(arrow?.getAttribute("stroke-linejoin")).toBe("round");
   });
 
-  it("in tap mode shows TAP TO JUMP and no arrow or flick text", () => {
+  it("in tap mode shows Tap to jump and no arrow or flick text", () => {
     const view = newView();
     showPlay(view, 0, "tap");
-    expect(view.textContent).toContain("TAP TO JUMP");
-    expect(view.textContent).not.toContain("FLICK UP");
+    expect(view.textContent).toContain("Tap to jump");
+    expect(view.textContent).not.toContain("Flick up");
     expect(view.querySelector("svg.flick-arrow")).toBeNull();
   });
 
@@ -84,26 +87,27 @@ describe("showPlay", () => {
     const view = newView();
     showReady(view);
     showPlay(view, 2, "tap");
-    expect(view.textContent).not.toContain("YOU ARE A GHOST");
+    expect(view.textContent).not.toContain("You are a ghost");
     expect(view.querySelectorAll("svg.ghost-badge")).toHaveLength(1);
   });
 });
 
 describe("showSnagged", () => {
-  it("shows SNAGGED! and the hauling text", () => {
+  it("shows Snagged! and the hauling text", () => {
     const view = newView();
     showSnagged(view);
-    expect(view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(view.querySelector("h2")?.textContent).toBe("Snagged!");
     expect(view.querySelector("p")?.textContent).toBe("The team is hauling you over");
   });
 
-  it("shows an inline SVG knot in linen and ink", () => {
+  it("shows an inline SVG knot: a moon thread over an ink outline", () => {
     const view = newView();
     showSnagged(view);
     const knot = view.querySelector("svg.snag-knot");
     expect(knot).not.toBeNull();
-    const colours = Array.from(knot?.querySelectorAll("path") ?? []).map((p) => p.getAttribute("stroke"));
-    expect(colours).toEqual([PALETTE.ink, PALETTE.linen]);
+    const paths = Array.from(knot?.querySelectorAll("path") ?? []);
+    expect(paths.map((p) => p.getAttribute("stroke"))).toEqual([PALETTE.ink, PALETTE.moon]);
+    expect(paths.map((p) => p.getAttribute("stroke-width"))).toEqual(["12", "6"]);
   });
 
   it("shows no seat name and no buttons", () => {
@@ -117,7 +121,7 @@ describe("showSnagged", () => {
     const view = newView();
     showPlay(view, 0, "tap");
     showSnagged(view);
-    expect(view.textContent).not.toContain("TAP TO JUMP");
+    expect(view.textContent).not.toContain("Tap to jump");
     expect(view.querySelectorAll("svg.ghost-badge")).toHaveLength(0);
   });
 });
@@ -143,19 +147,19 @@ describe("showWatch", () => {
 });
 
 describe("showEnd", () => {
-  const escaped: RoundEnd = { title: "ESCAPED!", distance: "42", snags: "3" };
-  const caught: RoundEnd = { title: "CAUGHT!", distance: "7", snags: "0" };
+  const escaped: RoundEnd = { title: "Escaped!", distance: "42", snags: "3" };
+  const caught: RoundEnd = { title: "Caught!", distance: "7", snags: "0" };
 
-  it("shows the ESCAPED title", () => {
+  it("shows the Escaped! title", () => {
     const view = newView();
     showEnd(view, escaped);
-    expect(view.querySelector("h2")?.textContent).toBe("ESCAPED!");
+    expect(view.querySelector("h2")?.textContent).toBe("Escaped!");
   });
 
-  it("shows the CAUGHT title", () => {
+  it("shows the Caught! title", () => {
     const view = newView();
     showEnd(view, caught);
-    expect(view.querySelector("h2")?.textContent).toBe("CAUGHT!");
+    expect(view.querySelector("h2")?.textContent).toBe("Caught!");
   });
 
   it("shows the distance with the m run label and the snags with the snags label", () => {
@@ -175,7 +179,7 @@ describe("showEnd", () => {
 
   it("shows markup in the formatted strings as literal text and creates no elements", () => {
     const view = newView();
-    showEnd(view, { title: "ESCAPED!", distance: "<b>9</b>", snags: "<img src=x>" });
+    showEnd(view, { title: "Escaped!", distance: "<b>9</b>", snags: "<img src=x>" });
     expect(view.querySelector(".end-distance")?.textContent).toBe("<b>9</b> m run");
     expect(view.querySelector(".end-snags")?.textContent).toBe("<img src=x> snags");
     expect(view.querySelectorAll("b, img")).toHaveLength(0);

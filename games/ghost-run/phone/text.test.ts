@@ -10,10 +10,22 @@ describe("positionText (Requirement 3.3)", () => {
   });
 });
 
+describe("phone texts are sentence case (Requirement 7.3)", () => {
+  it("has the seven sentence-case strings", () => {
+    expect(TEXT.ready).toBe("You are a ghost");
+    expect(TEXT.readyBadge).toBe("I'm ready");
+    expect(TEXT.flickJump).toBe("Flick up to jump");
+    expect(TEXT.tapJump).toBe("Tap to jump");
+    expect(TEXT.snagged).toBe("Snagged!");
+    expect(TEXT.escaped).toBe("Escaped!");
+    expect(TEXT.caught).toBe("Caught!");
+  });
+});
+
 describe("formatRoundEnd (Requirement 6.4 and 6.5)", () => {
   it("shows whole metres with Math.floor and the snag count as a whole number", () => {
     expect(formatRoundEnd({ outcome: "ESCAPED", distance: 123.9, snags: 2 })).toEqual({
-      title: "ESCAPED!",
+      title: "Escaped!",
       distance: "123",
       snags: "2",
     });
@@ -21,7 +33,7 @@ describe("formatRoundEnd (Requirement 6.4 and 6.5)", () => {
 
   it("keeps a whole finite distance and zero as they are", () => {
     expect(formatRoundEnd({ outcome: "LOST", distance: 40, snags: 0 })).toEqual({
-      title: "CAUGHT!",
+      title: "Caught!",
       distance: "40",
       snags: "0",
     });
@@ -29,7 +41,7 @@ describe("formatRoundEnd (Requirement 6.4 and 6.5)", () => {
 
   it("shows 0 for NaN and Infinity", () => {
     expect(formatRoundEnd({ outcome: "LOST", distance: NaN, snags: Infinity })).toEqual({
-      title: "CAUGHT!",
+      title: "Caught!",
       distance: "0",
       snags: "0",
     });
@@ -37,7 +49,7 @@ describe("formatRoundEnd (Requirement 6.4 and 6.5)", () => {
 
   it("shows 0 for a string value, even one that looks like a number", () => {
     expect(formatRoundEnd({ outcome: "ESCAPED", distance: "250", snags: "<b>1</b>" })).toEqual({
-      title: "ESCAPED!",
+      title: "Escaped!",
       distance: "0",
       snags: "0",
     });

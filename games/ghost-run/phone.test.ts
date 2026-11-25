@@ -125,8 +125,8 @@ describe("mountGhostRunPhone", () => {
     const s = setup("denied");
     const phone = mountWith(s);
     s.fake.emitJoined();
-    expect(s.view.textContent).toContain("YOU ARE A GHOST");
-    expect(s.view.textContent).toContain("I'M READY");
+    expect(s.view.textContent).toContain("You are a ghost");
+    expect(s.view.textContent).toContain("I'm ready");
     expect(s.view.querySelectorAll("button")).toHaveLength(0);
     expect(s.view.classList.contains("ghost-run-view")).toBe(true);
     phone.dispose();
@@ -162,9 +162,9 @@ describe("mountGhostRunPhone", () => {
     const phone = mountWith(s);
     s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
     s.fake.emitPrivate({ k: "phase", ph: "lobby" });
-    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    expect(s.view.textContent).toContain("You are a ghost");
     s.fake.emitJoined();
-    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    expect(s.view.textContent).toContain("You are a ghost");
     phone.dispose();
   });
 
@@ -177,13 +177,13 @@ describe("mountGhostRunPhone", () => {
     phone.dispose();
   });
 
-  it("with no motion grant the Play view shows TAP TO JUMP and no flick text or arrow", () => {
+  it("with no motion grant the Play view shows Tap to jump and no flick text or arrow", () => {
     const s = setup("denied");
     const phone = mountWith(s);
     s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
-    expect(promptOf(s.view)).toBe("TAP TO JUMP");
+    expect(promptOf(s.view)).toBe("Tap to jump");
     expect(s.view.querySelector("svg.flick-arrow")).toBeNull();
-    expect(s.view.textContent).not.toContain("FLICK UP");
+    expect(s.view.textContent).not.toContain("Flick up");
     phone.dispose();
   });
 
@@ -192,11 +192,11 @@ describe("mountGhostRunPhone", () => {
     const s = setup("granted");
     const phone = mountWith(s);
     s.fake.emitPrivate({ k: "ghost-index", ghost: 1 });
-    expect(promptOf(s.view)).toBe("FLICK UP to jump");
+    expect(promptOf(s.view)).toBe("Flick up to jump");
     expect(s.view.querySelector("svg.flick-arrow")).not.toBeNull();
     // No valid motion reading arrives, so the wait timer ends and the mode becomes tap.
     s.timer.advance(Number.POSITIVE_INFINITY);
-    expect(promptOf(s.view)).toBe("TAP TO JUMP");
+    expect(promptOf(s.view)).toBe("Tap to jump");
     expect(s.view.querySelector("svg.flick-arrow")).toBeNull();
     phone.dispose();
   });
@@ -261,7 +261,7 @@ describe("snag and the Snagged view", () => {
     const phone = mountWith(s);
     s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
     s.fake.emitPrivate({ k: "snag" });
-    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Snagged!");
     expect(s.view.textContent).toContain("The team is hauling you over");
     expect(s.view.querySelector("svg.snag-knot")).not.toBeNull();
     for (const name of ["RED", "MUSTARD", "MINT", "SKY-WHITE"]) expect(s.view.textContent).not.toContain(name);
@@ -285,7 +285,7 @@ describe("snag and the Snagged view", () => {
     s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
     s.fake.emitPrivate({ k: "snag" });
     s.timer.advance(999);
-    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Snagged!");
     s.timer.advance(1);
     expect(positionOf(s.view)).toBe("3rd in the row");
     phone.dispose();
@@ -296,10 +296,10 @@ describe("snag and the Snagged view", () => {
     const phone = mountWith(s);
     s.fake.emitPrivate({ k: "snag" });
     s.timer.advance(999);
-    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Snagged!");
     s.timer.advance(1);
-    expect(s.view.textContent).toContain("YOU ARE A GHOST");
-    expect(s.view.textContent).toContain("I'M READY");
+    expect(s.view.textContent).toContain("You are a ghost");
+    expect(s.view.textContent).toContain("I'm ready");
     phone.dispose();
   });
 
@@ -309,7 +309,7 @@ describe("snag and the Snagged view", () => {
     s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
     s.fake.emitEnded();
     s.fake.emitJoined();
-    expect(s.view.textContent).toContain("I'M READY");
+    expect(s.view.textContent).toContain("I'm ready");
     expect(positionOf(s.view)).not.toBe("3rd in the row");
     phone.dispose();
   });
@@ -323,7 +323,7 @@ describe("snag and the Snagged view", () => {
     s.fake.emitPrivate({ k: "snag" });
     expect(s.signal).toHaveBeenCalledTimes(2);
     s.timer.advance(600); // 1200 ms after the first snag, 600 ms after the second
-    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Snagged!");
     s.timer.advance(400);
     expect(positionOf(s.view)).toBe("1st in the row");
     phone.dispose();
@@ -338,7 +338,7 @@ describe("snag and the Snagged view", () => {
     expect(positionOf(s.view)).toBe("2nd in the row");
     s.timer.advance(SNAG_MS);
     expect(positionOf(s.view)).toBe("2nd in the row");
-    expect(s.view.textContent).not.toContain("SNAGGED!");
+    expect(s.view.textContent).not.toContain("Snagged!");
     expect(s.timer.liveCount()).toBe(0);
     phone.dispose();
   });
@@ -349,8 +349,8 @@ describe("snag and the Snagged view", () => {
     s.fake.emitPrivate({ k: "snag" });
     s.fake.emitPrivate({ k: "phase", ph: "lobby" });
     s.timer.advance(SNAG_MS);
-    expect(s.view.textContent).toContain("YOU ARE A GHOST");
-    expect(s.view.textContent).not.toContain("SNAGGED!");
+    expect(s.view.textContent).toContain("You are a ghost");
+    expect(s.view.textContent).not.toContain("Snagged!");
     phone.dispose();
   });
 
@@ -374,22 +374,22 @@ describe("watch and round end", () => {
     phone.dispose();
   });
 
-  it("an ESCAPED round end shows ESCAPED! with the distance and snags", () => {
+  it("an ESCAPED round end shows Escaped! with the distance and snags", () => {
     const s = setup("denied");
     const phone = mountWith(s);
     s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
     s.fake.emitPrivate({ k: "round-end", outcome: "ESCAPED", distance: 42.9, snags: 3 });
-    expect(s.view.querySelector("h2")?.textContent).toBe("ESCAPED!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Escaped!");
     expect(s.view.querySelector(".end-distance")?.textContent).toBe("42 m run");
     expect(s.view.querySelector(".end-snags")?.textContent).toBe("3 snags");
     phone.dispose();
   });
 
-  it("a LOST round end shows CAUGHT!", () => {
+  it("a LOST round end shows Caught!", () => {
     const s = setup("denied");
     const phone = mountWith(s);
     s.fake.emitPrivate({ k: "round-end", outcome: "LOST", distance: 7, snags: 0 });
-    expect(s.view.querySelector("h2")?.textContent).toBe("CAUGHT!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Caught!");
     phone.dispose();
   });
 
@@ -443,18 +443,18 @@ describe("full phone check", () => {
     expect(positionOf(s.view)).toBe("3rd in the row");
 
     s.fake.emitPrivate({ k: "snag" });
-    expect(s.view.querySelector("h2")?.textContent).toBe("SNAGGED!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Snagged!");
     expect(s.view.textContent).toContain("The team is hauling you over");
     s.timer.advance(1000);
     expect(positionOf(s.view)).toBe("3rd in the row"); // the held Ghost_Index returns the Phone to Play
 
     s.fake.emitPrivate({ k: "round-end", outcome: "ESCAPED", distance: 42.9, snags: 3 });
-    expect(s.view.querySelector("h2")?.textContent).toBe("ESCAPED!");
+    expect(s.view.querySelector("h2")?.textContent).toBe("Escaped!");
     expect(s.view.querySelector(".end-distance")?.textContent).toBe("42 m run");
     expect(s.view.querySelector(".end-snags")?.textContent).toBe("3 snags");
 
     s.fake.emitPrivate({ k: "phase", ph: "lobby" });
-    expect(s.view.textContent).toContain("YOU ARE A GHOST");
+    expect(s.view.textContent).toContain("You are a ghost");
     phone.dispose();
   });
 });

@@ -211,8 +211,8 @@ export const PURE_CONTROLLER_FILES = [
 /** The only kit/ folders games/spirit-board may import (Requirement 14.1). */
 const SPIRIT_BOARD_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms", "kit/look"];
 
-/** The kit/ folders games/ghost-run may import. kit/look is not one of them (ghost-run-host Requirement 7.6). */
-const GHOST_RUN_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms"];
+/** The kit/ folders games/ghost-run may import. kit/look joined on 2026-11-26 for the shared phone-kit.ts (ghost-run-kit-look spec; changes ghost-run-host Requirement 7.6). */
+const GHOST_RUN_KIT_AREAS = ["kit/lobby", "kit/sync", "kit/inputs", "kit/outputs", "kit/phantoms", "kit/look"];
 
 /** Reason when a relative import from `from` to `to` (both repo-relative) breaks a rule, else null. */
 function checkRelative(from: string, to: string, typeOnly: boolean): string | null {
@@ -261,7 +261,7 @@ function checkRelative(from: string, to: string, typeOnly: boolean): string | nu
       if (fromArea === "games/ghost-run") {
         return GHOST_RUN_KIT_AREAS.includes(toArea)
           ? null
-          : `games/ghost-run imports only kit/lobby, kit/sync, kit/inputs, kit/outputs, kit/phantoms and its own folder (got ${toArea})`;
+          : `games/ghost-run imports only kit/lobby, kit/sync, kit/inputs, kit/outputs, kit/phantoms, kit/look and its own folder (got ${toArea})`;
       }
       if (fromArea === "games/spirit-board") {
         return SPIRIT_BOARD_KIT_AREAS.includes(toArea)

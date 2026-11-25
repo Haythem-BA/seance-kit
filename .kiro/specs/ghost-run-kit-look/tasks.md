@@ -44,7 +44,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `screen/lobby-view.test.ts`, `screen/end-view.test.ts`, `screen/frame.test.ts` and `games/ghost-run/screen.test.ts` where they pin the old styles or texts.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
 
-- [ ] 6. Phone
+- [x] 6. Phone
   - Add `SNAG_FLASH_OPACITY` to `games/ghost-run/phone/constants.ts` (design.md section 7).
   - In `games/ghost-run/look/phone-style.ts`, build `phoneStyleText` from `phoneKitCss(KIT_COLOURS, FONTS.textStack)` and the Ghost Run block, exactly as in design.md section 7. Remove the old rules. Keep `injectPhoneStyle`.
   - In `games/ghost-run/phone/views.ts`, change `ghostBadge`, `upArrow` and `knot` (design.md section 7); remove `badgeEyes` and its constants.
