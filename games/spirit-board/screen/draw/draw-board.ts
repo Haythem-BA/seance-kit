@@ -8,7 +8,7 @@
 // load in offscreen canvases and copied with `drawImage`.
 import { BOARD_H, BOARD_W } from "../../rules/board.ts";
 import type { Ctx2D } from "./draw-candle.ts";
-import { fontStack } from "../../look/look.ts";
+import { screenFontStack } from "../../look/look.ts";
 import { CRACK_GLOW_BLUR, CRACK_LINE_SHARE, CRACK_LINE_W } from "../../look/motion.ts";
 import type { LetterLook, SceneFrame } from "../screen-frame.ts";
 import { THEME } from "../../theme.ts";
@@ -20,18 +20,18 @@ export type BoardCtx = Ctx2D & Pick<CanvasRenderingContext2D, "clip">;
 export type BoardDrawOptions = { dpr?: number; fontEpoch?: number };
 
 // ---- shapes in Board units (scale 1) ----
-const PANEL_RADIUS = 14;
-const BORDER_OUTER_INSET = 6;
-const BORDER_OUTER_W = 3;
-const BORDER_INNER_INSET = 14;
-const BORDER_INNER_W = 1.2;
+const PANEL_RADIUS = 32;
+const PANEL_SHADOW_DY = 12; // the panel's drop shadow sits this far below the wood
+const PANEL_EDGE_W = 5; // the dark edge round the wood
+const BORDER_OUTER_INSET = 16;
+const BORDER_OUTER_W = 6;
 const BORDER_GLOW_BLUR = 12;
-const BORDER_GLOW_ALPHA = 0.5;
-const GRAIN_PITCH = 9;
-const GRAIN_WANDER = 2;
-const GRAIN_MIN_ALPHA = 0.45;
-const GRAIN_ALPHA_SPAN = 0.45;
-const GRAIN_MIN_W = 0.8;
+const BORDER_GLOW_ALPHA = 0;
+const GRAIN_PITCH = 110;
+const GRAIN_WANDER = 14;
+const GRAIN_MIN_ALPHA = 0.3;
+const GRAIN_ALPHA_SPAN = 0.25;
+const GRAIN_MIN_W = 3;
 const LIGHT_X = 0.82; // centre of the lighter wood, as a share of the width (the Candle side)
 const LIGHT_Y = 0.62; // and of the height
 const LIGHT_REACH = 0.75; // its radius, as a share of the width
@@ -44,7 +44,7 @@ const HOLD_ALPHA = 0.6;
 const YES_NO_SHARE = 0.7; // YES and NO font size, as a share of the letter size
 const CRACK_W = 2;
 const CRACK_GLOW_W = 6;
-const BLANK_W = 3;
+const BLANK_W = 5;
 const SPELLED_LIFT = 6; // gap between a Spelled_Letter and its underline
 const MOON_X = 500;
 const MOON_Y = 520;
@@ -56,7 +56,7 @@ const STARS = [
 ] as const;
 const MOON_LINE_FROM = 75;
 const MOON_LINE_TO = 200;
-const ORNAMENT_LINE_W = 1.2;
+const ORNAMENT_LINE_W = 3;
 const DIVIDER_Y = 300;
 const DIVIDER_HALF = 200;
 const DIVIDER_GAP = 14;
@@ -164,6 +164,12 @@ function drawPanel(ctx: BoardCtx, scene: SceneFrame, board: NonNullable<SceneFra
   const { x, y, w, h } = board.box;
   const k = scene.layout.scale;
   const key = `${board.colour}|${w}|${h}`;
+  // The drop shadow: one rounded rect of the panel size, moved down, drawn before the wood.
+  ctx.save();
+  roundedPath(ctx, x, y + PANEL_SHADOW_DY * k, w, h, PANEL_RADIUS * k);
+  ctx.fillStyle = THEME.colours.shadow;
+  ctx.fill();
+  ctx.restore();
   let img = cache.grain.get(key);
   if (img === undefined) {
     img = makeSurface(w * dpr, h * dpr);
@@ -181,7 +187,14 @@ function drawPanel(ctx: BoardCtx, scene: SceneFrame, board: NonNullable<SceneFra
     paintWood(ctx, w, h, board.colour, k);
     ctx.restore();
   }
-  // The double brass border with a soft outer glow.
+  // The dark edge round the wood: ink, or the Lost room colour on the Lost Board.
+  ctx.save();
+  ctx.strokeStyle = board.colour === THEME.colours.woodLost ? THEME.colours.roomLost : THEME.colours.ink;
+  ctx.lineWidth = PANEL_EDGE_W * k;
+  roundedPath(ctx, x, y, w, h, PANEL_RADIUS * k);
+  ctx.stroke();
+  ctx.restore();
+  // The brass border with a glow (the glow is off: BORDER_GLOW_ALPHA is 0).
   ctx.save();
   ctx.strokeStyle = board.ornament;
   ctx.shadowColor = withAlpha(board.ornament, BORDER_GLOW_ALPHA);
@@ -189,11 +202,6 @@ function drawPanel(ctx: BoardCtx, scene: SceneFrame, board: NonNullable<SceneFra
   ctx.lineWidth = BORDER_OUTER_W * k;
   const o = BORDER_OUTER_INSET * k;
   roundedPath(ctx, x + o, y + o, w - 2 * o, h - 2 * o, PANEL_RADIUS * k);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.lineWidth = BORDER_INNER_W * k;
-  const n = BORDER_INNER_INSET * k;
-  roundedPath(ctx, x + n, y + n, w - 2 * n, h - 2 * n, PANEL_RADIUS * k);
   ctx.stroke();
   ctx.restore();
 }
@@ -259,7 +267,7 @@ function glowImage(ctx: BoardCtx, text: string, size: number, dpr: number): void
     const c = img?.getContext("2d") as BoardCtx | null | undefined;
     if (img !== null && c !== null && c !== undefined) {
       c.scale(dpr, dpr);
-      c.font = `${size}px ${fontStack(THEME.fonts.body)}`;
+      c.font = `600 ${size}px ${screenFontStack()}`;
       c.textAlign = "center";
       c.textBaseline = "middle";
       c.fillStyle = THEME.colours.letterGlow;
@@ -280,13 +288,12 @@ function drawGlyph(
   glow: boolean,
   dpr: number,
   jitter?: { dx: number; dy: number; rot: number },
-  family: string = THEME.fonts.body,
 ): void {
   ctx.save();
   ctx.translate(at.x + (jitter?.dx ?? 0), at.y + (jitter?.dy ?? 0));
   if (jitter !== undefined) ctx.rotate((jitter.rot * Math.PI) / 180);
   if (glow) glowImage(ctx, text, at.size, dpr);
-  ctx.font = `${at.size}px ${fontStack(family)}`; // set each frame, so a font that just loaded is used
+  ctx.font = `600 ${at.size}px ${screenFontStack()}`; // set each frame, so a font that just loaded is used
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = at.colour;
@@ -297,7 +304,7 @@ function drawGlyph(
 function drawLetter(ctx: BoardCtx, l: LetterLook, dpr: number): void {
   if (l.id === "YES" || l.id === "NO") {
     const text = l.id === "YES" ? "Yes" : "No";
-    drawGlyph(ctx, text, { ...l, size: l.size * YES_NO_SHARE }, false, dpr, undefined, THEME.fonts.caps);
+    drawGlyph(ctx, text, { ...l, size: l.size * YES_NO_SHARE }, false, dpr);
     return;
   }
   const lit = !l.dull && l.colour === THEME.colours.boardGold;
@@ -411,12 +418,12 @@ export function drawBoard(ctx: BoardCtx, scene: SceneFrame, opts: BoardDrawOptio
 
   if (scene.blanks !== undefined) {
     ctx.save();
-    ctx.strokeStyle = THEME.colours.muted;
+    ctx.strokeStyle = THEME.colours.boardRim;
     for (const u of scene.blanks.underlines) underline(ctx, u, k);
     ctx.restore();
     const size = (scene.letters?.[0]?.size ?? 0) || 0;
     for (const s of scene.blanks.spelled) {
-      drawGlyph(ctx, s.text, { x: s.x, y: s.y - SPELLED_LIFT * k - size / 2, size, colour: THEME.colours.creamBright }, true, dpr);
+      drawGlyph(ctx, s.text, { x: s.x, y: s.y - SPELLED_LIFT * k - size / 2, size, colour: THEME.colours.ghostWhite }, true, dpr);
     }
   }
   const gn = scene.ghostName;

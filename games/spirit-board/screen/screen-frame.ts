@@ -363,7 +363,7 @@ function lettersOf(layout: SceneLayout, s: RoundState, now: Ms): LetterLook[] {
       size: LETTER_FONT_UNITS * k,
       colour: ends
         ? s.phase === "won" ? THEME.colours.wonLetter : THEME.colours.lostLetter
-        : f.row === null ? THEME.colours.gold : dull ? THEME.colours.darkLetter : THEME.colours.boardGold,
+        : dull ? THEME.colours.darkLetter : THEME.colours.boardGold,
       dull,
     };
   });
@@ -532,7 +532,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     scene.board = {
       box: layout.board,
       colour: phase === "lost" ? THEME.colours.woodLost : THEME.colours.wood,
-      ornament: phase === "lost" ? THEME.colours.lostLetter : THEME.colours.brass,
+      ornament: phase === "lost" ? THEME.colours.lostLetter : THEME.colours.boardRim,
       ...(phase === "lost" ? { shade: THEME.colours.lostShade } : {}),
     };
     if (live) {
@@ -629,7 +629,7 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
       scene.ghostName = {
         underlines: b.underlines,
         letters: b.underlines.map((u, index) => ({ x: u.x, y: u.y, text: full.charAt(index), index })),
-        colour: phase === "won" ? THEME.colours.creamBright : THEME.colours.lostName,
+        colour: phase === "won" ? THEME.colours.ghostWhite : THEME.colours.lostName,
         glow: phase === "won",
       };
     }

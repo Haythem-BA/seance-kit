@@ -24,7 +24,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `screen/lobby-view.test.ts`, `screen/round-view.test.ts` and `look/look.test.ts`. Keep the 8-Player fit test.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 3.1, 3.2, 6.5_
 
-- [ ] 3. Board and Planchette
+- [x] 3. Board and Planchette
   - In `games/spirit-board/screen/screen-frame.ts`, change the YES/NO, ornament and Won name colours (design section 2).
   - In `games/spirit-board/screen/draw/draw-board.ts`, use `screenFontStack()` at weight 600, change the constants, the panel shadow and outline, and the blank and Spelled_Letter colours (design section 2).
   - In `games/spirit-board/screen/draw/draw-planchette.ts`, draw the Planchette_Shape with the path, `WINDOW_R`, ring, arrow and shadow of design section 3. Keep the box, window centre, tremble, shake and Lost opacity. If `WINDOW_R` is used outside this file, stop and ask.
