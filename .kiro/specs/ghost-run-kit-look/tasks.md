@@ -17,7 +17,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update the tests that pin the old values (`games/ghost-run/theme.test.ts` incl. its colour pattern for `#rrggbbaa`, `look/look.test.ts`; add `look/fonts.test.ts` for the one Fredoka face). `look/flash.test.ts` must pass unchanged. Do not loosen a contrast or flash test; if one fails, stop and ask.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 8.2, 8.5_
 
-- [ ] 2. Night scene
+- [x] 2. Night scene
   - In `games/ghost-run/screen/draw-scene.ts`, draw the sky, stars, Smiling_Moon, hills and ground exactly as in design.md section 2. Remove `feltFill`, the felt dots, `STAR_ARM`, the moon ring and hole fields and `FAR_HILL_DASH_DROP`. Keep every position, scroll factor and the shadows.
   - In `games/ghost-run/screen/stage.ts`, set the end stage background of design.md section 2 (stars over `denim`); with `art` it stays `"transparent"`. Update its doc comment.
   - Create `screen/draw-scene.test.ts` (it does not exist yet) and update `screen/stage.test.ts` as in the design Testing Strategy (and `screen/lobby-view.test.ts` only if it pins the stage background).

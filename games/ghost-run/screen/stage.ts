@@ -20,9 +20,19 @@ export function fitScene(innerWidth: number, innerHeight: number): SceneFit {
 /** A picture for the stage background: its path and the shade laid over it. */
 export type StageArt = { path: string; shade: string };
 
+/** Six small star dots placed over the denim sky (the end stage, Requirement 2.7). */
+const STAGE_STAR_DOTS = [
+  `radial-gradient(2px 2px at 12% 18%, ${PALETTE.star} 50%, transparent 51%)`,
+  `radial-gradient(1.5px 1.5px at 30% 8%, ${PALETTE.star} 50%, transparent 51%)`,
+  `radial-gradient(2px 2px at 55% 14%, ${PALETTE.star} 50%, transparent 51%)`,
+  `radial-gradient(1.5px 1.5px at 72% 26%, ${PALETTE.star} 50%, transparent 51%)`,
+  `radial-gradient(2px 2px at 90% 10%, ${PALETTE.star} 50%, transparent 51%)`,
+  `radial-gradient(1.5px 1.5px at 44% 30%, ${PALETTE.star} 50%, transparent 51%)`,
+] as const;
+
 /**
  * Creates the stage div: 960 x 540 scene units, absolutely positioned, scaled from its top left
- * corner. Its background is denim with a 7 px felt dot pattern (white 6 %, black 8 %).
+ * corner. Without `art` (the end view), its background is six star dots over the denim sky.
  * With `art` (the lobby), the background is transparent: the page draws the Lobby_Art once, so
  * the stage draws no copy of the picture and shows no seam at its edges.
  */
@@ -34,13 +44,7 @@ export function createStage(doc: Document, opts?: { art?: StageArt }): HTMLEleme
   stage.style.transformOrigin = "0 0";
   stage.style.overflow = "hidden";
   stage.style.background =
-    opts?.art === undefined
-      ? [
-          "radial-gradient(circle at 1.5px 1.5px, rgba(255, 255, 255, 0.06) 0.8px, transparent 0.9px) 0 0 / 7px 7px",
-          "radial-gradient(circle at 5px 5px, rgba(0, 0, 0, 0.08) 0.8px, transparent 0.9px) 0 0 / 7px 7px",
-          PALETTE.denim,
-        ].join(", ")
-      : "transparent";
+    opts?.art === undefined ? [...STAGE_STAR_DOTS, PALETTE.denim].join(", ") : "transparent";
   return stage;
 }
 
