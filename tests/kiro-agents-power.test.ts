@@ -139,8 +139,13 @@ describe("seance-kit Power manifest (plugin.json)", () => {
 
 describe("seance-kit Power MCP config (mcp.json)", () => {
   const config = readJson(path.join(powerDir, "mcp.json")) as {
+    $schema?: unknown;
     mcpServers?: Record<string, { command?: unknown; args?: unknown }>;
   };
+
+  it("has the agent-plugins MCP $schema (the Kiro IDE needs it)", () => {
+    expect(config.$schema).toBe("https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
+  });
 
   it("defines the seance-kit server with command node and the server path in args", () => {
     const server = config.mcpServers?.["seance-kit"];

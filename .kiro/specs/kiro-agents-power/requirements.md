@@ -60,7 +60,7 @@ This spec adds two Kiro custom agents and one Kiro Power to the Séance Kit repo
 #### Acceptance Criteria
 
 1. THE Power_Manifest SHALL contain the field `name` with the value `seance-kit`, the field `version`, the field `description` with one non-empty line, the field `author` with a `name` value, and the field `keywords` that includes `party game`, `phone controller` and `new game`.
-2. THE Power_MCP_Config SHALL define one server named `seance-kit` whose `command` is `node` and whose `args` include the path `tools/mcp/server.ts`, which resolves from the repo root. Kiro MAY rename the server when it installs the Power.
+2. THE Power_MCP_Config SHALL have the `$schema` `https://agent-plugins.org/schemas/1.0.0/mcp.schema.json` (the Kiro IDE loads no MCP server without it) and SHALL define one server named `seance-kit` whose `command` is `node` and whose `args` include the path `tools/mcp/server.ts`, which resolves from the repo root. Kiro MAY rename the server when it installs the Power.
 3. THE folder `powers/seance-kit/steering/` SHALL contain copies of `new-game.md`, `controller-protocol.md` and `look-and-motion.md`, and each copy SHALL be byte-identical to its original in `.kiro/steering/`.
 4. THE folder `powers/seance-kit/` SHALL contain no file with the extension `.ts`, and SHALL NOT import or copy any file from `games/`, `kit/` or `clients/`.
 5. WHEN `kiro-cli powers install ./powers/seance-kit` is run from the workspace root, THE install command SHALL exit with code 0.
@@ -87,7 +87,7 @@ This spec adds two Kiro custom agents and one Kiro Power to the Séance Kit repo
 3. THE test SHALL assert that the Look_Checker's `tools` includes `fs_write`, that no Look_Checker tool is `shell`, and that `fs_write` is absent from the Look_Checker's `allowedTools`.
 4. THE test SHALL assert that the Reviewer's `tools` includes no `fs_write`, and SHALL read `toolsSettings.shell.allowedCommands` and assert that it contains only the four Read_Only_Git patterns, and that `shell` is absent from the Reviewer's `allowedTools`.
 5. WHEN the test parses the Power_Manifest, THE test SHALL assert the fields `name`, `version`, `description`, `author.name` and `keywords` as stated in Requirement 3.1.
-6. WHEN the test parses the Power_MCP_Config, THE test SHALL assert the server `seance-kit` as stated in Requirement 3.2.
+6. WHEN the test parses the Power_MCP_Config, THE test SHALL assert the `$schema` and the server `seance-kit` as stated in Requirement 3.2.
 7. THE test SHALL assert the three steering copies as stated in Requirement 3.3.
 8. THE test file SHALL contain example tests only, and SHALL NOT contain property-based tests.
 

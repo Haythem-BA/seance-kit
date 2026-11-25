@@ -20,7 +20,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
 
 - [x] 2. Create the Power folder
   - Create `powers/seance-kit/plugin.json` with `name` `seance-kit`, `version` `1.0.0`, a one-line `description`, `author` with `name` set, `keywords` including `party game`, `phone controller` and `new game`, and `license` `AGPL-3.0`.
-  - Create `powers/seance-kit/mcp.json` with one server `seance-kit`, `type` `stdio`, `command` `node`, and `args` `["tools/mcp/server.ts"]`.
+  - Create `powers/seance-kit/mcp.json` with the `$schema` `https://agent-plugins.org/schemas/1.0.0/mcp.schema.json` and one server `seance-kit`, `type` `stdio`, `command` `node`, and `args` `["tools/mcp/server.ts"]`.
   - Create `powers/seance-kit/steering/` and copy in the three files with `cp`: `.kiro/steering/new-game.md`, `.kiro/steering/controller-protocol.md` and `.kiro/steering/look-and-motion.md`. Use `cp` so the copies are byte-identical.
   - Do not add any `.ts` file to `powers/seance-kit/`. Do not copy any file from `games/`, `kit/` or `clients/`.
   - Do not run `kiro-cli powers install` and do not touch `~/.kiro/`.
@@ -33,7 +33,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
     - For the Look_Checker, assert that `tools` includes `fs_write`, that no tool is `shell`, and that `allowedTools` includes neither `fs_write` nor `shell`.
     - For the Reviewer, assert that `tools` does not include `fs_write`, that `toolsSettings.shell.allowedCommands` contains only the four read-only git patterns, and that `allowedTools` does not include `shell`.
     - For `plugin.json`, assert `name`, `version`, `description`, `author.name` and `keywords` as Requirement 3.1 states.
-    - For `mcp.json`, assert that the server `seance-kit` has `command` `node` and `args` that include `tools/mcp/server.ts`.
+    - For `mcp.json`, assert the `$schema` `https://agent-plugins.org/schemas/1.0.0/mcp.schema.json` and that the server `seance-kit` has `command` `node` and `args` that include `tools/mcp/server.ts`.
     - For each of the three files in `powers/seance-kit/steering/`, assert that it equals its original in `.kiro/steering/` byte for byte.
     - Assert that no `.ts` file exists under `powers/seance-kit/`.
     - Use example tests only. Do not write property-based tests.

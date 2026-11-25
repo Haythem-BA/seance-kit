@@ -242,10 +242,11 @@ Points:
 }
 ```
 
-`mcp.json`:
+`mcp.json` (the `$schema` line is needed: without it the Kiro IDE says "unsupported or missing $schema" and loads no server; found 2026-11-25):
 
 ```json
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
     "seance-kit": {
       "type": "stdio",
