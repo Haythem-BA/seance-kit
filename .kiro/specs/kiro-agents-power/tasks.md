@@ -19,6 +19,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
   - _Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.8_
 
 - [x] 2. Create the Power folder
+  - (Removed by the user, 2026-11-25: the Power added no value to this project, and its MCP server could not start from the installed copy, because the relative server path resolves from `~/.kiro/powers/installed/`. The `powers/` folder, its README lines and its tests were deleted. The MCP tools stay in `.kiro/settings/mcp.json`.)
   - Create `powers/seance-kit/plugin.json` with `name` `seance-kit`, `version` `1.0.0`, a one-line `description`, `author` with `name` set, `keywords` including `party game`, `phone controller` and `new game`, and `license` `AGPL-3.0`.
   - Create `powers/seance-kit/mcp.json` with the `$schema` `https://agent-plugins.org/schemas/1.0.0/mcp.schema.json` and one server `seance-kit`, `type` `stdio`, `command` `node`, and `args` `["tools/mcp/server.ts"]`.
   - Create `powers/seance-kit/steering/` and copy in the three files with `cp`: `.kiro/steering/new-game.md`, `.kiro/steering/controller-protocol.md` and `.kiro/steering/look-and-motion.md`. Use `cp` so the copies are byte-identical.
@@ -28,6 +29,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
 
 - [x] 3. Write the config tests
   - [x] 3.1 Write `tests/kiro-agents-power.test.ts` with the required example tests
+    - (Changed by the user, 2026-11-25: the Power tests were deleted with the Power.)
     - Read the two agent files and the Power files with `readFileSync`, and parse the JSON with `JSON.parse`. The test must not call the CLI.
     - For each agent, assert non-empty `name`, `description`, `model` and `prompt`, and that `tools` is an array.
     - For the Look_Checker, assert that `tools` includes `fs_write`, that no tool is `shell`, and that `allowedTools` includes neither `fs_write` nor `shell`.
@@ -44,6 +46,7 @@ No task runs `kiro-cli powers install`, touches `~/.kiro/`, or runs a browser, L
     - _Requirements: 1.6_
 
 - [x] 4. Add the README section
+  - (Changed by the user, 2026-11-25: the section is now "Kiro agents", with no Power line, install command or server path note.)
   - Add a section titled "Kiro agents and Power" directly after the "Kiro MCP tools" section in `README.md`.
   - Add one sentence each for the look-checker, the reviewer and the Power.
   - Add the install command `kiro-cli powers install ./powers/seance-kit`, to be run from the workspace root.

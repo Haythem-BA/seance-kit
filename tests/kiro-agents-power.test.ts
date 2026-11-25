@@ -1,16 +1,13 @@
-// Config tests for the Kiro agents and the seance-kit Power (kiro-agents-power spec, task 3.1).
+// Config tests for the Kiro agents (kiro-agents-power spec, task 3.1; the Power was removed 2026-11-25).
 // Reads the files directly. Never calls the kiro-cli.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const agentsDir = path.join(root, ".kiro", "agents");
-const steeringDir = path.join(root, ".kiro", "steering");
-const powerDir = path.join(root, "powers", "seance-kit");
-const powerSteeringDir = path.join(powerDir, "steering");
 
 type AgentConfig = {
   name?: unknown;
@@ -99,79 +96,5 @@ describe("reviewer agent", () => {
 
   it("keeps shell out of allowedTools", () => {
     expect(allowedToolNames(agent).some(isShellTool)).toBe(false);
-  });
-});
-
-describe("seance-kit Power manifest (plugin.json)", () => {
-  const manifest = readJson(path.join(powerDir, "plugin.json")) as {
-    name?: unknown;
-    version?: unknown;
-    description?: unknown;
-    author?: { name?: unknown };
-    keywords?: unknown;
-  };
-
-  it("has name seance-kit", () => {
-    expect(manifest.name).toBe("seance-kit");
-  });
-
-  it("has a non-empty version", () => {
-    expectNonEmptyString(manifest.version);
-  });
-
-  it("has a one-line non-empty description", () => {
-    expectNonEmptyString(manifest.description);
-    expect(manifest.description as string).not.toMatch(/[\r\n]/);
-  });
-
-  it("has an author with a non-empty name", () => {
-    expectNonEmptyString(manifest.author?.name);
-  });
-
-  it("lists the keywords party game, phone controller and new game", () => {
-    expect(Array.isArray(manifest.keywords)).toBe(true);
-    const keywords = manifest.keywords as string[];
-    expect(keywords).toContain("party game");
-    expect(keywords).toContain("phone controller");
-    expect(keywords).toContain("new game");
-  });
-});
-
-describe("seance-kit Power MCP config (mcp.json)", () => {
-  const config = readJson(path.join(powerDir, "mcp.json")) as {
-    $schema?: unknown;
-    mcpServers?: Record<string, { command?: unknown; args?: unknown }>;
-  };
-
-  it("has the agent-plugins MCP $schema (the Kiro IDE needs it)", () => {
-    expect(config.$schema).toBe("https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
-  });
-
-  it("defines the seance-kit server with command node and the server path in args", () => {
-    const server = config.mcpServers?.["seance-kit"];
-    expect(server).toBeDefined();
-    expect(server?.command).toBe("node");
-    expect(Array.isArray(server?.args)).toBe(true);
-    expect(server?.args as string[]).toContain("tools/mcp/server.ts");
-  });
-});
-
-describe("seance-kit Power steering copies", () => {
-  const files = ["new-game.md", "controller-protocol.md", "look-and-motion.md"];
-
-  for (const file of files) {
-    it(`${file} is byte-identical to .kiro/steering/${file}`, () => {
-      const original = readFileSync(path.join(steeringDir, file));
-      const copy = readFileSync(path.join(powerSteeringDir, file));
-      expect(copy.equals(original)).toBe(true);
-    });
-  }
-});
-
-describe("seance-kit Power folder", () => {
-  it("contains no .ts file", () => {
-    expect(existsSync(powerDir)).toBe(true);
-    const entries = readdirSync(powerDir, { recursive: true }) as string[];
-    expect(entries.filter((entry) => entry.endsWith(".ts"))).toEqual([]);
   });
 });

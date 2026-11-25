@@ -55,6 +55,8 @@ This spec adds two Kiro custom agents and one Kiro Power to the Séance Kit repo
 
 ### Requirement 3: seance-kit Power
 
+(Removed by the user, 2026-11-25: the Power added no value to this project, and its MCP server could not start from the installed copy, because the relative server path resolves from `~/.kiro/powers/installed/`. The `powers/` folder, its README lines and its tests were deleted. The MCP tools stay in `.kiro/settings/mcp.json`.)
+
 **User Story:** As a developer, I want the seance-kit Power to bundle the MCP server config and the three steering files, so that I can install them in another Kiro project with one command.
 
 #### Acceptance Criteria
@@ -71,9 +73,9 @@ This spec adds two Kiro custom agents and one Kiro Power to the Séance Kit repo
 
 #### Acceptance Criteria
 
-1. THE README SHALL contain a section titled "Kiro agents and Power".
-2. THE section SHALL contain one line for each of the Look_Checker, the Reviewer and the Power, and each line SHALL state the use of that item in one sentence.
-3. THE section SHALL state the install command `kiro-cli powers install ./powers/seance-kit`, run from the workspace root, and SHALL state that the Power's MCP server path resolves from the repo root.
+1. THE README SHALL contain a section titled "Kiro agents and Power". (Changed by the user, 2026-11-25: the section is titled "Kiro agents" and has no Power line; see Requirement 3.)
+2. THE section SHALL contain one line for each of the Look_Checker, the Reviewer and the Power, and each line SHALL state the use of that item in one sentence. (Changed by the user, 2026-11-25: the section is titled "Kiro agents" and has no Power line; see Requirement 3.)
+3. THE section SHALL state the install command `kiro-cli powers install ./powers/seance-kit`, run from the workspace root, and SHALL state that the Power's MCP server path resolves from the repo root. (Removed by the user, 2026-11-25: see Requirement 3.)
 4. THE section SHALL state that the two agents are project agents in `.kiro/agents/`, and that `kiro-cli agent list` shows them.
 
 ### Requirement 5: Config tests
@@ -86,9 +88,9 @@ This spec adds two Kiro custom agents and one Kiro Power to the Séance Kit repo
 2. WHEN the test runs, THE test SHALL parse `.kiro/agents/look-checker.json` and `.kiro/agents/reviewer.json` as JSON and SHALL assert that each has a non-empty `name`, `description`, `model` and `prompt`, and a `tools` array.
 3. THE test SHALL assert that the Look_Checker's `tools` includes `fs_write`, that no Look_Checker tool is `shell`, and that `fs_write` is absent from the Look_Checker's `allowedTools`.
 4. THE test SHALL assert that the Reviewer's `tools` includes no `fs_write`, and SHALL read `toolsSettings.shell.allowedCommands` and assert that it contains only the four Read_Only_Git patterns, and that `shell` is absent from the Reviewer's `allowedTools`.
-5. WHEN the test parses the Power_Manifest, THE test SHALL assert the fields `name`, `version`, `description`, `author.name` and `keywords` as stated in Requirement 3.1.
-6. WHEN the test parses the Power_MCP_Config, THE test SHALL assert the `$schema` and the server `seance-kit` as stated in Requirement 3.2.
-7. THE test SHALL assert the three steering copies as stated in Requirement 3.3.
+5. WHEN the test parses the Power_Manifest, THE test SHALL assert the fields `name`, `version`, `description`, `author.name` and `keywords` as stated in Requirement 3.1. (Removed by the user, 2026-11-25: see Requirement 3.)
+6. WHEN the test parses the Power_MCP_Config, THE test SHALL assert the `$schema` and the server `seance-kit` as stated in Requirement 3.2. (Removed by the user, 2026-11-25: see Requirement 3.)
+7. THE test SHALL assert the three steering copies as stated in Requirement 3.3. (Removed by the user, 2026-11-25: see Requirement 3.)
 8. THE test file SHALL contain example tests only, and SHALL NOT contain property-based tests.
 
 ## Findings
@@ -109,6 +111,7 @@ This spec adds two Kiro custom agents and one Kiro Power to the Séance Kit repo
 - **Reviewer output.** The Reviewer writes findings in chat, not to a file, so it stays read-only.
 - **Reviewer diff.** `git diff HEAD` covers the working tree against the last commit. A task's changes are assumed to be uncommitted.
 - **Look_Checker widths.** The two widths in Requirement 1.4 are the ends of the Phone_Width range.
+- **Power removed (user, 2026-11-25).** See the note at Requirement 3. The Power decisions below are kept as history.
 - **Power copies the steering files.** The Power folder holds copies, so it installs from one folder. Requirement 3.3 and the test keep the copies equal to the originals.
 - **Power MCP server path.** The Power_MCP_Config points to `tools/mcp/server.ts`, resolved from the repo root. The server code stays in `tools/mcp/`, and the Power copies none of it.
 - **Power manifest.** `plugin.json`, as the design's verified formats show.

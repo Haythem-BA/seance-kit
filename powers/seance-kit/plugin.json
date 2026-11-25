@@ -1,9 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "seance-kit",
-  "version": "1.0.0",
-  "description": "Party game kit: a phone controller, a shared screen, and the MCP tools for Ghost Run and Spirit Board.",
-  "author": { "name": "Seance Kit" },
-  "keywords": ["party game", "phone controller", "new game"],
-  "license": "AGPL-3.0"
-}

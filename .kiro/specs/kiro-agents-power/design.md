@@ -93,6 +93,8 @@ Prompt: an inline string in `prompt` worked. A `file://` prompt was not tested.
 
 ### (b) Power layout
 
+(Removed by the user, 2026-11-25: the Power added no value to this project, and its MCP server could not start from the installed copy, because the relative server path resolves from `~/.kiro/powers/installed/`. The `powers/` folder, its README lines and its tests were deleted. The MCP tools stay in `.kiro/settings/mcp.json`.)
+
 The docs at kiro.dev/docs/powers/create (page updated 8 Oct 2026) describe this layout:
 
 - `plugin.json` is required. Fields in the example: `$schema`, `name` (kebab-case), `version`, `description`, `author` (with `name`), `keywords`. The docs call `version`, `author`, `description`, `keywords` and `name` the minimum.
@@ -228,6 +230,8 @@ Points:
 
 ### 3. `powers/seance-kit/`
 
+(Removed by the user, 2026-11-25: see Requirement 3.)
+
 `plugin.json`:
 
 ```json
@@ -269,7 +273,7 @@ A section titled "Kiro agents and Power", placed after "Kiro MCP tools". It hold
 - the install command `kiro-cli powers install ./powers/seance-kit`, run from the workspace root,
 - a note that the two agents are project agents in `.kiro/agents/`, and that `kiro-cli agent list` shows them.
 
-The section states that the Power's MCP server starts from the repo root (see Decisions).
+The section states that the Power's MCP server starts from the repo root (see Decisions). (Changed by the user, 2026-11-25: the section is titled "Kiro agents" and has no Power line or install command.)
 
 ### 5. `tests/kiro-agents-power.test.ts`
 
@@ -323,10 +327,14 @@ A Report_File has no more than 60 lines.
 An empty Task_Diff gives a "no change" report with no finding. A spec name or Spec_Task id that does not exist stops the Reviewer, and it names the missing item.
 ### Property 7: Power steering copies are identical
 
+(Removed by the user, 2026-11-25: see Requirement 3.)
+
 **Validates: Requirements 3.3**
 
 Each steering file in `powers/seance-kit/steering/` is byte-identical to its original in `.kiro/steering/`.
 ### Property 8: The Power holds no game code
+
+(Removed by the user, 2026-11-25: see Requirement 3.)
 
 **Validates: Requirements 3.4**
 
