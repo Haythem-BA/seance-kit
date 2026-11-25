@@ -306,7 +306,7 @@ These are covered by fixed example tests (Testing Strategy). No property-based t
   - Property 1: call `phoneKitCss` with a fake colours object where each key has its own value `#0000NN` (NN = 01, 02, …), and font `"F"`. Every match of `/#[0-9a-fA-F]{3,8}\b/g` in the text is one of the fake values, and every fake value except those of `tile`, `tileLine`, `shadow` and `sheetDim` appears; no `rgb(`, `rgba(`, `hsl(`.
   - Property 2: none of `url(`, `@import`, `@media`, `animation`, `transition`, `@keyframes`.
   - The text has `:root {` with the six custom properties and `--mute-radius: 999px`; `font-family: F` appears; `opacity: 0.45` appears.
-  - With `var(--c-x)` strings as values, the text holds no `#`.
+  - With `var(--c-x)` strings as values, the text holds no colour literal (hex, rgb(, rgba(, hsl(); `#app` id selectors are allowed.
 - `clients/phone/mute-toggle.test.ts`: `TOGGLE_CSS` contains `var(--mute-bg, rgba(7,6,10,0.85))`, `var(--mute-fg, #eadfc4)`, `var(--mute-line, #a8833f)`, `var(--mute-radius, 6px)` and `padding:0 14px` (check the source string, as for `env()`). Keep the position, size and click tests.
 - `clients/phone/ready-steps.test.ts`: the lead has `font-size: 1.5em` and `margin: 0 0 12px`; each row has `gap: 12px`, `padding: 12px 14px`, `border-radius: 16px`. Keep the text and order tests.
 - `.kiro/hooks/check.sh` check 2 (kit does not import from games) must pass.

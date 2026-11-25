@@ -8,7 +8,7 @@ The Correctness Properties are covered by example tests, so no property-based te
 
 ## Tasks
 
-- [ ] 1. Phone kit CSS
+- [x] 1. Phone kit CSS
   - Create `kit/look/phone-kit.ts` with the file header, `PHONE_KIT_COLOURS`, `PhoneKitColours` and `PHONE_KIT_DISABLED_OPACITY` exactly as in design.md "Tokens", and `phoneKitCss(c, fontStack)` returning exactly the CSS of design.md section 1 (as a template literal). The file imports nothing.
   - Create `kit/look/phone-kit.test.ts` with the tests of the design Testing Strategy for `phone-kit`.
   - Change no other file. No game calls `phoneKitCss` in this spec.
