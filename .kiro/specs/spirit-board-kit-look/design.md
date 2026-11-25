@@ -97,7 +97,9 @@ Not changed: `glow`, `flame*`, `heart`, `heartDull`, `heartGlow`, `danger`, `cra
 
 `PHONE_CSS`: in `.spirit-glass` replace `var(--c-room)` with `var(--c-phone-shadow)`; in `button:active` replace `var(--c-wood)` with `var(--c-phone-pressed)`. No phone pixel changes.
 
-`clients/spirit-board/index.html` and `clients/spirit-board/phone/index.html`: inline body background `#07060a` → `#1b1038`.
+`clients/spirit-board/index.html`: inline body background `#07060a` → `#1b1038`. `clients/spirit-board/phone/index.html` keeps `#07060a` (it equals `phoneShadow`; the inline style wins over `PHONE_CSS`, so changing it would change the phone).
+
+The Fog contrast test (`tests/spirit-board-look-files.test.ts`, text over the Fog at Frenzy) checks the new screen texts `ghostWhite`, `ghostDim` and `moon` instead of `greyItalic`: the new lobby draws empty seats in `ghostDim` (task 2), and `greyItalic` over the violet Fog is 4.26:1.
 
 ## Components and Interfaces
 
@@ -238,7 +240,7 @@ These are covered by fixed example tests (Testing Strategy). No property-based t
 
 - `look/look.test.ts`: `SCREEN_CSS` has no `url(`, `@import` or colour literal; every `var(--c-…)` exists in `themeVars()`; `--f-screen` equals `screenFontStack()`; `PHONE_CSS` uses `--c-phone-shadow` and `--c-phone-pressed` and no longer `--c-room` / `--c-wood`.
 - `look/fonts.test.ts`: `FONT_FILES.screen`; `loadScreenFont` loads Fredoka with weight `"300 700"`.
-- `tests/spirit-board-look-files.test.ts`: page background luminance ≤ 0.05 with the new `room`; HTML body background equals `room`; `darkLetter` on `wood` ≥ 3:1; `roomLost` darker than `room`. Update the pinned old values.
+- `tests/spirit-board-look-files.test.ts` and `tests/spirit-board-files.test.ts`: page background luminance ≤ 0.05 with the new `room`; screen HTML body background equals `room`, phone HTML equals `phoneShadow`; Fog contrast with the new texts; `darkLetter` on `wood` ≥ 3:1; `roomLost` darker than `room`. Update the pinned old values.
 - `look/flash-guard.test.ts`: all existing tests pass with the new colours; new test for Property 2 at i = 0, 0.5, 1.
 - `screen/screen-frame.test.ts`: `"stars"` in Playing and Won parts, not in Lobby, Lost or scare; `nightShade` = `NIGHT_SHADE_MAX × drawnI`; `stars.opacity` as designed.
 - `screen/draw/draw-room.test.ts`: with `stars`, 24 `arc` fills in `dust` at the same places on two calls (Property 3); with `nightShade`, one full-window fill after the stars and before the Fog.

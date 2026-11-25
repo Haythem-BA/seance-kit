@@ -4,24 +4,44 @@
 
 export const THEME = {
   colours: {
-    room: "#07060a", // room background, both pages
-    roomLost: "#030204", // Lost room
+    room: "#1b1038", // room background, both pages
+    roomLost: "#110a24", // Lost room
     phoneBg: "#0d0907", // phone page background
     phoneGlow: "#3a1e0c", // faint warm glow on the phone
-    wood: "#2a1a10", // Board panel
-    woodLost: "#0d0b12", // Lost Board
+    phoneShadow: "#07060a", // phone only: old `room` value for `.spirit-glass`
+    phonePressed: "#2a1a10", // phone only: old `wood` value for `button:active`
+    tile: "#2a1d4f", // base of the panels
+    tilePanel: "#2a1d4feb", // lobby panel fill (over the picture)
+    tileFoot: "#221640", // option button fill, seat shelf, title shadow
+    tileLine: "#ffffff14", // panel inner line
+    pillLine: "#ffffff30", // option button border
+    shadow: "#00000066", // panel shadow, Board drop shadow
+    pumpkin: "#ff8a2a", // Start, Play again, hold mark, dish rim
+    pumpkinDark: "#d9621a", // button bottom edge, candle dish
+    ink: "#2a1300", // text on pumpkin/moon/wax, all cartoon outlines
+    slime: "#8cf06a", // focus ring only
+    ghostWhite: "#f4f0ff", // main text, QR card, Spelled_Letters, Won name
+    ghostDim: "#c9bfe8", // second text, empty seats, join URL, Wait_Hint
+    moon: "#f3d98a", // step bubbles, captions, pressed option, Corner_Room, lens ring, Room_Stars
+    wax: "#ffe9b8", // candle wax, seat candles
+    waxShade: "#f0b060", // shaded side of the wax, drip edge
+    boardRim: "#e8a94a", // Board rim line, divider, moon ornament, blank lines
+    ghostBlush: "#ff9ab0", // cheeks of the Ghost_Figure
+    nightShade: "#0a0618", // the Night_Shade fill
+    wood: "#6b3d1c", // Board panel
+    woodLost: "#221640", // Lost Board
     woodGrain: "#3a2416", // grain lines
     brass: "#a8833f", // border, divider, moon, ring, dish
     gold: "#d9b86a", // titles, YES, NO, corners, Slot numbers, Option_Row
     goldBright: "#f2d58a", // focus mark, selected border
-    goldCream: "#ead7a0", // Planchette glass highlight
-    boardGold: "#e8bd4a", // letters A–Z on the Board
-    letterGlow: "#ffcf5a99", // soft glow round the Board letters
-    woodLight: "#a8672e66", // lighter wood on the Candle side of the Board
-    woodEdge: "#0a0503b3", // darker wood at the Board edges (vignette)
-    woodGrainLine: "#6a4528", // visible grain lines on the Board
-    darkLetter: "#7a6f66", // unlit Dark_Letter
-    wonLetter: "#8a7d62", // dimmed letters in Won
+    goldCream: "#fff6d6", // Planchette glass highlight
+    boardGold: "#f3d98a", // letters A–Z on the Board
+    letterGlow: "#ffcf5a59", // soft glow round the Board letters
+    woodLight: "#f0a94a55", // lighter wood on the Candle side of the Board
+    woodEdge: "#2a130080", // darker wood at the Board edges (vignette)
+    woodGrainLine: "#8a5428", // visible grain lines on the Board
+    darkLetter: "#b79c88", // unlit Dark_Letter
+    wonLetter: "#9a7a5e", // dimmed letters in Won
     cream: "#eadfc4", // body text, Player_Names
     creamBright: "#fff4d6", // Spelled_Letters, Won Ghost_Name
     muted: "#9a8f7c", // join URL, Phantom_Mark
@@ -31,7 +51,7 @@ export const THEME = {
     heart: "#b01a34", // Heart
     heartDull: "#4a1a20", // Lost Heart
     heartGlow: "#ff4a6a", // Heart glow, Heart_Button glow
-    ember: "#e8892c", // hold mark
+    ember: "#ff8a2a", // hold mark
     wickEmber: "#ff3a1a", // Wick_Ember
     flameOuter: "#ff9030", // flame layers and blue base
     flameMiddle: "#ffd25a",
@@ -39,27 +59,27 @@ export const THEME = {
     flameBase: "#4a7aff",
     glow: "#ffb04a", // Glow and Board_Light
     smoke: "#b8b0a8", // Smoke_Wisps
-    fog: "#8a8ca0", // Fog
-    dust: "#f0e0b0", // Dust_Motes
+    fog: "#8a6fd0", // Fog
+    dust: "#f3d98a", // Dust_Motes
     crack: "#0c0604", // Crack lines (the dark line under the glow)
     crackGlow: "#ffa733", // Crack glow, amber (red share below Saturated_Red)
     frenzyTint: "#3a0508", // Frenzy_Tint: dark red room tint, alpha from the Drawn_Intensity
     woodFace: "#0a0503", // Wood_Face
     redEdge: "#9a0f1e", // Red_Edge_Pulse
     blackout: "#000000", // Blackout
-    planchetteWoodLight: "#c2924f", // Planchette wood, top left
-    planchetteWoodDark: "#6b4521", // Planchette wood, at the point
-    planchetteOutline: "#2a1708", // Planchette outline
-    planchetteRing: "#ffd98a", // brass lens ring round the Glass_Window
-    planchetteArrow: "#1e1009", // engraved arrow
+    planchetteWoodLight: "#ffa64d", // Planchette wood, top left
+    planchetteWoodDark: "#d9621a", // Planchette wood, at the point
+    planchetteOutline: "#2a1300", // Planchette outline
+    planchetteRing: "#f3d98a", // brass lens ring round the Glass_Window
+    planchetteArrow: "#2a1300", // engraved arrow
     planchetteShadow: "#000000", // Planchette drop shadow
     ghost: "#e8ecff", // Ghost_Figure
-    wonText: "#d8d0f0", // "You found the spirit: NAME"
-    lostLetter: "#201e28", // Lost letters, YES, NO, moon, divider
-    lostName: "#9a948a", // Lost Ghost_Name
-    lostText: "#eadfc4", // "The candle died"
-    lostShade: "#04050a99", // cold dark shade over the Lost Board wood
-    lostTextShadow: "#000000cc", // shadow of "The candle died"
+    wonText: "#f4f0ff", // "You found the spirit: NAME"
+    lostLetter: "#33265a", // Lost letters, YES, NO, moon, divider
+    lostName: "#c9bfe8", // Lost Ghost_Name
+    lostText: "#f4f0ff", // "The candle died"
+    lostShade: "#1b103866", // cold dark shade over the Lost Board wood
+    lostTextShadow: "#110a24cc", // shadow of "The candle died"
     ghostEye: "#0a0812e6", // dark eyes and mouth of the Ghost_Figure
     ghostGlow: "#a8c0ff", // cold glow of the Ghost_Figure sheet
     ghostHalo: "#8fa8ff", // cold halo behind the Ghost_Figure
@@ -85,6 +105,9 @@ export const THEME = {
     caps: "IM Fell English SC", // small capitals
     fallback: ["Palatino", "Georgia"],
     generic: "serif",
+    screen: "Fredoka", // Game_Screen text
+    screenFallback: ["Trebuchet MS"],
+    screenGeneric: "sans-serif",
   },
 } as const;
 

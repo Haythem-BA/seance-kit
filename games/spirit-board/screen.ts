@@ -19,7 +19,7 @@ import { drawPlanchette } from "./screen/draw/draw-planchette.ts";
 import { drawRoom } from "./screen/draw/draw-room.ts";
 import type { RoomCtx } from "./screen/draw/draw-room.ts";
 import { SCREEN_CSS, themeVars } from "./look/look.ts";
-import { loadThemeFonts } from "./look/fonts.ts";
+import { loadScreenFont } from "./look/fonts.ts";
 import { createLobbyView } from "./screen/lobby-view.ts";
 import { createRoundView, PLAY_AGAIN_LABEL } from "./screen/round-view.ts";
 import { createRoundHost } from "./host/round-host.ts";
@@ -74,7 +74,7 @@ export function installScreenLook(doc: Document): void {
   const style = doc.createElement("style");
   style.textContent = SCREEN_CSS;
   (doc.head ?? root).append(style);
-  loadThemeFonts(doc, async (path) => {
+  loadScreenFont(doc, async (path) => {
     const res = await fetch(path, { credentials: "same-origin" });
     if (!res.ok) throw new Error(`font fetch failed: ${res.status}`);
     return res.arrayBuffer();

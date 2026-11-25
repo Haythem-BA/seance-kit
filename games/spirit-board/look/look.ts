@@ -13,6 +13,11 @@ export function fontStack(primary: string): string {
   return [`"${primary}"`, ...THEME.fonts.fallback, THEME.fonts.generic].join(", ");
 }
 
+/** `"Screen_Font", fallback fonts, generic family` of the Game_Screen, built from THEME.fonts. */
+export function screenFontStack(): string {
+  return [`"${THEME.fonts.screen}"`, ...THEME.fonts.screenFallback.map((f) => `"${f}"`), THEME.fonts.screenGeneric].join(", ");
+}
+
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /**
@@ -24,6 +29,7 @@ export function themeVars(): Readonly<Record<string, string>> {
   for (const [name, value] of Object.entries(THEME.colours)) vars[`--c-${kebab(name)}`] = value;
   vars["--f-body"] = fontStack(THEME.fonts.body);
   vars["--f-caps"] = fontStack(THEME.fonts.caps);
+  vars["--f-screen"] = screenFontStack();
   vars["--m-qr-turn"] = `${M.QR_CARD_TURN_DEG}deg`;
   vars["--m-clue-turn"] = `${M.CLUE_CARD_TURN_DEG}deg`;
   vars["--m-clue-blink-fade"] = `${M.CLUE_BLINK_FADE_MS}ms`;
@@ -449,7 +455,7 @@ button:focus-visible, input:focus-visible {
   outline-offset: -1px;
 }
 button:active {
-  background: var(--c-wood);
+  background: var(--c-phone-pressed);
   border-color: var(--c-gold-bright);
   color: var(--c-cream-bright);
 }
@@ -805,7 +811,7 @@ section > button:disabled, .join-form button:disabled {
   border: 4px solid var(--c-brass);
   border-radius: 50%;
   background: var(--c-glass-dark);
-  box-shadow: inset 0 0 14px var(--c-room);
+  box-shadow: inset 0 0 14px var(--c-phone-shadow);
 }
 .spirit-glass.lit {
   background: var(--c-glass-lit);

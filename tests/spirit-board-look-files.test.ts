@@ -182,7 +182,9 @@ describe("Theme and Game_Folder text checks (Requirement 23.2)", () => {
       ["gold", 4.5],
       ["cream", 4.5],
       ["muted", 4.5],
-      ["greyItalic", 4.5],
+      ["ghostWhite", 4.5],
+      ["ghostDim", 4.5],
+      ["moon", 4.5],
       ["danger", 3],
     ];
     for (const [name, min] of texts) expectContrastAtLeast(name, bgName, fogAtFrenzy, min);

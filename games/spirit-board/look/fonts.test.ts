@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { FONT_FILES, loadThemeFonts } from "./fonts.ts";
+import { FONT_FILES, loadScreenFont, loadThemeFonts } from "./fonts.ts";
 import { THEME } from "../theme.ts";
 
 type FakeFace = { family: string; bytes: ArrayBuffer };
@@ -26,6 +26,35 @@ function setup(loadImpl: () => Promise<void>) {
 
 afterEach(() => {
   delete (globalThis as { FontFace?: unknown }).FontFace;
+});
+
+describe("loadScreenFont", () => {
+  it("fetches Fredoka and adds it with the weight range 300 to 700 (1.5)", async () => {
+    const constructed: Array<{ family: string; descriptors: unknown }> = [];
+    const added: FakeFace[] = [];
+    class FakeFontFace {
+      family: string;
+      constructor(family: string, _bytes: ArrayBuffer, descriptors?: unknown) {
+        this.family = family;
+        constructed.push({ family, descriptors });
+      }
+      load() {
+        return Promise.resolve(this);
+      }
+    }
+    (globalThis as { FontFace?: unknown }).FontFace = FakeFontFace;
+    const doc = { fonts: { add: (f: FakeFace) => added.push(f) } } as unknown as Document;
+    const paths: string[] = [];
+    loadScreenFont(doc, async (p) => {
+      paths.push(p);
+      return new ArrayBuffer(1);
+    });
+    await flush();
+    expect(FONT_FILES.screen).toBe("/fonts/Fredoka-Variable.ttf");
+    expect(paths).toEqual([FONT_FILES.screen]);
+    expect(constructed).toEqual([{ family: THEME.fonts.screen, descriptors: { weight: "300 700" } }]);
+    expect(added.map((f) => f.family)).toEqual([THEME.fonts.screen]);
+  });
 });
 
 describe("loadThemeFonts", () => {

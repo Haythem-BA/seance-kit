@@ -33,7 +33,7 @@ The checkpoint for this spec is that `.kiro/hooks/check.sh`, `npx tsc --noEmit` 
 1. THE Theme (`games/spirit-board/theme.ts`) SHALL hold the new screen tokens and the changed values of design.md "Tokens", and every other token SHALL keep its value.
 2. THE Game_Screen SHALL draw and show every text in the Screen_Font with the weights of design.md "Font" (700, 600 or 500), with no italic, no uppercase transform and no wide letter-spacing.
 3. THE Game_Phone SHALL look exactly as before this spec: it keeps IM Fell, and the two phone CSS places that read `room` and `wood` SHALL read the new phone tokens `phoneShadow` and `phonePressed` that hold the old values.
-4. THE HTML body background of `clients/spirit-board/index.html` and `clients/spirit-board/phone/index.html` SHALL equal the new `room` value `#1b1038`.
+4. THE HTML body background of `clients/spirit-board/index.html` SHALL equal the new `room` value `#1b1038`; the one of `clients/spirit-board/phone/index.html` SHALL stay `#07060a` and equal `phoneShadow`.
 5. THE page background SHALL keep a relative luminance of at most 0.05 (spirit-board-look Requirement 1.3).
 
 ### Requirement 2: Lobby

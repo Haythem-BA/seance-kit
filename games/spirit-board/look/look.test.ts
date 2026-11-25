@@ -8,6 +8,7 @@ import {
   PHONE_CSS,
   SCREEN_CSS,
   fontStack,
+  screenFontStack,
   themeVars,
 } from "./look.ts";
 import { THEME } from "../theme.ts";
@@ -86,6 +87,11 @@ describe("Theme variables (1.1, 1.3, 1.4)", () => {
     expect(fontStack(THEME.fonts.body)).toBe(`"${THEME.fonts.body}", ${THEME.fonts.fallback.join(", ")}, ${THEME.fonts.generic}`);
     expect(vars["--f-body"]).toBe(fontStack(THEME.fonts.body));
     expect(vars["--f-caps"]).toBe(fontStack(THEME.fonts.caps));
+  });
+
+  it("--f-screen is the Screen_Font stack: Fredoka, Trebuchet MS, sans-serif (1.5)", () => {
+    expect(screenFontStack()).toBe(`"Fredoka", "Trebuchet MS", sans-serif`);
+    expect(themeVars()["--f-screen"]).toBe(screenFontStack());
   });
 
   it("sets the kit hooks and the Motion_Values with units", () => {

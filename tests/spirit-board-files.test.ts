@@ -136,8 +136,9 @@ describe("page background and stylesheets (Requirement 1.7)", () => {
     }
   });
 
-  it("each game page's body background equals THEME.colours.room (1.13, 23.15)", () => {
-    for (const page of GAME_PAGES) expect(bodyBackground(read(page)), page).toBe(THEME.colours.room);
+  it("the screen page's body background equals room and the phone page's equals phoneShadow (1.13, 23.15; spirit-board-kit-look 1.3, 1.4)", () => {
+    expect(bodyBackground(read(GAME_SCREEN_PAGE)), GAME_SCREEN_PAGE).toBe(THEME.colours.room);
+    expect(bodyBackground(read(GAME_PHONE_PAGE)), GAME_PHONE_PAGE).toBe(THEME.colours.phoneShadow);
   });
 
   it("no game page has a <link rel=\"stylesheet\">", () => {
