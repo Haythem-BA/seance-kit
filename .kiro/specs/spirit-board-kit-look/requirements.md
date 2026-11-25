@@ -32,8 +32,8 @@ The checkpoint for this spec is that `.kiro/hooks/check.sh`, `npx tsc --noEmit` 
 
 1. THE Theme (`games/spirit-board/theme.ts`) SHALL hold the new screen tokens and the changed values of design.md "Tokens", and every other token SHALL keep its value.
 2. THE Game_Screen SHALL draw and show every text in the Screen_Font with the weights of design.md "Font" (700, 600 or 500), with no italic, no uppercase transform and no wide letter-spacing.
-3. THE Game_Phone SHALL look exactly as before this spec: it keeps IM Fell, and the two phone CSS places that read `room` and `wood` SHALL read the new phone tokens `phoneShadow` and `phonePressed` that hold the old values.
-4. THE HTML body background of `clients/spirit-board/index.html` SHALL equal the new `room` value `#1b1038`; the one of `clients/spirit-board/phone/index.html` SHALL stay `#07060a` and equal `phoneShadow`.
+3. THE Game_Phone SHALL look exactly as before this spec: it keeps IM Fell, and the two phone CSS places that read `room` and `wood` SHALL read the new phone tokens `phoneShadow` and `phonePressed` that hold the old values. (Changed by the spirit-board-phone-look spec, 2026-11-26: the Game_Phone now uses the kit look, Fredoka and no IM Fell; the tokens phoneShadow and phonePressed are removed.)
+4. THE HTML body background of `clients/spirit-board/index.html` SHALL equal the new `room` value `#1b1038`; the one of `clients/spirit-board/phone/index.html` SHALL stay `#07060a` and equal `phoneShadow`. (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone HTML body background is now #1b1038 (was #07060a).)
 5. THE page background SHALL keep a relative luminance of at most 0.05 (spirit-board-look Requirement 1.3).
 
 ### Requirement 2: Lobby
@@ -106,7 +106,7 @@ The checkpoint for this spec is that `.kiro/hooks/check.sh`, `npx tsc --noEmit` 
 
 User, 2026-11-25 ("i agree to your suggestion"):
 
-1. The phone gets the same look later, in a separate small spec. Not now.
+1. The phone gets the same look later, in a separate small spec. Not now. (Changed by the spirit-board-phone-look spec, 2026-11-26: done, in the spirit-board-phone-look spec.)
 2. Shorter rule lines 2 and 3 (Requirement 2.3).
 3. Won ghost opacity 0.6 -> 0.85.
 4. Keep the caramel board `#6b3d1c`; a lighter board pushes crack glow and Wood_Face over the flash limit.

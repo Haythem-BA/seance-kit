@@ -9,10 +9,10 @@ The Correctness Properties are covered by example tests, so no property-based te
 ## Tasks
 
 - [x] 1. Tokens and font
-  - In `games/spirit-board/theme.ts`, add the new tokens and change the values of design.md "Tokens" (including `nightShade`, `phoneShadow`, `phonePressed`), and add the three `fonts` entries. Change no other token.
-  - In `games/spirit-board/look/look.ts`, add `screenFontStack()`, add `--f-screen` to `themeVars()`, and make the two `PHONE_CSS` replacements.
-  - In `games/spirit-board/look/fonts.ts`, add `FONT_FILES.screen` and `loadScreenFont`; in `games/spirit-board/screen.ts`, call `loadScreenFont` instead of `loadThemeFonts`. The phone keeps `loadThemeFonts`.
-  - In `clients/spirit-board/index.html`, change the inline body background to `#1b1038`. The phone page keeps `#07060a` (`phoneShadow`).
+  - In `games/spirit-board/theme.ts`, add the new tokens and change the values of design.md "Tokens" (including `nightShade`, `phoneShadow`, `phonePressed`), and add the three `fonts` entries. Change no other token. (Changed by the spirit-board-phone-look spec, 2026-11-26: phoneShadow and phonePressed are removed again.)
+  - In `games/spirit-board/look/look.ts`, add `screenFontStack()`, add `--f-screen` to `themeVars()`, and make the two `PHONE_CSS` replacements. (Changed by the spirit-board-phone-look spec, 2026-11-26: these two PHONE_CSS replacements are removed.)
+  - In `games/spirit-board/look/fonts.ts`, add `FONT_FILES.screen` and `loadScreenFont`; in `games/spirit-board/screen.ts`, call `loadScreenFont` instead of `loadThemeFonts`. The phone keeps `loadThemeFonts`. (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone now loads Fredoka, not IM Fell.)
+  - In `clients/spirit-board/index.html`, change the inline body background to `#1b1038`. The phone page keeps `#07060a` (`phoneShadow`). (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone page body is now #1b1038.)
   - In the Fog contrast test, check `ghostWhite`, `ghostDim` and `moon` instead of `greyItalic` (design "Tokens").
   - Update the tests that pin old values (`look/look.test.ts`, `look/fonts.test.ts`, `tests/spirit-board-look-files.test.ts`, `look/flash-guard.test.ts` if it pins values). Do not loosen a contrast or flash limit; if one fails, stop and ask.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 6.3, 6.4, 6.6_

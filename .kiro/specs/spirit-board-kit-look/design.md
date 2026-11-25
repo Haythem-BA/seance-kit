@@ -29,7 +29,7 @@ Screen_Font: Fredoka variable, `clients/public/fonts/Fredoka-Variable.ttf` (alre
 | Board letters, Yes/No, names, buttons, corner texts, Won text | 600 |
 | Body text, rule lines, Wait_Hint | 500 |
 
-No italic (Fredoka has none), no uppercase, no wide letter-spacing. The phone keeps IM Fell.
+No italic (Fredoka has none), no uppercase, no wide letter-spacing. The phone keeps IM Fell. (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone now uses Fredoka too; no page uses IM Fell.)
 
 - `theme.ts` `fonts`: add `screen: "Fredoka"`, `screenFallback: ["Trebuchet MS"]`, `screenGeneric: "sans-serif"`. Keep `body`, `caps`, `fallback`, `generic`.
 - `look/look.ts`: add `screenFontStack()` = `"Fredoka", "Trebuchet MS", sans-serif`, built from `THEME.fonts`. `themeVars()` adds `--f-screen` = `screenFontStack()`.
@@ -59,8 +59,8 @@ No italic (Fredoka has none), no uppercase, no wide letter-spacing. The phone ke
 | `boardRim` | `#e8a94a` | Board rim line, divider, moon ornament, blank lines |
 | `ghostBlush` | `#ff9ab0` | cheeks of the Ghost_Figure |
 | `nightShade` | `#0a0618` | the Night_Shade fill |
-| `phoneShadow` | `#07060a` | phone only: old `room` value for `.spirit-glass` |
-| `phonePressed` | `#2a1a10` | phone only: old `wood` value for `button:active` |
+| `phoneShadow` | `#07060a` | phone only: old `room` value for `.spirit-glass` (Changed by the spirit-board-phone-look spec, 2026-11-26: the token phoneShadow is removed.) |
+| `phonePressed` | `#2a1a10` | phone only: old `wood` value for `button:active` (Changed by the spirit-board-phone-look spec, 2026-11-26: the token phonePressed is removed.) |
 
 ### Changed values (same token name)
 
@@ -95,9 +95,9 @@ No italic (Fredoka has none), no uppercase, no wide letter-spacing. The phone ke
 
 Not changed: `glow`, `flame*`, `heart`, `heartDull`, `heartGlow`, `danger`, `crack`, `crackGlow`, `woodFace`, `redEdge`, `frenzyTint`, `blackout`, `wickEmber`, `smoke`, `ghost`, `ghostEye`, `ghostGlow`, `ghostHalo`, `wonTextGlow`, `lobbyArtShade`, all `scare*`, all phone tokens.
 
-`PHONE_CSS`: in `.spirit-glass` replace `var(--c-room)` with `var(--c-phone-shadow)`; in `button:active` replace `var(--c-wood)` with `var(--c-phone-pressed)`. No phone pixel changes.
+`PHONE_CSS`: in `.spirit-glass` replace `var(--c-room)` with `var(--c-phone-shadow)`; in `button:active` replace `var(--c-wood)` with `var(--c-phone-pressed)`. No phone pixel changes. (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone look is replaced by the spirit-board-phone-look spec; phoneShadow and phonePressed are removed.)
 
-`clients/spirit-board/index.html`: inline body background `#07060a` → `#1b1038`. `clients/spirit-board/phone/index.html` keeps `#07060a` (it equals `phoneShadow`; the inline style wins over `PHONE_CSS`, so changing it would change the phone).
+`clients/spirit-board/index.html`: inline body background `#07060a` → `#1b1038`. `clients/spirit-board/phone/index.html` keeps `#07060a` (it equals `phoneShadow`; the inline style wins over `PHONE_CSS`, so changing it would change the phone). (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone HTML body colour is now #1b1038.)
 
 The Fog contrast test (`tests/spirit-board-look-files.test.ts`, text over the Fog at Frenzy) checks the new screen texts `ghostWhite`, `ghostDim` and `moon` instead of `greyItalic`: the new lobby draws empty seats in `ghostDim` (task 2), and `greyItalic` over the violet Fog is 4.26:1.
 
@@ -218,7 +218,7 @@ Flash_Guard dark effects with the new colours (limit 0.1): red-edge 0.026, heart
 ## Correctness Properties
 
 ### Property 1: The phone does not change
-Every Game_Phone style string (`PHONE_CSS` and the phone HTML) resolves to the same colours and fonts as before this spec.
+Every Game_Phone style string (`PHONE_CSS` and the phone HTML) resolves to the same colours and fonts as before this spec. (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone look now changes; see the spirit-board-phone-look spec.)
 **Validates: Requirements 1.3, 6.1**
 
 ### Property 2: Night_Shade stays under the flash limit
@@ -238,9 +238,9 @@ These are covered by fixed example tests (Testing Strategy). No property-based t
 
 ## Testing Strategy
 
-- `look/look.test.ts`: `SCREEN_CSS` has no `url(`, `@import` or colour literal; every `var(--c-…)` exists in `themeVars()`; `--f-screen` equals `screenFontStack()`; `PHONE_CSS` uses `--c-phone-shadow` and `--c-phone-pressed` and no longer `--c-room` / `--c-wood`.
+- `look/look.test.ts`: `SCREEN_CSS` has no `url(`, `@import` or colour literal; every `var(--c-…)` exists in `themeVars()`; `--f-screen` equals `screenFontStack()`; `PHONE_CSS` uses `--c-phone-shadow` and `--c-phone-pressed` and no longer `--c-room` / `--c-wood`. (Changed by the spirit-board-phone-look spec, 2026-11-26: PHONE_CSS no longer uses the phone-shadow and phone-pressed variables.)
 - `look/fonts.test.ts`: `FONT_FILES.screen`; `loadScreenFont` loads Fredoka with weight `"300 700"`.
-- `tests/spirit-board-look-files.test.ts` and `tests/spirit-board-files.test.ts`: page background luminance ≤ 0.05 with the new `room`; screen HTML body background equals `room`, phone HTML equals `phoneShadow`; Fog contrast with the new texts; `darkLetter` on `wood` ≥ 3:1; `roomLost` darker than `room`. Update the pinned old values.
+- `tests/spirit-board-look-files.test.ts` and `tests/spirit-board-files.test.ts`: page background luminance ≤ 0.05 with the new `room`; screen HTML body background equals `room`, phone HTML equals `phoneShadow`; Fog contrast with the new texts; `darkLetter` on `wood` ≥ 3:1; `roomLost` darker than `room`. Update the pinned old values. (Changed by the spirit-board-phone-look spec, 2026-11-26: the phone HTML body now equals phoneBg #1b1038.)
 - `look/flash-guard.test.ts`: all existing tests pass with the new colours; new test for Property 2 at i = 0, 0.5, 1.
 - `screen/screen-frame.test.ts`: `"stars"` in Playing and Won parts, not in Lobby, Lost or scare; `nightShade` = `NIGHT_SHADE_MAX × drawnI`; `stars.opacity` as designed.
 - `screen/draw/draw-room.test.ts`: with `stars`, 24 `arc` fills in `dust` at the same places on two calls (Property 3); with `nightShade`, one full-window fill after the stars and before the Fog.
