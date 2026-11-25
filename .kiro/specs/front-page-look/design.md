@@ -100,9 +100,9 @@ export function renderReadySteps(doc: Document): HTMLElement;
 DOM and inline styles (set with `element.style.cssText`):
 
 - `div.ready-steps`: `width: 100%; max-width: 360px; margin: 0 auto 16px; font: inherit; color: inherit; text-align: left; box-sizing: border-box`.
-- `p` (lead): text READY_LEAD, `margin: 0 0 10px; font-weight: 700; font-size: 1.15em; text-align: center`.
+- `p` (lead): text READY_LEAD, `margin: 0 0 10px; font-weight: 700; font-size: 1.15em; text-align: center`. (Changed by the phone-kit-look spec, 2026-11-26: `margin: 0 0 12px`, `font-size: 1.5em`.)
 - `ul`: `list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px`.
-- `li`: `display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, currentColor 10%, transparent); overflow-wrap: anywhere; min-width: 0`.
+- `li`: `display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, currentColor 10%, transparent); overflow-wrap: anywhere; min-width: 0`. (Changed by the phone-kit-look spec, 2026-11-26: `gap: 12px; padding: 12px 14px; border-radius: 16px`.)
 - icon `span[aria-hidden=true]`: `flex: none; font-size: 1.5em; line-height: 1`.
 - text wrapper `span`: `display: flex; flex-direction: column; min-width: 0`; inside `b` (title) and `span` (detail, `opacity: 0.8; font-size: 0.85em`).
 

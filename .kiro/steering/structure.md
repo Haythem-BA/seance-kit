@@ -13,7 +13,8 @@ kit/                 the reusable kit, shared by server, screen and phone
   sync/              message types, fixed-rate send loop, delay measurement
   inputs/            phone inputs: tilt, shake, tap, vote
   outputs/           phone outputs: sound, screen flash, tap haptics
-  look/              colour maths (contrast, luminance, red measure); imports nothing
+  look/              colour maths (contrast, luminance, red measure) and the shared
+                     phone CSS (phone-kit.ts); imports nothing
   phantoms/          fake phones for solo mode and tests
   game-spec/         the game spec format and the checker for it
 clients/
