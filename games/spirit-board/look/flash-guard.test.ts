@@ -36,7 +36,7 @@ import { beatTimesArb, boxSetArb, drawnIPathArb, levelPairArb, phoneRunArb, scre
 import type { PhoneRun } from "../test-arbitraries.ts";
 import { initialFrameState, stepFrame } from "../screen/screen-frame.ts";
 import { THEME } from "../theme.ts";
-import { BOARD_LIGHT_OPACITY, FOG_OPACITY_FRENZY } from "./motion.ts";
+import { BOARD_LIGHT_OPACITY, FOG_OPACITY_FRENZY, NIGHT_SHADE_MAX } from "./motion.ts";
 import type { Ctx2D } from "../screen/draw/draw-candle.ts";
 import { drawRedEdge } from "../screen/draw/draw-effects.ts";
 import type { SceneFrame } from "../screen/screen-frame.ts";
@@ -897,6 +897,18 @@ describe("the Ghost_Figure halo pulse (4.7, 13.2)", () => {
         const span = lum.slice(i, i + n + 1);
         expect(Math.max(...span) - Math.min(...span), `span from ${i * STEP} ms`).toBeLessThan(FLASH_MIN_CHANGE);
       }
+    }
+  });
+});
+
+describe("Property 2: Night_Shade stays under the flash limit (4.6, 6.3)", () => {
+  it("at Drawn_Intensity 0, 0.5 and 1 the room under the Night_Shade changes Relative_Luminance by less than FLASH_MIN_CHANGE", () => {
+    const room = parseHex(THEME.colours.room);
+    const shade = parseHex(THEME.colours.nightShade);
+    const base = relLum(room);
+    for (const i of [0, 0.5, 1]) {
+      const shaded = relLum(over(shade, NIGHT_SHADE_MAX * i, room));
+      expect(Math.abs(shaded - base), `at Drawn_Intensity ${i}`).toBeLessThan(FLASH_MIN_CHANGE);
     }
   });
 });

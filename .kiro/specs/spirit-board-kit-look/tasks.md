@@ -31,7 +31,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update the tests that pin these values.
   - _Requirements: 4.1, 4.2, 4.3, 6.2_
 
-- [ ] 4. Room_Stars and Night_Shade
+- [x] 4. Room_Stars and Night_Shade
   - Export `hash01` from `games/spirit-board/look/motion-paths.ts` and add the constants of design section 4 to `games/spirit-board/look/motion.ts`.
   - In `games/spirit-board/screen/screen-frame.ts`, add the `"stars"` part to the Playing and Won parts and the `stars` and `nightShade` fields (design section 4).
   - In `games/spirit-board/screen/draw/draw-room.ts`, draw the Room_Stars and the Night_Shade in the order of design section 4. Change nothing else in the order.

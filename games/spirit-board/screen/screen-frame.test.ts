@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EASE_SNAP_TOLERANCE, wrap01 } from "../look/blend.ts";
 import { loopLengths } from "../look/motion-paths.ts";
 import { CANDLE_FLICKER_MS, MAX_FRAME_MS, WRONG_FLASH_MS } from "../constants.ts";
-import { INTENSITY_EASE_MS } from "../look/motion.ts";
+import { INTENSITY_EASE_MS, NIGHT_SHADE_MAX, NIGHT_STAR_FADE } from "../look/motion.ts";
 import { LOST_TEXT, WON_TEXT_PREFIX } from "./screen-fx.ts";
 import { THEME } from "../theme.ts";
 import type { HostView } from "../host/round-host.ts";
@@ -359,5 +359,41 @@ describe("long frame gaps", () => {
       ),
       { numRuns: 100 },
     );
+  });
+});
+
+describe("Room_Stars and Night_Shade (4.4, 4.5, 4.6, 4.7)", () => {
+  it("has the stars part in Playing and Won, and not in the Lobby, Lost or the jump scare (4.4)", () => {
+    expect(scenePartsFor("playing", false).has("stars")).toBe(true);
+    expect(scenePartsFor("won", false).has("stars")).toBe(true);
+    expect(scenePartsFor("lobby", false).has("stars")).toBe(false);
+    expect(scenePartsFor("lost", false).has("stars")).toBe(false);
+    expect(scenePartsFor("lost", true).has("stars")).toBe(false);
+  });
+
+  it("at Drawn_Intensity 0 the stars are at full opacity and there is no Night_Shade (4.5, 4.6)", () => {
+    const out = stepFrame(initialFrameState(), input(0, playing(round(0))));
+    expect(out.scene.drawnI).toBe(0);
+    expect(out.scene.stars).toEqual({ opacity: 1 });
+    expect(out.scene.nightShade).toBeUndefined();
+  });
+
+  it("at Drawn_Intensity 1 the Night_Shade is NIGHT_SHADE_MAX and the stars fade by NIGHT_STAR_FADE (4.5, 4.6)", () => {
+    const s = round(0);
+    const hot: RoundState = { ...s, spelled: s.name.slice(0, s.name.length - 1) };
+    const out = stepFrame(initialFrameState(), input(0, playing(hot)));
+    expect(out.scene.drawnI).toBe(1);
+    expect(out.scene.nightShade).toBe(NIGHT_SHADE_MAX);
+    expect(out.scene.stars?.opacity).toBeCloseTo(1 - NIGHT_STAR_FADE, 9);
+  });
+
+  it("between the two, the Night_Shade is NIGHT_SHADE_MAX × drawnI and the stars fade with drawnI (4.5, 4.6)", () => {
+    const s = round(0);
+    const hot: RoundState = { ...s, spelled: s.name.slice(0, s.name.length - 1) };
+    const st = stepFrame(initialFrameState(), input(0, playing(s))).state;
+    const mid = stepFrame(st, input(50, playing(hot)));
+    expect(mid.scene.drawnI).toBeCloseTo(50 / INTENSITY_EASE_MS, 9);
+    expect(mid.scene.nightShade).toBeCloseTo(NIGHT_SHADE_MAX * mid.scene.drawnI, 9);
+    expect(mid.scene.stars?.opacity).toBeCloseTo(1 - NIGHT_STAR_FADE * mid.scene.drawnI, 9);
   });
 });

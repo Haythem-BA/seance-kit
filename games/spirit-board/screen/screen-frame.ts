@@ -55,6 +55,8 @@ import {
   HEART_SOUND_LEVEL_CALM,
   HEART_SOUND_LEVEL_FRENZY,
   INTENSITY_EASE_MS,
+  NIGHT_SHADE_MAX,
+  NIGHT_STAR_FADE,
   WOOD_FACE_LOOP_MS,
 } from "../look/motion.ts";
 import { lobbyCandlePlace, sceneLayout, CANDLE_DISH_H, HEART_REST_H, HEART_REST_W, WAX_FULL_H, WAX_STUB_H, WICK_H } from "./scene-layout.ts";
@@ -80,7 +82,7 @@ export type ShellInfo = {
 };
 
 export type ScenePart =
-  | "room" | "fog" | "dust" | "lobby-art" | "lobby-candle" | "board" | "letters" | "planchette" | "heart"
+  | "room" | "fog" | "dust" | "stars" | "lobby-art" | "lobby-candle" | "board" | "letters" | "planchette" | "heart"
   | "candle" | "cost-text" | "cracks" | "wood-face" | "red-edge" | "blackout" | "ghost"
   | "won-text" | "ghost-name" | "lost-text" | "wick-ember" | "lost-smoke" | "scare";
 
@@ -153,6 +155,10 @@ export type SceneFrame = {
   room?: { colour: string };
   fog?: { offset: number; opacity: number };
   dust?: readonly { x: number; y: number; alpha: number }[];
+  // Room_Stars (Playing and Won): `opacity` multiplies each star's alpha; it falls as the Night_Shade grows.
+  stars?: { opacity: number };
+  // Night_Shade (Playing and Won): the opacity of the shade over the whole window, from Drawn_Intensity.
+  nightShade?: number;
   lobbyArt?: true; // the Lobby_Art: drawn behind the Lobby_Candle and the Fog (Lobby only)
   lobbyCandle?: CandleLook & { base: { x: number; y: number }; scale: number };
   board?: { box: Box; colour: string; ornament: string; shade?: string }; // `ornament`: moon and divider colour
@@ -218,11 +224,11 @@ export type FrameOut = {
 
 const LOBBY_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>(["room", "fog", "dust", "lobby-art"]);
 const PLAYING_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
-  "room", "fog", "dust", "board", "letters", "planchette", "heart", "candle", "cost-text", "cracks",
+  "room", "fog", "dust", "stars", "board", "letters", "planchette", "heart", "candle", "cost-text", "cracks",
   "wood-face", "red-edge", "blackout",
 ]);
 const WON_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>([
-  "room", "fog", "dust", "board", "letters", "heart", "candle", "cracks", "wood-face",
+  "room", "fog", "dust", "stars", "board", "letters", "heart", "candle", "cracks", "wood-face",
   "ghost", "won-text", "ghost-name",
 ]);
 const SCARE_PARTS: ReadonlySet<ScenePart> = new Set<ScenePart>(["scare"]);
@@ -523,6 +529,11 @@ export function stepFrame(prev: FrameState, input: FrameInput): FrameOut {
     const k = layout.scale;
     // The motes cross the whole window height, from the bottom edge to the top edge.
     scene.dust = dustMotes(now, k > 0 ? layout.win.h / k : undefined).map((m) => ({ x: m.x * layout.win.w, y: layout.win.h - m.y * k, alpha: m.alpha }));
+  }
+  // Room_Stars and Night_Shade: the shade grows with Drawn_Intensity, and the stars fade under it.
+  if (parts.has("stars")) {
+    scene.stars = { opacity: 1 - NIGHT_STAR_FADE * drawnI };
+    if (drawnI > 0) scene.nightShade = NIGHT_SHADE_MAX * drawnI;
   }
   if (parts.has("lobby-art")) scene.lobbyArt = true;
   if (parts.has("lobby-candle")) {

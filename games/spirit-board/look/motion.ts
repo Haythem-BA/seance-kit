@@ -108,6 +108,15 @@ export const DUST_RISE = 90;
 export const DUST_LIFE_MS = 9000;
 export const DUST_OPACITY = 0.5; // design
 
+// Room_Stars and Night_Shade (spirit-board-kit-look section 4)
+export const STAR_COUNT = 24;
+export const STAR_R_MIN = 1.2; // Scene_Units, the smallest star radius
+export const STAR_R_SPAN = 1.8; // Scene_Units added to STAR_R_MIN, so radii run from 1.2 to 3
+export const STAR_ALPHA_MIN = 0.35;
+export const STAR_ALPHA_SPAN = 0.35; // alphas run from 0.35 to 0.7 before the star opacity
+export const NIGHT_SHADE_MAX = 0.5; // the Night_Shade opacity at Drawn_Intensity 1
+export const NIGHT_STAR_FADE = 0.7; // the stars fade by this share at Drawn_Intensity 1
+
 // Heart and Red_Edge_Pulse
 export const HEART_PEAK_SCALE_CALM = 1.2;
 export const HEART_PEAK_SCALE_FRENZY = 1.35;

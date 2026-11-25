@@ -15,7 +15,8 @@ import {
   WAX_FULL_H,
   WICK_H,
 } from "../scene-layout.ts";
-import { FOG_BANDS, FOG_PATCH_OPACITY_SHARE, FRENZY_TINT_MAX } from "../../look/motion.ts";
+import { FOG_BANDS, FOG_PATCH_OPACITY_SHARE, FRENZY_TINT_MAX, STAR_ALPHA_MIN, STAR_ALPHA_SPAN, STAR_COUNT, STAR_R_MIN, STAR_R_SPAN } from "../../look/motion.ts";
+import { hash01 } from "../../look/motion-paths.ts";
 import type { SceneFrame } from "../screen-frame.ts";
 import { THEME } from "../../theme.ts";
 
@@ -43,6 +44,37 @@ function drawLight(ctx: Ctx2D, cx: number, cy: number, radius: number, opacity: 
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/**
+ * The Room_Stars: STAR_COUNT dots in `dust` colour. Each star's place, radius and alpha come from
+ * `hash01` on its index, so the same window size gives the same stars on every frame. No clock.
+ */
+function drawStars(ctx: Ctx2D, scene: SceneFrame, stars: NonNullable<SceneFrame["stars"]>): void {
+  const { w, h } = scene.layout.win;
+  const k = scene.layout.scale;
+  if (!(w > 0) || !(h > 0) || !(k > 0)) return;
+  ctx.save();
+  for (let i = 0; i < STAR_COUNT; i++) {
+    const a = clamp01((STAR_ALPHA_MIN + hash01(i, 4) * STAR_ALPHA_SPAN) * stars.opacity);
+    if (a <= 0) continue;
+    ctx.fillStyle = withAlpha(THEME.colours.dust, a);
+    ctx.beginPath();
+    ctx.arc(hash01(i, 1) * w, hash01(i, 2) * h, (STAR_R_MIN + hash01(i, 3) * STAR_R_SPAN) * k, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The Night_Shade: the whole window filled in `nightShade` at the given opacity. */
+function drawNightShade(ctx: Ctx2D, scene: SceneFrame, opacity: number): void {
+  const { w, h } = scene.layout.win;
+  const a = clamp01(opacity);
+  if (a <= 0 || !(w > 0) || !(h > 0)) return;
+  ctx.save();
+  ctx.fillStyle = withAlpha(THEME.colours.nightShade, a);
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
 }
 
 /** The Fog: two soft elliptic patches at different heights that drift sideways in opposite ways. */
@@ -142,6 +174,9 @@ export function drawRoom(ctx: RoomCtx, scene: SceneFrame, art?: ArtImage): void 
     ctx.fillStyle = THEME.colours.lobbyArtShade;
     ctx.fillRect(0, 0, w, h);
   }
+  // Room_Stars, then the Night_Shade over them (design section 4). Both sit under the Frenzy_Tint and the rest.
+  if (scene.stars !== undefined) drawStars(ctx, scene, scene.stars);
+  if (scene.nightShade !== undefined) drawNightShade(ctx, scene, scene.nightShade);
   // Frenzy_Tint: a function of the Drawn_Intensity only, so it never pulses.
   if (scene.room !== undefined && scene.drawnI > 0) {
     ctx.fillStyle = withAlpha(THEME.colours.frenzyTint, blend(0, FRENZY_TINT_MAX, scene.drawnI));

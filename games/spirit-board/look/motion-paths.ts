@@ -119,7 +119,7 @@ export type Cycles = {
 export const DUST_RADIUS_MAX = 3;
 
 /** A deterministic number in [0, 1) from two whole numbers (no random source). */
-function hash01(a: number, b: number): number {
+export function hash01(a: number, b: number): number {
   let h = Math.imul(a | 0, 0x9e3779b1) ^ Math.imul(b | 0, 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
