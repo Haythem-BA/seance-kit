@@ -43,13 +43,13 @@ export function createRoundView(parts: RoundViewParts): RoundView {
   };
 
   const cornerTitle = el("div", "corner-title", ROUND_TITLE_TEXT);
-  cornerTitle.style.fontFamily = "var(--f-caps)";
-  cornerTitle.style.color = "var(--c-gold)";
+  cornerTitle.style.fontFamily = "var(--f-screen)";
+  cornerTitle.style.color = "var(--c-ghost-white)";
   cornerTitle.style.textAlign = "left";
 
   const cornerRoom = el("div", "corner-room");
-  cornerRoom.style.fontFamily = "var(--f-caps)";
-  cornerRoom.style.color = "var(--c-gold)";
+  cornerRoom.style.fontFamily = "var(--f-screen)";
+  cornerRoom.style.color = "var(--c-moon)";
   cornerRoom.style.textAlign = "right";
 
   const statusLine = el("div", "round-status");
@@ -59,7 +59,7 @@ export function createRoundView(parts: RoundViewParts): RoundView {
   statusLine.style.display = "flex";
   statusLine.style.flexDirection = "column";
   statusLine.style.justifyContent = "flex-end";
-  statusLine.style.color = "var(--c-cream)";
+  statusLine.style.color = "var(--c-ghost-dim)";
 
   const playAgain = el("button", "play-again", PLAY_AGAIN_LABEL);
   playAgain.type = "button";

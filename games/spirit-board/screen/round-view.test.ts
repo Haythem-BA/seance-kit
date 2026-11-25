@@ -61,6 +61,16 @@ describe("Round_Screen DOM (round-view.ts)", () => {
     expect(t.find("round-status").style.top).toBe(`${layout.status.y}px`);
   });
 
+  it("3.1: the corners use the Screen_Font, the Corner_Title in ghostWhite, the Corner_Room in moon, the status in ghostDim", () => {
+    const t = setup();
+    t.view.update(round({ status: "A warning" }), layout);
+    expect(t.find("corner-title").style.fontFamily).toBe("var(--f-screen)");
+    expect(t.find("corner-title").style.color).toBe("var(--c-ghost-white)");
+    expect(t.find("corner-room").style.fontFamily).toBe("var(--f-screen)");
+    expect(t.find("corner-room").style.color).toBe("var(--c-moon)");
+    expect(t.find("round-status").style.color).toBe("var(--c-ghost-dim)");
+  });
+
   it("5.2, 13.6: the corner and \"Play again\" font sizes equal layout.text", () => {
     const t = setup();
     t.view.update(round(), layout);

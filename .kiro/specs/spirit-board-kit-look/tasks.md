@@ -17,7 +17,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update the tests that pin old values (`look/look.test.ts`, `look/fonts.test.ts`, `tests/spirit-board-look-files.test.ts`, `look/flash-guard.test.ts` if it pins values). Do not loosen a contrast or flash limit; if one fails, stop and ask.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 6.3, 6.4, 6.6_
 
-- [ ] 2. Lobby and round CSS
+- [x] 2. Lobby and round CSS
   - Copy `.kiro/specs/spirit-board-kit-look/screen-css-v2.css` into `SCREEN_CSS` in `games/spirit-board/look/look.ts` with the changes of design section 1. Keep the old rules listed there.
   - In `games/spirit-board/screen/lobby-view.ts`, change rule lines 2 and 3, remove the inline font and colour styles named in design section 1, pass the caption colours, and add the Wait_Hint (`WAIT_HINT_TEXT`, hidden when a human Player has joined).
   - In `games/spirit-board/screen/round-view.ts`, set the corner fonts and colours and the status line colour.

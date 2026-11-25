@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLobbyView, GUIDES_HINT_TEXT, GUIDES_LABEL_TEXT, JOIN_FAILED_MESSAGE, SEAT_LABEL_TEXT, SERVER_FULL_MESSAGE } from "./lobby-view.ts";
+import { createLobbyView, GUIDES_HINT_TEXT, GUIDES_LABEL_TEXT, JOIN_FAILED_MESSAGE, SEAT_LABEL_TEXT, SERVER_FULL_MESSAGE, WAIT_HINT_TEXT } from "./lobby-view.ts";
 import type { LobbyData } from "./lobby-view.ts";
 
 type Listener = () => void;
@@ -160,8 +160,9 @@ describe("Lobby_Screen DOM", () => {
     expect(block.children[0]!.has("guides-label")).toBe(true);
     expect(block.children[1]!.has("guides-row")).toBe(true);
     expect(block.children[block.children.length - 1]!.has("guides-hint")).toBe(true);
-    expect(block.children[0]!.style.fontFamily).toBe("var(--f-body)");
-    expect(block.children[0]!.style.color).toBe("var(--c-gold)");
+    expect(block.children[0]!.style.fontFamily).toBeUndefined();
+    expect(block.children[0]!.style.color).toBe("var(--c-moon)");
+    expect(block.children[block.children.length - 1]!.style.color).toBe("var(--c-ghost-dim)");
   });
 
   it("the Seat_Mode block has the label 'Fewer than 4 players?' above the unchanged row (1.7)", () => {
@@ -321,14 +322,34 @@ describe("Lobby_Screen DOM", () => {
     const qrIndex = children.findIndex((c) => c.has("qr-card"));
     expect(ruleLines.map((c) => c.textContent)).toEqual([
       "One of you reads the signs aloud.",
-      "Another moves the pointer from what is said.",
-      "Spell the ghost's name before the candle dies.",
+      "Another listens and moves the pointer.",
+      "Together, spell the ghost's name.",
     ]);
     expect(ruleLines.every((c) => c.tag === "p" && !c.has("task"))).toBe(true);
+    expect(ruleLines.every((c) => c.style.color === undefined && c.style.fontSize === undefined && c.style.fontFamily === undefined)).toBe(true);
     expect(children.indexOf(ruleLines[0]!)).toBe(taskIndex + 1);
     expect(children.indexOf(ruleLines[1]!)).toBe(taskIndex + 2);
     expect(children.indexOf(ruleLines[2]!)).toBe(taskIndex + 3);
     expect(qrIndex).toBeGreaterThan(children.indexOf(ruleLines[2]!));
     expect(t.find("task")).toHaveLength(1);
+  });
+
+  it("the Wait_Hint shows with no human Player and is hidden with one or more, in the place of the choice rows (2.9)", () => {
+    const t = setup();
+    t.view.update(data({ humans: 0 }));
+    const hint = t.find("wait-hint")[0]!;
+    expect(hint.textContent).toBe(WAIT_HINT_TEXT);
+    expect(hint.textContent).toBe("Waiting for players…");
+    expect(hint.hidden).toBe(false);
+    expect(t.find("reserved-row")[0]!.hidden).toBe(false);
+    expect(t.find("seat-block")[0]!.hidden).toBe(false);
+    const middle = t.find("lobby-middle")[0]!;
+    expect(middle.children.indexOf(hint)).toBeLessThan(middle.children.indexOf(t.find("reserved-row")[0]!));
+    t.view.update(data({ humans: 1 }));
+    expect(hint.hidden).toBe(true);
+    expect(t.find("reserved-row")[0]!.hidden).toBe(false);
+    expect(t.find("seat-block")[0]!.hidden).toBe(false);
+    t.view.update(data({ humans: 4 }));
+    expect(hint.hidden).toBe(true);
   });
 });

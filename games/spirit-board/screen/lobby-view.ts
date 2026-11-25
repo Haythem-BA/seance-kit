@@ -8,9 +8,10 @@ export const LOBBY_TITLE_TEXT = "Spirit Board";
 export const LOBBY_TASK_TEXT = "A spirit is here. Find its name before the candle dies.";
 export const RULE_LINE_TEXTS = [
   "One of you reads the signs aloud.",
-  "Another moves the pointer from what is said.",
-  "Spell the ghost's name before the candle dies.",
+  "Another listens and moves the pointer.",
+  "Together, spell the ghost's name.",
 ] as const;
+export const WAIT_HINT_TEXT = "Waiting for players…";
 export const GUIDES_LABEL_TEXT = "Who moves the planchette?";
 export const GUIDES_HINT_TEXT = "More hands: they must tilt together.";
 export const SEAT_LABEL_TEXT = "Fewer than 4 players?";
@@ -97,12 +98,11 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
     };
   };
 
-  // A small caption or hint above or below an option row. Font and colour come from the Theme variables.
+  // A small caption or hint above or below an option row. The colour is passed in (a Theme variable);
+  // the font and size come from the CSS class.
   const caption = (className: string, text: string, colour: string): HTMLElement => {
     const p = el("p", className, text);
     p.style.color = colour;
-    p.style.fontFamily = "var(--f-body)";
-    p.style.fontSize = "clamp(0.8rem, 1vw, 1rem)";
     p.style.margin = "0";
     return p;
   };
@@ -110,12 +110,8 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   // ---- left column ----
   const title = el("h1", "title", LOBBY_TITLE_TEXT);
   const task = el("p", "task", LOBBY_TASK_TEXT);
-  // Same font family and size as `.task` in look.ts: the family is inherited there, so it is set here to the same var.
   const ruleLines = RULE_LINE_TEXTS.map((text) => {
     const p = el("p", "rule-line", text);
-    p.style.color = "var(--c-gold)";
-    p.style.fontFamily = "var(--f-body)";
-    p.style.fontSize = "clamp(1rem, 1.25vw, 1.5rem)";
     p.style.margin = "0";
     return p;
   });
@@ -146,9 +142,9 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   const guidesBlock = el("div", "guides-block");
   guidesBlock.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px";
   guidesBlock.append(
-    caption("guides-label", GUIDES_LABEL_TEXT, "var(--c-gold)"),
+    caption("guides-label", GUIDES_LABEL_TEXT, "var(--c-moon)"),
     guidesRow.row,
-    caption("guides-hint", GUIDES_HINT_TEXT, "var(--c-cream)"),
+    caption("guides-hint", GUIDES_HINT_TEXT, "var(--c-ghost-dim)"),
   );
   reserved.append(guidesBlock);
   const seatRow = optionRow<M>(
@@ -157,7 +153,12 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   );
   const seatBlock = el("div", "seat-block");
   seatBlock.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px";
-  seatBlock.append(caption("seat-label", SEAT_LABEL_TEXT, "var(--c-gold)"), seatRow.row);
+  seatBlock.append(caption("seat-label", SEAT_LABEL_TEXT, "var(--c-moon)"), seatRow.row);
+
+  // Shown while no human Player has joined, in the place of the two choice rows (which are hidden then).
+  const waitHint = el("p", "wait-hint", WAIT_HINT_TEXT);
+  waitHint.style.margin = "0";
+  waitHint.hidden = true;
 
   const startBtn = el("button", "start", START_LABEL);
   startBtn.type = "button";
@@ -167,7 +168,7 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
   serverFull.hidden = true;
   joinFailed.hidden = true;
   const middle = el("div", "lobby-middle");
-  middle.append(seatList, reserved, seatBlock, startBtn, serverFull, joinFailed);
+  middle.append(seatList, waitHint, reserved, seatBlock, startBtn, serverFull, joinFailed);
 
   // ---- right column: empty, the scene canvas draws the Lobby_Candle here ----
   const right = el("div", "lobby-right");
@@ -247,6 +248,9 @@ export function createLobbyView<M extends string>(parts: LobbyViewParts<M>): Lob
         guidesBlock.style.visibility = lobby.showGuidesChoice ? "visible" : "hidden";
       }
       if (changed("humans", lobby.humans)) {
+        // No human Player yet: the Wait_Hint shows over the gap of the two choice rows, which keep their space
+        // (spirit-board-look 6.12), so the panel does not jump when the first human joins.
+        waitHint.hidden = lobby.humans !== 0;
         // A Guides choice above the Human_Players count is disabled. A higher selection falls back to the
         // highest enabled choice (Requirements 1.8, 1.9). With no enabled choice, the selection stays as it is.
         const counts = guideOptions.map((o) => o.count);

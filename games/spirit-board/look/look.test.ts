@@ -53,9 +53,12 @@ describe("look (1.3)", () => {
 describe("Theme variables (1.1, 1.3, 1.4)", () => {
   it("every var(--…) in SCREEN_CSS has an entry in themeVars()", () => {
     const vars = themeVars();
+    // --option-row-h is a size declared in SCREEN_CSS's own :root, not a Theme value.
+    const declared = [...SCREEN_CSS.matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1] ?? "");
+    expect(declared).toEqual(["--option-row-h"]);
     const used = [...SCREEN_CSS.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] ?? "");
     expect(used.length).toBeGreaterThan(0);
-    for (const name of used) expect(Object.keys(vars), name).toContain(name);
+    for (const name of used) expect([...Object.keys(vars), ...declared], name).toContain(name);
   });
 
   it("every var(--…) in PHONE_CSS has an entry in themeVars() (17.1)", () => {
@@ -103,11 +106,11 @@ describe("Theme variables (1.1, 1.3, 1.4)", () => {
     expect(vars["--m-pulse-ms"]).toBe("300ms");
   });
 
-  it("6.9, 6.10: controls have a dark fill, a gold border, a focus outline and a dimmed disabled look with no glow", () => {
-    expect(SCREEN_CSS).toMatch(/button[^{]*\{[^}]*background: var\(--c-control-fill\)[^}]*\}/);
-    expect(SCREEN_CSS).toMatch(/button[^{]*\{[^}]*border: 1px solid var\(--c-control-border\)/);
-    expect(SCREEN_CSS).toMatch(/:focus-visible[^{]*\{[^}]*outline: 2px solid var\(--c-gold-bright\)/);
-    expect(SCREEN_CSS).toMatch(/:disabled[^{]*\{[^}]*opacity: var\(--m-disabled\)[^}]*box-shadow: none/);
+  it("6.9, 6.10: controls have a pill fill, a pill border, a slime focus ring and a dimmed disabled look", () => {
+    expect(SCREEN_CSS).toMatch(/button, input, select \{[^}]*background: var\(--c-tile-foot\)[^}]*\}/);
+    expect(SCREEN_CSS).toMatch(/button, input, select \{[^}]*border: 2px solid var\(--c-pill-line\)/);
+    expect(SCREEN_CSS).toMatch(/button:focus-visible[^{]*\{[^}]*outline: 3px solid var\(--c-slime\)/);
+    expect(SCREEN_CSS).toMatch(/button:disabled[^{]*\{[^}]*opacity: var\(--m-disabled\)/);
   });
   it("17.4: the join error text uses --c-danger-text, not --c-danger", () => {
     const m = /\.join-message p \{([^}]*)\}/.exec(PHONE_CSS);
@@ -128,29 +131,34 @@ describe("Lobby style (6.1, 6.5, 6.12)", () => {
     // The classes that createLobbyView gives its elements (games/ may not read files, so the list is written out).
     const classes = [
       "lobby", "lobby-left", "lobby-middle", "lobby-right", "title", "task", "qr-card", "qr-scan", "qr-canvas",
-      "qr-label", "qr-code", "join-url", "warnings", "warning", "status-line", "status-text", "retry",
-      "seat-rows", "seat-row", "seat-candle", "lit", "dim", "out", "seat-slot", "seat-name", "empty",
+      "qr-label", "qr-code", "join-url", "warnings", "warning", "status-line",
+      "seat-rows", "seat-row", "seat-candle", "dim", "out", "seat-slot", "seat-name", "empty",
       "phantom-mark", "seat-status", "reserved-row", "option-row", "option", "start", "server-full", "join-failed",
+      "wait-hint", "guides-label", "guides-hint", "seat-label", "guides-row",
     ];
     for (const c of classes) expect(SCREEN_CSS, c).toContain(`.${c}`);
     expect(SCREEN_CSS).toMatch(/--option-row-h:\s*\d+px/);
   });
 
-  it("the Lobby_Art panel (.lobby-left) takes its background from the overlayBg Theme variable, with no literal (2.6)", () => {
-    const m = /\.lobby-left \{([^}]*)\}/.exec(SCREEN_CSS);
+  it("the Lobby panels take their fill from tilePanel, with no literal and no picture (2.1)", () => {
+    const m = /\.lobby-left, \.lobby-middle \{([^}]*)\}/.exec(SCREEN_CSS);
     expect(m).not.toBeNull();
-    expect(m![1]).toContain("background: var(--c-overlay-bg)");
-    expect(m![1]).toContain("border-radius: 18px");
-    expect(m![1]).toContain("padding: 16px 18px");
-    expect(themeVars()["--c-overlay-bg"]).toBe(THEME.colours.overlayBg);
+    expect(m![1]).toContain("background: var(--c-tile-panel)");
+    expect(m![1]).toContain("border-radius: 20px");
+    expect(m![1]).toContain("var(--c-tile-line)");
+    expect(themeVars()["--c-tile-panel"]).toBe(THEME.colours.tilePanel);
     expect(SCREEN_CSS).not.toMatch(/url\(|@import/);
     expect(SCREEN_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
   });
 
-  it("the Lobby warnings are muted, not red (6.18)", () => {
+  it("the Wait_Hint and the lobby warnings are ghostDim, not red (2.9, 3.2)", () => {
+    const hint = /\.wait-hint \{([^}]*)\}/.exec(SCREEN_CSS);
+    expect(hint).not.toBeNull();
+    expect(hint![1]).toContain("color: var(--c-ghost-dim)");
+    expect(hint![1]).toContain("font-weight: 500");
     const m = /\.warning, \.server-full, \.join-failed \{([^}]*)\}/.exec(SCREEN_CSS);
     expect(m).not.toBeNull();
-    expect(m![1]).toContain("var(--c-muted)");
+    expect(m![1]).toContain("var(--c-ghost-dim)");
     expect(m![1]).not.toContain("--c-danger");
   });
 });
