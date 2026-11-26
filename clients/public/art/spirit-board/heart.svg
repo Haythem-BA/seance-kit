@@ -1,0 +1,15 @@
+<svg width="206" height="185" viewBox="0 0 206 185" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="final/heart">
+<g id="heart">
+<path id="Vector" d="M101 39C82 7.99999 45 5.99999 22 27C-2.00003 49 3.99997 84 22 109C41 136 74 160 101 179C128 160 161 136 180 109C198 84 204 49 180 27C157 5.99999 120 7.99999 101 39Z" fill="#F25C6E" stroke-width="7" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_2" d="M169 23C184 45 184 71 171 96C156 124 128 149 101 172C128 154 158 132 177 106C193 84 199 52 178 30C175 27 172 25 169 23Z" fill="#CE3E5B"/>
+<path id="Vector_3" d="M30 47C37 32 54 26 67 31C73 34 74 40 68 43C55 42 45 47 40 58C36 66 25 61 30 47Z" fill="#FFF2DC"/>
+<path id="Vector_4" d="M26 72.9999C27 68.9999 31 67.9999 34 70.9999C37 74.9999 38 80.9999 35 83.9999C31 87.9999 24 79.9999 26 72.9999Z" fill="#FFF2DC"/>
+</g>
+<g id="sparkles">
+<path id="Vector_5" d="M192 4L195 11L202 14L195 17L192 24L189 17L182 14L189 11L192 4Z" fill="#FFF2DC" stroke-width="2.5" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_6" d="M13 125L16 131L22 134L16 137L13 143L10 137L4 134L10 131L13 125Z" fill="#FFF2DC" stroke-width="2.5" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_7" d="M185 139L190 143M173 149L175 155M8 15L12 20" stroke-width="3" stroke-linecap="round" stroke="#1A1030"/>
+</g>
+</g>
+</svg>
