@@ -15,6 +15,18 @@ const BIG = { x: -56, y: 1.6, scale: 6.2 } as const;
 /** The mini Shroud sits at translate (275, 20) and scale 0.5 (Requirement 4.5). */
 const MINI = { x: 275, y: 20, scale: 0.5 } as const;
 
+/**
+ * Picture boxes in scene units, drawn when the Art_Set is loaded (ghost-run-art spec, design
+ * "Components and Interfaces — boxes"). The arms keep their left edge and height; their width runs
+ * from that edge to the hand tip `handTipX(gap)`.
+ */
+const SHROUD_PICTURE = {
+  body: { x: -56, y: 102.1, width: 372, height: 345.9 },
+  armUpper: { x: 222.3, y: 123.7, height: 112.6 },
+  armLower: { x: 226.8, y: 254.3, height: 118 },
+  mini: { x: 275, y: 24.05, width: 30, height: 27.9 },
+} as const;
+
 /** Reaching hands (design, Decision 5). Both strokes use this path. */
 const HAND = { startX: 150, startY: 330, tipY: 410, controlY: 300, width: 11 } as const;
 /** The solid violet rim under each hand, drawn wider than the body stroke. */
@@ -90,16 +102,25 @@ function drawFace(ctx: Ctx2D): void {
 /**
  * Draws the big Shroud at the left edge, then its two reaching hands toward the Front_Ghost
  * (Requirements 4.1, 4.2). `gap` is the drawn gap, so the hands move as it changes. The hands are
- * in scene space, so they are drawn outside the Shroud transform.
+ * in scene space, so they are drawn outside the Shroud transform. With the Art_Set loaded, the
+ * arms go first and the body is drawn over their roots (Requirements 4.1, 4.2, 4.4).
  */
 export function drawBigShroud(ctx: Ctx2D, gap: number, art: GhostRunArt | null): void {
+  const tipX = handTipX(gap);
+  if (art !== null) {
+    const { body, armUpper, armLower } = SHROUD_PICTURE;
+    ctx.drawImage(art.shroudArmLower, armLower.x, armLower.y, tipX - armLower.x, armLower.height);
+    ctx.drawImage(art.shroudArmUpper, armUpper.x, armUpper.y, tipX - armUpper.x, armUpper.height);
+    ctx.drawImage(art.shroudBody, body.x, body.y, body.width, body.height);
+    return;
+  }
+
   ctx.save();
   ctx.translate(BIG.x, BIG.y);
   ctx.scale(BIG.scale, BIG.scale);
   drawFace(ctx);
   ctx.restore();
 
-  const tipX = handTipX(gap);
   ctx.save();
   ctx.lineCap = "round";
   // Pass 0 is the violet rim, pass 1 the body colour on top of it.
@@ -120,8 +141,16 @@ export function drawBigShroud(ctx: Ctx2D, gap: number, art: GhostRunArt | null):
   ctx.restore();
 }
 
-/** Draws the mini Shroud on the Gap_Tape at scale 0.5 (Requirement 4.5). */
-export function drawMiniShroud(ctx: Ctx2D): void {
+/**
+ * Draws the mini Shroud on the Gap_Tape (Requirement 4.5). With the Art_Set loaded it is the
+ * Shroud_Body picture in its box, with no arms; otherwise the code face at scale 0.5.
+ */
+export function drawMiniShroud(ctx: Ctx2D, art: GhostRunArt | null): void {
+  if (art !== null) {
+    const { mini } = SHROUD_PICTURE;
+    ctx.drawImage(art.shroudBody, mini.x, mini.y, mini.width, mini.height);
+    return;
+  }
   ctx.save();
   ctx.translate(MINI.x, MINI.y);
   ctx.scale(MINI.scale, MINI.scale);

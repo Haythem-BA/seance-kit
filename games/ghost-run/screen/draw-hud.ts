@@ -158,7 +158,7 @@ function drawGapTape(ctx: Ctx2D, drawnGap: number, art: GhostRunArt | null): voi
   ctx.stroke();
   ctx.restore();
 
-  drawMiniShroud(ctx);
+  drawMiniShroud(ctx, art);
 
   ctx.save();
   ctx.fillStyle = PALETTE.linen;

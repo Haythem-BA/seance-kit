@@ -33,7 +33,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` (stil
   - Run `vitest --run games/ghost-run` and `tsc --noEmit`
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 5.3, 5.4_
 
-- [ ] 4. Big_Shroud and Mini_Shroud
+- [x] 4. Big_Shroud and Mini_Shroud
   - `draw-shroud.ts` `drawBigShroud`: with art, lower arm, upper arm, then body, boxes from design.md (arm width `tipX - x`, `tipX = handTipX(gap)`); no code body, face or arm strokes
   - `drawMiniShroud`: with art, `drawImage(art.shroudBody, 275, 24.05, 30, 27.9)`
   - Add the art tests to `draw-shroud.test.ts` (arm width changes with gap: gap 0 and gap 20)

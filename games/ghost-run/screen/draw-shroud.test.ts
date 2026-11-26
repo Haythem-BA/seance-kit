@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { Ctx2D } from "./ctx2d.ts";
-import { drawBigShroud } from "./draw-shroud.ts";
+import type { GhostRunArt } from "./art.ts";
+import { drawBigShroud, drawMiniShroud, handTipX } from "./draw-shroud.ts";
 import { SHROUD } from "../theme.ts";
+
+// Fake pictures for the Art_Set. The shroud tests only need their identity, so each is an empty object.
+const fakeArt = {
+  ghosts: [],
+  moon: {},
+  tombstone: {},
+  gate: {},
+  gateIcon: {},
+  shroudBody: {} as CanvasImageSource,
+  shroudArmUpper: {} as CanvasImageSource,
+  shroudArmLower: {} as CanvasImageSource,
+} as unknown as GhostRunArt;
 
 type Call = { op: string; args: unknown[]; fillStyle: unknown; strokeStyle: unknown; lineWidth: unknown };
 
@@ -77,5 +90,57 @@ describe("drawBigShroud", () => {
       [SHROUD.body, 11],
       [SHROUD.body, 11],
     ]);
+  });
+});
+
+describe("drawBigShroud with art", () => {
+  it("draws the lower arm, the upper arm, then the body, each in its box", () => {
+    const { ctx, calls } = recordingCtx();
+    const tipX = handTipX(0);
+    drawBigShroud(ctx, 0, fakeArt);
+
+    const images = calls.filter((c) => c.op === "drawImage");
+    expect(images.map((c) => c.args)).toEqual([
+      [fakeArt.shroudArmLower, 226.8, 254.3, tipX - 226.8, 118],
+      [fakeArt.shroudArmUpper, 222.3, 123.7, tipX - 222.3, 112.6],
+      [fakeArt.shroudBody, -56, 102.1, 372, 345.9],
+    ]);
+  });
+
+  it("changes the arm width with the gap: gap 0 and gap 20", () => {
+    const gap0 = recordingCtx();
+    drawBigShroud(gap0.ctx, 0, fakeArt);
+    const gap20 = recordingCtx();
+    drawBigShroud(gap20.ctx, 20, fakeArt);
+
+    const upperWidth = (calls: Call[]) =>
+      calls.find((c) => c.op === "drawImage" && c.args[0] === fakeArt.shroudArmUpper)?.args[3];
+    const lowerWidth = (calls: Call[]) =>
+      calls.find((c) => c.op === "drawImage" && c.args[0] === fakeArt.shroudArmLower)?.args[3];
+
+    expect(upperWidth(gap0.calls)).toBeCloseTo(handTipX(0) - 222.3, 2);
+    expect(upperWidth(gap20.calls)).toBeCloseTo(handTipX(20) - 222.3, 2);
+    expect(upperWidth(gap0.calls)).not.toBe(upperWidth(gap20.calls));
+    expect(lowerWidth(gap0.calls)).toBeCloseTo(handTipX(0) - 226.8, 2);
+    expect(lowerWidth(gap20.calls)).toBeCloseTo(handTipX(20) - 226.8, 2);
+  });
+
+  it("draws no code face, body or arm strokes", () => {
+    const { ctx, calls } = recordingCtx();
+    drawBigShroud(ctx, 0, fakeArt);
+
+    expect(calls.some((c) => c.op === "stroke" || c.op === "ellipse" || c.op === "roundRect")).toBe(
+      false,
+    );
+  });
+});
+
+describe("drawMiniShroud", () => {
+  it("draws the body picture in the mini box with art, and nothing else", () => {
+    const { ctx, calls } = recordingCtx();
+    drawMiniShroud(ctx, fakeArt);
+
+    expect(calls.map((c) => c.op)).toEqual(["drawImage"]);
+    expect(calls[0]?.args).toEqual([fakeArt.shroudBody, 275, 24.05, 30, 27.9]);
   });
 });
