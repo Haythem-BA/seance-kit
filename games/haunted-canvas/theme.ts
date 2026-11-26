@@ -47,7 +47,7 @@ export const PALETTE = {
 /** The Lobby_Art picture behind the Pick stage (served from clients/public). */
 export const LOBBY_ART_PATH = "/lobby/haunted-canvas.jpg";
 
-/** Font family names. `ui` is the White_Theme font (Nunito). */
+/** Font family names. `ui` is the kit font (Fredoka), loaded from the repo by look/fonts.ts. */
 export const FONTS = {
-  ui: "Nunito",
+  ui: "Fredoka",
 } as const;

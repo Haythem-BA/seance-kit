@@ -7,7 +7,7 @@ const STYLE_ID = "haunted-canvas-phone-style";
 
 /** The CSS text. Colours and font families come from theme.ts only. */
 export function phoneStyleText(): string {
-  const ui = `'${FONTS.ui}', system-ui, sans-serif`;
+  const ui = `'${FONTS.ui}', 'Trebuchet MS', sans-serif`;
   return `* {
   box-sizing: border-box;
 }

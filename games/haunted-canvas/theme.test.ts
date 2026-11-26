@@ -79,9 +79,9 @@ describe("Kit look tokens (Requirements 1.1, 1.2)", () => {
     );
   });
 
-  it("keeps the Lobby_Art path and the UI font name (Requirement 1.1)", () => {
+  it("keeps the Lobby_Art path and the UI font name (Requirement 2.1)", () => {
     expect(LOBBY_ART_PATH).toBe("/lobby/haunted-canvas.jpg");
-    expect(FONTS.ui).toBe("Nunito");
+    expect(FONTS.ui).toBe("Fredoka");
     expect(Object.keys(FONTS)).toEqual(["ui"]);
   });
 

@@ -1,21 +1,16 @@
-// Loads the Nunito font of Haunted Canvas. ensureFonts adds one stylesheet link to <head>, so the
-// browser fetches the font CSS once. If the font cannot load, the system-ui fallback stays in use.
+// Loads the Fredoka font of Haunted Canvas from the repo with FontFace. The face is added to
+// document.fonts only after it has loaded. If it cannot load, the fallback stack stays in use.
+import { FONTS } from "../theme.ts";
 
-/** The Google Fonts CSS for Nunito (weights 400, 600, 700, 800). */
-export const FONT_CSS_URL =
-  "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap";
+export const FONT_FILE = "/fonts/Fredoka-Variable.ttf";
 
-/** The id of the stylesheet link. A second call finds it and adds no second link. */
-export const FONT_LINK_ID = "hc-font-link";
-
-/** Adds the font stylesheet link to `<head>`, once. It returns a promise that always resolves. */
-export function ensureFonts(doc: Document): Promise<void> {
-  if (doc.getElementById(FONT_LINK_ID) === null) {
-    const link = doc.createElement("link");
-    link.rel = "stylesheet";
-    link.id = FONT_LINK_ID;
-    link.href = FONT_CSS_URL;
-    doc.head.append(link);
+/** Starts loading Fredoka. It returns a promise that always resolves, even when the load fails. */
+export async function ensureFonts(doc: Document): Promise<void> {
+  try {
+    const face = new FontFace(FONTS.ui, `url(${FONT_FILE})`, { weight: "300 700" });
+    await face.load();
+    doc.fonts.add(face);
+  } catch {
+    // The fallback stack stays in use.
   }
-  return Promise.resolve();
 }

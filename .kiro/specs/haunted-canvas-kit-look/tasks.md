@@ -14,7 +14,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `games/haunted-canvas/theme.test.ts` (exact key list, new values) and every test that pins an old colour value (for example `tests/lobby-art-files.test.ts` for the shade, `look/screen-style.test.ts`, `phone.test.ts`). Do not change a view file.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 5.6_
 
-- [ ] 2. Fredoka font
+- [x] 2. Fredoka font
   - In `games/haunted-canvas/theme.ts`, set `FONTS.ui` to `"Fredoka"` (and its doc comment).
   - Replace `games/haunted-canvas/look/fonts.ts` with the code of design.md "Font" (FontFace, always resolves). Remove `FONT_CSS_URL` and `FONT_LINK_ID`; fix every import of them.
   - In `games/haunted-canvas/look/screen-style.ts` and `games/haunted-canvas/look/phone-style.ts`, change only the `ui` stack to `'${FONTS.ui}', 'Trebuchet MS', sans-serif`.
