@@ -47,7 +47,8 @@ describe("look (1.3)", () => {
   });
 
   it("loads no other stylesheet (1.9)", () => {
-    expect(PHONE_CSS).not.toMatch(/@import|url\(/);
+    // the one url() allowed is the Heart_Button picture (an image, not a stylesheet)
+    expect(PHONE_CSS.replace('url("/art/spirit-board/heart.svg")', "")).not.toMatch(/@import|url\(/);
     expect(SCREEN_CSS).not.toMatch(/@import|url\(/);
   });
 });
@@ -250,6 +251,12 @@ describe("role views (3.1 to 3.7)", () => {
     expect(heart).toContain("border: 4px solid var(--c-ink)");
     expect(heart).toContain("font-size: 48px");
     expect(heart).toContain("box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent)");
+  });
+
+  it("3.5 (art): the Heart_Button shows the heart picture over its gradient, with a transparent text glyph", () => {
+    const heart = rule("#app > section > button.heart-button");
+    expect(heart).toContain('url("/art/spirit-board/heart.svg") center / 64% auto no-repeat');
+    expect(heart).toContain("color: transparent");
   });
 
   it("styles the Heart_Button with a selector that beats the kit's #app > section > button rule", () => {

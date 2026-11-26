@@ -20,7 +20,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` throu
   - Run `vitest --run games/spirit-board` and `tsc --noEmit`
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 6.3, 6.4_
 
-- [ ] 3. Heart and Ghost_Figure
+- [x] 3. Heart and Ghost_Figure
   - `draw-heart.ts`: with art and not Lost (same Lost check as today), code glow, then `drawImage(art.heart, -55, -49.4, 110, 98.8)`; no heart path, no highlight. Lost: Fallback
   - `look/look.ts`: Heart_Button background and `color: transparent` as in design.md; update the pinned strings in `look/look.test.ts`
   - `draw-ends.ts` `drawGhostFigure`: with art, halo as today, then `drawImage(art.ghost, box.x, box.y + 86.67·k, 150·k, 166.67·k)` with today's opacity and rise; no code sheet or face. `drawScare` unchanged

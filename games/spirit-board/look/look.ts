@@ -421,8 +421,10 @@ export const PHONE_CSS = `${phoneKitCss(PHONE_KIT_VARS, "var(--f-screen)")}
 #app > section > button.heart-button {
   display: block; width: 144px; height: 144px; margin: 14px auto 6px; padding: 0;
   border: 4px solid var(--c-ink); border-radius: 50%;
-  background: radial-gradient(circle at 50% 38%, var(--c-heart-glow), var(--c-heart) 70%, var(--c-heart-dull));
-  color: var(--c-ghost-white); font-size: 48px;
+  background:
+    url("/art/spirit-board/heart.svg") center / 64% auto no-repeat,
+    radial-gradient(circle at 50% 38%, var(--c-heart-glow), var(--c-heart) 70%, var(--c-heart-dull));
+  color: transparent; font-size: 48px;
   box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent);
 }
 .heart-button.${HEART_BUTTON_PULSE_CLASS} {

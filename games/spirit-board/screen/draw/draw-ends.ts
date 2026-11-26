@@ -70,13 +70,17 @@ const CHEEK_R = 11;
 const CHEEK_Y = 94;
 const CHEEK_XS = [28, 122] as const;
 const CHEEK_ALPHA = 0.55;
+// the ghost picture's box, in units of the Ghost_Figure box scaled by k (design.md, Ghost_Figure)
+const GHOST_ART_Y = 86.67;
+const GHOST_ART_W = 150;
+const GHOST_ART_H = 166.67;
 
 /**
  * The Ghost_Figure: a tall soft sheet in `box`, moved up by `offset` and drawn at `opacity`, with a cold
  * glow, a big cold halo behind it, round dark eyes with a small highlight, a smile arc and two cheeks. The
  * sheet ends in one smooth tail that curves to a point. The halo stops above the Ghost_Name row, so it covers no text.
  */
-function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFrame["ghost"]>): void {
+function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFrame["ghost"]>, art: SpiritBoardArt | null): void {
   const a = clamp01(g.opacity);
   const { x, w, h } = g.box;
   const y = g.box.y - (Number.isFinite(g.offset) ? g.offset : 0);
@@ -105,6 +109,12 @@ function drawGhostFigure(ctx: Ctx2D, scene: SceneFrame, g: NonNullable<SceneFram
     ctx.fillRect(cx - reach, top, reach * 2, rowTop - top);
   }
   ctx.globalAlpha = a;
+  if (art !== null) {
+    // the picture in its box: the code sheet, eyes, smile and cheeks are not drawn
+    ctx.drawImage(art.ghost, x, y + GHOST_ART_Y * k, GHOST_ART_W * k, GHOST_ART_H * k);
+    ctx.restore();
+    return;
+  }
   const fade = ctx.createLinearGradient(0, y, 0, bottom);
   fade.addColorStop(0, withAlpha(g.colour, 1));
   fade.addColorStop(0.7, withAlpha(g.colour, 0.8));
@@ -205,12 +215,12 @@ function drawLine(
   ctx.fillText(t.text, t.x, t.y);
 }
 
-/** Draws the end looks of this frame. Draws nothing for a part the frame lacks. `art` is not used yet. */
+/** Draws the end looks of this frame. Draws nothing for a part the frame lacks. With `art` the Ghost_Figure is the picture; the Won and Lost text stay as they are. */
 export function drawEnds(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const maxW = scene.layout.win.w * 0.9;
   ctx.save();
   const k = scene.layout.scale > 0 ? scene.layout.scale : 1;
-  if (scene.ghost !== undefined) drawGhostFigure(ctx, scene, scene.ghost);
+  if (scene.ghost !== undefined) drawGhostFigure(ctx, scene, scene.ghost, art);
   if (scene.wonText !== undefined) {
     ctx.save();
     drawLine(ctx, scene.wonText, WON_TEXT_WEIGHT, maxW, { colour: THEME.colours.wonTextGlow, blur: WON_TEXT_GLOW_BLUR * k, dy: 0 });

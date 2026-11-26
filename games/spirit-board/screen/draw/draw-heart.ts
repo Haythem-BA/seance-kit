@@ -17,6 +17,8 @@ const HIGHLIGHT_X = 0.27;
 const HIGHLIGHT_Y = 0.26;
 const HIGHLIGHT_RX = 0.1;
 const HIGHLIGHT_RY = 0.08;
+// the heart picture's box, in Board units inside the heart transform (design.md, Heart)
+const HEART_ART_BOX = { x: -55, y: -49.4, w: 110, h: 98.8 } as const;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
@@ -39,7 +41,10 @@ function heartPath(ctx: Ctx2D, w: number, h: number): void {
   ctx.closePath();
 }
 
-/** Draws the Heart of this frame, with its glow under it. Draws nothing when the frame has none. `art` is not used yet. */
+/**
+ * Draws the Heart of this frame, with its glow under it. Draws nothing when the frame has none. With `art`
+ * and a Heart that is not Lost, the picture replaces the code heart; a Lost Heart keeps the code Fallback.
+ */
 export function drawHeart(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const h = scene.heart;
   const k = scene.layout.scale;
@@ -61,6 +66,11 @@ export function drawHeart(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | n
     ctx.beginPath();
     ctx.arc(0, 0, GLOW_RADIUS, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (art !== null && !dull) {
+    ctx.drawImage(art.heart, HEART_ART_BOX.x, HEART_ART_BOX.y, HEART_ART_BOX.w, HEART_ART_BOX.h);
+    ctx.restore();
+    return;
   }
   ctx.fillStyle = dull ? THEME.colours.heartDull : THEME.colours.heart;
   heartPath(ctx, HEART_REST_W, HEART_REST_H);
