@@ -14,13 +14,13 @@ Two build tasks and a checkpoint. Task 1 makes the canvas full window and adds `
   - Run `vitest --run games/ghost-run` and `tsc --noEmit`
   - _Requirements: 1.1, 1.2, 1.3, 3.1_
 
-- [ ] 2. Backdrop fills the window
+- [x] 2. Backdrop fills the window
   - In `games/ghost-run/screen/draw-scene.ts`: add the optional last argument `view?: ViewRect` to `drawBackdrop`; sky, stars, hills, ground, pads and ground line cover the View_Rect as in design.md; moon and shadows unchanged
   - Add the wide and tall View_Rect tests and the "no view = today" test to `draw-scene.test.ts`
   - Run `vitest --run games/ghost-run` and `tsc --noEmit`
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 3.2, 3.3_
 
-- [ ] 3. Checkpoint - ghost-run-fullbleed complete
+- [x] 3. Checkpoint - ghost-run-fullbleed complete
   - Run `.kiro/hooks/check.sh`, `tsc --noEmit` and `vitest --run`; all pass
   - Confirm `games/ghost-run/look/flash.test.ts` is unchanged
   - _Requirements: 3.1, 3.2_

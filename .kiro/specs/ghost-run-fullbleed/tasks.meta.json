@@ -12,6 +12,18 @@
         "chatSessionId": "sess_ab800f74-9616-4acd-932a-acec28b42a30",
         "timestamp": 1795725625215
       }
+    ],
+    "2. Backdrop fills the window": [
+      {
+        "executionId": "cededd70-d43c-408d-9658-d188fcb111be",
+        "chatSessionId": "sess_91e36f86-605d-4154-8f02-b6621287f148",
+        "timestamp": 1795725674907
+      },
+      {
+        "executionId": "cededd70-d43c-408d-9658-d188fcb111be",
+        "chatSessionId": "sess_91e36f86-605d-4154-8f02-b6621287f148",
+        "timestamp": 1795725774647
+      }
     ]
   }
 }

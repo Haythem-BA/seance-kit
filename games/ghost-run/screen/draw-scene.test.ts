@@ -235,3 +235,50 @@ describe("drawBackdrop Smiling_Moon with art (Requirement 3.1)", () => {
     expect(calls.some((c) => c.op === "moveTo" && c.args[0] === -19)).toBe(false);
   });
 });
+
+function callsWithView(view: { x0: number; y0: number; x1: number; y1: number } | undefined) {
+  const { ctx, calls } = recordingCtx();
+  drawBackdrop(ctx, UNUSED_FELT, { groundPx: 0, ghostCount: 0 }, null, view);
+  return calls;
+}
+
+describe("drawBackdrop with a View_Rect (Requirements 2.1 to 2.3)", () => {
+  it("fills sky and ground across a wide View_Rect", () => {
+    const calls = callsWithView({ x0: -200, y0: 0, x1: 1160, y1: 540 });
+
+    const fills = calls.filter((c) => c.op === "fillRect");
+    // The sky is the first fillRect and the ground is the second one drawn after the hills.
+    const sky = fills[0];
+    const ground = fills.find((c) => c.fillStyle === PALETTE.plum);
+    expect(sky?.args[0]).toBe(-200);
+    expect((sky?.args[0] as number) + (sky?.args[2] as number)).toBe(1160);
+    expect(ground?.args[0]).toBe(-200);
+    expect((ground?.args[0] as number) + (ground?.args[2] as number)).toBe(1160);
+  });
+
+  it("fills sky to the top and ground to the bottom of a tall View_Rect", () => {
+    const calls = callsWithView({ x0: 0, y0: -100, x1: 960, y1: 640 });
+
+    const fills = calls.filter((c) => c.op === "fillRect");
+    const sky = fills[0];
+    const ground = fills.find((c) => c.fillStyle === PALETTE.plum);
+    expect(sky?.args[1]).toBe(-100);
+    expect((ground?.args[1] as number) + (ground?.args[3] as number)).toBe(640);
+  });
+
+  it("draws the same calls with no View_Rect as with the Scene as the View_Rect", () => {
+    for (const groundPx of [0, 123]) {
+      const { ctx: plain, calls: plainCalls } = recordingCtx();
+      drawBackdrop(plain, UNUSED_FELT, { groundPx, ghostCount: 2 }, null);
+      const { ctx: scene, calls: sceneCalls } = recordingCtx();
+      drawBackdrop(scene, UNUSED_FELT, { groundPx, ghostCount: 2 }, null, {
+        x0: 0,
+        y0: 0,
+        x1: 960,
+        y1: 540,
+      });
+
+      expect(sceneCalls).toEqual(plainCalls);
+    }
+  });
+});
