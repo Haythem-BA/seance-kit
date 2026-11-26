@@ -417,8 +417,8 @@ export const PHONE_CSS = `${phoneKitCss(PHONE_KIT_VARS, "var(--f-screen)")}
   box-shadow: 0 6px 0 var(--c-pumpkin-dark);
 }
 
-/* Heart button: a round blood-red button with an ink outline. A pulse scales it up and brightens its glow, then back. */
-.heart-button {
+/* Heart button: a round blood-red button with an ink outline. The selector is as specific as the kit's #app > section > button rule, so the kit's pumpkin square does not win. A pulse scales it up and brightens its glow, then back. */
+#app > section > button.heart-button {
   display: block; width: 144px; height: 144px; margin: 14px auto 6px; padding: 0;
   border: 4px solid var(--c-ink); border-radius: 50%;
   background: radial-gradient(circle at 50% 38%, var(--c-heart-glow), var(--c-heart) 70%, var(--c-heart-dull));

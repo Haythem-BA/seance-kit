@@ -246,9 +246,13 @@ describe("role views (3.1 to 3.7)", () => {
   });
 
   it("3.5: the Heart_Button has a 4 px ink outline and a 48 px heart sign, and keeps its glow", () => {
-    const heart = rule(".heart-button");
+    const heart = rule("#app > section > button.heart-button");
     expect(heart).toContain("border: 4px solid var(--c-ink)");
     expect(heart).toContain("font-size: 48px");
     expect(heart).toContain("box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent)");
+  });
+
+  it("styles the Heart_Button with a selector that beats the kit's #app > section > button rule", () => {
+    expect(PHONE_CSS).toContain("#app > section > button.heart-button {");
   });
 });
