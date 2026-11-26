@@ -40,6 +40,10 @@ const CLOCK = { x: 932, y: 50 } as const;
 const TITLE = { x: 28, y: 50, letterSpacing: "0px" } as const;
 const DOOR = { y: 444 } as const;
 const OBSTACLE_Y = 444;
+/** Picture boxes in scene units, drawn when the Art_Set is loaded (ghost-run-art spec, Decision 3). */
+const GATE_ICON_PICTURE = { x: 760.89, y: 20.61, width: 32.21, height: 38.77 } as const;
+const TOMBSTONE_PICTURE = { x: -40.88, y: -88, width: 81.75, height: 96.66 } as const;
+const GATE_PICTURE = { x: -43.86, y: -108, width: 87.72, height: 108.94 } as const;
 
 /** Three grass tufts of the Tombstone, each a closed triangle in scene units from the ground line. */
 const TOMBSTONE_TUFTS: readonly (readonly (readonly [number, number])[])[] = [
@@ -71,7 +75,18 @@ export type HudScene = {
 };
 
 /** The Gate_Icon at the top right of the Gap_Tape, which replaces the Pocket icon (Requirement 4.3). */
-function drawGateIcon(ctx: Ctx2D): void {
+function drawGateIcon(ctx: Ctx2D, art: GhostRunArt | null): void {
+  if (art !== null) {
+    ctx.drawImage(
+      art.gateIcon,
+      GATE_ICON_PICTURE.x,
+      GATE_ICON_PICTURE.y,
+      GATE_ICON_PICTURE.width,
+      GATE_ICON_PICTURE.height,
+    );
+    return;
+  }
+
   ctx.save();
   ctx.lineJoin = "round";
 
@@ -105,7 +120,7 @@ function drawGateIcon(ctx: Ctx2D): void {
  * The Gap_Tape: the moon rounded bar, the ruler ticks, the dark fill up to the Team_Marker, the
  * 3-unit outline, the mini Shroud, the Team_Marker and the Gate_Icon (Requirements 4.1 to 4.3).
  */
-function drawGapTape(ctx: Ctx2D, drawnGap: number): void {
+function drawGapTape(ctx: Ctx2D, drawnGap: number, art: GhostRunArt | null): void {
   const markerX = tapeMarkerX(drawnGap);
 
   ctx.save();
@@ -157,7 +172,7 @@ function drawGapTape(ctx: Ctx2D, drawnGap: number): void {
   ctx.stroke();
   ctx.restore();
 
-  drawGateIcon(ctx);
+  drawGateIcon(ctx, art);
 }
 
 /** The title "Ghost Run" at the top left (Requirement 4.4). */
@@ -200,7 +215,12 @@ function drawClock(ctx: Ctx2D, s: RoundState): void {
  * right edge of the scene, so it slides in from there. The origin is the centre x at ground level,
  * and the Gate has no scale.
  */
-function drawGate(ctx: Ctx2D, doorDistance: number, drawnDistance: number): void {
+function drawGate(
+  ctx: Ctx2D,
+  doorDistance: number,
+  drawnDistance: number,
+  art: GhostRunArt | null,
+): void {
   const doorX = FRONT_X + (doorDistance - drawnDistance) * PX_PER_M;
   const x = Math.min(doorX, SCENE_W);
 
@@ -217,6 +237,12 @@ function drawGate(ctx: Ctx2D, doorDistance: number, drawnDistance: number): void
   ctx.arc(0, -52, 72, 0, TAU);
   ctx.fill();
   ctx.globalAlpha = 1;
+
+  if (art !== null) {
+    ctx.drawImage(art.gate, GATE_PICTURE.x, GATE_PICTURE.y, GATE_PICTURE.width, GATE_PICTURE.height);
+    ctx.restore();
+    return;
+  }
 
   ctx.lineJoin = "round";
   ctx.beginPath();
@@ -263,18 +289,18 @@ function drawGate(ctx: Ctx2D, doorDistance: number, drawnDistance: number): void
  * position come from the drawn values.
  */
 export function drawHud(ctx: Ctx2D, scene: HudScene, art: GhostRunArt | null): void {
-  drawGapTape(ctx, scene.drawnGap);
+  drawGapTape(ctx, scene.drawnGap, art);
   drawTitle(ctx);
   drawGapText(ctx, scene.state);
   drawClock(ctx, scene.state);
   const { state } = scene;
   if (state.doorVisible && state.doorDistance !== null) {
-    drawGate(ctx, state.doorDistance, scene.drawnDistance);
+    drawGate(ctx, state.doorDistance, scene.drawnDistance, art);
   }
 }
 
 /** One Tombstone at scene x, on the ground line (Requirement 4.7). Its origin is the centre x at ground level. */
-function drawTombstone(ctx: Ctx2D, x: number): void {
+function drawTombstone(ctx: Ctx2D, x: number, art: GhostRunArt | null): void {
   const tombPath = (): void => {
     ctx.beginPath();
     ctx.moveTo(-36, 0);
@@ -286,6 +312,17 @@ function drawTombstone(ctx: Ctx2D, x: number): void {
 
   ctx.save();
   ctx.translate(x, OBSTACLE_Y);
+  if (art !== null) {
+    ctx.drawImage(
+      art.tombstone,
+      TOMBSTONE_PICTURE.x,
+      TOMBSTONE_PICTURE.y,
+      TOMBSTONE_PICTURE.width,
+      TOMBSTONE_PICTURE.height,
+    );
+    ctx.restore();
+    return;
+  }
   ctx.lineJoin = "round";
 
   tombPath();
@@ -342,7 +379,7 @@ export function drawObstacles(
   for (const obstacle of s.course) {
     const x = obstacleX(obstacle.t0, s.time);
     if (!obstacleVisible(x)) continue;
-    drawTombstone(ctx, x);
+    drawTombstone(ctx, x, art);
   }
 }
 

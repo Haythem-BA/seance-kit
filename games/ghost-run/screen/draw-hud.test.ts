@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ctx2D } from "./ctx2d.ts";
+import type { GhostRunArt } from "./art.ts";
 import { drawHud, drawObstacles, drawSnagTint } from "./draw-hud.ts";
 import { flashLevel } from "../look/flash.ts";
 import { newRound } from "../rules/step.ts";
@@ -221,5 +222,85 @@ describe("drawObstacles", () => {
     const moves = calls.filter((c) => c.op === "moveTo");
     expect(moves.some((c) => c.args[0] === -12 && c.args[1] === -56)).toBe(false);
     expect(moves.some((c) => c.args[0] === 0 && c.args[1] === -68)).toBe(false);
+  });
+});
+
+// Distinct stand-in pictures, so a test can tell which picture was drawn.
+function fakeArt(): GhostRunArt {
+  const picture = (): CanvasImageSource => ({}) as unknown as CanvasImageSource;
+  return {
+    ghosts: [],
+    moon: picture(),
+    tombstone: picture(),
+    gate: picture(),
+    gateIcon: picture(),
+    shroudBody: picture(),
+    shroudArmUpper: picture(),
+    shroudArmLower: picture(),
+  };
+}
+
+// The last translate before a given call index, which is the origin that call is drawn at.
+function originBefore(calls: Call[], index: number): unknown[] | undefined {
+  return calls
+    .slice(0, index)
+    .filter((c) => c.op === "translate")
+    .at(-1)?.args;
+}
+
+describe("drawHud with art", () => {
+  it("draws the Gate_Icon picture in its box and no stone arch", () => {
+    const art = fakeArt();
+    const { ctx, calls } = recordingCtx();
+    drawHud(ctx, scene(0, 10), art);
+
+    const icon = calls.find((c) => c.op === "drawImage" && c.args[0] === art.gateIcon);
+    expect(icon?.args).toEqual([art.gateIcon, 760.89, 20.61, 32.21, 38.77]);
+    expect(calls.some((c) => c.op === "moveTo" && c.args[0] === 762 && c.args[1] === 57)).toBe(
+      false,
+    );
+  });
+
+  it("draws the Gate picture inside the door origin after the glow, with no code arch", () => {
+    const art = fakeArt();
+    const { ctx, calls } = recordingCtx();
+    const state = { ...newRound(4, 3), time: 0, doorVisible: true, doorDistance: 10 };
+    drawHud(ctx, { state, drawnGap: 10, drawnDistance: 10 }, art);
+
+    const gate = calls.findIndex((c) => c.op === "drawImage" && c.args[0] === art.gate);
+    expect(calls[gate].args).toEqual([art.gate, -43.86, -108, 87.72, 108.94]);
+    expect(originBefore(calls, gate)).toEqual([740, 444]);
+
+    // The two glow discs are still drawn before the picture.
+    const glowRadii = calls
+      .slice(0, gate)
+      .filter((c) => c.op === "arc" && c.args[1] === -52)
+      .map((c) => c.args[2]);
+    expect(glowRadii).toEqual([92, 72]);
+
+    // No code arch, opening, moon arc or base line is drawn for the Gate.
+    expect(calls.some((c) => c.op === "moveTo" && c.args[0] === -44 && c.args[1] === 0)).toBe(
+      false,
+    );
+    expect(calls.some((c) => c.op === "arc" && c.args[1] === -64)).toBe(false);
+    expect(calls.some((c) => c.op === "arc" && c.args[1] === -62)).toBe(false);
+  });
+});
+
+describe("drawObstacles with art", () => {
+  it("draws the Tombstone picture inside the obstacle origin, with no stone fill or base line", () => {
+    const art = fakeArt();
+    const { ctx, calls } = recordingCtx();
+    const state = newRound(4, 3);
+    drawObstacles(ctx, { ...state, time: state.course[0].t0 }, art);
+
+    const stone = calls.findIndex((c) => c.op === "drawImage" && c.args[0] === art.tombstone);
+    expect(calls[stone].args).toEqual([art.tombstone, -40.88, -88, 81.75, 96.66]);
+    expect(originBefore(calls, stone)).toEqual([740, 444]);
+
+    expect(calls.some((c) => c.op === "fill")).toBe(false);
+    expect(calls.some((c) => c.op === "moveTo" && c.args[0] === -46 && c.args[1] === 0)).toBe(
+      false,
+    );
   });
 });

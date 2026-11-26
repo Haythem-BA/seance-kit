@@ -24,7 +24,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` (stil
   - Run `vitest --run games/ghost-run` and `tsc --noEmit`
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 5.3, 5.4_
 
-- [ ] 3. Moon, Tombstone, Gate and Gate_Icon
+- [x] 3. Moon, Tombstone, Gate and Gate_Icon
   - `draw-scene.ts` `drawMoon`: with art, halos as today then `drawImage(art.moon, 823.6, 101.6, 96.7, 96.7)`; no disc, face, craters
   - `draw-hud.ts` `drawTombstone`: with art, `drawImage(art.tombstone, -40.88, -88, 81.75, 96.66)` inside `translate(x, 444)`
   - `draw-hud.ts` `drawGate`: with art, glow discs as today then `drawImage(art.gate, -43.86, -108, 87.72, 108.94)`; no code arch, opening, moon arc or base line

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ctx2D } from "./ctx2d.ts";
+import type { GhostRunArt } from "./art.ts";
 import { drawBackdrop } from "./draw-scene.ts";
 import { PALETTE } from "../theme.ts";
 
@@ -187,5 +188,50 @@ describe("drawBackdrop ground (Requirement 2.5)", () => {
     expect(dashes.map((c) => c.args[0])).toEqual([[12, 9]]);
     const line = calls.find((c) => c.op === "stroke" && c.strokeStyle === PALETTE.grassLight);
     expect(line?.globalAlpha).toBe(0.5);
+  });
+});
+
+// Distinct stand-in pictures, so a test can tell which picture was drawn.
+function fakeArt(): GhostRunArt {
+  const picture = (): CanvasImageSource => ({}) as unknown as CanvasImageSource;
+  return {
+    ghosts: [],
+    moon: picture(),
+    tombstone: picture(),
+    gate: picture(),
+    gateIcon: picture(),
+    shroudBody: picture(),
+    shroudArmUpper: picture(),
+    shroudArmLower: picture(),
+  };
+}
+
+describe("drawBackdrop Smiling_Moon with art (Requirement 3.1)", () => {
+  it("draws the moon picture in its box after the three halos", () => {
+    const art = fakeArt();
+    const { ctx, calls } = recordingCtx();
+    drawBackdrop(ctx, UNUSED_FELT, { groundPx: 0, ghostCount: 0 }, art);
+
+    const picture = calls.find((c) => c.op === "drawImage");
+    expect(picture?.args).toEqual([art.moon, 823.6, 101.6, 96.7, 96.7]);
+
+    const haloRadii = calls
+      .filter((c) => c.op === "arc" && [84, 70, 58].includes(c.args[2] as number))
+      .map((c) => c.args[2]);
+    expect(haloRadii).toEqual([84, 70, 58]);
+    expect(calls.indexOf(picture as Call)).toBeGreaterThan(
+      calls.findIndex((c) => c.op === "arc" && c.args[2] === 58),
+    );
+  });
+
+  it("draws no disc, highlight, craters or face when art is set", () => {
+    const { ctx, calls } = recordingCtx();
+    drawBackdrop(ctx, UNUSED_FELT, { groundPx: 0, ghostCount: 0 }, fakeArt());
+
+    const moonRadii = [46, 32, 6, 4.5, 6.5];
+    expect(
+      calls.some((c) => c.op === "arc" && moonRadii.includes(c.args[2] as number)),
+    ).toBe(false);
+    expect(calls.some((c) => c.op === "moveTo" && c.args[0] === -19)).toBe(false);
   });
 });

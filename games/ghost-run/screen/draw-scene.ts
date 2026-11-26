@@ -35,6 +35,8 @@ const MOON_HALO = [
   { radius: 70, alpha: 0.08 },
   { radius: 58, alpha: 0.1 },
 ] as const;
+/** The moon picture box in scene units, drawn after the halos when the Art_Set is loaded. */
+const MOON_PICTURE = { x: 823.6, y: 101.6, width: 96.7, height: 96.7 } as const;
 
 const FAR_HILL_TOP = "M0,372 Q160,292 330,352 T640,342 T960,322";
 const FAR_HILL_FILL = `${FAR_HILL_TOP} L960,540 L0,540Z`;
@@ -102,10 +104,12 @@ function drawStars(ctx: Ctx2D, groundPx: number): void {
 }
 
 /**
- * The Smiling_Moon: three halo discs, the disc, a highlight, three craters, a face (two eyes and a
- * smile) and two cheeks. All flat fills, no gradient. It does not scroll.
+ * The Smiling_Moon. The three halo discs are always code. With art, the moon picture is drawn
+ * after them and nothing else. Without art (the Fallback), it is the disc, a highlight, three
+ * craters, a face (two eyes and a smile) and two cheeks, all flat fills with no gradient. It does
+ * not scroll.
  */
-function drawMoon(ctx: Ctx2D): void {
+function drawMoon(ctx: Ctx2D, art: GhostRunArt | null): void {
   ctx.save();
   ctx.translate(MOON.x, MOON.y);
 
@@ -115,6 +119,12 @@ function drawMoon(ctx: Ctx2D): void {
     ctx.beginPath();
     ctx.arc(0, 0, halo.radius, 0, TAU);
     ctx.fill();
+  }
+
+  if (art !== null) {
+    ctx.restore();
+    ctx.drawImage(art.moon, MOON_PICTURE.x, MOON_PICTURE.y, MOON_PICTURE.width, MOON_PICTURE.height);
+    return;
   }
 
   ctx.globalAlpha = 1;
@@ -251,7 +261,7 @@ export function drawBackdrop(
   ctx.fillRect(0, 0, W, GROUND_Y);
 
   drawStars(ctx, groundPx);
-  drawMoon(ctx);
+  drawMoon(ctx, art);
   drawHill(ctx, FAR_HILL_FILL, null, PALETTE.hill, wrap(-FAR_FACTOR * groundPx, W));
   drawHill(ctx, NEAR_HILL_FILL, NEAR_HILL_TOP, PALETTE.farHill, wrap(-NEAR_FACTOR * groundPx, W));
   drawGround(ctx, groundPx);
