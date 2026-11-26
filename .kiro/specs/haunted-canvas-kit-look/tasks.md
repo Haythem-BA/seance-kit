@@ -8,7 +8,7 @@ The Correctness Properties are covered by example tests, so no property-based te
 
 ## Tasks
 
-- [ ] 1. Tokens and page colour
+- [x] 1. Tokens and page colour
   - In `games/haunted-canvas/theme.ts`, change the values and add the tokens of design.md "Tokens" (colours with alpha as `rgba()`), and change the header comment. Do not change `white`, `LOBBY_ART_PATH` or `FONTS` in this task.
   - In `clients/haunted-canvas/index.html` and `clients/haunted-canvas/phone/index.html`, change the inline body background to `#1b1038`.
   - Update `games/haunted-canvas/theme.test.ts` (exact key list, new values) and every test that pins an old colour value (for example `tests/lobby-art-files.test.ts` for the shade, `look/screen-style.test.ts`, `phone.test.ts`). Do not change a view file.
