@@ -35,7 +35,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` throu
   - Run `vitest --run games/spirit-board` and `tsc --noEmit`
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 6.3, 6.4_
 
-- [ ] 5. Checkpoint - spirit-board-art complete
+- [x] 5. Checkpoint - spirit-board-art complete
   - Run `.kiro/hooks/check.sh`, `tsc --noEmit` and `vitest --run`; all pass
   - Confirm `look/flash-guard.ts`, `look/flash-guard.test.ts` and `screen/scene-layout.ts` are unchanged
   - _Requirements: 6.1, 6.2_
