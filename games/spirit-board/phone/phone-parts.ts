@@ -154,6 +154,8 @@ export function spiritGlass(doc: Document): HTMLElement {
 export const DIAL_SIZE = 200;
 export const DIAL_GEOMETRY = { inner: 28, rim: 80 } as const;
 export const DIAL_DISC_RADIUS = 96;
+// The wooden rim line sits inside the ink outline drawn at DIAL_DISC_RADIUS.
+export const DIAL_RIM_RADIUS = 89;
 export const DIAL_PLANCHETTE_RADIUS = 14;
 
 export type GuideDial = {
@@ -163,8 +165,9 @@ export type GuideDial = {
 };
 
 /**
- * The Guide_Dial (18.2): a canvas with a wooden dial, a brass rim, a crosshair, the inner circle and a
- * small Planchette. It only draws; it sends nothing. The first drawing happens here, at the centre.
+ * The Guide_Dial (18.2): a canvas with a wooden dial, a rim with an ink outline, a crosshair, the inner
+ * circle and a pumpkin planchette with an ink outline. It only draws; it sends nothing. The first
+ * drawing happens here, at the centre.
  */
 export function guideDial(doc: Document): GuideDial {
   const element = doc.createElement("canvas");
@@ -183,19 +186,25 @@ export function guideDial(doc: Document): GuideDial {
     ctx.beginPath();
     ctx.arc(0, 0, DIAL_DISC_RADIUS, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = c.woodGrain;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = c.woodGrainLine;
+    ctx.lineWidth = 2;
     for (const r of [DIAL_GEOMETRY.inner * 2, DIAL_GEOMETRY.rim - 8]) {
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.strokeStyle = c.brass;
+    ctx.strokeStyle = c.boardRim;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, DIAL_RIM_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = c.ink;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(0, 0, DIAL_DISC_RADIUS, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = c.boardRim;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(-DIAL_GEOMETRY.rim, 0);
     ctx.lineTo(DIAL_GEOMETRY.rim, 0);
@@ -205,11 +214,12 @@ export function guideDial(doc: Document): GuideDial {
     ctx.beginPath();
     ctx.arc(0, 0, DIAL_GEOMETRY.inner, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = c.gold;
+    ctx.fillStyle = c.pumpkin;
     ctx.beginPath();
     ctx.arc(place.x, place.y, DIAL_PLANCHETTE_RADIUS, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = c.brass;
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.fillStyle = c.goldCream;
     ctx.beginPath();

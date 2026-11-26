@@ -29,7 +29,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `look/look.test.ts` (no `--c-phone-shadow`, no `--c-phone-pressed`; role rules) and any test that lists the Theme keys.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 2.6_
 
-- [ ] 4. Guide dial
+- [x] 4. Guide dial
   - In `games/spirit-board/phone/phone-parts.ts`, change the colours and widths of `guideDial` as in the design.md section 4 table (rim at radius 89, new ink outline at radius 96, pumpkin planchette with a 3 px ink outline). Keep `DIAL_SIZE`, `DIAL_GEOMETRY`, `DIAL_DISC_RADIUS`, `DIAL_PLANCHETTE_RADIUS` and the drawing order otherwise.
   - Update `phone/guide-dial.test.ts` or `phone/phone-parts.test.ts` where they pin the old colours or widths.
   - _Requirements: 4.1_
