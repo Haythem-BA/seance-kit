@@ -34,7 +34,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `phone/guide-dial.test.ts` or `phone/phone-parts.test.ts` where they pin the old colours or widths.
   - _Requirements: 4.1_
 
-- [ ] 5. Checkpoint - spirit board phone look
+- [x] 5. Checkpoint - spirit board phone look
   - Run `bash .kiro/hooks/check.sh`, `npx tsc --noEmit` and `npx vitest --run` from the workspace root. All three must pass, with `look/flash-guard.test.ts` passing.
   - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
