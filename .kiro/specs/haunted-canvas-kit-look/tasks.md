@@ -21,7 +21,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Add `games/haunted-canvas/look/fonts.test.ts` (no `<link>`, resolves without `FontFace`) and update the tests that pin Nunito, the link or the old stack.
   - _Requirements: 2.1, 2.2, 2.3_
 
-- [ ] 3. Screen CSS
+- [x] 3. Screen CSS
   - In `games/haunted-canvas/look/screen-style.ts`, keep the first rules and the two Lobby_Art rules named in design.md section 3, remove every other old rule, and add the screen block of design.md section 3 exactly. Do not change `injectScreenStyle`.
   - Do not change `screen/pick-view.ts` or `screen/paint-view.ts`.
   - Update `look/screen-style.test.ts` as in the design Testing Strategy (and `screen/pick-view.test.ts` only if it pins a changed colour).
