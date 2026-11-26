@@ -5,6 +5,7 @@
 // Snag_Flash starts in this view.
 import type { RoundHost } from "../host/round-host.ts";
 import type { RoundResult } from "../rules/step.ts";
+import type { GhostRunArt } from "./art.ts";
 import { FONTS, GHOST_BODY_PATH, PALETTE, SCENE, SEAT_COLOURS, SHROUD } from "../theme.ts";
 import { GHOST_OUTLINE, ghostFaceSvg } from "../look/ghost-face.ts";
 import { endLabels } from "./frame.ts";
@@ -20,8 +21,11 @@ export type EndViewParts = {
 export type EndView = {
   /** The stage div. The screen attaches it while the phase is `ended`. */
   element: HTMLElement;
-  /** Shows the result. Calling it again with the same result object does nothing. */
-  update(result: RoundResult, ghostCount: number): void;
+  /**
+   * Shows the result. `art` is the Art_Set, or null while it is not loaded (code art is drawn then).
+   * Calling it again with the same result object does nothing.
+   */
+  update(result: RoundResult, ghostCount: number, art: GhostRunArt | null): void;
   dispose(): void;
 };
 
@@ -57,11 +61,34 @@ const LOST_GHOST_TOP = 330;
 const LOST_GHOST_X = [842, 758, 674, 590];
 const HANDS = ["M735,262 Q700,300 705,352", "M795,262 Q812,300 812,352"] as const;
 
+/** The picture boxes (design section "Boxes"). Ghost boxes are in the ghost's path space. */
+const GHOST_PICTURE = { x: -4.12, y: -1.67, w: 67.81, h: 75.35 } as const;
+const SHROUD_PICTURE = { x: 627, y: 100, w: 186, h: 173 } as const;
+const GATE_PICTURE = { x: 582.5, y: 160, w: 267, h: 332 } as const;
+
 /** Creates an SVG element in the SVG namespace, with the given attributes. */
 function svgNode(doc: Document, tag: string, attrs: Record<string, string>): SVGElement {
   const el = doc.createElementNS(SVG_NS, tag);
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
   return el as SVGElement;
+}
+
+/** An SVG image element that shows a picture from the Art_Set in the given box. */
+function pictureNode(
+  doc: Document,
+  img: CanvasImageSource,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): SVGElement {
+  return svgNode(doc, "image", {
+    href: (img as HTMLImageElement).src,
+    x: String(x),
+    y: String(y),
+    width: String(w),
+    height: String(h),
+  });
 }
 
 /** Sets the position and size of an absolutely positioned element, in scene units. */
@@ -74,11 +101,25 @@ function place(el: HTMLElement, x: number, y: number, w?: number, h?: number): H
   return el;
 }
 
-/** A ghost in its Seat_Colour, drawn with the shared face at the given centre x and top y. */
-function ghostGroup(doc: Document, centreX: number, top: number, colour: string): SVGElement {
+/**
+ * A ghost in its Seat_Colour, drawn with the shared face at the given centre x and top y. With a
+ * picture, the picture replaces the face in the same group.
+ */
+function ghostGroup(
+  doc: Document,
+  centreX: number,
+  top: number,
+  colour: string,
+  picture: CanvasImageSource | null,
+): SVGElement {
   const g = svgNode(doc, "g", {
     transform: `translate(${String(centreX - 30 * GHOST_SCALE)} ${String(top)}) scale(${String(GHOST_SCALE)})`,
   });
+  if (picture !== null) {
+    const b = GHOST_PICTURE;
+    g.append(pictureNode(doc, picture, b.x, b.y, b.w, b.h));
+    return g;
+  }
   for (const child of ghostFaceSvg(doc, colour, GHOST_OUTLINE.end)) g.append(child);
   return g;
 }
@@ -146,23 +187,9 @@ function shroudGroup(doc: Document, x: number, y: number, scale: number): SVGEle
   return g;
 }
 
-/**
- * The ESCAPED art in scene units, in the order of design section 6: the mound, the gate with its
- * light and moon arc, the ghost shadows, the four ghosts, and the ground line in front of them.
- */
-function escapedArt(doc: Document): SVGElement[] {
-  const parts: SVGElement[] = [
-    svgNode(doc, "ellipse", {
-      cx: "716",
-      cy: "512",
-      rx: "250",
-      ry: "40",
-      fill: PALETTE.plum,
-      stroke: PALETTE.ink,
-      "stroke-width": "3",
-    }),
-    svgNode(doc, "circle", { cx: "716", cy: "330", r: "250", fill: PALETTE.gateLight, opacity: "0.05" }),
-    svgNode(doc, "circle", { cx: "716", cy: "330", r: "212", fill: PALETTE.gateLight, opacity: "0.07" }),
+/** The four code paths of the gate: the stone body, its shade, the lit arch and the moon arc. */
+function gateCodeParts(doc: Document): SVGElement[] {
+  return [
     svgNode(doc, "path", {
       d: "M536 492 V340 A180 180 0 0 1 896 340 V492 Z",
       fill: PALETTE.stone,
@@ -188,6 +215,33 @@ function escapedArt(doc: Document): SVGElement[] {
       "stroke-width": "8",
     }),
   ];
+}
+
+/**
+ * The ESCAPED art in scene units, in the order of design section 6: the mound, the gate with its
+ * light and moon arc (or the Gate picture), the ghost shadows, the four ghosts, and the ground line
+ * in front of them. `art` null draws the code gate.
+ */
+function escapedArt(doc: Document, art: GhostRunArt | null): SVGElement[] {
+  const parts: SVGElement[] = [
+    svgNode(doc, "ellipse", {
+      cx: "716",
+      cy: "512",
+      rx: "250",
+      ry: "40",
+      fill: PALETTE.plum,
+      stroke: PALETTE.ink,
+      "stroke-width": "3",
+    }),
+    svgNode(doc, "circle", { cx: "716", cy: "330", r: "250", fill: PALETTE.gateLight, opacity: "0.05" }),
+    svgNode(doc, "circle", { cx: "716", cy: "330", r: "212", fill: PALETTE.gateLight, opacity: "0.07" }),
+  ];
+  if (art === null) {
+    parts.push(...gateCodeParts(doc));
+  } else {
+    const b = GATE_PICTURE;
+    parts.push(pictureNode(doc, art.gate, b.x, b.y, b.w, b.h));
+  }
   for (const cx of GATE_GHOST_X) {
     parts.push(
       svgNode(doc, "ellipse", {
@@ -201,7 +255,7 @@ function escapedArt(doc: Document): SVGElement[] {
     );
   }
   GATE_GHOST_X.forEach((x, k) => {
-    parts.push(ghostGroup(doc, x, GATE_GHOST_TOP, SEAT_COLOURS[k] ?? PALETTE.linen));
+    parts.push(ghostGroup(doc, x, GATE_GHOST_TOP, SEAT_COLOURS[k] ?? PALETTE.linen, art?.ghosts[k] ?? null));
   });
   parts.push(
     svgNode(doc, "path", {
@@ -215,11 +269,19 @@ function escapedArt(doc: Document): SVGElement[] {
   return parts;
 }
 
-/** The CAUGHT art: the Shroud on the right, its two hands, and the ghosts they reach over. */
-function lostArt(doc: Document): SVGElement[] {
+/**
+ * The CAUGHT art: the ghosts the Shroud reaches over, then the Shroud. With `art`, the Shroud_Body
+ * picture replaces the code Shroud and its hands. With null, the code Shroud and hands are drawn.
+ */
+function lostArt(doc: Document, art: GhostRunArt | null): SVGElement[] {
   const parts: SVGElement[] = LOST_GHOST_X.map((x, k) =>
-    ghostGroup(doc, x, LOST_GHOST_TOP, SEAT_COLOURS[k] ?? PALETTE.linen),
+    ghostGroup(doc, x, LOST_GHOST_TOP, SEAT_COLOURS[k] ?? PALETTE.linen, art?.ghosts[k] ?? null),
   );
+  if (art !== null) {
+    const b = SHROUD_PICTURE;
+    parts.push(pictureNode(doc, art.shroudBody, b.x, b.y, b.w, b.h));
+    return parts;
+  }
   parts.push(shroudGroup(doc, LOST_SHROUD.x, LOST_SHROUD.y, LOST_SHROUD.scale));
   // Each hand is stroked twice: the rim (16) first, then the body (11) on top of it.
   for (const d of HANDS) {
@@ -250,16 +312,16 @@ export function createEndView(parts: EndViewParts): EndView {
   const stage = createStage(doc);
 
   // The art layer is an SVG in scene units, covering the stage. It does not take pointer events.
-  const art = svgNode(doc, "svg", {
+  const artLayer = svgNode(doc, "svg", {
     width: String(SCENE.width),
     height: String(SCENE.height),
     viewBox: `0 0 ${String(SCENE.width)} ${String(SCENE.height)}`,
   }) as SVGSVGElement;
-  art.style.position = "absolute";
-  art.style.left = "0";
-  art.style.top = "0";
-  art.style.pointerEvents = "none";
-  stage.append(art);
+  artLayer.style.position = "absolute";
+  artLayer.style.left = "0";
+  artLayer.style.top = "0";
+  artLayer.style.pointerEvents = "none";
+  stage.append(artLayer);
 
   const title = place(doc.createElement("div"), LEFT_X, TITLE_TOP);
   title.style.font = `700 ${String(TITLE_FONT_PX)}px ${FONTS.titleStack}`;
@@ -324,11 +386,13 @@ export function createEndView(parts: EndViewParts): EndView {
 
   let shown: RoundResult | null = null;
 
-  function update(result: RoundResult, ghostCount: number): void {
+  function update(result: RoundResult, ghostCount: number, art: GhostRunArt | null): void {
     if (result === shown) return;
     shown = result;
     const labels = endLabels(result, ghostCount);
-    art.replaceChildren(...(result.outcome === "ESCAPED" ? escapedArt(doc) : lostArt(doc)));
+    artLayer.replaceChildren(
+      ...(result.outcome === "ESCAPED" ? escapedArt(doc, art) : lostArt(doc, art)),
+    );
     title.textContent = labels.title;
     line.textContent = labels.line;
     plates.forEach((plate, i) => {
