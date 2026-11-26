@@ -1,0 +1,11 @@
+<svg width="54" height="65" viewBox="0 0 54 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="final/gate-icon">
+<g id="stone-arch">
+<path id="Vector" d="M4 61V27C4 14 14 4 27 4C40 4 50 14 50 27V61H4Z" fill="#C9C0D8" stroke-width="4" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_2" d="M22 5L23 20M32 5L31 20M7 17L18 25M47 17L36 25M5 40H16M38 40H49M5 51H16M38 51H49" stroke-width="3" stroke-linecap="round" stroke="#1A1030"/>
+</g>
+<g id="glowing-doorway">
+<path id="Vector_3" d="M16 61V30C16 23 20 19 27 19C34 19 38 23 38 30V61H16Z" fill="#FFD166" stroke-width="4" stroke-linejoin="round" stroke="#1A1030"/>
+</g>
+</g>
+</svg>

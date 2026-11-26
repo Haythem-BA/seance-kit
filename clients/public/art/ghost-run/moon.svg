@@ -1,0 +1,47 @@
+<svg width="204" height="204" viewBox="0 0 204 204" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="final/moon">
+<g id="moon">
+<path id="Vector" d="M102 199C155.572 199 199 155.572 199 102C199 48.4284 155.572 5 102 5C48.4284 5 5 48.4284 5 102C5 155.572 48.4284 199 102 199Z" fill="#FFF1BA"/>
+<path id="Vector_2" d="M137 11.5C173.3 25.5 199 60.7 199 102C199 155.6 155.6 199 102 199C80 199 59.6 191.7 43.3 179.3C60 186.2 78.4 187.2 95.7 183C144 171.3 173.2 126.3 169 81C166.5 54.3 155.4 30.5 137 11.5Z" fill="#FFD166"/>
+<path id="Vector_3" d="M199 102C199 155.572 155.572 199 102 199C48.4284 199 5 155.572 5 102C5 48.4284 48.4284 5 102 5C155.572 5 199 48.4284 199 102Z" stroke-width="5" stroke="#1A1030"/>
+</g>
+<g id="craters">
+<path id="Vector_4" d="M52 37.0001C57 29.0001 70 27.0001 78 33.0001C87 40.0001 84 53.0001 76 58.0001C68 64.0001 55 60.0001 51 51.0001C49 46.0001 49 41.0001 52 37.0001Z" fill="#F5D993" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_5" d="M57 46.0001C55 39.0001 63 34.0001 70 36.0001" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#D6AC61"/>
+<path id="Vector_6" d="M64 55C71 58 78 52 78 47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF1BA"/>
+<path id="Vector_7" d="M127 34.0001C129 28.0001 137 27.0001 142 31.0001C147 35.0001 145 43.0001 139 46.0001C132 49.0001 124 42.0001 127 34.0001Z" fill="#F5D993" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_8" d="M132 37.0001C131 34.0001 134 32.0001 137 33.0001" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#D6AC61"/>
+<path id="Vector_9" d="M23 96.0002C26 89.0002 36 87.0002 42 93.0002C49 99.0002 46 110 39 114C31 118 21 111 22 103C22 100 22 99.0002 23 96.0002Z" fill="#F5D993" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_10" d="M28 103C26 99 30 94 34 95" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#D6AC61"/>
+<path id="Vector_11" d="M32 109C36 112 41 107 41 104" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF1BA"/>
+<path id="Vector_12" d="M59 149C65 141 80 140 89 148C98 156 92 170 83 175C72 181 57 173 55 163C54 158 56 153 59 149Z" fill="#F5D993" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_13" d="M62 159C61 152 70 147 77 150" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#D6AC61"/>
+<path id="Vector_14" d="M69 171C77 174 88 168 88 161" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF1BA"/>
+<path id="Vector_15" d="M152 133C157 127 166 128 170 134C175 141 171 151 164 154C155 157 147 150 148 142C148 138 150 135 152 133Z" fill="#ECC078" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_16" d="M154 143C153 138 157 134 161 135" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#C89652"/>
+<path id="Vector_17" d="M158 149C163 151 167 147 167 143" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#FFE5A1"/>
+</g>
+<g id="speckles">
+<path id="Vector_18" d="M99 33.5C100.381 33.5 101.5 32.3807 101.5 31C101.5 29.6193 100.381 28.5 99 28.5C97.6193 28.5 96.5 29.6193 96.5 31C96.5 32.3807 97.6193 33.5 99 33.5Z" fill="#BA955E"/>
+<path id="Vector_19" d="M103 42.5C103.828 42.5 104.5 41.8284 104.5 41C104.5 40.1716 103.828 39.5 103 39.5C102.172 39.5 101.5 40.1716 101.5 41C101.5 41.8284 102.172 42.5 103 42.5Z" fill="#BA955E"/>
+<path id="Vector_20" d="M35 71C36.1046 71 37 70.1046 37 69C37 67.8954 36.1046 67 35 67C33.8954 67 33 67.8954 33 69C33 70.1046 33.8954 71 35 71Z" fill="#BA955E"/>
+<path id="Vector_21" d="M41 63.3C41.718 63.3 42.3 62.7179 42.3 62C42.3 61.282 41.718 60.7 41 60.7C40.282 60.7 39.7 61.282 39.7 62C39.7 62.7179 40.282 63.3 41 63.3Z" fill="#BA955E"/>
+<path id="Vector_22" d="M165 72.5C166.381 72.5 167.5 71.3807 167.5 70C167.5 68.6193 166.381 67.5 165 67.5C163.619 67.5 162.5 68.6193 162.5 70C162.5 71.3807 163.619 72.5 165 72.5Z" fill="#BA955E"/>
+<path id="Vector_23" d="M171 80.5C171.828 80.5 172.5 79.8284 172.5 79C172.5 78.1716 171.828 77.5 171 77.5C170.172 77.5 169.5 78.1716 169.5 79C169.5 79.8284 170.172 80.5 171 80.5Z" fill="#BA955E"/>
+<path id="Vector_24" d="M39 137C40.1046 137 41 136.105 41 135C41 133.895 40.1046 133 39 133C37.8954 133 37 133.895 37 135C37 136.105 37.8954 137 39 137Z" fill="#BA955E"/>
+<path id="Vector_25" d="M113 166.6C114.436 166.6 115.6 165.436 115.6 164C115.6 162.564 114.436 161.4 113 161.4C111.564 161.4 110.4 162.564 110.4 164C110.4 165.436 111.564 166.6 113 166.6Z" fill="#BA955E"/>
+<path id="Vector_26" d="M121 174.5C121.828 174.5 122.5 173.828 122.5 173C122.5 172.172 121.828 171.5 121 171.5C120.172 171.5 119.5 172.172 119.5 173C119.5 173.828 120.172 174.5 121 174.5Z" fill="#BA955E"/>
+<path id="Vector_27" d="M130 157.7C130.939 157.7 131.7 156.939 131.7 156C131.7 155.061 130.939 154.3 130 154.3C129.061 154.3 128.3 155.061 128.3 156C128.3 156.939 129.061 157.7 130 157.7Z" fill="#BA955E"/>
+<path id="Vector_28" d="M178 114C179.105 114 180 113.105 180 112C180 110.895 179.105 110 178 110C176.895 110 176 110.895 176 112C176 113.105 176.895 114 178 114Z" fill="#BA955E"/>
+</g>
+<g id="blush">
+<path id="Vector_29" d="M60 116C67.1797 116 73 112.418 73 108C73 103.582 67.1797 100 60 100C52.8203 100 47 103.582 47 108C47 112.418 52.8203 116 60 116Z" fill="#F3A0A0"/>
+<path id="Vector_30" d="M144 116C151.18 116 157 112.418 157 108C157 103.582 151.18 100 144 100C136.82 100 131 103.582 131 108C131 112.418 136.82 116 144 116Z" fill="#F3A0A0"/>
+</g>
+<g id="sleepy-face">
+<path id="Vector_31" d="M57 82C62 94 75 95 82 84" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_32" d="M122 84C129 95 142 94 147 82" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_33" d="M89 114C95 125 109 125 115 114" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,36 @@
+<svg width="170" height="201" viewBox="0 0 170 201" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="final/tombstone">
+<g id="ground">
+<path id="Vector" d="M12 178C25 170 48 168 83 169C115 168 140 172 154 180C160 184 154 190 142 192C108 199 56 198 25 192C9.99998 190 3.99997 184 12 178Z" fill="#77785B" stroke-width="4" stroke-linejoin="round" stroke="#1A1030"/>
+</g>
+<g id="tombstone">
+<path id="Vector_2" d="M30 178V57C30 26 50 5 81 5C113 5 134 27 134 57V112L125 120L134 128V178C105 184 60 184 30 178Z" fill="#C9C0D8"/>
+<path id="Vector_3" d="M88 6C117 10 134 29 134 57V112L125 120L134 128V178C105 184 60 184 30 178V167C53 172 91 173 113 168V56C113 31 104 16 88 6Z" fill="#A79DBB"/>
+<path id="Vector_4" d="M42 81V57C42 34 57 18 78 18" stroke-width="5" stroke-linecap="round" stroke="#E1DAE9"/>
+<path id="Vector_5" d="M30 178V57C30 26 50 5 81 5C113 5 134 27 134 57V112L125 120L134 128V178C105 184 60 184 30 178Z" stroke-width="5" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_6" d="M47 19L54 37M54 37L49 46L58 59M54 37L66 40M125 120L115 124M115 124L108 136M115 124L107 119M65 181L70 166L64 156" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+</g>
+<g id="moss">
+<path id="Vector_7" d="M31 147C37 142 44 145 44 152C51 149 56 154 53 160C60 160 61 167 56 170C47 172 37 170 30 168L31 147Z" fill="#829D65" stroke-width="2.5" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_8" d="M109 24.9999C112 20.9999 117 23.9999 119 26.9999L125 35.9999C122 39.9999 117 38.9999 116 34.9999C110 36.9999 105 30.9999 109 24.9999Z" fill="#829D65" stroke-width="2.5" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_9" d="M36 153L39 156M45 162L49 163" stroke-width="2.5" stroke-linecap="round" stroke="#A8BD80"/>
+</g>
+<g id="left-grass">
+<path id="Vector_10" d="M20 185C16 176 10 170 5 166C14 165 22 170 26 174C22 163 20 156 22 148C31 156 35 166 36 173C40 166 45 163 51 162C47 170 46 178 44 186L20 185Z" fill="#72925A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_11" d="M29 177L26 165" stroke-width="3" stroke-linecap="round" stroke="#A5BD7D"/>
+</g>
+<g id="right-grass">
+<path id="Vector_12" d="M120 186C118 179 115 173 111 169C121 169 126 174 130 178C129 167 133 158 138 152C141 161 140 169 140 174C146 166 153 163 161 163C155 171 150 178 148 186H120Z" fill="#72925A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#1A1030"/>
+<path id="Vector_13" d="M138 181L149 171" stroke-width="3" stroke-linecap="round" stroke="#A5BD7D"/>
+</g>
+<g id="pebble-left">
+<path id="Vector_14" d="M50 188L53 183L59 182L65 187L63 191H54L50 188Z" fill="#A79DBB" stroke-width="3" stroke-linejoin="round" stroke="#1A1030"/>
+</g>
+<g id="pebble-right">
+<path id="Vector_15" d="M96 191L100 185L107 186L111 191L107 194H99L96 191Z" fill="#C9C0D8" stroke-width="3" stroke-linejoin="round" stroke="#1A1030"/>
+</g>
+<g id="pebble-small">
+<path id="Vector_16" d="M157 192L160 188L164 189L166 193L160 195L157 192Z" fill="#A79DBB" stroke-width="2.5" stroke-linejoin="round" stroke="#1A1030"/>
+</g>
+</g>
+</svg>
