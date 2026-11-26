@@ -15,7 +15,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` (stil
   - Run `vitest --run games/ghost-run` and `tsc --noEmit`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
 
-- [ ] 2. Ghosts and two-hand Rope
+- [x] 2. Ghosts and two-hand Rope
   - In `games/ghost-run/screen/draw-ghosts.ts`: replace `handX/handY` in `GhostPose` with `leftHandX/leftHandY/rightHandX/rightHandY` from `HAND_LEFT`/`HAND_RIGHT` (design.md "Hand_Points"); remove `HAND_DROP_PX`/`HAND_OFFSET_Y`
   - `drawBody`: with art, `drawImage(art.ghosts[k], -4.12, -1.67, 67.81, 75.35)` inside the existing transform instead of body/face/highlight; without art, as today
   - `tracePath`/`drawThread`: one sub-path per neighbour pair, left hand of the right ghost to right hand of the left ghost; knots on those hands only (design.md "Rope")

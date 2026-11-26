@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ctx2D } from "./ctx2d.ts";
+import type { GhostRunArt } from "./art.ts";
 import { drawGhosts, drawThread, ghostPoses } from "./draw-ghosts.ts";
 import { newRound } from "../rules/step.ts";
 import { SEAT_COLOURS } from "../theme.ts";
@@ -173,5 +174,77 @@ describe("drawGhosts", () => {
     const pose = ghostPoses(snagScene)[0];
     expect(pose.snag).toBe(true);
     expect(pose.lift).toBe(0);
+  });
+});
+
+describe("drawGhosts with art", () => {
+  it("draws each Ghost picture in the body box and no code body", () => {
+    const pictures = SEAT_COLOURS.map((_, i) => ({ seat: i }) as unknown as CanvasImageSource);
+    const art = { ghosts: pictures } as unknown as GhostRunArt;
+    const { ctx, calls } = recordingCtx();
+    drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"], art);
+
+    const images = calls.filter((c) => c.op === "drawImage");
+    expect(images).toHaveLength(4);
+    images.forEach((call, k) => {
+      expect(call.args[0]).toBe(pictures[k]);
+      expect(call.args.slice(1)).toEqual([-4.12, -1.67, 67.81, 75.35]);
+    });
+    // The code body is a fill whose path has quadratic curves. With art it is not drawn.
+    expect(calls.some((c) => c.op === "fill" && c.path.some((p) => p.op === "quadraticCurveTo"))).toBe(
+      false,
+    );
+  });
+});
+
+describe("drawThread Rope", () => {
+  it("draws one sub-path per neighbour pair, with a knot on each hand that holds a rope end", () => {
+    const scene = { ...idleScene(), ghostCount: 3 };
+    const { ctx, calls } = recordingCtx();
+    drawThread(ctx, scene);
+
+    // Two stroke passes (ink outline, then moon line), each with 2 sub-paths.
+    const strokes = calls.filter((c) => c.op === "stroke" && c.path.some((p) => p.op === "moveTo"));
+    expect(strokes).toHaveLength(2);
+    for (const stroke of strokes) {
+      expect(stroke.path.filter((p) => p.op === "moveTo")).toHaveLength(2);
+    }
+
+    // Each pair holds two knots, so 3 ghosts give 4 knots (each drawn as a filled circle).
+    const knotCentres = calls
+      .filter((c) => c.op === "fill" && c.path.some((p) => p.op === "arc" && p.args[2] === 5.5))
+      .map((c) => {
+        const arc = c.path.find((p) => p.op === "arc");
+        return [arc?.args[0], arc?.args[1]];
+      });
+    const poses = ghostPoses(scene);
+    expect(knotCentres).toEqual([
+      [poses[0].leftHandX, poses[0].leftHandY],
+      [poses[1].rightHandX, poses[1].rightHandY],
+      [poses[1].leftHandX, poses[1].leftHandY],
+      [poses[2].rightHandX, poses[2].rightHandY],
+    ]);
+  });
+
+  it("draws a straight segment next to a snagged ghost and a sagging one elsewhere", () => {
+    const scene = idleScene();
+    const t0 = scene.course[0].t0;
+    // Only ghost 0 misses obstacle 0, so only the pair (0, 1) is snagged.
+    const snagScene = {
+      ...scene,
+      ghostCount: 3,
+      time: t0 + 0.5,
+      credits: scene.credits.map((row, i) => (i === 0 ? [false, true, true, true] : row)),
+    };
+    const { ctx, calls } = recordingCtx();
+    drawThread(ctx, snagScene);
+
+    const stroke = calls.find((c) => c.op === "stroke");
+    expect(stroke?.path.map((p) => p.op)).toEqual([
+      "moveTo",
+      "lineTo",
+      "moveTo",
+      "quadraticCurveTo",
+    ]);
   });
 });

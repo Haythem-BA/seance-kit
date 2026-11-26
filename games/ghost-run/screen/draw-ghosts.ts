@@ -31,9 +31,12 @@ export type GhostPose = {
   /** Jump lift in scene pixels. */
   readonly lift: number;
   readonly snag: boolean;
-  /** Hand point of the thread, in scene pixels. */
-  readonly handX: number;
-  readonly handY: number;
+  /** Left hand point of the Rope, in scene pixels. */
+  readonly leftHandX: number;
+  readonly leftHandY: number;
+  /** Right hand point of the Rope, in scene pixels. */
+  readonly rightHandX: number;
+  readonly rightHandY: number;
 };
 
 const DEG = Math.PI / 180;
@@ -47,9 +50,15 @@ const BODY_SCALE = SCENE.ghostScale;
 /** The body height in scene pixels, after the ghost scale. */
 const BODY_HEIGHT_PX = BODY_H * BODY_SCALE;
 
-/** The hand point is 43 scene pixels below the top centre of the ghost. */
-const HAND_DROP_PX = 43;
-const HAND_OFFSET_Y = HAND_DROP_PX - BODY_HEIGHT_PX;
+/**
+ * The two Hand_Points, as offsets from the feet in scene pixels, before the ghost rotation. They
+ * are the hands of the Ghost picture (design.md "Hand_Points").
+ */
+const HAND_LEFT = { x: -33.5, y: -47.2 };
+const HAND_RIGHT = { x: 33.0, y: -48.6 };
+
+/** The Ghost picture box, in path units (ghost-run-art design.md, "Ghost" row). */
+const GHOST_PICTURE_BOX = { x: -4.12, y: -1.67, w: 67.81, h: 75.35 } as const;
 
 const KNOT_RADIUS = 5.5;
 const KNOT_OUTLINE_WIDTH = 2;
@@ -122,7 +131,8 @@ export function ghostPoses(scene: GhostScene): GhostPose[] {
       : 0;
     const pivotX = ghostX(k);
     const pivotY = SCENE.feetY - lift;
-    const hand = rotateVec(0, HAND_OFFSET_Y, angle);
+    const hl = rotateVec(HAND_LEFT.x, HAND_LEFT.y, angle);
+    const hr = rotateVec(HAND_RIGHT.x, HAND_RIGHT.y, angle);
     poses.push({
       k,
       pivotX,
@@ -130,8 +140,10 @@ export function ghostPoses(scene: GhostScene): GhostPose[] {
       angle,
       lift,
       snag,
-      handX: pivotX + hand.x,
-      handY: pivotY + hand.y,
+      leftHandX: pivotX + hl.x,
+      leftHandY: pivotY + hl.y,
+      rightHandX: pivotX + hr.x,
+      rightHandY: pivotY + hr.y,
     });
   }
   return poses;
@@ -208,14 +220,21 @@ function drawFace(ctx: Ctx2D): void {
 
 /**
  * The ghost body, its ink outline, the highlight and the face, in local ghost space (Requirements
- * 3.1, 3.2, 3.5).
+ * 3.1, 3.2, 3.5). With art, the Ghost picture replaces the body, the highlight and the face. The
+ * picture is drawn inside the same transform, in path units.
  */
-function drawBody(ctx: Ctx2D, pose: GhostPose): void {
+function drawBody(ctx: Ctx2D, pose: GhostPose, art: GhostRunArt | null): void {
   ctx.save();
   ctx.translate(pose.pivotX, pose.pivotY);
   ctx.rotate(pose.angle);
   ctx.scale(BODY_SCALE, BODY_SCALE);
   ctx.translate(-BODY_HALF_W, -BODY_H);
+  if (art !== null) {
+    const b = GHOST_PICTURE_BOX;
+    ctx.drawImage(art.ghosts[pose.k], b.x, b.y, b.w, b.h);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = SEAT_COLOURS[pose.k];
   bodyPath(ctx);
   ctx.fill();
@@ -271,36 +290,41 @@ export function drawGhosts(
   art: GhostRunArt | null,
 ): void {
   for (const pose of ghostPoses(scene)) {
-    drawBody(ctx, pose);
+    drawBody(ctx, pose, art);
     drawNameTag(ctx, pose, names[pose.k] ?? "Phantom");
   }
 }
 
-/** Traces the thread through the hand points. A segment next to a snagged ghost is straight. */
+/**
+ * Traces the Rope as one sub-path per neighbour pair (a is the right ghost, b the left one). Each
+ * sub-path runs from a's left hand to b's right hand. A segment next to a snagged ghost is straight.
+ */
 function tracePath(ctx: Ctx2D, poses: readonly GhostPose[]): void {
   ctx.beginPath();
-  ctx.moveTo(poses[0].handX, poses[0].handY);
   for (let j = 1; j < poses.length; j += 1) {
     const a = poses[j - 1];
     const b = poses[j];
+    ctx.moveTo(a.leftHandX, a.leftHandY);
     if (a.snag || b.snag) {
-      ctx.lineTo(b.handX, b.handY);
+      ctx.lineTo(b.rightHandX, b.rightHandY);
     } else {
-      const midX = (a.handX + b.handX) / 2;
-      const midY = (a.handY + b.handY) / 2;
-      ctx.quadraticCurveTo(midX, midY + SLACK_CONTROL_DROP_PX, b.handX, b.handY);
+      const midX = (a.leftHandX + b.rightHandX) / 2;
+      const midY = (a.leftHandY + b.rightHandY) / 2;
+      ctx.quadraticCurveTo(midX, midY + SLACK_CONTROL_DROP_PX, b.rightHandX, b.rightHandY);
     }
   }
 }
 
 /**
- * Draws the Moon_Rope through the hand points, then a knot at each hand point (Requirements 3.8,
- * 3.9, 3.10, 3.11). The rope has an ink outline first (ROPE_OUTLINE_WIDTH), then the moon-coloured
- * line (THREAD_WIDTH). A slack segment sags 12 px. A segment next to a snagged ghost is straight.
+ * Draws the Moon_Rope through the hand points, then a knot on each hand that holds a Rope end
+ * (Requirements 2.4, 2.5, 3.8 to 3.11). Each pair gives the knots a.leftHand and b.rightHand. A ghost
+ * alone has no Rope and no knot. The rope has an ink outline first (ROPE_OUTLINE_WIDTH), then the
+ * moon-coloured line (THREAD_WIDTH). A slack segment sags 12 px. A segment next to a snagged ghost
+ * is straight.
  */
 export function drawThread(ctx: Ctx2D, scene: GhostScene): void {
   const poses = ghostPoses(scene);
-  if (poses.length === 0) return;
+  if (poses.length < 2) return;
 
   ctx.save();
   ctx.lineCap = "round";
@@ -314,15 +338,20 @@ export function drawThread(ctx: Ctx2D, scene: GhostScene): void {
   ctx.lineWidth = THREAD_WIDTH;
   ctx.stroke();
 
-  for (const pose of poses) {
+  const knots: { x: number; y: number }[] = [];
+  for (let j = 1; j < poses.length; j += 1) {
+    knots.push({ x: poses[j - 1].leftHandX, y: poses[j - 1].leftHandY });
+    knots.push({ x: poses[j].rightHandX, y: poses[j].rightHandY });
+  }
+  for (const knot of knots) {
     ctx.fillStyle = PALETTE.moon;
     ctx.beginPath();
-    ctx.arc(pose.handX, pose.handY, KNOT_RADIUS, 0, TAU);
+    ctx.arc(knot.x, knot.y, KNOT_RADIUS, 0, TAU);
     ctx.fill();
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = KNOT_OUTLINE_WIDTH;
     ctx.beginPath();
-    ctx.arc(pose.handX, pose.handY, KNOT_RADIUS, 0, TAU);
+    ctx.arc(knot.x, knot.y, KNOT_RADIUS, 0, TAU);
     ctx.stroke();
   }
   ctx.restore();
