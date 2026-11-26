@@ -86,6 +86,17 @@ const COST_GLOW_UNITS = 10;
 const COST_FONT_MIN_UNITS = 12;
 const WAX_OUTLINE_UNITS = 4;
 const DISH_OUTLINE_UNITS = 4;
+// The Art_Set candle (design.md "Candle_Body slices" and the Candle_Flame row of its table). The body
+// picture is 256 × 391 SVG px; its rows split it into top (rim, drips, wick), middle (plain wax) and
+// bottom (dish). The wick top is at row 2. The flame box is in Board units at scale 1.
+const BODY_SVG_W = 256;
+const BODY_TOP_ROWS = 148;
+const BODY_MID_ROWS = 134;
+const BODY_BOTTOM_ROWS = 109;
+const BODY_W_UNITS = 150;
+const BODY_WICK_ROWS = 2;
+const BODY_UNITS_PER_ROW = BODY_W_UNITS / BODY_SVG_W;
+const FLAME_PIC = { x: -29.3, y: -77.34, w: 59.77, h: 86.72 } as const;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
@@ -141,14 +152,24 @@ function drawLayer(ctx: Ctx2D, w: number, h: number, colour: string, alpha: numb
 /**
  * The flame: the blue base, then the outer, middle and core layers, turned by the sway and lean
  * round the wick, scaled by the size and each layer's own squash. `flameLevel` is the brightness.
+ * With the Art_Set (`art` not null) the Candle_Flame picture replaces the base and the layers: it
+ * is turned the same way, scaled by the size and the outer layer's squash, and drawn at `flameLevel`.
  */
-function drawFlame(ctx: Ctx2D, look: CandleLook, cx: number, wickY: number, k: number): void {
+function drawFlame(ctx: Ctx2D, look: CandleLook, cx: number, wickY: number, k: number, art: SpiritBoardArt | null): void {
   const level = clamp01(look.flameLevel);
   if (level <= 0 || !(k > 0)) return;
   const f = look.flame;
   ctx.save();
   ctx.translate(cx, wickY);
   ctx.rotate(((f.sway + f.lean) * Math.PI) / 180);
+  if (art !== null) {
+    const outer = f.layers[0] ?? { sx: 1, sy: 1 };
+    ctx.scale(k * f.size * outer.sx, k * f.size * outer.sy);
+    ctx.globalAlpha = level;
+    ctx.drawImage(art.candleFlame, FLAME_PIC.x, FLAME_PIC.y, FLAME_PIC.w, FLAME_PIC.h);
+    ctx.restore();
+    return;
+  }
   ctx.scale(k * f.size * CANDLE_FLAME_SCALE, k * f.size * CANDLE_FLAME_SCALE);
   // the blue base
   const bg = ctx.createRadialGradient(0, -FLAME_BASE_H * 0.4, 0, 0, -FLAME_BASE_H * 0.4, FLAME_BASE_W * 0.7);
@@ -206,11 +227,11 @@ function drawSmoke(ctx: Ctx2D, look: CandleLook, cx: number, startY: number, k: 
  * wick top at (cx, wickY) and `k` CSS pixels per Board unit. Smoke leaves the flame tip while the
  * flame shows and the wick otherwise.
  */
-export function drawFlameLook(ctx: Ctx2D, look: CandleLook, cx: number, wickY: number, k: number): void {
+export function drawFlameLook(ctx: Ctx2D, look: CandleLook, cx: number, wickY: number, k: number, art: SpiritBoardArt | null): void {
   drawGlow(ctx, cx, wickY, k, look.glow);
   const tip = look.flameLevel > 0 ? wickY - FLAME_CALM_H * CANDLE_FLAME_SCALE * k : wickY;
   drawSmoke(ctx, look, cx, tip, k);
-  drawFlame(ctx, look, cx, wickY, k);
+  drawFlame(ctx, look, cx, wickY, k, art);
 }
 
 /** The dish, the wax with its drips and the wick of a candle in `box`. Returns nothing. */
@@ -291,6 +312,32 @@ function drawWax(ctx: Ctx2D, c: NonNullable<SceneFrame["candle"]>, k: number): v
   ctx.fillRect(b.x + b.w / 2 - (WICK_W * k) / 2, c.wickY, WICK_W * k, WICK_H * k);
 }
 
+/**
+ * The Candle_Body picture in three slices (design.md "Candle_Body slices"): the top slice (rim,
+ * drips, wick) under the wick top, the bottom slice (dish) on the candle base, and the plain wax
+ * stretched between them. When the candle is shorter than the two end slices, the middle is
+ * skipped and both end slices shrink in height so the wick top stays at `c.wickY`.
+ */
+function drawCandleBody(ctx: Ctx2D, body: CanvasImageSource, c: NonNullable<SceneFrame["candle"]>, k: number): void {
+  const bottom = c.box.y + c.box.h;
+  const top = c.wickY - BODY_WICK_ROWS * BODY_UNITS_PER_ROW * k;
+  const total = bottom - top;
+  let topH = BODY_TOP_ROWS * BODY_UNITS_PER_ROW * k;
+  let botH = BODY_BOTTOM_ROWS * BODY_UNITS_PER_ROW * k;
+  let midH = total - topH - botH;
+  if (midH <= 0) {
+    const f = total / (topH + botH);
+    topH *= f;
+    botH *= f;
+    midH = 0;
+  }
+  const w = BODY_W_UNITS * k;
+  const x = c.box.x + c.box.w / 2 - w / 2;
+  ctx.drawImage(body, 0, 0, BODY_SVG_W, BODY_TOP_ROWS, x, top, w, topH);
+  if (midH > 0) ctx.drawImage(body, 0, BODY_TOP_ROWS, BODY_SVG_W, BODY_MID_ROWS, x, top + topH, w, midH);
+  ctx.drawImage(body, 0, BODY_TOP_ROWS + BODY_MID_ROWS, BODY_SVG_W, BODY_BOTTOM_ROWS, x, bottom - botH, w, botH);
+}
+
 /** The Wick_Ember: a glowing dot on the wick top, `level` in [0, 1]. */
 function drawEmber(ctx: Ctx2D, cx: number, y: number, k: number, level: number): void {
   const a = clamp01(level);
@@ -331,16 +378,17 @@ function drawCostText(ctx: Ctx2D, text: string, box: Box, y: number, k: number):
   ctx.fillText(text, box.x + box.w - glow, y);
 }
 
-/** Draws the Candle and the Cost_Text of this frame. Draws nothing for a part the frame lacks. `art` is not used yet. */
+/** Draws the Candle and the Cost_Text of this frame. Draws nothing for a part the frame lacks. With `art` the Candle_Body and the Candle_Flame are pictures; with `null` the code candle is drawn (the Fallback). */
 export function drawCandle(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const c = scene.candle;
   const k = scene.layout.scale;
   if (c !== undefined && k > 0) {
     ctx.save();
     const cx = c.box.x + c.box.w / 2;
-    drawWax(ctx, c, k);
+    if (art !== null) drawCandleBody(ctx, art.candleBody, c, k);
+    else drawWax(ctx, c, k);
     if (c.lit) {
-      drawFlameLook(ctx, c, cx, c.wickY, k);
+      drawFlameLook(ctx, c, cx, c.wickY, k, art);
     } else {
       // the Stub: Smoke_Wisps rise from the wick and the Wick_Ember pulses on it
       drawSmoke(ctx, c, cx, c.wickY, k, true);

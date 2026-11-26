@@ -139,7 +139,7 @@ function drawLobbyCandle(ctx: Ctx2D, scene: SceneFrame, c: NonNullable<SceneFram
   }, art);
   // `drawCandle` with `lit: false` draws the dish, wax and wick (no smoke, no ember); the burning
   // flame, Glow and Smoke_Wisps come from the shared flame drawing.
-  drawFlameLook(ctx, c, c.base.x, wickY, k);
+  drawFlameLook(ctx, c, c.base.x, wickY, k, art);
 }
 
 /** The part of a 2D canvas context the room drawing uses: the shared part plus `drawImage` for the Lobby_Art. */

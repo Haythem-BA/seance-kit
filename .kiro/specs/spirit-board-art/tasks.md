@@ -28,7 +28,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` throu
   - Run `vitest --run games/spirit-board` and `tsc --noEmit`
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 5.1, 5.2, 6.3, 6.4_
 
-- [ ] 4. Candle
+- [x] 4. Candle
   - `draw-candle.ts`: with art, draw the Candle_Body in three slices (design.md "Candle_Body slices") instead of `drawWax`; when lit, draw the Candle_Flame (design.md table) instead of the flame layers, with today's sway, squash, size and flame level as `globalAlpha`
   - Glow, smoke, ember, cost text unchanged and in the same order. The lobby candle uses the same code
   - Add candle tests (full wax 3 slices; stub 2 slices, top at the wick)

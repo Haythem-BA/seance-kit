@@ -36,6 +36,18 @@
         "chatSessionId": "sess_3de6ccd8-09c2-4fdf-b811-33b7ddc451f2",
         "timestamp": 1795699428634
       }
+    ],
+    "4. Candle": [
+      {
+        "executionId": "22c1e842-6c7d-45f0-b89d-f8092b7e6c5f",
+        "chatSessionId": "sess_5b2e3b6e-b29d-4171-bd67-1d44ffc682c0",
+        "timestamp": 1795699482173
+      },
+      {
+        "executionId": "22c1e842-6c7d-45f0-b89d-f8092b7e6c5f",
+        "chatSessionId": "sess_5b2e3b6e-b29d-4171-bd67-1d44ffc682c0",
+        "timestamp": 1795699616153
+      }
     ]
   }
 }
