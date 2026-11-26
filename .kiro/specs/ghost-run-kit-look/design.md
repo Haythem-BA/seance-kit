@@ -114,7 +114,7 @@ Token names stay, so the draw files keep their imports; values change. The heade
 | `pillLine` | `#ffffff30` | disabled Start line |
 | `shadow` | `#00000066` | panel shadow, disabled Start edge |
 | `stone` | `#8fa3b0` | tombstone, gate |
-| `stoneShade` | `#6b7f8c` | shaded side, tombstone cross |
+| `stoneShade` | `#6b7f8c` | shaded side |
 | `grassLight` | `#7fce6a` | ground line, grass tufts |
 | `fogGlow` | `#8cf0a0` | glow line on the near hill |
 | `gateLight` | `#ffe9b8` | light in the gate |
@@ -245,7 +245,7 @@ export function ghostFaceSvg(doc: Document, fill: string, outline: number): SVGE
   1. Body path `tombPath`: `moveTo(-36, 0); lineTo(-36, -52); arc(0, -52, 36, Math.PI, 0, false); lineTo(36, 0); closePath()`; fill `PALETTE.stone`.
   2. Shade: `beginPath(); arc(0, -52, 36, -1.169, 0, false); lineTo(36, 0); lineTo(20, 0); lineTo(20, -52); arc(-18.73, -62, 40, 0.253, -0.613, true); closePath()`; fill `PALETTE.stoneShade`.
   3. Outline: `tombPath` again; stroke `PALETTE.ink` width 3, round join.
-  4. Cross: `moveTo(-12, -56); lineTo(12, -56); moveTo(0, -68); lineTo(0, -34)`; stroke `PALETTE.stoneShade` width 5, round cap.
+  4. (Removed by task 8, 2026-11-26: no cross on the Tombstone, Requirement 4.8. Nothing is drawn in this step.)
   5. Ground line: `moveTo(-46, 0); lineTo(46, 0)`; stroke ink width 3, round cap.
   6. Three grass tufts, each a closed triangle filled `PALETTE.grassLight` and stroked ink width 2, round join: (-44, 0) (-39, -9) (-35, 0); (-30, 0) (-26, -7) (-22, 0); (30, 0) (34, -8) (39, 0).
 - `screen/frame.ts` `gapLabel`: `" m to the pocket"` → `" m to the gate"` (rename the local `toPocket` to `toGate`; update the doc comment).
@@ -422,7 +422,7 @@ The canvas ghosts and the SVG ghosts (lobby, end, phone) take their face numbers
 
 ### Property 3: Things stay in place
 The Obstacle and Door x and y, the star places, the moon centre and radius, the tape box and the rope path are the same as before for the same Round_State.
-**Validates: Requirements 2.2, 2.3, 4.1, 4.6, 4.7, 8.1**
+**Validates: Requirements 2.2, 2.3, 4.1, 4.6, 4.7, 4.8, 8.1**
 
 ### Property 4: No new colour literals
 `screen/draw-hud.ts` and `screen/draw-scene.ts` hold none of the old fixed colours (`#A995E0`, `#6F5BB5`, `#E6D5B2`, `#B7A47C`, `#DCE1EE`, `#FFFFFF`, `#ffffff`, `#000000`), and every new colour of this spec comes from `theme.ts`. The ghost shadow `rgba(0, 0, 0, 0.32)` stays as it is.

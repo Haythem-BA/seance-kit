@@ -81,6 +81,7 @@ The checkpoint for this spec is that `.kiro/hooks/check.sh`, `npx tsc --noEmit` 
 5. THE gap text SHALL read "· N m to the gate" (was "to the pocket").
 6. THE Door SHALL be drawn as the Gate at the same x and y, with no 1.7 scale (design.md section 4).
 7. EVERY Obstacle SHALL be drawn as a Tombstone at the same x and y (design.md section 4).
+8. THE Tombstone SHALL have no cross or other religious sign (user, 2026-11-26).
 8. THE Obstacle and Door positions and the draw ranges SHALL NOT change.
 
 ### Requirement 5: Lobby
