@@ -163,7 +163,7 @@ function paintWood(ctx: BoardCtx, w: number, h: number, colour: string, k: numbe
   ctx.restore();
 }
 
-function drawPanel(ctx: BoardCtx, scene: SceneFrame, board: NonNullable<SceneFrame["board"]>, dpr: number): void {
+function drawPanel(ctx: BoardCtx, scene: SceneFrame, board: NonNullable<SceneFrame["board"]>, dpr: number, art: SpiritBoardArt | null): void {
   const { x, y, w, h } = board.box;
   const k = scene.layout.scale;
   const key = `${board.colour}|${w}|${h}`;
@@ -173,22 +173,31 @@ function drawPanel(ctx: BoardCtx, scene: SceneFrame, board: NonNullable<SceneFra
   ctx.fillStyle = THEME.colours.shadow;
   ctx.fill();
   ctx.restore();
-  let img = cache.grain.get(key);
-  if (img === undefined) {
-    img = makeSurface(w * dpr, h * dpr);
-    const c = img?.getContext("2d") as BoardCtx | null | undefined;
-    if (img !== null && c !== null && c !== undefined) {
-      c.scale(dpr, dpr);
-      paintWood(c, w, h, board.colour, k);
-    } else img = null;
-    cache.grain.set(key, img);
-  }
-  if (img !== null) ctx.drawImage(imageOf(img), x, y, w, h);
-  else {
+  if (art !== null) {
+    // The Art_Set is loaded: the picture covers the whole Board box, in Board units from its origin.
     ctx.save();
     ctx.translate(x, y);
-    paintWood(ctx, w, h, board.colour, k);
+    ctx.scale(k, k);
+    ctx.drawImage(art.board, 0, 0, BOARD_W, BOARD_H);
     ctx.restore();
+  } else {
+    let img = cache.grain.get(key);
+    if (img === undefined) {
+      img = makeSurface(w * dpr, h * dpr);
+      const c = img?.getContext("2d") as BoardCtx | null | undefined;
+      if (img !== null && c !== null && c !== undefined) {
+        c.scale(dpr, dpr);
+        paintWood(c, w, h, board.colour, k);
+      } else img = null;
+      cache.grain.set(key, img);
+    }
+    if (img !== null) ctx.drawImage(imageOf(img), x, y, w, h);
+    else {
+      ctx.save();
+      ctx.translate(x, y);
+      paintWood(ctx, w, h, board.colour, k);
+      ctx.restore();
+    }
   }
   // The dark edge round the wood: ink, or the Lost room colour on the Lost Board.
   ctx.save();
@@ -197,6 +206,8 @@ function drawPanel(ctx: BoardCtx, scene: SceneFrame, board: NonNullable<SceneFra
   roundedPath(ctx, x, y, w, h, PANEL_RADIUS * k);
   ctx.stroke();
   ctx.restore();
+  // The brass border is code only: with the Art_Set the picture has its own border.
+  if (art !== null) return;
   // The brass border with a glow (the glow is off: BORDER_GLOW_ALPHA is 0).
   ctx.save();
   ctx.strokeStyle = board.ornament;
@@ -375,7 +386,10 @@ function drawDivider(ctx: BoardCtx, x: number, y: number, k: number, colour: str
 
 // ---- the whole Board ----
 
-/** Draws the Board parts of this frame, back to front. Draws nothing when the frame has no Board. `art` is not used yet. */
+/**
+ * Draws the Board parts of this frame, back to front. Draws nothing when the frame has no Board. With `art`
+ * (the Art_Set) the picture replaces the wood, brass border, divider and moon; with `null` the code art is drawn.
+ */
 export function drawBoard(ctx: BoardCtx, scene: SceneFrame, opts: BoardDrawOptions = {}, art: SpiritBoardArt | null): void {
   const board = scene.board;
   if (board === undefined) return;
@@ -393,7 +407,7 @@ export function drawBoard(ctx: BoardCtx, scene: SceneFrame, opts: BoardDrawOptio
     ctx.rotate((sh.rot * Math.PI) / 180);
     ctx.translate(-cx, -cy);
   }
-  drawPanel(ctx, scene, board, dpr);
+  drawPanel(ctx, scene, board, dpr, art);
   if (board.shade !== undefined) {
     // Lost: a cold dark shade over the wood, before the letters.
     ctx.save();
@@ -416,8 +430,11 @@ export function drawBoard(ctx: BoardCtx, scene: SceneFrame, opts: BoardDrawOptio
 
   const bx = board.box.x;
   const by = board.box.y;
-  drawMoon(ctx, bx + MOON_X * k, by + MOON_Y * k, k, board.ornament);
-  drawDivider(ctx, bx + (BOARD_W / 2) * k, by + DIVIDER_Y * k, k, board.ornament);
+  if (art === null) {
+    // The moon and the divider are code only: the Board picture has its own.
+    drawMoon(ctx, bx + MOON_X * k, by + MOON_Y * k, k, board.ornament);
+    drawDivider(ctx, bx + (BOARD_W / 2) * k, by + DIVIDER_Y * k, k, board.ornament);
+  }
 
   if (scene.blanks !== undefined) {
     ctx.save();

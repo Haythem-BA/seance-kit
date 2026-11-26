@@ -13,7 +13,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` throu
   - Run `vitest --run games/spirit-board` and `tsc --noEmit`
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-- [ ] 2. Board and Planchette
+- [x] 2. Board and Planchette
   - `draw-board.ts`: with art, shadow rect as today, then `drawImage(art.board, 0, 0, 1000, 600)` in Board units; skip wood, brass border, divider, moon mark. Cracks, letters, shade unchanged
   - `draw-planchette.ts`: with art, `drawImage(art.planchette, -66, -56.4, 132, 173.4)` inside the existing transforms; skip body, arrow, glass tint, highlight, ring
   - Add art tests (design.md "Testing")

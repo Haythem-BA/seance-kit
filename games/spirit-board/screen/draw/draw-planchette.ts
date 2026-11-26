@@ -27,6 +27,9 @@ const ARROW_STEM_HALF_W = 5;
 const ARROW_STEM_TOP = 64;
 const ARROW_NECK = 84;
 const ARROW_TIP = 100;
+// The Planchette picture's box (SVG 220 × 289 px at 0.6 Board units per px). Its Glass_Window centre
+// (110, 94) px lands on (0, 0), so the window is the origin of the transform.
+const ART_BOX = { x: -66, y: -56.4, w: 132, h: 173.4 } as const;
 
 const clamp01 = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 
@@ -64,13 +67,18 @@ function arrowPath(ctx: Ctx2D, dy: number): void {
   ctx.closePath();
 }
 
-/** The body, its Glass_Window, the brass ring and the engraved arrow, at the origin, in Board units. */
-function drawBody(ctx: Ctx2D): void {
+/** The body, its Glass_Window, the brass ring and the engraved arrow, at the origin, in Board units. With `art` the picture replaces all but the shadow. */
+function drawBody(ctx: Ctx2D, art: SpiritBoardArt | null): void {
   // the drop shadow: the body shifted down and right, in ink, so part of it shows outside the outline
   if (SHADOW_DX < PLANCHETTE_SHADOW && SHADOW_DY < PLANCHETTE_SHADOW) {
     bodyPath(ctx, SHADOW_DX, SHADOW_DY);
     ctx.fillStyle = withAlpha(THEME.colours.ink, SHADOW_ALPHA);
     ctx.fill();
+  }
+  if (art !== null) {
+    // the picture: its window is see-through, so the letter under it shows
+    ctx.drawImage(art.planchette, ART_BOX.x, ART_BOX.y, ART_BOX.w, ART_BOX.h);
+    return;
   }
   // the wood body with a hole for the Glass_Window (even-odd fill), so the Board letter shows through
   const wood = ctx.createLinearGradient(-SIDE, TOP, SIDE * 0.4, TIP);
@@ -108,7 +116,7 @@ function drawBody(ctx: Ctx2D): void {
   ctx.fill();
 }
 
-/** Draws the Planchette of this frame. Draws nothing when the frame has none. `art` is not used yet. */
+/** Draws the Planchette of this frame. Draws nothing when the frame has none. With `art` the picture replaces the body, arrow, glass and ring; the drop shadow stays. */
 export function drawPlanchette(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const p = scene.planchette;
   const k = scene.layout.scale;
@@ -130,6 +138,6 @@ export function drawPlanchette(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardAr
   ctx.translate(p.cx + p.tremble.dx, p.cy + p.tremble.dy);
   ctx.scale(k, k);
   ctx.globalAlpha = opacity;
-  drawBody(ctx);
+  drawBody(ctx, art);
   ctx.restore();
 }
