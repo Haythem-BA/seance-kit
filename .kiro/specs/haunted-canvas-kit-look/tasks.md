@@ -33,7 +33,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `phone.test.ts` and, only where they pin a colour, the font or a size, `phone/join-header.test.ts`, `phone/settings-sheet.test.ts` and `phone/vote-view.test.ts`.
   - _Requirements: 2.4, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.2, 5.3, 5.4_
 
-- [ ] 5. Checkpoint - haunted canvas kit look
+- [x] 5. Checkpoint - haunted canvas kit look
   - Run `bash .kiro/hooks/check.sh`, `npx tsc --noEmit` and `npx vitest --run` from the workspace root. All three must pass.
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
