@@ -3,6 +3,7 @@
 // same face shapes. The big Shroud is drawn before the ghosts, so it chases them from behind.
 import { SHROUD } from "../theme.ts";
 import type { Ctx2D } from "./ctx2d.ts";
+import type { GhostRunArt } from "./art.ts";
 import { FRONT_X } from "./frame.ts";
 import { bodyPath } from "./draw-ghosts.ts";
 
@@ -91,7 +92,7 @@ function drawFace(ctx: Ctx2D): void {
  * (Requirements 4.1, 4.2). `gap` is the drawn gap, so the hands move as it changes. The hands are
  * in scene space, so they are drawn outside the Shroud transform.
  */
-export function drawBigShroud(ctx: Ctx2D, gap: number): void {
+export function drawBigShroud(ctx: Ctx2D, gap: number, art: GhostRunArt | null): void {
   ctx.save();
   ctx.translate(BIG.x, BIG.y);
   ctx.scale(BIG.scale, BIG.scale);

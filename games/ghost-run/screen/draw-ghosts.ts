@@ -9,6 +9,7 @@ import { GHOST_FACE, GHOST_OUTLINE } from "../look/ghost-face.ts";
 import type { RoundState } from "../rules/step.ts";
 import { FONTS, PALETTE, SCENE, SEAT_COLOURS } from "../theme.ts";
 import type { Ctx2D } from "./ctx2d.ts";
+import type { GhostRunArt } from "./art.ts";
 import { ghostX, jumpOf } from "./frame.ts";
 import type { JumpState } from "./frame.ts";
 
@@ -263,7 +264,12 @@ function drawNameTag(ctx: Ctx2D, pose: GhostPose, name: string): void {
  * Draws the ghosts with their bodies and name tags, in ghost index order (Requirements 3.1 to 3.7,
  * 3.10, 5.3, 5.4). `names[k]` names ghost k. A missing name shows "Phantom".
  */
-export function drawGhosts(ctx: Ctx2D, scene: GhostScene, names: readonly string[]): void {
+export function drawGhosts(
+  ctx: Ctx2D,
+  scene: GhostScene,
+  names: readonly string[],
+  art: GhostRunArt | null,
+): void {
   for (const pose of ghostPoses(scene)) {
     drawBody(ctx, pose);
     drawNameTag(ctx, pose, names[pose.k] ?? "Phantom");

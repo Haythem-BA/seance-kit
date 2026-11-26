@@ -6,7 +6,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` (stil
 
 ## Tasks
 
-- [ ] 1. Art loader
+- [x] 1. Art loader
   - Add `ART_GHOST_SOURCE_FILL = "#FFF8EC"` to `games/ghost-run/theme.ts` as its own export (not in `PALETTE`)
   - Create `games/ghost-run/screen/art.ts` with `GhostRunArt`, `ArtDeps`, `tintGhostSvg`, `loadGhostRunArt` as in design.md (8 URLs under `/art/ghost-run/`; ghosts tinted with `SEAT_COLOURS` in order; resolves `null` on any failure, never throws)
   - In `games/ghost-run/screen.ts`: start the load once at mount with `Image` and `fetch`; keep `art: GhostRunArt | null`; pass it to `drawBackdrop`, `drawBigShroud`, `drawGhosts`, `drawObstacles`, `drawHud` as a new last argument (the draw functions accept and ignore it in this task)

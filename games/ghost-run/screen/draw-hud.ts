@@ -6,6 +6,7 @@
 import type { RoundState } from "../rules/step.ts";
 import { FONTS, PALETTE, SHROUD } from "../theme.ts";
 import type { Ctx2D } from "./ctx2d.ts";
+import type { GhostRunArt } from "./art.ts";
 import {
   FRONT_X,
   PX_PER_M,
@@ -261,7 +262,7 @@ function drawGate(ctx: Ctx2D, doorDistance: number, drawnDistance: number): void
  * (Requirements 4.1 to 4.6). The HUD texts come from the Round_State, and the marker and gate
  * position come from the drawn values.
  */
-export function drawHud(ctx: Ctx2D, scene: HudScene): void {
+export function drawHud(ctx: Ctx2D, scene: HudScene, art: GhostRunArt | null): void {
   drawGapTape(ctx, scene.drawnGap);
   drawTitle(ctx);
   drawGapText(ctx, scene.state);
@@ -333,7 +334,11 @@ function drawTombstone(ctx: Ctx2D, x: number): void {
  * Draws every obstacle whose x is in the draw range, as a Tombstone (Requirements 4.7, 4.8). The
  * obstacle x comes from the Round_State time, so it is not smoothed.
  */
-export function drawObstacles(ctx: Ctx2D, s: RoundState): void {
+export function drawObstacles(
+  ctx: Ctx2D,
+  s: RoundState,
+  art: GhostRunArt | null,
+): void {
   for (const obstacle of s.course) {
     const x = obstacleX(obstacle.t0, s.time);
     if (!obstacleVisible(x)) continue;

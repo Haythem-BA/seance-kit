@@ -50,7 +50,7 @@ function recordingCtx(): { ctx: Ctx2D; calls: Call[] } {
 describe("drawBigShroud", () => {
   it("draws the body rim as a solid line with no dash", () => {
     const { ctx, calls } = recordingCtx();
-    drawBigShroud(ctx, 0);
+    drawBigShroud(ctx, 0, null);
 
     expect(calls.some((c) => c.op === "setLineDash")).toBe(false);
     const rim = calls.filter(
@@ -61,14 +61,14 @@ describe("drawBigShroud", () => {
 
   it("draws no patch", () => {
     const { ctx, calls } = recordingCtx();
-    drawBigShroud(ctx, 0);
+    drawBigShroud(ctx, 0, null);
 
     expect(calls.some((c) => c.op === "fill" && c.fillStyle === SHROUD.patch)).toBe(false);
   });
 
   it("strokes each hand with the violet rim at 16 and then the body colour at 11", () => {
     const { ctx, calls } = recordingCtx();
-    drawBigShroud(ctx, 0);
+    drawBigShroud(ctx, 0, null);
 
     const hands = calls.filter((c) => c.op === "stroke" && (c.lineWidth === 16 || c.lineWidth === 11));
     expect(hands.map((c) => [c.strokeStyle, c.lineWidth])).toEqual([

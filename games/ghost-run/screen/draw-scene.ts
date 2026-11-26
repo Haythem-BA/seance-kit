@@ -7,6 +7,7 @@ import { MAX_GHOSTS } from "../constants.ts";
 import { FAR_FACTOR, NEAR_FACTOR, STAR_FACTOR } from "../look/motion.ts";
 import { PALETTE, SCENE } from "../theme.ts";
 import type { Ctx2D } from "./ctx2d.ts";
+import type { GhostRunArt } from "./art.ts";
 import { ghostX } from "./frame.ts";
 
 /** What the background reads each frame. */
@@ -237,7 +238,12 @@ function drawShadows(ctx: Ctx2D, ghostCount: number): void {
  * as the ground scrolls, so the sign of the offsets is negative. The `felt` tile is not used any
  * more; the argument stays so the screen wiring does not change.
  */
-export function drawBackdrop(ctx: Ctx2D, felt: CanvasImageSource, scene: BackdropScene): void {
+export function drawBackdrop(
+  ctx: Ctx2D,
+  felt: CanvasImageSource,
+  scene: BackdropScene,
+  art: GhostRunArt | null,
+): void {
   const { groundPx, ghostCount } = scene;
   ctx.save();
 

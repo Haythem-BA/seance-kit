@@ -73,7 +73,7 @@ function scene(time: number, gap: number) {
 describe("drawHud", () => {
   it("fills the gap tape in moon across x 290 to 770 with radius 12, clipped with ticks at 0.4", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(0, 10));
+    drawHud(ctx, scene(0, 10), null);
 
     // The first rounded rectangle at x 290 is the fill of the tape.
     const fill = calls.find((c) => c.op === "roundRect" && c.args[0] === 290 && c.args[2] === 480);
@@ -91,14 +91,14 @@ describe("drawHud", () => {
 
   it("draws the tape outline in ink with a 3-unit width", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(0, 10));
+    drawHud(ctx, scene(0, 10), null);
     const outline = calls.find((c) => c.op === "stroke" && c.lineWidth === 3);
     expect(outline?.strokeStyle).toBe(PALETTE.ink);
   });
 
   it("draws the Team_Marker in linen with a 3-unit ink outline at x 770 for gap 20", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(0, 20));
+    drawHud(ctx, scene(0, 20), null);
     const first = calls.findIndex((c) => c.op === "arc" && c.args[2] === 9 && c.args[1] === 40);
     expect(first).toBeGreaterThanOrEqual(0);
     expect(calls[first].args[0]).toBe(770);
@@ -111,7 +111,7 @@ describe("drawHud", () => {
 
   it("draws the Gate_Icon in stone at the place of the Pocket icon", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(0, 10));
+    drawHud(ctx, scene(0, 10), null);
     expect(calls.some((c) => c.op === "moveTo" && c.args[0] === 762 && c.args[1] === 57)).toBe(
       true,
     );
@@ -120,7 +120,7 @@ describe("drawHud", () => {
 
   it("writes the title as Ghost Run in 600 28px with no letter-spacing", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(0, 10));
+    drawHud(ctx, scene(0, 10), null);
     const title = calls.find((c) => c.op === "fillText" && c.args[0] === "Ghost Run");
     expect(title?.font).toBe(`600 28px ${FONTS.titleStack}`);
     expect(title?.letterSpacing).toBe("0px");
@@ -129,7 +129,7 @@ describe("drawHud", () => {
 
   it("writes the clock as m:ss in 700 30px moon", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(30, 10));
+    drawHud(ctx, scene(30, 10), null);
     const clock = calls.find((c) => c.op === "fillText" && c.args[0] === "0:30");
     expect(clock?.font).toBe(`700 30px ${FONTS.titleStack}`);
     expect(clock?.fillStyle).toBe(PALETTE.moon);
@@ -137,7 +137,7 @@ describe("drawHud", () => {
 
   it("writes the gap text in 500 15px linen at full opacity", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(0, 10));
+    drawHud(ctx, scene(0, 10), null);
     const gap = calls.find((c) => c.op === "fillText" && String(c.args[0]).startsWith("gap "));
     expect(gap?.font).toBe(`500 15px ${FONTS.textStack}`);
     expect(gap?.alpha).toBe(1);
@@ -148,7 +148,7 @@ describe("drawHud", () => {
     const { ctx, calls } = recordingCtx();
     const state = { ...newRound(4, 3), time: 0, doorVisible: true, doorDistance: 10 };
     // The drawn distance equals the door distance, so the Gate sits at x 740.
-    drawHud(ctx, { state, drawnGap: 10, drawnDistance: 10 });
+    drawHud(ctx, { state, drawnGap: 10, drawnDistance: 10 }, null);
 
     const gateAt = calls.findIndex((c) => c.op === "translate" && c.args[1] === 444);
     expect(gateAt).toBeGreaterThanOrEqual(0);
@@ -165,7 +165,7 @@ describe("drawHud", () => {
 
   it("does not draw the Gate before its distance is known", () => {
     const { ctx, calls } = recordingCtx();
-    drawHud(ctx, scene(0, 10));
+    drawHud(ctx, scene(0, 10), null);
     expect(calls.some((c) => c.op === "translate" && c.args[1] === 444)).toBe(false);
   });
 });
@@ -188,13 +188,13 @@ describe("drawObstacles", () => {
   it("skips an obstacle that is outside the visible range", () => {
     // At time 0 every obstacle is past the right edge, so none is drawn.
     const offscreen = recordingCtx();
-    drawObstacles(offscreen.ctx, { ...newRound(4, 3), time: 0 });
+    drawObstacles(offscreen.ctx, { ...newRound(4, 3), time: 0 }, null);
     expect(offscreen.calls.filter((c) => c.op === "translate")).toHaveLength(0);
 
     // At obstacle 0's own time it sits at x 740, so only that obstacle is drawn.
     const visible = recordingCtx();
     const state = newRound(4, 3);
-    drawObstacles(visible.ctx, { ...state, time: state.course[0].t0 });
+    drawObstacles(visible.ctx, { ...state, time: state.course[0].t0 }, null);
     const pins = visible.calls.filter((c) => c.op === "translate" && c.args[1] === 444);
     expect(pins).toHaveLength(1);
     expect(pins[0].args[0]).toBe(740);
@@ -203,7 +203,7 @@ describe("drawObstacles", () => {
   it("draws a Tombstone in stone, its shaded side and three grass tufts", () => {
     const { ctx, calls } = recordingCtx();
     const state = newRound(4, 3);
-    drawObstacles(ctx, { ...state, time: state.course[0].t0 });
+    drawObstacles(ctx, { ...state, time: state.course[0].t0 }, null);
     const fills = calls.filter((c) => c.op === "fill").map((c) => c.fillStyle);
     expect(fills).toEqual([
       PALETTE.stone,
@@ -217,7 +217,7 @@ describe("drawObstacles", () => {
   it("draws a Tombstone with no cross", () => {
     const { ctx, calls } = recordingCtx();
     const state = newRound(4, 3);
-    drawObstacles(ctx, { ...state, time: state.course[0].t0 });
+    drawObstacles(ctx, { ...state, time: state.course[0].t0 }, null);
     const moves = calls.filter((c) => c.op === "moveTo");
     expect(moves.some((c) => c.args[0] === -12 && c.args[1] === -56)).toBe(false);
     expect(moves.some((c) => c.args[0] === 0 && c.args[1] === -68)).toBe(false);

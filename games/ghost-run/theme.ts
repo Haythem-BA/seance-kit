@@ -60,6 +60,9 @@ export const SEAT_COLOURS: readonly string[] = [
 /** Seat names in ghost index order 0 to 3, matching SEAT_COLOURS. */
 export const SEAT_NAMES: readonly string[] = ["RED", "MUSTARD", "MINT", "SKY-WHITE"];
 
+/** The body and arm fill of the ghost picture file; the loader swaps it for each seat colour. */
+export const ART_GHOST_SOURCE_FILL = "#FFF8EC";
+
 /** Colours of the Shroud, the large dark pursuer and its mini copy on the gap tape. */
 export const SHROUD = {
   body: "#110a24",

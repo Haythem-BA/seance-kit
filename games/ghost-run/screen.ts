@@ -12,6 +12,8 @@ import { ensureFonts } from "./look/fonts.ts";
 import { flashLevel, snagStartsFlash } from "./look/flash.ts";
 import { injectPageStyle } from "./look/look.ts";
 import { drawBackdrop, makeFeltTile } from "./screen/draw-scene.ts";
+import { loadGhostRunArt } from "./screen/art.ts";
+import type { GhostRunArt } from "./screen/art.ts";
 import { drawGhosts, drawThread } from "./screen/draw-ghosts.ts";
 import { drawHud, drawObstacles, drawSnagTint } from "./screen/draw-hud.ts";
 import { drawBigShroud } from "./screen/draw-shroud.ts";
@@ -117,6 +119,17 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
     }
   }
 
+  // The Art_Set: null until every picture decodes, and it stays null if any load fails. The load
+  // starts once here; `disposed` stops a late result from being stored after the Screen is gone.
+  let art: GhostRunArt | null = null;
+  let disposed = false;
+  void loadGhostRunArt({
+    ImageCtor: Image,
+    fetchText: (url) => fetch(url).then((r) => r.text()),
+  }).then((loaded) => {
+    if (!disposed) art = loaded;
+  });
+
   // Motion state of the play view. resetRound clears it at each round start, so the first frame
   // of a round sets the drawn values directly (Requirement 2.6).
   let rafId: number | null = null;
@@ -181,13 +194,13 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
       // it chases them from behind. The HUD and the Snag_Flash tint come last. The scene carries
       // lastJump, so the ghosts and the thread both show the hop.
       const scene = { ...s, lastJump: view.lastJump };
-      drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount });
-      drawBigShroud(ctx, nextGap);
-      drawGhosts(ctx, scene, ghostNameList);
-      drawObstacles(ctx, s);
+      drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount }, art);
+      drawBigShroud(ctx, nextGap, art);
+      drawGhosts(ctx, scene, ghostNameList, art);
+      drawObstacles(ctx, s, art);
       drawThread(ctx, scene);
       drawSnagTint(ctx, flashLevel(flashStarts, ts));
-      drawHud(ctx, { state: s, drawnGap: nextGap, drawnDistance: nextDistance });
+      drawHud(ctx, { state: s, drawnGap: nextGap, drawnDistance: nextDistance }, art);
     }
     rafId = win.requestAnimationFrame(frame);
   }
@@ -217,6 +230,7 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
 
   return {
     dispose() {
+      disposed = true;
       stopLoop();
       cancel();
       win.removeEventListener("resize", onResize);

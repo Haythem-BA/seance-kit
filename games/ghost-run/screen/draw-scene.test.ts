@@ -68,7 +68,7 @@ const UNUSED_FELT = {} as unknown as CanvasImageSource;
 
 function drawAt(groundPx: number, ghostCount = 0) {
   const { ctx, calls } = recordingCtx();
-  drawBackdrop(ctx, UNUSED_FELT, { groundPx, ghostCount });
+  drawBackdrop(ctx, UNUSED_FELT, { groundPx, ghostCount }, null);
   return calls;
 }
 

@@ -71,7 +71,7 @@ function idleScene() {
 describe("drawGhosts", () => {
   it("fills each ghost body with the Seat_Colour of its index", () => {
     const { ctx, calls } = recordingCtx();
-    drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"]);
+    drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"], null);
 
     // Only the ghost body path has quadratic curves, so these fills are the four bodies in index order.
     const bodyFills = calls
@@ -83,7 +83,7 @@ describe("drawGhosts", () => {
 
   it("gives a short name a name tag 40 wide (34 minimum plus 6)", () => {
     const { ctx, calls } = recordingCtx();
-    drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"]);
+    drawGhosts(ctx, idleScene(), ["Ada", "Ben", "Cy", "Di"], null);
 
     // Name tags are filled rounded rectangles 21 tall.
     const widths = nameTagWidths(calls);
@@ -92,7 +92,7 @@ describe("drawGhosts", () => {
 
   it("grows the name tag with a longer name", () => {
     const { ctx, calls } = recordingCtx();
-    drawGhosts(ctx, idleScene(), ["Ada", "Maximilian", "Ben", "Cy"]);
+    drawGhosts(ctx, idleScene(), ["Ada", "Maximilian", "Ben", "Cy"], null);
 
     const widths = nameTagWidths(calls);
     // "Maximilian" has 10 characters: 12 + 5.5 * 10 = 67, plus 6 = 73.
@@ -118,7 +118,7 @@ describe("drawGhosts", () => {
     expect(Math.abs(angleDeg - 14)).toBeLessThanOrEqual(8);
 
     const { ctx, calls } = recordingCtx();
-    drawGhosts(ctx, snagScene, ["Ada", "Ben", "Cy", "Di"]);
+    drawGhosts(ctx, snagScene, ["Ada", "Ben", "Cy", "Di"], null);
     const rotations = calls.filter((c) => c.op === "rotate").map((c) => c.args[0] as number);
     expect(rotations.some((r) => Math.abs(r - pose.angle) < 1e-9)).toBe(true);
   });
