@@ -27,7 +27,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `look/screen-style.test.ts` as in the design Testing Strategy (and `screen/pick-view.test.ts` only if it pins a changed colour).
   - _Requirements: 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 5.2, 5.4_
 
-- [ ] 4. Phone CSS
+- [x] 4. Phone CSS
   - In `games/haunted-canvas/look/phone-style.ts`, add `KIT_COLOURS` and make `phoneStyleText()` return `phoneKitCss(KIT_COLOURS, ui)` followed by the phone block of design.md section 4 exactly. Remove the old rules. Keep `injectPhoneStyle` and `STYLE_ID`.
   - Do not change any file in `games/haunted-canvas/phone/`, `clients/phone/shell.ts` or `clients/phone/join-form.ts`.
   - Update `phone.test.ts` and, only where they pin a colour, the font or a size, `phone/join-header.test.ts`, `phone/settings-sheet.test.ts` and `phone/vote-view.test.ts`.

@@ -5,8 +5,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { voteOpenCommand } from "../../kit/inputs/commands.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
+import { phoneKitCss } from "../../kit/look/phone-kit.ts";
+import { KIT_COLOURS, phoneStyleText } from "./look/phone-style.ts";
 import { mountHauntedCanvasPhone } from "./phone.ts";
 import { PICTURES } from "./rules/pictures.ts";
+import { FONTS } from "./theme.ts";
 
 type Setup = {
   inputs: number[][];
@@ -148,5 +151,38 @@ describe("Paint view", () => {
     s.send(voteOpenCommand(2, NAMES));
     expect(last(s.inputs)[2]).toBe(0);
     expect(document.querySelector<HTMLElement>(".hc-paint")?.hidden).toBe(true);
+  });
+});
+
+describe("Phone_Style (Requirement 4)", () => {
+  const ui = `'${FONTS.ui}', 'Trebuchet MS', sans-serif`;
+
+  // The rule body of the first rule whose selector is `selector` (the text between its braces).
+  function ruleBody(selector: string): string {
+    const css = phoneStyleText();
+    const start = css.indexOf(`${selector} {`);
+    if (start === -1) throw new Error(`no rule ${selector}`);
+    return css.slice(start, css.indexOf("}", start));
+  }
+
+  it("starts with the kit phone CSS for this game (4.1)", () => {
+    expect(phoneStyleText().startsWith(phoneKitCss(KIT_COLOURS, ui))).toBe(true);
+  });
+
+  it("puts the Haunted Canvas block after the kit CSS", () => {
+    const kit = phoneKitCss(KIT_COLOURS, ui);
+    expect(phoneStyleText().indexOf("button.hc-vote-card {")).toBeGreaterThan(kit.length);
+  });
+
+  it("makes the Vote_Card 132 px high (4.2)", () => {
+    expect(ruleBody("button.hc-vote-card")).toContain("height: 132px;");
+  });
+
+  it("gives the Settings_Sheet 72 px of bottom padding (4.3)", () => {
+    expect(ruleBody(".hc-sheet")).toContain("padding: 12px 20px 72px;");
+  });
+
+  it("fixes the Settings_Sheet dim layer to the viewport (4.4)", () => {
+    expect(ruleBody(".hc-sheet-dim")).toContain("position: fixed;");
   });
 });
