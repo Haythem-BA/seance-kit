@@ -6,7 +6,7 @@ Four build tasks and a checkpoint. Task 1 adds the loader and passes `art` throu
 
 ## Tasks
 
-- [ ] 1. Art loader
+- [x] 1. Art loader
   - Create `games/spirit-board/screen/art.ts` (`SpiritBoardArt`, `ART_FILES`, `loadSpiritBoardArt`) using the existing `loadPicture` way (`new ImageCtor()`, `decode()`); resolves `null` on any failure, never throws
   - In `games/spirit-board/screen.ts`: start the load once at mount; keep `art: SpiritBoardArt | null`; pass it as a new last argument to `drawBoard`, `drawPlanchette`, `drawHeart`, `drawCandle`, `drawEnds` and `drawRoom` (they accept and ignore it in this task; `drawRoom` passes it to the lobby candle)
   - Create `art.test.ts` (design.md "Testing", first bullet); update test callers to pass `null`. Change no other code

@@ -6,6 +6,7 @@ import type { Ctx2D } from "./draw-candle.ts";
 import { HEART_REST_H, HEART_REST_W } from "../scene-layout.ts";
 import type { SceneFrame } from "../screen-frame.ts";
 import { THEME } from "../../theme.ts";
+import type { SpiritBoardArt } from "../art.ts";
 
 const GLOW_RADIUS = 90; // Board units from the Heart centre to where the glow falls to nothing
 const GLOW_PEAK_ALPHA = 1; // the frame's glow level is the opacity at the centre
@@ -38,8 +39,8 @@ function heartPath(ctx: Ctx2D, w: number, h: number): void {
   ctx.closePath();
 }
 
-/** Draws the Heart of this frame, with its glow under it. Draws nothing when the frame has none. */
-export function drawHeart(ctx: Ctx2D, scene: SceneFrame): void {
+/** Draws the Heart of this frame, with its glow under it. Draws nothing when the frame has none. `art` is not used yet. */
+export function drawHeart(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const h = scene.heart;
   const k = scene.layout.scale;
   if (h === undefined || !(k > 0)) return;

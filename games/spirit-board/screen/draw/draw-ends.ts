@@ -29,6 +29,7 @@ import {
 } from "../../look/motion.ts";
 import type { SceneFrame, TextLook } from "../screen-frame.ts";
 import { THEME } from "../../theme.ts";
+import type { SpiritBoardArt } from "../art.ts";
 
 /** The part of a 2D canvas context the jump scare uses. */
 export type ScareCtx = Pick<
@@ -204,8 +205,8 @@ function drawLine(
   ctx.fillText(t.text, t.x, t.y);
 }
 
-/** Draws the end looks of this frame. Draws nothing for a part the frame lacks. */
-export function drawEnds(ctx: Ctx2D, scene: SceneFrame): void {
+/** Draws the end looks of this frame. Draws nothing for a part the frame lacks. `art` is not used yet. */
+export function drawEnds(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const maxW = scene.layout.win.w * 0.9;
   ctx.save();
   const k = scene.layout.scale > 0 ? scene.layout.scale : 1;

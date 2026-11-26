@@ -10,6 +10,7 @@ import { PLANCHETTE_OUTLINE_W, PLANCHETTE_RING_W } from "../../look/motion.ts";
 import { PLANCHETTE_SHADOW } from "../scene-layout.ts";
 import type { SceneFrame } from "../screen-frame.ts";
 import { THEME } from "../../theme.ts";
+import type { SpiritBoardArt } from "../art.ts";
 
 // ---- shapes in Board units, relative to the Glass_Window centre (0, 0); y grows downward ----
 const TOP = -54; // the body's top
@@ -107,8 +108,8 @@ function drawBody(ctx: Ctx2D): void {
   ctx.fill();
 }
 
-/** Draws the Planchette of this frame. Draws nothing when the frame has none. */
-export function drawPlanchette(ctx: Ctx2D, scene: SceneFrame): void {
+/** Draws the Planchette of this frame. Draws nothing when the frame has none. `art` is not used yet. */
+export function drawPlanchette(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const p = scene.planchette;
   const k = scene.layout.scale;
   if (p === undefined || !(k > 0)) return;

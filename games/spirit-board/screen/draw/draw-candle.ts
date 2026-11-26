@@ -28,6 +28,7 @@ import { CANDLE_DISH_H, FLAME_CALM_H, WICK_H } from "../scene-layout.ts";
 import type { Box } from "../scene-layout.ts";
 import type { CandleLook, SceneFrame } from "../screen-frame.ts";
 import { THEME } from "../../theme.ts";
+import type { SpiritBoardArt } from "../art.ts";
 
 /** The part of a 2D canvas context the drawing uses (a fake can implement it). */
 export type Ctx2D = Pick<
@@ -330,8 +331,8 @@ function drawCostText(ctx: Ctx2D, text: string, box: Box, y: number, k: number):
   ctx.fillText(text, box.x + box.w - glow, y);
 }
 
-/** Draws the Candle and the Cost_Text of this frame. Draws nothing for a part the frame lacks. */
-export function drawCandle(ctx: Ctx2D, scene: SceneFrame): void {
+/** Draws the Candle and the Cost_Text of this frame. Draws nothing for a part the frame lacks. `art` is not used yet. */
+export function drawCandle(ctx: Ctx2D, scene: SceneFrame, art: SpiritBoardArt | null): void {
   const c = scene.candle;
   const k = scene.layout.scale;
   if (c !== undefined && k > 0) {

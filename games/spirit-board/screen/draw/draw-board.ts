@@ -12,6 +12,7 @@ import { screenFontStack } from "../../look/look.ts";
 import { CRACK_GLOW_BLUR, CRACK_LINE_SHARE, CRACK_LINE_W } from "../../look/motion.ts";
 import type { LetterLook, SceneFrame } from "../screen-frame.ts";
 import { THEME } from "../../theme.ts";
+import type { SpiritBoardArt } from "../art.ts";
 
 /** The 2D context the Board drawing uses: the shared subset plus `clip`. */
 export type BoardCtx = Ctx2D & Pick<CanvasRenderingContext2D, "clip">;
@@ -374,8 +375,8 @@ function drawDivider(ctx: BoardCtx, x: number, y: number, k: number, colour: str
 
 // ---- the whole Board ----
 
-/** Draws the Board parts of this frame, back to front. Draws nothing when the frame has no Board. */
-export function drawBoard(ctx: BoardCtx, scene: SceneFrame, opts: BoardDrawOptions = {}): void {
+/** Draws the Board parts of this frame, back to front. Draws nothing when the frame has no Board. `art` is not used yet. */
+export function drawBoard(ctx: BoardCtx, scene: SceneFrame, opts: BoardDrawOptions = {}, art: SpiritBoardArt | null): void {
   const board = scene.board;
   if (board === undefined) return;
   const dpr = opts.dpr !== undefined && opts.dpr > 0 ? opts.dpr : 1;

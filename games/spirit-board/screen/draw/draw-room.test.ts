@@ -90,7 +90,7 @@ describe("coverBox (2.1, 2.2)", () => {
 describe("drawRoom with the Lobby_Art (2.1 to 2.5)", () => {
   it("draws the picture once with Cover, then the Art_Shade over the whole window, after the room fill", () => {
     const { ctx, calls } = recorder();
-    drawRoom(ctx, lobbyScene(800, 600, true), art);
+    drawRoom(ctx, lobbyScene(800, 600, true), art, null);
     const cover = coverBox(800, 600, 1376, 768);
     expect(calls).toEqual([
       { op: "fillRect", x: 0, y: 0, w: 800, h: 600, fill: "#111111" },
@@ -101,13 +101,13 @@ describe("drawRoom with the Lobby_Art (2.1 to 2.5)", () => {
 
   it("draws no picture without an art argument", () => {
     const { ctx, calls } = recorder();
-    drawRoom(ctx, lobbyScene(800, 600, true));
+    drawRoom(ctx, lobbyScene(800, 600, true), undefined, null);
     expect(calls.some((c) => c.op === "drawImage")).toBe(false);
   });
 
   it("draws no picture when the frame has no lobbyArt part (Playing, Won and Lost)", () => {
     const { ctx, calls } = recorder();
-    drawRoom(ctx, lobbyScene(800, 600, false), art);
+    drawRoom(ctx, lobbyScene(800, 600, false), art, null);
     expect(calls.some((c) => c.op === "drawImage")).toBe(false);
     expect(calls.some((c) => c.op === "fillRect" && c.fill === THEME.colours.lobbyArtShade)).toBe(false);
   });
@@ -129,9 +129,9 @@ describe("Room_Stars and Night_Shade in drawRoom (4.4, 4.5, 4.6)", () => {
   it("draws STAR_COUNT stars in the dust colour, at the same places and sizes on two calls (4.4)", () => {
     const scene = roomScene({ stars: { opacity: 1 } });
     const a = recorder();
-    drawRoom(a.ctx, scene);
+    drawRoom(a.ctx, scene, undefined, null);
     const b = recorder();
-    drawRoom(b.ctx, scene);
+    drawRoom(b.ctx, scene, undefined, null);
     const sa = starFills(a.calls);
     const sb = starFills(b.calls);
     expect(sa.length).toBe(STAR_COUNT);
@@ -148,7 +148,7 @@ describe("Room_Stars and Night_Shade in drawRoom (4.4, 4.5, 4.6)", () => {
 
   it("draws the Room_Stars, then the Night_Shade over the whole window, then the Fog (4.4, 4.6)", () => {
     const { ctx, calls } = recorder();
-    drawRoom(ctx, roomScene({ stars: { opacity: 1 }, nightShade: 0.5, fog: { offset: 0, opacity: 0.06 } }));
+    drawRoom(ctx, roomScene({ stars: { opacity: 1 }, nightShade: 0.5, fog: { offset: 0, opacity: 0.06 } }), undefined, null);
     const room = calls.findIndex((c) => c.op === "fillRect" && c.fill === "#111111");
     const stars = starFills(calls);
     const firstStar = calls.indexOf(stars[0]!);
@@ -165,7 +165,7 @@ describe("Room_Stars and Night_Shade in drawRoom (4.4, 4.5, 4.6)", () => {
 
   it("draws neither the stars nor the Night_Shade when the frame has neither field (4.5)", () => {
     const { ctx, calls } = recorder();
-    drawRoom(ctx, roomScene({}));
+    drawRoom(ctx, roomScene({}), undefined, null);
     expect(starFills(calls)).toEqual([]);
     expect(calls.some((c) => c.op === "fillRect" && typeof c.fill === "string" && c.fill.startsWith(THEME.colours.nightShade))).toBe(false);
   });

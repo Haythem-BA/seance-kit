@@ -8,6 +8,8 @@
 import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
 import { Phantom } from "../../kit/phantoms/phantom.ts";
 import { JUMP_SCARE_MS, LOBBY_ART_PATH, SCARE_IMAGE_PATH } from "./constants.ts";
+import { loadSpiritBoardArt } from "./screen/art.ts";
+import type { SpiritBoardArt } from "./screen/art.ts";
 import { drawBoard } from "./screen/draw/draw-board.ts";
 import type { BoardCtx } from "./screen/draw/draw-board.ts";
 import { drawCandle } from "./screen/draw/draw-candle.ts";
@@ -160,6 +162,13 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
   loadPicture(LOBBY_ART_PATH, (img) => {
     lobbyArtImage = img;
   });
+  // The Spirit Board art: one load at mount. `art` stays null (the Fallback is drawn) until every picture decoded.
+  let art: SpiritBoardArt | null = null;
+  if (ImageCtor !== undefined) {
+    void loadSpiritBoardArt(ImageCtor).then((loaded) => {
+      if (!disposed) art = loaded;
+    });
+  }
 
   const cancelReports = host.onReport((r) => {
     reports.push(r);
@@ -263,13 +272,13 @@ export function mountSpiritBoardScreen(parts: ScreenParts): { dispose(): void } 
     ctx.clearRect(0, 0, w, h);
     const c = ctx as unknown as BoardCtx;
     // The Lobby_Art is passed only after it decoded; drawRoom draws it only in the Lobby.
-    drawRoom(c as unknown as RoomCtx, scene, lobbyArtImage ?? undefined);
-    drawBoard(c, scene, { dpr, fontEpoch: fontEpoch() });
-    drawPlanchette(c, scene);
+    drawRoom(c as unknown as RoomCtx, scene, lobbyArtImage ?? undefined, art);
+    drawBoard(c, scene, { dpr, fontEpoch: fontEpoch() }, art);
+    drawPlanchette(c, scene, art);
     drawRedEdge(c, scene, dpr);
-    drawHeart(c, scene);
-    drawCandle(c, scene);
-    drawEnds(c, scene);
+    drawHeart(c, scene, art);
+    drawCandle(c, scene, art);
+    drawEnds(c, scene, art);
     drawBlackout(c, scene, dpr);
   }
 

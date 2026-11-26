@@ -5,6 +5,7 @@
 import { blend } from "../../look/blend.ts";
 import { drawCandle, drawFlameLook } from "./draw-candle.ts";
 import type { Ctx2D } from "./draw-candle.ts";
+import type { SpiritBoardArt } from "../art.ts";
 import {
   BOARD_LIGHT_REACH,
   CANDLE_DISH_H,
@@ -123,8 +124,8 @@ function drawDust(ctx: Ctx2D, scene: SceneFrame, dust: NonNullable<SceneFrame["d
   ctx.restore();
 }
 
-/** The Lobby_Candle: full wax on its dish and a burning flame, standing on `base`. */
-function drawLobbyCandle(ctx: Ctx2D, scene: SceneFrame, c: NonNullable<SceneFrame["lobbyCandle"]>): void {
+/** The Lobby_Candle: full wax on its dish and a burning flame, standing on `base`. `art` is passed to the candle drawing. */
+function drawLobbyCandle(ctx: Ctx2D, scene: SceneFrame, c: NonNullable<SceneFrame["lobbyCandle"]>, art: SpiritBoardArt | null): void {
   const k = c.scale;
   if (!(k > 0)) return;
   const box = { x: c.base.x - (CANDLE_W / 2) * k, y: c.base.y - CANDLE_H * k, w: CANDLE_W * k, h: CANDLE_H * k };
@@ -135,7 +136,7 @@ function drawLobbyCandle(ctx: Ctx2D, scene: SceneFrame, c: NonNullable<SceneFram
     layout: { ...scene.layout, scale: k },
     drawnI: scene.drawnI,
     candle: { ...c, smoke: [], box, waxHeight: WAX_FULL_H * k, wickY, lit: false },
-  });
+  }, art);
   // `drawCandle` with `lit: false` draws the dish, wax and wick (no smoke, no ember); the burning
   // flame, Glow and Smoke_Wisps come from the shared flame drawing.
   drawFlameLook(ctx, c, c.base.x, wickY, k);
@@ -159,8 +160,9 @@ export function coverBox(w: number, h: number, iw: number, ih: number): { x: num
   return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh };
 }
 
-/** Draws the room parts of this frame, back to front. Draws nothing for a part the frame lacks. */
-export function drawRoom(ctx: RoomCtx, scene: SceneFrame, art?: ArtImage): void {
+/** Draws the room parts of this frame, back to front. Draws nothing for a part the frame lacks.
+ * `lobbyPicture` is the Lobby_Art; `art` is the Spirit Board art (passed to the Lobby_Candle, not used yet). */
+export function drawRoom(ctx: RoomCtx, scene: SceneFrame, lobbyPicture: ArtImage | undefined, art: SpiritBoardArt | null): void {
   const { w, h } = scene.layout.win;
   ctx.save();
   if (scene.room !== undefined) {
@@ -168,9 +170,9 @@ export function drawRoom(ctx: RoomCtx, scene: SceneFrame, art?: ArtImage): void 
     ctx.fillRect(0, 0, w, h);
   }
   // Lobby_Art: the picture with Cover, then the Art_Shade over the whole window (design section 1).
-  if (scene.lobbyArt === true && art !== undefined) {
-    const b = coverBox(w, h, art.naturalWidth, art.naturalHeight);
-    ctx.drawImage(art, b.x, b.y, b.w, b.h);
+  if (scene.lobbyArt === true && lobbyPicture !== undefined) {
+    const b = coverBox(w, h, lobbyPicture.naturalWidth, lobbyPicture.naturalHeight);
+    ctx.drawImage(lobbyPicture, b.x, b.y, b.w, b.h);
     ctx.fillStyle = THEME.colours.lobbyArtShade;
     ctx.fillRect(0, 0, w, h);
   }
@@ -196,7 +198,7 @@ export function drawRoom(ctx: RoomCtx, scene: SceneFrame, art?: ArtImage): void 
   if (lc !== undefined) {
     const cy = lc.base.y - (CANDLE_DISH_H + WAX_FULL_H + WICK_H + FLAME_CALM_H / 2) * lc.scale;
     drawLight(ctx, lc.base.x, cy, reach * lc.scale, lc.boardLight);
-    drawLobbyCandle(ctx, scene, lc);
+    drawLobbyCandle(ctx, scene, lc, art);
   }
   ctx.restore();
 }
