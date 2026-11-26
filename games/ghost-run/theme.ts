@@ -30,7 +30,7 @@ export const PALETTE = {
   pillLine: "#ffffff30", // disabled Start line
   shadow: "#00000066", // panel shadow, disabled Start edge
   stone: "#8fa3b0", // tombstone, gate
-  stoneShade: "#6b7f8c", // shaded side, tombstone cross
+  stoneShade: "#6b7f8c", // shaded side
   grassLight: "#7fce6a", // ground line, grass tufts
   fogGlow: "#8cf0a0", // glow line on the near hill
   gateLight: "#ffe9b8", // light in the gate

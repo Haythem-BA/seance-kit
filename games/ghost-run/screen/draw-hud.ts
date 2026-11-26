@@ -306,16 +306,7 @@ function drawTombstone(ctx: Ctx2D, x: number): void {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  ctx.beginPath();
-  ctx.moveTo(-12, -56);
-  ctx.lineTo(12, -56);
-  ctx.moveTo(0, -68);
-  ctx.lineTo(0, -34);
-  ctx.strokeStyle = PALETTE.stoneShade;
-  ctx.lineWidth = 5;
   ctx.lineCap = "round";
-  ctx.stroke();
-
   ctx.beginPath();
   ctx.moveTo(-46, 0);
   ctx.lineTo(46, 0);

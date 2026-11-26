@@ -56,7 +56,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Run `bash .kiro/hooks/check.sh`, `npx tsc --noEmit` and `npx vitest --run` from the workspace root. All three must pass, with `look/flash.test.ts` and `phone/flash-limiter.test.ts` unchanged.
   - _Requirements: 8.1, 8.2, 8.3, 8.5_
 
-- [ ] 8. Tombstone without cross
+- [x] 8. Tombstone without cross
   - In `games/ghost-run/screen/draw-hud.ts` `drawTombstone`, remove the cross step (the `moveTo(-12, -56)` ... `lineTo(0, -34)` path and its stroke). Keep every other step, the order and the sizes (design section 4, step 4 removed).
   - In `games/ghost-run/theme.ts`, change the `stoneShade` comment to `// shaded side`.
   - In `games/ghost-run/screen/draw-hud.test.ts`, add one example test: drawing a Tombstone makes no `moveTo(-12, -56)` and no `moveTo(0, -68)` call. Update any test that expected the cross.

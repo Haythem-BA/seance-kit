@@ -213,4 +213,13 @@ describe("drawObstacles", () => {
       PALETTE.grassLight,
     ]);
   });
+
+  it("draws a Tombstone with no cross", () => {
+    const { ctx, calls } = recordingCtx();
+    const state = newRound(4, 3);
+    drawObstacles(ctx, { ...state, time: state.course[0].t0 });
+    const moves = calls.filter((c) => c.op === "moveTo");
+    expect(moves.some((c) => c.args[0] === -12 && c.args[1] === -56)).toBe(false);
+    expect(moves.some((c) => c.args[0] === 0 && c.args[1] === -68)).toBe(false);
+  });
 });

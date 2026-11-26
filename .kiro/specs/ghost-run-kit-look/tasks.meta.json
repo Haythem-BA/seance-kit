@@ -79,6 +79,18 @@
         "chatSessionId": "sess_cd4bfda6-f5ff-47a5-91dd-a5cc97648ef7",
         "timestamp": 1795650726383
       }
+    ],
+    "8. Tombstone without cross": [
+      {
+        "executionId": "9dc0c198-ed5e-4f18-a09b-dcd1b940a250",
+        "chatSessionId": "sess_400d8804-b574-4a5f-9289-6e4231943b39",
+        "timestamp": 1795684133158
+      },
+      {
+        "executionId": "9dc0c198-ed5e-4f18-a09b-dcd1b940a250",
+        "chatSessionId": "sess_400d8804-b574-4a5f-9289-6e4231943b39",
+        "timestamp": 1795684180029
+      }
     ]
   }
 }
