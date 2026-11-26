@@ -21,8 +21,7 @@ import { frameDeltaMs, scrollStep, smoothStep, snagOf } from "./screen/frame.ts"
 import { createEndView } from "./screen/end-view.ts";
 import { createLobbyView } from "./screen/lobby-view.ts";
 import { phantomsOption } from "./screen/phantoms-param.ts";
-import { fitScene } from "./screen/stage.ts";
-import { SCENE } from "./theme.ts";
+import { fitScene, viewRect } from "./screen/stage.ts";
 
 /** The part of the Screen_Shell this game uses. A structural copy of the shell's own type. */
 export type ShellPart = {
@@ -67,24 +66,29 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
   canvas.style.position = "fixed";
   const felt = makeFeltTile(doc);
 
+  // The scene fit and the View_Rect of the play view. fitCanvas sets both on every resize.
+  // (`viewBox` is named so it does not clash with `view`, the host view that frame reads.)
+  let fit = fitScene(win.innerWidth, win.innerHeight);
+  let viewBox = viewRect(win.innerWidth, win.innerHeight);
+
   const lobby = createLobbyView({ doc, win, shell: parts.shell, host });
   const end = createEndView({ doc, win, host });
 
   /**
-   * Fits the canvas to the window. The 960 x 540 scene is scaled to fit, centred, and the rest of
-   * the window shows the denim page background. The pixel size follows the device pixel ratio.
+   * Fits the canvas to the window: it covers the whole window, at the top left corner. The 960 x 540
+   * scene is scaled to fit and centred in it (`fit`), and `viewBox` is the part of the scene the
+   * window shows. The pixel size follows the device pixel ratio.
    */
   function fitCanvas(): void {
-    const fit = fitScene(win.innerWidth, win.innerHeight);
-    const cssW = SCENE.width * fit.scale;
-    const cssH = SCENE.height * fit.scale;
-    canvas.style.width = `${String(cssW)}px`;
-    canvas.style.height = `${String(cssH)}px`;
-    canvas.style.left = `${String(fit.left)}px`;
-    canvas.style.top = `${String(fit.top)}px`;
+    fit = fitScene(win.innerWidth, win.innerHeight);
+    viewBox = viewRect(win.innerWidth, win.innerHeight);
+    canvas.style.width = `${String(win.innerWidth)}px`;
+    canvas.style.height = `${String(win.innerHeight)}px`;
+    canvas.style.left = "0px";
+    canvas.style.top = "0px";
     const dpr = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
-    const pw = Math.round(cssW * dpr);
-    const ph = Math.round(cssH * dpr);
+    const pw = Math.round(win.innerWidth * dpr);
+    const ph = Math.round(win.innerHeight * dpr);
     if (pw > 0 && ph > 0 && (canvas.width !== pw || canvas.height !== ph)) {
       canvas.width = pw;
       canvas.height = ph;
@@ -189,12 +193,16 @@ export function mountGhostRunScreen(parts: GhostRunScreenParts): { dispose(): vo
 
     const ctx = canvas.getContext("2d");
     if (ctx !== null) {
-      ctx.setTransform(canvas.width / SCENE.width, 0, 0, canvas.height / SCENE.height, 0, 0);
+      // The canvas covers the window, so the transform maps the scene to its fitted, centred place.
+      // kx and ky turn window CSS pixels into canvas pixels. Everything below is in scene units.
+      const kx = canvas.width / win.innerWidth;
+      const ky = canvas.height / win.innerHeight;
+      ctx.setTransform(kx * fit.scale, 0, 0, ky * fit.scale, kx * fit.left, ky * fit.top);
       // Scene layers in the order of Requirement 2.1. The big Shroud comes before the ghosts, so
       // it chases them from behind. The HUD and the Snag_Flash tint come last. The scene carries
       // lastJump, so the ghosts and the thread both show the hop.
       const scene = { ...s, lastJump: view.lastJump };
-      drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount }, art);
+      drawBackdrop(ctx, felt, { groundPx, ghostCount: s.ghostCount }, art, viewBox);
       drawBigShroud(ctx, nextGap, art);
       drawGhosts(ctx, scene, ghostNameList, art);
       drawObstacles(ctx, s, art);

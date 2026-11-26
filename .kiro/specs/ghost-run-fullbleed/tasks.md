@@ -6,7 +6,7 @@ Two build tasks and a checkpoint. Task 1 makes the canvas full window and adds `
 
 ## Tasks
 
-- [ ] 1. View_Rect and full-window canvas
+- [x] 1. View_Rect and full-window canvas
   - In `games/ghost-run/screen/stage.ts`: add `ViewRect` and `viewRect(innerWidth, innerHeight)` as in design.md
   - In `games/ghost-run/screen.ts`: `fitCanvas` sizes the canvas to the window at left 0, top 0 (pixel size from the device pixel ratio); keep `fit` and `view` in variables; `frame` sets the transform as in design.md; pass `view` as a new last argument to `drawBackdrop` (it accepts and ignores it in this task)
   - Add the `viewRect` tests to `stage.test.ts` and the canvas size test to `screen.test.ts`

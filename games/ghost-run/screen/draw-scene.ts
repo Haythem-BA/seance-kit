@@ -9,6 +9,7 @@ import { PALETTE, SCENE } from "../theme.ts";
 import type { Ctx2D } from "./ctx2d.ts";
 import type { GhostRunArt } from "./art.ts";
 import { ghostX } from "./frame.ts";
+import type { ViewRect } from "./stage.ts";
 
 /** What the background reads each frame. */
 export type BackdropScene = {
@@ -253,6 +254,8 @@ export function drawBackdrop(
   felt: CanvasImageSource,
   scene: BackdropScene,
   art: GhostRunArt | null,
+  // Accepted and ignored until the Backdrop covers the View_Rect (ghost-run-fullbleed task 2).
+  _view?: ViewRect,
 ): void {
   const { groundPx, ghostCount } = scene;
   ctx.save();

@@ -42,18 +42,21 @@ const shell: ShellPart = {
   onInfo: () => () => {},
 };
 
+type WindowSize = { innerWidth: number; innerHeight: number; devicePixelRatio: number };
+const DEFAULT_WINDOW: WindowSize = { innerWidth: 960, innerHeight: 540, devicePixelRatio: 1 };
+
 // The screen only needs setInterval, clearInterval, performance and the frame and window members
 // below. The test calls the Tick by hand, so a round runs without real waiting. The tests do not
 // run animation frames, so the play loop never draws in Node.
-function manualWindow(): { win: Window; tick(): void } {
+function manualWindow(size: WindowSize = DEFAULT_WINDOW): { win: Window; tick(): void } {
   const timers = new Map<number, () => void>();
   const frames = new Map<number, () => void>();
   let next = 1;
   const win = {
     performance,
-    innerWidth: 960,
-    innerHeight: 540,
-    devicePixelRatio: 1,
+    innerWidth: size.innerWidth,
+    innerHeight: size.innerHeight,
+    devicePixelRatio: size.devicePixelRatio,
     location: { search: "" },
     setInterval: (fn: () => void) => {
       const id = next++;
@@ -143,6 +146,26 @@ describe("mountGhostRunScreen", () => {
     expect(app.textContent).toMatch(/Escaped!|Caught!/);
     expect(app.textContent).toContain("clean waves");
     expect(app.textContent).toContain("snags");
+    screen.dispose();
+  });
+
+  it("the playing canvas covers the whole window at the top left, at device pixel size", () => {
+    const link = makeLink();
+    const { win } = manualWindow({ innerWidth: 1200, innerHeight: 800, devicePixelRatio: 2 });
+    const app = document.createElement("div");
+    const screen = mountGhostRunScreen({ doc: document, win, app, link, shell, wsUrl: "ws://test/ws" });
+
+    for (let id = 1; id <= 4; id += 1) link.join(id);
+    buttonByLabel(app, "Start").click();
+
+    const canvas = app.querySelector("canvas");
+    expect(canvas).not.toBeNull();
+    expect(canvas?.style.width).toBe("1200px");
+    expect(canvas?.style.height).toBe("800px");
+    expect(canvas?.style.left).toBe("0px");
+    expect(canvas?.style.top).toBe("0px");
+    expect(canvas?.width).toBe(2400);
+    expect(canvas?.height).toBe(1600);
     screen.dispose();
   });
 

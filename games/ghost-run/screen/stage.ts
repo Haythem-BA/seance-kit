@@ -17,6 +17,24 @@ export function fitScene(innerWidth: number, innerHeight: number): SceneFit {
   };
 }
 
+/** The part of the Scene that the window shows, in scene units. It contains the whole Scene. */
+export type ViewRect = { x0: number; y0: number; x1: number; y1: number };
+
+/**
+ * The View_Rect for a window: the scene units that the window shows, from the same fit as
+ * fitScene. For a 16:9 window it is the Scene itself. Otherwise one pair (x or y) grows on both
+ * sides, so the Scene stays centred in it.
+ */
+export function viewRect(innerWidth: number, innerHeight: number): ViewRect {
+  const f = fitScene(innerWidth, innerHeight);
+  return {
+    x0: -f.left / f.scale,
+    y0: -f.top / f.scale,
+    x1: (innerWidth - f.left) / f.scale,
+    y1: (innerHeight - f.top) / f.scale,
+  };
+}
+
 /** A picture for the stage background: its path and the shade laid over it. */
 export type StageArt = { path: string; shade: string };
 
