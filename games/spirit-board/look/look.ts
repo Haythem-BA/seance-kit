@@ -357,56 +357,26 @@ export const PHONE_CSS = `${phoneKitCss(PHONE_KIT_VARS, "var(--f-screen)")}
 .grant-dot.ring { background: transparent; }
 .grant-dot.cross { background: transparent; border-style: dashed; }
 
-/* Phone: one block per held Role */
+/* Phone: one Role_Panel per held Role */
 .role {
-  margin: 0 0 20px;
-  padding: 14px;
-  border: 1px solid var(--c-brass);
-  border-radius: 12px;
-  background: var(--c-control-fill);
-  box-shadow: inset 0 0 0 3px var(--c-phone-bg), inset 0 0 0 4px var(--c-brass);
+  margin: 0 0 4px;
+  padding: 18px;
+  border: none;
+  border-radius: 20px;
+  background: var(--c-tile);
+  box-shadow: 0 10px 30px var(--c-shadow), inset 0 0 0 2px var(--c-tile-line);
 }
-.role-label {
-  margin: 0;
-  color: var(--c-muted);
-  font-family: var(--f-caps);
-  font-size: 0.8rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.role-name {
-  margin: 4px 0;
-  font-size: 1.2rem;
-}
-.role-divider {
-  height: 1px;
-  margin: 6px 0;
-  background: var(--c-brass);
-}
-.role-instruction {
-  margin: 0 0 8px;
-}
-.letter-line {
-  margin: 8px 0 0;
-  color: var(--c-muted);
-  font-family: var(--f-caps);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.clue-list {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 1.4rem;
-}
+.role-label { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--c-ghost-dim); }
+.role-name { margin: 2px 0 0; font-size: 30px; }
+.role-divider { height: 2px; margin: 10px 0; border-radius: 1px; background: var(--c-pill-line); }
+.role-instruction { margin: 0 0 10px; font-size: 18px; font-weight: 500; color: var(--c-ghost-white); }
+.letter-line { margin: 8px 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--c-moon); }
+.clue-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: 22px; font-weight: 500; }
 .clue-card {
-  margin: 6px 0;
-  padding: 6px 10px;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  border-left: 3px solid var(--c-brass);
-  background: var(--c-phone-glow);
-  color: var(--c-cream-bright);
+  margin: 8px 0; padding: 10px 14px;
+  overflow-wrap: anywhere; white-space: normal;
+  border-left: 5px solid var(--c-moon); border-radius: 12px;
+  background: var(--c-tile-foot); color: var(--c-ghost-white);
 }
 
 /* Fake_Tell: the phone starts each flick through the flick gate and adds .flick for FAKE_TELL_FLICK_MS. The card turns violet; the text colour, size and place stay. */
@@ -425,58 +395,34 @@ export const PHONE_CSS = `${phoneKitCss(PHONE_KIT_VARS, "var(--f-screen)")}
 }
 
 /* Guide: the dial canvas and the Drag_Pad (the kit's inline border is replaced) */
-.guide-dial {
-  display: block;
-  width: 12.5rem;
-  max-width: 100%;
-  height: auto;
-  margin: 12px auto;
-}
+.guide-dial { display: block; width: 200px; max-width: 100%; height: auto; margin: 12px auto 0; }
 .drag-pad {
-  border: 2px solid var(--c-brass) !important;
-  border-radius: 12px !important;
-  background: var(--c-control-fill);
-  color: var(--c-muted);
-  font-family: var(--f-caps);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  border: 3px dashed var(--c-pumpkin) !important; border-radius: 22px !important;
+  background: var(--c-tile-foot); color: var(--c-ghost-white);
+  font-size: 20px; font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 
-/* Medium: the Spirit_Glass is dark until the Flash; .lit uses the Flash colour (--signal-flash-bg is glassLit). The Shake_Button gets the Theme look (the kit's inline style stays). */
+/* Medium: the Spirit_Glass is dark until the Flash; .lit uses the Flash colour. The Shake_Button is the action, so it is pumpkin (the kit's inline style stays). */
 .spirit-glass {
-  box-sizing: border-box;
-  width: 9rem;
-  height: 9rem;
-  margin: 12px auto;
-  border: 4px solid var(--c-brass);
-  border-radius: 50%;
+  box-sizing: border-box; width: 144px; height: 144px; margin: 14px auto;
+  border: 5px solid var(--c-moon); border-radius: 50%;
   background: var(--c-glass-dark);
-  box-shadow: inset 0 0 14px var(--c-phone-shadow);
+  box-shadow: 0 0 0 3px var(--c-ink), inset 0 0 14px var(--c-tile-foot);
 }
-.spirit-glass.lit {
-  background: var(--c-glass-lit);
-}
+.spirit-glass.lit { background: var(--c-glass-lit); }
 .shake-button {
-  border: 2px solid var(--c-brass);
-  border-radius: 12px;
-  background: var(--c-control-fill);
-  color: var(--c-cream-bright);
-  font-family: var(--f-caps);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  width: 100%; border: none; border-radius: 20px;
+  background: var(--c-pumpkin); color: var(--c-ink);
+  font-size: 24px; font-weight: 700; letter-spacing: 0; text-transform: none;
+  box-shadow: 0 6px 0 var(--c-pumpkin-dark);
 }
 
-/* Heart button: a round blood-red button. A pulse scales it up and brightens its glow, then back. */
+/* Heart button: a round blood-red button with an ink outline. A pulse scales it up and brightens its glow, then back. */
 .heart-button {
-  display: block;
-  width: 9rem;
-  height: 9rem;
-  margin: 12px auto;
-  padding: 0;
-  border: 2px solid var(--c-heart-glow);
-  border-radius: 50%;
+  display: block; width: 144px; height: 144px; margin: 14px auto 6px; padding: 0;
+  border: 4px solid var(--c-ink); border-radius: 50%;
   background: radial-gradient(circle at 50% 38%, var(--c-heart-glow), var(--c-heart) 70%, var(--c-heart-dull));
-  color: var(--c-cream-bright);
+  color: var(--c-ghost-white); font-size: 48px;
   box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent);
 }
 .heart-button.${HEART_BUTTON_PULSE_CLASS} {

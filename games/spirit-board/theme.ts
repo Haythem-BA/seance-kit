@@ -8,8 +8,6 @@ export const THEME = {
     roomLost: "#110a24", // Lost room
     phoneBg: "#1b1038", // phone page background (kit night)
     phoneGlow: "#2d1a5c", // top of the phone page gradient (kit night-high)
-    phoneShadow: "#07060a", // phone only: old `room` value for `.spirit-glass`
-    phonePressed: "#2a1a10", // phone only: old `wood` value for `button:active`
     tile: "#2a1d4f", // base of the panels
     tilePanel: "#2a1d4feb", // lobby panel fill (over the picture)
     tileFoot: "#221640", // option button fill, seat shelf, title shadow

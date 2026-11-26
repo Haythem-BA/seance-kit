@@ -3,6 +3,7 @@ import * as M from "./motion.ts";
 import {
   BACKGROUND,
   FAKE_TELL_CLASS,
+  FLICK_CLASS,
   HEART_BUTTON_GLOW_CLASS,
   HEART_BUTTON_PULSE_CLASS,
   PHONE_CSS,
@@ -181,5 +182,73 @@ describe("phone candle and shared parts (2.2 to 2.5)", () => {
   it("2.2: the seat view name and the end message read their Theme colours", () => {
     expect(PHONE_CSS).toMatch(/\.seat-view-name \{[^}]*color: var\(--c-moon\)/);
     expect(PHONE_CSS).toMatch(/\.end-view \{[^}]*color: var\(--c-ghost-white\)/);
+  });
+});
+
+describe("role views (3.1 to 3.7)", () => {
+  const rule = (selector: string): string => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`).exec(PHONE_CSS);
+    expect(m, selector).not.toBeNull();
+    return m![1] ?? "";
+  };
+
+  it("3.7: the removed phone-shadow and phone-pressed variables are gone", () => {
+    expect(PHONE_CSS).not.toContain("--c-phone-shadow");
+    expect(PHONE_CSS).not.toContain("--c-phone-pressed");
+    expect(themeVars()).not.toHaveProperty("--c-phone-shadow");
+    expect(themeVars()).not.toHaveProperty("--c-phone-pressed");
+    expect(THEME.colours).not.toHaveProperty("phoneShadow");
+    expect(THEME.colours).not.toHaveProperty("phonePressed");
+  });
+
+  it("3.1: each held Role is a Role_Panel with a radius of 20 px, a soft shadow and an inner line", () => {
+    const r = rule(".role");
+    expect(r).toContain("background: var(--c-tile)");
+    expect(r).toContain("border-radius: 20px");
+    expect(r).toContain("box-shadow: 0 10px 30px var(--c-shadow), inset 0 0 0 2px var(--c-tile-line)");
+  });
+
+  it("3.1: the role label, name, divider and instruction have the design sizes and colours", () => {
+    expect(rule(".role-label")).toContain("color: var(--c-ghost-dim)");
+    expect(rule(".role-name")).toContain("font-size: 30px");
+    expect(rule(".role-divider")).toMatch(/height: 2px;[^}]*background: var\(--c-pill-line\)/);
+    expect(rule(".role-instruction")).toMatch(/font-size: 18px;[^}]*color: var\(--c-ghost-white\)/);
+  });
+
+  it("3.2: clue cards are dark tileFoot cards with a 5 px moon edge and 22 px ghostWhite text; the Fake_Tell turns them fakeTell", () => {
+    const card = rule(".clue-card");
+    expect(card).toContain("background: var(--c-tile-foot)");
+    expect(card).toContain("border-left: 5px solid var(--c-moon)");
+    expect(card).toContain("color: var(--c-ghost-white)");
+    expect(rule(".clue-list")).toContain("font-size: 22px");
+    expect(PHONE_CSS).toMatch(new RegExp(`\\.${FAKE_TELL_CLASS}\\.${FLICK_CLASS} \\{\\s*background: var\\(--c-fake-tell\\);\\s*\\}`));
+  });
+
+  it("3.3: the Drag_Pad has a 3 px dashed pumpkin edge on tileFoot", () => {
+    const pad = rule(".drag-pad");
+    expect(pad).toContain("border: 3px dashed var(--c-pumpkin) !important");
+    expect(pad).toContain("background: var(--c-tile-foot)");
+  });
+
+  it("3.3: the Shake_Button is a pumpkin button with ink text and a flat pumpkinDark edge", () => {
+    const shake = rule(".shake-button");
+    expect(shake).toContain("background: var(--c-pumpkin)");
+    expect(shake).toContain("color: var(--c-ink)");
+    expect(shake).toContain("box-shadow: 0 6px 0 var(--c-pumpkin-dark)");
+  });
+
+  it("3.4: the Spirit_Glass has a 5 px moon rim with a 3 px ink outline", () => {
+    const glass = rule(".spirit-glass");
+    expect(glass).toContain("border: 5px solid var(--c-moon)");
+    expect(glass).toContain("box-shadow: 0 0 0 3px var(--c-ink)");
+    expect(rule(".spirit-glass.lit")).toContain("background: var(--c-glass-lit)");
+  });
+
+  it("3.5: the Heart_Button has a 4 px ink outline and a 48 px heart sign, and keeps its glow", () => {
+    const heart = rule(".heart-button");
+    expect(heart).toContain("border: 4px solid var(--c-ink)");
+    expect(heart).toContain("font-size: 48px");
+    expect(heart).toContain("box-shadow: 0 0 10px color-mix(in srgb, var(--c-heart-glow) calc(var(--m-heart-resting-glow) * 100%), transparent)");
   });
 });

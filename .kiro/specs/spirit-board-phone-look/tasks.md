@@ -23,7 +23,7 @@ The Correctness Properties are covered by example tests, so no property-based te
   - Update `look/look.test.ts` as in the design Testing Strategy (kit text first, no colour literal, every `var(--c-…)` in `themeVars()`, keyframes and animation lines kept).
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-- [ ] 3. Role views CSS
+- [x] 3. Role views CSS
   - In `games/spirit-board/look/look.ts`, replace the role part of `PHONE_CSS` (from `/* Phone: one block per held Role */` to the end) with Part B of design.md section 3. Keep the Clue_Blink rule, the three heart pulse rules and the three `@keyframes` of that part exactly as they are.
   - Remove `phoneShadow` and `phonePressed` from `games/spirit-board/theme.ts` (nothing reads them now). If something still reads them, stop and ask.
   - Update `look/look.test.ts` (no `--c-phone-shadow`, no `--c-phone-pressed`; role rules) and any test that lists the Theme keys.
