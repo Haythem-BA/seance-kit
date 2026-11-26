@@ -35,7 +35,7 @@ export function phoneStyleText(): string {
   const ui = `'${FONTS.ui}', 'Trebuchet MS', sans-serif`;
   return `${phoneKitCss(KIT_COLOURS, ui)}
 #app > section.hc-phone-view {
-  min-height: calc(100svh - 64px);
+  min-height: calc(100svh - 80px);
   padding: 28px 20px 16px;
   display: flex; flex-direction: column; gap: 14px;
   text-align: left;
@@ -121,7 +121,7 @@ button.hc-sheet-option[aria-pressed="true"] .hc-sheet-option-dot { box-shadow: 0
 button.hc-sheet-done { min-height: 64px; border: none; border-radius: 20px; background: ${PALETTE.accent}; color: ${PALETTE.ink}; font-size: 24px; font-weight: 700; box-shadow: 0 6px 0 ${PALETTE.accentDark}; }
 /* Start and join views */
 #app > section.start-view, #app > section:has(> .join-form) {
-  min-height: calc(100svh - 64px);
+  min-height: calc(100svh - 80px);
   padding: 40px 20px 16px;
   display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0;
 }
