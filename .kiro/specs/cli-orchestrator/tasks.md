@@ -6,7 +6,7 @@ Three tasks: write Run_Spec, add the README section, checkpoint. `requirements.m
 
 ## Tasks
 
-- [ ] 1. Write the Run_Spec steering file
+- [x] 1. Write the Run_Spec steering file
   - Create `.kiro/steering/run-spec.md` with the front-matter `inclusion: manual`, following the outline in design section 1, at most 80 lines.
   - Copy the Task_Session command and prompt from design section 2 exactly, with `<spec>`, `<id>` and `<title>` as the only placeholders.
   - Read `.kiro/steering/run-task-groups.md` first and keep its style (short bullet lines).
