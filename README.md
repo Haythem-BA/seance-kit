@@ -47,3 +47,13 @@ Running the Checklist does not change the spirit board game or the Ghost Run gam
 6. Kiro creates the three spec stubs in `.kiro/specs/my-game/`.
 7. Review the uncommitted changes, then write the game's requirements, design and tasks with the spec workflow.
 8. Build the game's rules, screens and phone views, and commit when you are ready.
+
+## Run a whole spec from the Kiro CLI
+
+Start a Kiro CLI chat in the repo and send this command, with the name of your spec in place of `my-game`:
+
+```text
+/run-spec my-game
+```
+
+The Orchestrator runs each open task of the spec, one at a time, in file order. Each task runs in its own new Kiro session, so the Orchestrator's own chat stays short. When a task ends, the Orchestrator marks it done and reports the result, and it stops at the first problem it cannot resolve.

@@ -12,7 +12,7 @@ Three tasks: write Run_Spec, add the README section, checkpoint. `requirements.m
   - Read `.kiro/steering/run-task-groups.md` first and keep its style (short bullet lines).
   - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 4.1, 4.2, 5.1_
 
-- [ ] 2. Add the "Run a whole spec from the Kiro CLI" section to `README.md`
+- [x] 2. Add the "Run a whole spec from the Kiro CLI" section to `README.md`
   - Add it right after the `Build your own game` section, as in design section 3.
   - One fenced code block with `/run-spec my-game`, then 2 to 5 short sentences.
   - _Requirements: 6.1, 6.2_
