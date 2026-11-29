@@ -17,7 +17,7 @@ Three tasks: write Run_Spec, add the README section, checkpoint. `requirements.m
   - One fenced code block with `/run-spec my-game`, then 2 to 5 short sentences.
   - _Requirements: 6.1, 6.2_
 
-- [ ] 3. Checkpoint - Check the files, ask the user if questions arise.
+- [x] 3. Checkpoint - Check the files, ask the user if questions arise.
   - Check that `.kiro/steering/run-spec.md` starts with `inclusion: manual` and is at most 80 lines.
   - Check that the README has exactly one heading `Run a whole spec from the Kiro CLI`, after `Build your own game`.
   - Check both files against each term in `.kiro/trademarks.txt`, case-insensitively, and confirm no match.
