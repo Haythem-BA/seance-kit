@@ -38,7 +38,7 @@ Six recorded clips (already in `clients/public/sounds/`) play from the phone's s
   - Run `npx vitest --run games/haunted-canvas` and `npx tsc --noEmit`
   - _Requirements: 5.1, 5.2_
 
-- [ ] 6. Checkpoint - phone-whisper complete
+- [x] 6. Checkpoint - phone-whisper complete
   - Run `bash .kiro/hooks/check.sh`, `npx tsc --noEmit` and `npx vitest --run`; all pass
   - _Requirements: 6.1_
 
