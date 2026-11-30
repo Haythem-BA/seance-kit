@@ -59,6 +59,9 @@ Rules that follow from these limits:
 - Haptics are only feedback for the player's own tap. One exception: the
   Android jump-scare buzz (spirit-board-look Requirement 21.7). It adds to
   the screen's scare; nothing depends on it.
+- A Sound_Clip (a recorded ghost voice or wind from `kit/outputs/clips.ts`,
+  phone-whisper spec) is ambience, not an alert: sound only, no flash, no
+  haptics.
 - Every phone starts with one "Touch to start" tap that asks for motion
   permission and the wake lock, and shows what was granted or denied.
 
