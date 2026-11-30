@@ -14,7 +14,7 @@ Six recorded clips (already in `clients/public/sounds/`) play from the phone's s
   - Run `npx vitest --run kit/outputs` and `npx tsc --noEmit`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 6.2_
 
-- [ ] 2. Clips in the phone shell and the server
+- [x] 2. Clips in the phone shell and the server
   - In `clients/phone/shell.ts`: add `clips: Clips` to `PhoneShellParts`; create one Clips on the page's gated AudioOut with a `fetch`-based `fetchBytes`; call `clips.load()` once after the Start_Tap's `audio.unlock()` settles, ignoring errors.
   - In `server/static-files.ts`: add `".mp3": "audio/mpeg"` to `MIME`, with a test.
   - Run `npx vitest --run clients server` and `npx tsc --noEmit`

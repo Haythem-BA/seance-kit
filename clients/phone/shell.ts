@@ -8,6 +8,8 @@ import type { StartGrants } from "./start-tap.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import { createAudioOut } from "../../kit/outputs/audio.ts";
 import type { AudioContextLike, AudioOut } from "../../kit/outputs/audio.ts";
+import { createClips } from "../../kit/outputs/clips.ts";
+import type { Clips } from "../../kit/outputs/clips.ts";
 import { createFlash, mountFlash } from "../../kit/outputs/flash.ts";
 import type { FlashView, Timer } from "../../kit/outputs/flash.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
@@ -138,6 +140,8 @@ export type PhoneShellParts = {
   soundStatus: SoundStatus;
   /** The page's AudioOut, silenced while muted. */
   audio: AudioOut;
+  /** Recorded clips (ghost voices, wind), played on the page's gated audio. Loaded after the Start_Tap. */
+  clips: Clips;
   /** Tells `fn` true when the Flash layer shows and false when it hides. */
   onFlash: (fn: (lit: boolean) => void) => Cancel;
   /** Runs the Signal_Output with the given sound and applies `signal-not-running` to the Sound_Status. */
@@ -247,6 +251,14 @@ export function startPhoneShell(opts: {
   const mute = createMute(storageOrNull(win));
   // Every game sound goes through the gate, so muting silences them all.
   const audio = createGatedAudio(rawAudio, mute);
+  // One Clips per page, on the gated audio. Each clip is fetched from its path under the page's origin.
+  const clips = createClips({
+    audio,
+    fetchBytes: (path) =>
+      fetch(path).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(path)))),
+    mute,
+    now: () => win.performance.now(),
+  });
   const nav = win.navigator;
   const moments = createFeedback({
     vibrate: typeof nav.vibrate === "function" ? nav.vibrate.bind(nav) : null,
@@ -414,6 +426,8 @@ export function startPhoneShell(opts: {
       const soundStatus = createSoundStatus(g.sound);
       const feedback = createTapFeedback({ haptic: tapHaptic, audio, soundStatus });
       const signalOutput = createSignalOutput({ audio, flash });
+      // The Start_Tap has created the audio context (Audio_Unlock), so loading can start. Errors are ignored.
+      void clips.load().catch(() => {});
       // The Mute_Toggle shows from the Start_Tap on (2.1).
       muteToggle ??= mountMuteToggle(doc, mute);
       if (dots !== null) {
@@ -446,6 +460,7 @@ export function startPhoneShell(opts: {
         mute,
         soundStatus,
         audio,
+        clips,
         onFlash,
         signal: (sound) => {
           if (signalOutput.signal(sound) === "not running") soundStatus.apply({ k: "signal-not-running" });

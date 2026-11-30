@@ -18,6 +18,7 @@ const MIME: Readonly<Record<string, string>> = {
   ".ico": "image/x-icon",
   ".webmanifest": "application/manifest+json",
   ".woff2": "font/woff2",
+  ".mp3": "audio/mpeg",
   ".json": "application/json",
   ".map": "application/json",
 };

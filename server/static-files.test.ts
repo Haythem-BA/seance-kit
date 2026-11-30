@@ -207,6 +207,15 @@ describe("serveStatic", () => {
     expect((await send("/assets/data.xyz")).headers["content-type"]).toBe("application/octet-stream");
   });
 
+  it("serves .mp3 files as audio/mpeg (Requirement 2.3)", async () => {
+    mkdirSync(join(root, "sounds"), { recursive: true });
+    writeFileSync(join(root, "sounds", "boo.mp3"), "MP3");
+    const reply = await send("/sounds/boo.mp3");
+    expect(reply.status).toBe(200);
+    expect(reply.headers["content-type"]).toBe("audio/mpeg");
+    expect(reply.body).toBe("MP3");
+  });
+
   it("serves /favicon.svg as image/svg+xml (Requirement 5.4)", async () => {
     const r = await send("/favicon.svg");
     expect(r.status).toBe(200);
