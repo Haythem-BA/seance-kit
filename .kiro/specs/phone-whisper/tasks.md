@@ -32,7 +32,7 @@ Six recorded clips (already in `clients/public/sounds/`) play from the phone's s
   - Run `npx vitest --run games/spirit-board tests` and `npx tsc --noEmit`
   - _Requirements: 4.1, 4.2, 4.3_
 
-- [ ] 5. Haunted Canvas clips
+- [x] 5. Haunted Canvas clips
   - In `games/haunted-canvas/phone.ts`: add `clips` to the parts; play `boo` on a `paint` that comes after a `vote-close`; no clip on a `paint` after a join with no `vote-close` since.
   - Tests in `games/haunted-canvas/phone.test.ts` with a fake `clips`.
   - Run `npx vitest --run games/haunted-canvas` and `npx tsc --noEmit`

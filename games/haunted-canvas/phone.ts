@@ -22,6 +22,7 @@ import { brushInput, COLOURS, DEFAULT_SIZE, defaultColour } from "./rules/brush.
 import type { Brush } from "./rules/brush.ts";
 import { PICTURES } from "./rules/pictures.ts";
 import { parseGameMessage } from "./rules/messages.ts";
+import type { Clips } from "../../kit/outputs/clips.ts";
 
 export { buildJoinHeader } from "./phone/join-header.ts";
 
@@ -45,12 +46,13 @@ export type HauntedCanvasPhoneParts = {
   link: Pick<PhoneLink, "on" | "setInput" | "sendEvent" | "player">;
   grants: { tilt: Grant }; // the Orientation_Grant (Aim pointing), from the page's one Start_Tap
   feedback: Pick<TapFeedback, "controllerTap">;
+  clips: Pick<Clips, "play">; // shell: recorded ambience (boo after a vote closes)
   now: () => Ms;
   setTimer: Timer;
 };
 
 export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispose(): void } {
-  const { doc, win, view, link, feedback, grants, now, setTimer } = parts;
+  const { doc, win, view, link, feedback, grants, clips, now, setTimer } = parts;
   view.classList.add("hc-phone-view");
 
   const waiting = doc.createElement("p");
@@ -75,6 +77,9 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
   let painting = false; // the Paint view shows and Brush_Input is sent
   let fallback = false; // a fallback mode: the pad says "Drag to paint"
   let point: PointInput | null = null; // started once, on the first `paint`
+  // True from a vote-close until the next join, vote-open or paint. Only a paint that follows a
+  // vote-close plays boo (phone-whisper Requirement 5.1); a paint after a join alone plays nothing (5.2).
+  let closedSinceJoin = false;
 
   // Sends the Brush_Input. Only while the Paint view shows.
   const update = (): void => {
@@ -184,22 +189,29 @@ export function mountHauntedCanvasPhone(parts: HauntedCanvasPhoneParts): { dispo
     const game = parseGameMessage(p);
     if (game !== null) {
       if (game.k === "left") voteScreen.setSeconds(game.s);
-      if (game.k === "paint") showPaint(game.pic);
+      if (game.k === "paint") {
+        if (closedSinceJoin) clips.play("boo");
+        closedSinceJoin = false;
+        showPaint(game.pic);
+      }
       return;
     }
     const cmd = parseCommand(p);
     if (!cmd.ok) return;
     const value = cmd.value;
     if (value.k === "vote-open") {
+      closedSinceJoin = false;
       leavePaint();
       applyStep(value);
     } else if (value.k === "vote-close") {
+      closedSinceJoin = true;
       applyStep(value);
     }
   };
 
   const cancel = link.on((ev: LinkEvent) => {
     if (ev.e === "joined") {
+      closedSinceJoin = false;
       paintScreen.setPlayerName(ev.name);
       leavePaint();
       voteScreen.setName(ev.name);

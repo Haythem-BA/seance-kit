@@ -2,7 +2,7 @@
 // Tests of the Paint view of the Haunted Canvas phone part (Requirements 5.2 to 5.6). A fake link
 // records every setInput call. The DOM is happy-dom, the environment the other phone tests use.
 import { afterEach, describe, expect, it } from "vitest";
-import { voteOpenCommand } from "../../kit/inputs/commands.ts";
+import { voteCloseCommand, voteOpenCommand } from "../../kit/inputs/commands.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import type { LinkEvent, PhoneLink } from "../../kit/sync/phone-link.ts";
 import { phoneKitCss } from "../../kit/look/phone-kit.ts";
@@ -13,13 +13,16 @@ import { FONTS } from "./theme.ts";
 
 type Setup = {
   inputs: number[][];
+  plays: string[];
   send(p: unknown): void;
+  join(name: string): void;
   dispose(): void;
 };
 
-// Mounts the phone part with a fake link. `slot` gives the default colour (slot mod 6).
+// Mounts the phone part with a fake link and a fake clips. `slot` gives the default colour (slot mod 6).
 function setup(opts: { grant?: Grant; slot?: number } = {}): Setup {
   const inputs: number[][] = [];
+  const plays: string[] = [];
   let listener: ((ev: LinkEvent) => void) | null = null;
   const link: Pick<PhoneLink, "on" | "setInput" | "sendEvent" | "player"> = {
     on(fn) {
@@ -43,13 +46,23 @@ function setup(opts: { grant?: Grant; slot?: number } = {}): Setup {
     link,
     grants: { tilt: opts.grant ?? "not supported" },
     feedback: { controllerTap: () => {} },
+    clips: {
+      play(name) {
+        plays.push(name);
+        return true;
+      },
+    },
     now: () => 0,
     setTimer: () => () => {},
   });
   return {
     inputs,
+    plays,
     send(p) {
       listener?.({ e: "broadcast", p: p as never });
+    },
+    join(name) {
+      listener?.({ e: "joined", room: "ROOM", id: 1, name, slot: opts.slot ?? 0 });
     },
     dispose() {
       game.dispose();
@@ -151,6 +164,26 @@ describe("Paint view", () => {
     s.send(voteOpenCommand(2, NAMES));
     expect(last(s.inputs)[2]).toBe(0);
     expect(document.querySelector<HTMLElement>(".hc-paint")?.hidden).toBe(true);
+  });
+});
+
+describe("Clips (Requirement 5)", () => {
+  it("plays boo on a paint that comes after a vote-close (5.1)", () => {
+    const s = setup({ slot: 0 });
+    current = s;
+    s.send(voteCloseCommand(1));
+    s.send({ k: "paint", pic: 0 });
+
+    expect(s.plays).toEqual(["boo"]);
+  });
+
+  it("plays no clip on a paint after a join with no vote-close since (5.2)", () => {
+    const s = setup({ slot: 0 });
+    current = s;
+    s.join("Ada");
+    s.send({ k: "paint", pic: 0 });
+
+    expect(s.plays).toEqual([]);
   });
 });
 
