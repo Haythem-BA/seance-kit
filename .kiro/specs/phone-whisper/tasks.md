@@ -26,7 +26,7 @@ Six recorded clips (already in `clients/public/sounds/`) play from the phone's s
   - Run `npx vitest --run games/ghost-run` and `npx tsc --noEmit`
   - _Requirements: 3.1, 3.2_
 
-- [ ] 4. Spirit Board clips
+- [x] 4. Spirit Board clips
   - In `games/spirit-board/phone.ts`: add `clips` to the parts; play `psst` with the Whisper; on the Scare_Buzz moment play `wooo` now and `laugh` after `JUMP_SCARE_MS` through `setTimer`; cancel the timer in `dispose()`.
   - Tests with a fake `clips` and a fake timer.
   - Run `npx vitest --run games/spirit-board tests` and `npx tsc --noEmit`

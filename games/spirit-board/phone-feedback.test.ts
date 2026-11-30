@@ -4,6 +4,7 @@ import type { Feedback } from "../../kit/outputs/feedback.ts";
 import { HAPPY_BUZZ_PATTERN, SCARE_BUZZ_PATTERN } from "../../kit/outputs/feedback-sounds.ts";
 import type { BuzzPattern, SoundName } from "../../kit/outputs/feedback-sounds.ts";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
+import type { ClipName, Clips } from "../../kit/outputs/clips.ts";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { nextPhoneView } from "./phone/phone-view.ts";
@@ -93,6 +94,7 @@ function mount(over: { moments?: Feedback } = {}) {
     feedback: { controllerTap: () => {} },
     moments,
     audio: silentAudio as unknown as AudioOut,
+    clips: { play: () => false },
     onFlash: () => () => {},
     signal: () => {},
     now: () => 0,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import type { AudioOut } from "../../kit/outputs/audio.ts";
+import type { ClipName, Clips } from "../../kit/outputs/clips.ts";
 import { createSignalOutput } from "../../kit/outputs/signal-output.ts";
 import { createSoundStatus } from "../../kit/outputs/sound-status.ts";
 import type { SoundStatus } from "../../kit/outputs/sound-status.ts";
@@ -14,7 +15,7 @@ import type { Feedback } from "../../kit/outputs/feedback.ts";
 import { HAPPY_BUZZ_PATTERN, SCARE_BUZZ_PATTERN } from "../../kit/outputs/feedback-sounds.ts";
 import type { BuzzPattern, SoundName } from "../../kit/outputs/feedback-sounds.ts";
 import { blend } from "./look/blend.ts";
-import { CLUE_BLINK_MS } from "./constants.ts";
+import { CLUE_BLINK_MS, JUMP_SCARE_MS } from "./constants.ts";
 import { FAKE_TELL_FLICK_MS, HEART_BUTTON_SHOWN_MS, RUMBLE_LEVEL_CALM, RUMBLE_LEVEL_FRENZY, SOUND_RAMP_MS } from "./look/motion.ts";
 import { dialPlace } from "./phone/guide-dial.ts";
 import { DIAL_GEOMETRY, DIAL_PLANCHETTE_RADIUS, LOOK_HINT_TEXT } from "./phone/phone-parts.ts";
@@ -111,6 +112,7 @@ function setup(
     moments?: Feedback;
     signal?: (sound?: SoundSpec) => void;
     soundStatus?: Pick<SoundStatus, "get">;
+    clips?: Pick<Clips, "play">;
   } = {},
 ) {
   const flashFns = new Set<(lit: boolean) => void>();
@@ -130,6 +132,7 @@ function setup(
   let handler: ((ev: LinkEvent) => void) | null = null;
   let player: { room: string; id: number; name: string; slot: number } | null = null;
   const sent: Json[] = [];
+  const clipPlays: ClipName[] = [];
   const setInputs: unknown[] = [];
   const timers: { ms: number; fn: () => void; live: boolean }[] = [];
   let signals = 0;
@@ -169,6 +172,14 @@ function setup(
       signals += 1;
     }),
     audio: over.audio ?? ({} as PhoneParts["audio"]),
+    clips:
+      over.clips ??
+      {
+        play: (name: ClipName) => {
+          clipPlays.push(name);
+          return true;
+        },
+      },
     soundStatus: over.soundStatus,
     onFlash: (fn) => {
       flashFns.add(fn);
@@ -202,6 +213,7 @@ function setup(
     timers,
     emit,
     moments: momentsLog,
+    clipPlays,
     signals: () => signals,
     taps: () => taps,
     // Runs the frame callbacks that are waiting now; the ones they schedule wait for the next call.
@@ -1445,5 +1457,58 @@ describe("Scare_Buzz (21.7, 21.8)", () => {
     t.priv(roles(["keeper"]));
     expect(() => t.emit({ e: "broadcast", p: lost })).not.toThrow();
     expect(t.byClass("end-view").map((e) => e.textContent)).toEqual(["Lost: EDITH"]);
+  });
+});
+
+describe("Spirit Board clips (4.1, 4.2, 4.3)", () => {
+  const lostPhase: Json = { k: "phase", ph: "lost", name: "EDITH" };
+  const granted = () => {
+    const plays: SoundSpec[] = [];
+    const audio = {
+      supported: true,
+      resume: () => Promise.resolve(),
+      isRunning: () => true,
+      play: (spec: SoundSpec) => {
+        plays.push(spec);
+      },
+    };
+    return { plays, audio: audio as unknown as AudioOut, soundStatus: createSoundStatus("granted") };
+  };
+
+  it("4.1: psst plays with the Whisper for a new Fake_Clue, and not for a Clue_Set without one", () => {
+    const rig = granted();
+    const t = setup("granted", "granted", { audio: rig.audio, soundStatus: rig.soundStatus });
+    t.joined();
+    t.priv(roles(["seer"], [{ t: "real" }, { t: "fake", f: 1 }]));
+    expect(rig.plays).toEqual([WHISPER]);
+    expect(t.clipPlays).toEqual(["psst"]);
+    t.priv(roles(["seer"], [{ t: "real two" }]));
+    expect(t.clipPlays).toEqual(["psst"]);
+  });
+
+  it("4.2: wooo plays at once on the Scare_Buzz and laugh plays JUMP_SCARE_MS later through setTimer", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.emit({ e: "broadcast", p: lostPhase });
+    expect(t.clipPlays).toEqual(["wooo"]);
+    const laugh = t.timers.find((x) => x.ms === JUMP_SCARE_MS);
+    expect(laugh).toBeDefined();
+    expect(t.clipPlays).toEqual(["wooo"]);
+    laugh!.fn();
+    expect(t.clipPlays).toEqual(["wooo", "laugh"]);
+  });
+
+  it("4.3: disposing before JUMP_SCARE_MS cancels the laugh", () => {
+    const t = setup();
+    t.joined();
+    t.priv(roles(["keeper"]));
+    t.emit({ e: "broadcast", p: lostPhase });
+    const laugh = t.timers.find((x) => x.ms === JUMP_SCARE_MS);
+    expect(laugh).toBeDefined();
+    t.game.dispose();
+    expect(laugh!.live).toBe(false);
+    t.firePending();
+    expect(t.clipPlays).toEqual(["wooo"]);
   });
 });

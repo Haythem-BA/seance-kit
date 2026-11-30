@@ -7,6 +7,7 @@ import { mountTapInput } from "../../kit/inputs/tap-input.ts";
 import { mountTiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { TiltInput } from "../../kit/inputs/tilt-input.ts";
 import type { AudioOut, SoundLoop } from "../../kit/outputs/audio.ts";
+import type { Clips } from "../../kit/outputs/clips.ts";
 import type { Feedback } from "../../kit/outputs/feedback.ts";
 import { HAPPY_BUZZ_PATTERN, SCARE_BUZZ_PATTERN } from "../../kit/outputs/feedback-sounds.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
@@ -16,7 +17,7 @@ import type { TapFeedback } from "../../kit/outputs/tap-feedback.ts";
 import type { Cancel, Ms } from "../../kit/sync/messages.ts";
 import type { PhoneLink } from "../../kit/sync/phone-link.ts";
 import { blend } from "./look/blend.ts";
-import { CLUE_BLINK_MS } from "./constants.ts";
+import { CLUE_BLINK_MS, JUMP_SCARE_MS } from "./constants.ts";
 import { flickGate } from "./look/flash-guard.ts";
 import type { FlickGate } from "./look/flash-guard.ts";
 import { loadScreenFont } from "./look/fonts.ts";
@@ -53,6 +54,8 @@ export type PhoneParts = {
   moments: Feedback;
   /** The page's one AudioOut. */
   audio: AudioOut;
+  /** The shell's recorded clips. Ambience only: no flash, no haptics. */
+  clips: Pick<Clips, "play">;
   /** The shell's Sound_Status. Without it the game plays no Whisper and no Sting. */
   soundStatus?: Pick<SoundStatus, "get">;
   /** True when the Flash layer shows, false when it hides. */
@@ -104,6 +107,7 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   let cancelFrame: Cancel | null = null;
   let cancelBlink: Cancel | null = null; // the Clue_Blink timer; null while no blink runs
   let cancelPulse: Cancel | null = null;
+  let cancelLaugh: Cancel | null = null; // the timer that plays `laugh` after the Scare_Buzz
   // The Fake_Tell: the text of the shown Fake_Clues, when it first showed, the last due flick, the
   // phone flick gate and the timer that ends a running flick (4.9, 18.7).
   let fakeKey: string | null = null;
@@ -161,13 +165,24 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
   };
   // The Whisper and the Sting play only while the Sound_Status is "granted" and the audio context
   // runs. A sound that finds either missing is dropped, never queued for later (20.9).
-  function playSound(spec: SoundSpec): void {
+  // Returns true only when the sound played.
+  function playSound(spec: SoundSpec): boolean {
     try {
-      if (parts.soundStatus?.get() !== "granted") return;
-      if (!parts.audio.isRunning()) return;
+      if (parts.soundStatus?.get() !== "granted") return false;
+      if (!parts.audio.isRunning()) return false;
       parts.audio.play(spec);
+      return true;
     } catch {
       // A failed sound is not an error for the player.
+      return false;
+    }
+  }
+  // A recorded clip. The clips module checks the audio context and Mute itself (4.1, 4.2).
+  function playClip(name: "psst" | "wooo" | "laugh"): void {
+    try {
+      parts.clips.play(name);
+    } catch {
+      // A failed clip is not an error for the player.
     }
   }
   // The Rumble (20.4, 20.9, 20.11, 20.13). `intensity` is the kept Intensity: 0 after each joined,
@@ -383,14 +398,21 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     });
   }
 
-  // The Scare_Buzz of a Lost Phase (21.7, 21.8): one buzz through the shell's moments, with no sound
+  // The Scare_Buzz of a Lost Phase (21.7, 21.8): one buzz through the shell's moments, with no synthesized sound
   // and no switch haptic. A phone without navigator.vibrate, or one that throws, shows the End_View all the same.
+  // The scream `wooo` plays at once, and `laugh` JUMP_SCARE_MS later through setTimer (4.2, 4.3).
   function runScareBuzz(): void {
     try {
       parts.moments.buzz(SCARE_BUZZ_PATTERN);
     } catch {
       // No vibration is not an error for the player.
     }
+    playClip("wooo");
+    cancelLaugh?.();
+    cancelLaugh = setTimer(JUMP_SCARE_MS, () => {
+      cancelLaugh = null;
+      playClip("laugh");
+    });
   }
 
   // The win moment (4.1): the happy buzz and the chime, from the same handler.
@@ -434,7 +456,8 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
     }
     syncFake();
     if (step.signal) parts.signal(CHIME);
-    if (step.whisper) playSound(WHISPER);
+    // `psst` goes with the Whisper: only when the Whisper itself plays (4.1).
+    if (step.whisper && playSound(WHISPER)) playClip("psst");
     if (step.sting) playSound(STING);
     if (step.pulse) pulse();
     if (step.scareBuzz) runScareBuzz();
@@ -482,6 +505,8 @@ export function mountSpiritBoardPhone(parts: PhoneParts): { dispose(): void } {
       stopInputs();
       stopBlink();
       stopRumble();
+      cancelLaugh?.(); // a `laugh` still due after the dispose does not play (4.3)
+      cancelLaugh = null;
       root.replaceChildren();
     },
   };

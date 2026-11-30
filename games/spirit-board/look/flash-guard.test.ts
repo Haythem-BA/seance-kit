@@ -769,6 +769,7 @@ describe("Property 8: a Game_Phone never shows more than 3 Flash_Cycles or 3 Red
       grants: { tilt: "granted", shake: "granted" },
       feedback: { controllerTap: () => undefined },
       moments: { buzz: () => undefined, sound: () => undefined },
+      clips: { play: () => false },
       // The kit Flash: the signal lights the Spirit_Glass in the same call, and it goes dark later.
       signal: () => {
         signals += 1;
