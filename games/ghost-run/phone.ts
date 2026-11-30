@@ -8,6 +8,7 @@ import { mountFlickInput } from "../../kit/inputs/flick-input.ts";
 import type { FlickMode } from "../../kit/inputs/flick-input.ts";
 import type { Grant } from "../../kit/inputs/input-mode.ts";
 import type { Timer } from "../../kit/outputs/flash.ts";
+import type { Clips } from "../../kit/outputs/clips.ts";
 import type { Feedback } from "../../kit/outputs/feedback.ts";
 import { HAPPY_BUZZ_PATTERN, LOW_BUZZ_PATTERN, SNAG_BUZZ_PATTERN } from "../../kit/outputs/feedback-sounds.ts";
 import type { SoundSpec } from "../../kit/outputs/sounds.ts";
@@ -41,6 +42,7 @@ export type GhostRunPhoneParts = {
   grants: { shake: Grant }; // from the page's one Start_Tap
   signal: (sound?: SoundSpec | null) => void; // shell: Signal_Output. signal(null) is flash only.
   moments: Feedback; // shell: buzz and sound for game moments, silent while muted
+  clips: Pick<Clips, "play">; // shell: recorded voices (behind-you on a snag, wind on the first Ghost_Index)
   audio: Pick<AudioOut, "isRunning" | "play">; // the page's AudioOut; the flick sound uses it
   now: () => Ms;
   setTimer: Timer;
@@ -158,7 +160,10 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
       case "ghost-index": {
         const ghost = ghostIndexOf(f.ghost);
         if (ghost === null) return; // not 0 to 3: the current view stays
+        // Wind plays only for the first index while none is held (phone-whisper Requirement 3.2).
+        const first = ghostIndex === null;
         ghostIndex = ghost;
+        if (first) parts.clips.play("wind");
         showPlayView(ghost);
         return;
       }
@@ -166,6 +171,7 @@ export function mountGhostRunPhone(parts: GhostRunPhoneParts): { dispose(): void
         moments.buzz(SNAG_BUZZ_PATTERN);
         moments.sound("thud");
         signal(null); // the existing flash, with no signal chime
+        parts.clips.play("behind-you");
         showSnaggedView();
         return;
       case "clean":

@@ -24,6 +24,18 @@
         "chatSessionId": "sess_5b8b189c-2193-4294-82cb-27dae7531905",
         "timestamp": 1796043112965
       }
+    ],
+    "3. Ghost Run clips": [
+      {
+        "executionId": "5678509d-9227-4601-a39a-4741dae7169e",
+        "chatSessionId": "sess_06acafd2-9598-40dd-afbd-ba38246e7f67",
+        "timestamp": 1796043721095
+      },
+      {
+        "executionId": "5678509d-9227-4601-a39a-4741dae7169e",
+        "chatSessionId": "sess_06acafd2-9598-40dd-afbd-ba38246e7f67",
+        "timestamp": 1796043807584
+      }
     ]
   }
 }

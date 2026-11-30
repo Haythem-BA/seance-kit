@@ -20,7 +20,7 @@ Six recorded clips (already in `clients/public/sounds/`) play from the phone's s
   - Run `npx vitest --run clients server` and `npx tsc --noEmit`
   - _Requirements: 2.1, 2.2, 2.3_
 
-- [ ] 3. Ghost Run clips
+- [x] 3. Ghost Run clips
   - In `games/ghost-run/phone.ts`: add `clips: Pick<Clips, "play">` to `GhostRunPhoneParts` (and where the parts are built); `snag` plays `behind-you`; the first `ghost-index` while none is held plays `wind`.
   - Tests in `games/ghost-run/phone.test.ts` with a fake `clips`.
   - Run `npx vitest --run games/ghost-run` and `npx tsc --noEmit`

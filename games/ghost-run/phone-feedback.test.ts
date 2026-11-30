@@ -43,6 +43,7 @@ function mountWith(moments: Feedback, signal = vi.fn()) {
     grants: { shake: "denied" },
     signal,
     moments,
+    clips: { play: () => false },
     audio: { isRunning: () => false, play: () => {} },
     now: () => 0,
     setTimer: () => () => {},

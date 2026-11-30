@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ClipName } from "../../kit/outputs/clips.ts";
 import type { Json } from "../../kit/sync/messages.ts";
 import type { LinkEvent } from "../../kit/sync/phone-link.ts";
 import { ensureFonts } from "./look/fonts.ts";
@@ -48,6 +49,18 @@ function fakeLink() {
   };
 }
 
+// A fake clips object that records each clip name played.
+function fakeClips() {
+  const played: string[] = [];
+  return {
+    played,
+    play(name: ClipName): boolean {
+      played.push(name);
+      return true;
+    },
+  };
+}
+
 // A fake timer with a clock. advance(ms) moves the clock and runs each live timer that is due.
 // A cancelled timer never runs.
 function fakeTimer() {
@@ -82,7 +95,8 @@ function setup(grant: GhostRunPhoneParts["grants"]["shake"]) {
   const view = document.createElement("div");
   const signal = vi.fn();
   const timer = fakeTimer();
-  return { fake, view, signal, grant, timer };
+  const clips = fakeClips();
+  return { fake, view, signal, grant, timer, clips };
 }
 
 function mountWith(s: ReturnType<typeof setup>) {
@@ -94,6 +108,7 @@ function mountWith(s: ReturnType<typeof setup>) {
     grants: { shake: s.grant },
     signal: s.signal,
     moments: { buzz: () => {}, sound: () => {} },
+    clips: s.clips,
     audio: { isRunning: () => false, play: () => {} },
     now: () => performance.now(),
     setTimer: s.timer.setTimer,
@@ -455,6 +470,46 @@ describe("full phone check", () => {
 
     s.fake.emitPrivate({ k: "phase", ph: "lobby" });
     expect(s.view.textContent).toContain("You are a ghost");
+    phone.dispose();
+  });
+});
+
+describe("ghost-run clips", () => {
+  it("snag plays behind-you once, with the buzz, thud and flash (3.1)", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "snag" });
+    expect(s.clips.played).toEqual(["behind-you"]);
+    expect(s.signal).toHaveBeenCalledTimes(1);
+    phone.dispose();
+  });
+
+  it("the first ghost-index while none is held plays wind (3.2)", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
+    expect(s.clips.played).toEqual(["wind"]);
+    phone.dispose();
+  });
+
+  it("a ghost-index while one is already held plays no clip (3.2)", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 2 });
+    s.clips.played.length = 0;
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 3 });
+    expect(s.clips.played).toEqual([]);
+    phone.dispose();
+  });
+
+  it("a ghost-index after a lobby phase plays wind again, because no index is held (3.2)", () => {
+    const s = setup("denied");
+    const phone = mountWith(s);
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 0 });
+    s.fake.emitPrivate({ k: "phase", ph: "lobby" });
+    s.clips.played.length = 0;
+    s.fake.emitPrivate({ k: "ghost-index", ghost: 1 });
+    expect(s.clips.played).toEqual(["wind"]);
     phone.dispose();
   });
 });
