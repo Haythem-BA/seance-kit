@@ -11,6 +11,7 @@ export type AudioContextLike = {
   createBiquadFilter(): BiquadFilterNode;
   createBuffer(channels: number, length: number, rate: number): AudioBuffer;
   createBufferSource(): AudioBufferSourceNode;
+  decodeAudioData(bytes: ArrayBuffer): Promise<AudioBuffer>;
 };
 
 export type AudioOut = {
@@ -26,6 +27,10 @@ export type AudioOut = {
   play(spec: SoundSpec, level?: number): void;
   /** Starts a looping sound at level 0. Throws when there is no context or a node call throws. */
   loop(spec: LoopSpec): SoundLoop;
+  /** Decodes an audio file (mp3 bytes) into a buffer. Rejects when there is no context. */
+  decode(bytes: ArrayBuffer): Promise<AudioBuffer>;
+  /** Starts one decoded buffer now at `level` (0..1). Throws when there is no context or a node call throws. */
+  playBuffer(buffer: AudioBuffer, level?: number): void;
 };
 
 export type SoundLoop = {
@@ -139,6 +144,29 @@ export function createAudioOut(makeContext: (() => AudioContextLike) | null): Au
       source.start(t);
       source.stop(end);
     },
+    decode(bytes) {
+      if (ctx === null) return Promise.reject(new Error("no audio context"));
+      try {
+        return ctx.decodeAudioData(bytes);
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    },
+    playBuffer(buffer, level = 1) {
+      if (ctx === null) throw new Error("no audio context");
+      const c = ctx;
+      const source = c.createBufferSource();
+      source.buffer = buffer;
+      const gain = c.createGain();
+      gain.gain.value = clamp01(level);
+      source.connect(gain);
+      gain.connect(c.destination);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start(0);
+    },
     loop(spec) {
       if (ctx === null) throw new Error("no audio context");
       const c = ctx;
@@ -189,6 +217,7 @@ export function createAudioOut(makeContext: (() => AudioContextLike) | null): Au
       }
       for (const s of sources) s.start(t);
       let stopped = false;
+
       let released = false;
       const release = () => {
         if (released) return;

@@ -36,6 +36,8 @@ type LoopRecord = { spec: LoopSpec; levels: [number, number][]; stops: number[] 
 function fakeAudio(running = true) {
   const plays: [SoundSpec, number | undefined][] = [];
   const loops: LoopRecord[] = [];
+  const buffers: [AudioBuffer, number | undefined][] = [];
+  const decodes: ArrayBuffer[] = [];
   const audio: AudioOut = {
     supported: true,
     unlock: () => Promise.resolve(),
@@ -43,6 +45,13 @@ function fakeAudio(running = true) {
     isRunning: () => running,
     play(spec, level) {
       plays.push([spec, level]);
+    },
+    decode(bytes) {
+      decodes.push(bytes);
+      return Promise.resolve({ id: "decoded" } as unknown as AudioBuffer);
+    },
+    playBuffer(buffer, level) {
+      buffers.push([buffer, level]);
     },
     loop(spec) {
       const rec: LoopRecord = { spec, levels: [], stops: [] };
@@ -57,7 +66,7 @@ function fakeAudio(running = true) {
       };
     },
   };
-  return { audio, plays, loops };
+  return { audio, plays, loops, buffers, decodes };
 }
 
 describe("createMute", () => {
@@ -162,5 +171,36 @@ describe("createGatedAudio", () => {
     const before = loops[0]!.levels.length;
     mute.toggle();
     expect(loops[0]!.levels).toHaveLength(before);
+  });
+});
+
+describe("createGatedAudio buffers", () => {
+  const BUF = { id: "clip" } as unknown as AudioBuffer;
+
+  it("playBuffer starts nothing while muted and plays when not muted", () => {
+    const { audio, buffers } = fakeAudio(true);
+    const mute = createMute(fakeStorage());
+    const gated = createGatedAudio(audio, mute);
+
+    mute.toggle();
+    gated.playBuffer(BUF, 0.4);
+    expect(buffers).toHaveLength(0);
+
+    mute.toggle();
+    gated.playBuffer(BUF, 0.4);
+    gated.playBuffer(BUF);
+    expect(buffers).toEqual([
+      [BUF, 0.4],
+      [BUF, undefined],
+    ]);
+  });
+
+  it("decode passes the bytes through and resolves with the inner result", async () => {
+    const { audio, decodes } = fakeAudio(true);
+    const gated = createGatedAudio(audio, createMute(fakeStorage()));
+    const bytes = new ArrayBuffer(3);
+    const buf = await gated.decode(bytes);
+    expect(decodes).toEqual([bytes]);
+    expect(buf).toEqual({ id: "decoded" });
   });
 });

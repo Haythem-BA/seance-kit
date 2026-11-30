@@ -9,7 +9,7 @@ type Call = [string, ...unknown[]];
 function makeFake(initialState = "suspended") {
   const calls: Call[] = [];
   const oscillators: { type: string; frequency: { value: number }; onended: (() => void) | null }[] = [];
-  const gains: { gain: { setValueAtTime: unknown } }[] = [];
+  const gains: { gain: { value: number; setValueAtTime: unknown } }[] = [];
   const state = { value: initialState, resume: (): Promise<void> => Promise.resolve() };
   const destination = { id: "destination" };
   const ctx = {
@@ -25,6 +25,10 @@ function makeFake(initialState = "suspended") {
     createBuffer(channels: number, length: number, rate: number) {
       calls.push(["createBuffer", channels, length, rate]);
       return { id: "buffer", length, getChannelData: () => new Float32Array(length) };
+    },
+    decodeAudioData(bytes: ArrayBuffer) {
+      calls.push(["decodeAudioData", bytes]);
+      return Promise.resolve({ id: "decoded", duration: 1 } as unknown as AudioBuffer);
     },
     createBiquadFilter() {
       const filter = {
@@ -69,6 +73,7 @@ function makeFake(initialState = "suspended") {
     createGain() {
       const gain = {
         gain: {
+          value: 1,
           setValueAtTime: (v: number, t: number) => calls.push(["gain.set", v, t]),
           linearRampToValueAtTime: (v: number, t: number) => calls.push(["gain.linear", v, t]),
           exponentialRampToValueAtTime: (v: number, t: number) => calls.push(["gain.exp", v, t]),
@@ -277,5 +282,53 @@ describe("createAudioOut", () => {
     expect(audio.isRunning()).toBe(true);
     f.state.value = "interrupted";
     expect(audio.isRunning()).toBe(false);
+  });
+});
+
+describe("createAudioOut decode and playBuffer", () => {
+  it("decode rejects when there is no context yet", async () => {
+    const audio = createAudioOut(() => makeFake().ctx);
+    await expect(audio.decode(new ArrayBuffer(4))).rejects.toThrow();
+  });
+
+  it("decode passes the bytes to decodeAudioData and resolves with its buffer", async () => {
+    const f = makeFake();
+    const audio = createAudioOut(() => f.ctx);
+    await audio.unlock();
+    f.calls.length = 0;
+    const bytes = new ArrayBuffer(4);
+    const buf = await audio.decode(bytes);
+    expect(f.calls).toEqual([["decodeAudioData", bytes]]);
+    expect(buf).toEqual({ id: "decoded", duration: 1 });
+  });
+
+  it("playBuffer throws when there is no context yet", () => {
+    const audio = createAudioOut(() => makeFake().ctx);
+    expect(() => audio.playBuffer({} as AudioBuffer)).toThrow();
+  });
+
+  it("playBuffer starts the buffer once through a gain at the clamped level, then disconnects on end", async () => {
+    const f = makeFake("running");
+    const audio = createAudioOut(() => f.ctx);
+    await audio.unlock();
+    f.calls.length = 0;
+    const buf = { id: "clip", duration: 2 } as unknown as AudioBuffer;
+    audio.playBuffer(buf, 0.5);
+    expect(f.calls.filter((c) => c[0] === "createBufferSource")).toHaveLength(1);
+    const source = f.calls.find((c) => c[0] === "source.start") as Call;
+    expect(source).toEqual(["source.start", 0, buf]);
+    expect(f.gains).toHaveLength(1);
+    expect(f.gains[0]!.gain.value).toBe(0.5);
+    expect(f.calls).toContainEqual(["gain.connect", f.destination]);
+    expect(f.calls.filter((c) => c[0] === "source.connect")).toEqual([["source.connect", f.gains[0]]]);
+  });
+
+  it("playBuffer defaults the level to 1 and clamps values above 1", () => {
+    const f = makeFake("running");
+    const audio = createAudioOut(() => f.ctx);
+    void audio.unlock();
+    audio.playBuffer({ id: "a" } as unknown as AudioBuffer);
+    audio.playBuffer({ id: "b" } as unknown as AudioBuffer, 3);
+    expect(f.gains.map((g) => g.gain.value)).toEqual([1, 1]);
   });
 });

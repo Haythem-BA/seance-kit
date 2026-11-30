@@ -81,6 +81,11 @@ export function createGatedAudio(audio: AudioOut, mute: Mute): AudioOut {
       if (mute.isMuted()) return;
       audio.play(spec, level);
     },
+    decode: (bytes: ArrayBuffer) => audio.decode(bytes),
+    playBuffer(buffer: AudioBuffer, level?: number) {
+      if (mute.isMuted()) return;
+      audio.playBuffer(buffer, level);
+    },
     loop(spec: LoopSpec): SoundLoop {
       const inner = audio.loop(spec);
       const entry: LiveLoop = { inner, level: 0 };

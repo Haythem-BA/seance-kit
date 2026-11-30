@@ -204,6 +204,8 @@ function setup(
     unlock: o.unlock ?? (() => (log.push("audio:unlock"), Promise.resolve())),
     resume: () => Promise.resolve(),
     isRunning: () => o.running ?? false,
+    decode: () => Promise.reject(new Error("no decode in this fake")),
+    playBuffer: () => {},
     play: (spec: SoundSpec, level?: number) => {
       playAttempts.push(spec);
       playLevels.push(level);

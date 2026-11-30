@@ -6,7 +6,7 @@ Six recorded clips (already in `clients/public/sounds/`) play from the phone's s
 
 ## Tasks
 
-- [ ] 1. Clips in the kit
+- [x] 1. Clips in the kit
   - In `kit/outputs/audio.ts`: add `decodeAudioData` to `AudioContextLike`, and `decode(bytes)` and `playBuffer(buffer, level?)` to `AudioOut`, as in the design. Update existing test fakes so they compile.
   - In `kit/outputs/mute.ts`: `createGatedAudio` starts no buffer while Muted; `decode` passes through.
   - New `kit/outputs/clips.ts`: `ClipName`, `CLIP_PATHS`, `createClips` with `load()` and `play(name)`, as in the design.

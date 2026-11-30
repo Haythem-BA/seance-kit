@@ -25,6 +25,8 @@ function fakeAudio(opts: {
     resume: () => Promise.resolve(),
     isRunning: () => a.running,
     play: () => {},
+    decode: () => Promise.reject(new Error("no decode in this fake")),
+    playBuffer: () => {},
     loop: () => ({ setLevel: () => {}, stop: () => {} }),
   };
   return a;
