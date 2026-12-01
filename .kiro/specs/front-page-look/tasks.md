@@ -38,7 +38,7 @@ The one Correctness Property is covered by the example tests in task 2, so no pr
   - Run `npx tsc --noEmit` and `npx vitest --run` from the workspace root. Both must pass. Run `.kiro/hooks/check.sh` and report each line.
   - _Requirements: 6.3, 6.4_
 
-- [ ] 6. New tag line
+- [x] 6. New tag line
   - In `clients/picker/picker.ts`, set `TAG_TEXT` to the text in the design Constants table: "Apps powered by motion and feedback, built with Kiro." Change nothing else in the file.
   - `clients/picker/picker.test.ts` already checks `.tag` against `TAG_TEXT`; change no test. Change no file under `games/`.
   - Run `npx tsc --noEmit` and `npx vitest --run` from the workspace root. Both must pass.

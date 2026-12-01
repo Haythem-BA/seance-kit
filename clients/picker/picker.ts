@@ -1,7 +1,7 @@
 import type { GameEntry } from "./games.ts";
 
 export const TITLE = "Séance Kit";
-export const TAG_TEXT = "Party games for one screen and everyone's phone.";
+export const TAG_TEXT = "Apps powered by motion and feedback, built with Kiro.";
 export const SHELF_TEXT = "Pick a game";
 export const PLAYERS_TEXT = "Up to 8 players";
 export const PLAY_TEXT = "Play";
