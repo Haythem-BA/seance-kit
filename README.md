@@ -10,7 +10,7 @@
 
 # Séance Kit
 
-An open-source kit that turns any phone into a game controller for one big screen. Tilt, flick, shake, point. No app, no sign-in: scan the QR code and you are in. Built with [Kiro](https://kiro.dev) for Kiroween 2026.
+An open-source kit for apps powered by motion and feedback. Tilt, flick, shake, point and drag your phone to drive one big screen, and the phone answers back with a buzz, a flash and a whisper. Games or tools: no app, no sign-in, scan the QR code and you are in. Built with [Kiro](https://kiro.dev) for Kiroween 2026.
 
 **Play now:** https://seance-kit.fly.dev/ — open it on a laptop or TV, then scan the code with your phone. Playing alone? Fake players (Phantoms) fill the empty seats.
 
