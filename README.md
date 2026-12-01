@@ -1,49 +1,79 @@
 # Séance Kit
 
-Séance Kit — phones become controllers for spooky party games. Built with Kiro for Kiroween 2026.
+An open-source kit that turns any phone into a game controller for one big screen. Tilt, flick, shake, point. No app, no sign-in: scan the QR code and you are in. Built with [Kiro](https://kiro.dev) for Kiroween 2026.
 
-Jump scare image made with an AI image tool
+**Play now:** https://seance-kit.fly.dev/ — open it on a laptop or TV, then scan the code with your phone. Playing alone? Fake players (Phantoms) fill the empty seats.
 
-## Kiro MCP tools
+## What is in the kit
 
-- `ghost_run_simulate` runs a Simulation of Ghost Run rounds for a given team size and skill level.
-- `ghost_run_balance_report` runs a fixed balance table: 1 to 4 ghosts at three skill levels.
-- `get_game_settings` lists the numeric game Settings and any overrides.
-- `set_game_setting` changes one whitelisted balance Setting until the server restarts.
+- **Gestures, not sensor numbers:** tilt, flick, shake, point, drag and tap arrive as clean events (`kit/inputs/`).
+- **Rooms and sync:** room codes, joining, reconnecting and the lobby (`kit/lobby/`, `kit/sync/`, `server/`).
+- **The phone answers back:** buzz, screen flash and sounds, kept under the flash limit (`kit/outputs/`).
+- **Shared look and Phantoms:** colour maths and the shared phone CSS (`kit/look/`), and fake players (`kit/phantoms/`).
 
-Kiro starts the server from `.kiro/settings/mcp.json` (server `seance-kit`, next to the pinned Playwright MCP). It needs Node 25. Run `kiro-cli mcp list` in the repo to check both servers show. The tools write no files; `set_game_setting` only changes numbers inside the running server.
+Games built on it (in `games/`):
+- **Spirit Board:** the pointer only moves where everyone moves together. Spell the ghost's name before the candle dies.
+- **Haunted Canvas:** your phone is a brush. Vote on a picture, then paint it together.
+- **Ghost Run:** flick to jump the gravestones before the Shroud catches up.
 
-## Kiro agents
+## Run it locally
 
-- `look-checker` opens a game page at 320 px and 390 px and writes a look report to `.kiro/reports/`.
-- `reviewer` checks one spec task's uncommitted diff against the task text and the spec requirements, and gives its findings in chat only.
+Needs Node 25.
 
-The two agents are project agents in `.kiro/agents/`. Run `kiro-cli agent list` in the repo to see them.
+```bash
+npm install
+npm run dev:server   # game server on port 3000
+npm run dev          # Vite on http://localhost:5173
+```
 
-## Steering
+Open `http://localhost:5173/` and pick a game. Phones must reach your computer. `vite.config.ts` sets `host: true`, so Vite listens on the local network: a phone on the same Wi-Fi can open `http://<your-computer-IP>:5173/`. The phone's WebSocket goes through Vite's `/ws` proxy to the game server on port 3000. Vite serves plain HTTP, and it has no HTTPS setting. On iPhone, motion needs HTTPS and a "Touch to start" tap, so use a cloudflared tunnel instead. `vite.config.ts` allows `.trycloudflare.com` hosts.
 
-- `controller-protocol.md`: The message types, the message flow between Screen, server and Phones, and the life cycle of a Room.
-- `look-and-motion.md`: The flash limits, where colours and motion values come from, and the phone layout rules for the games.
-- `mcp-usage.md`: The MCP servers Kiro uses in this repo and the rules for calling them.
-- `lib-vite.md`: How this repo configures Vite, including its build inputs, dev server and WebSocket proxy.
-- `lib-ws.md`: How the server uses the `ws` package, which APIs it calls, and the rules for sockets and payload size.
-- `lib-vitest.md`: How this repo configures Vitest, which test APIs it uses, and how tests are run.
+```bash
+npm test             # Vitest
+npm run typecheck    # tsc
+```
 
 ## Build your own game
 
-Send one command in the Kiro chat to start a new game. Use a new id in place of `my-game`, and a short theme of up to 15 words:
+Send one command in the Kiro chat. Use a new kebab-case id and a short theme (up to 15 words):
 
 ```text
 /new-game my-game haunted lighthouse keepers at midnight
 ```
 
-Running the Checklist does not change the spirit board game or the Ghost Run game.
+Kiro then:
+1. Stops and changes nothing if `games/my-game/` or `.kiro/specs/my-game/` already exists.
+2. Creates `games/my-game/` from the layout of `games/ghost-run/`, with its own `theme.ts`.
+3. Runs `bash .kiro/hooks/new-game-check.sh my-game` and fixes each FAIL line (at most 3 rounds).
+4. Registers the game everywhere Ghost Run is registered, with the picker entry as `coming-soon`.
+5. Creates spec stubs in `.kiro/specs/my-game/`. It never commits.
 
-1. Send the command above. The id must be kebab-case, start with a letter, and be at most 40 characters.
-2. Kiro stops and changes no file if `games/my-game/` or `.kiro/specs/my-game/` already exists.
-3. Kiro creates `games/my-game/` from the layout of `games/ghost-run/` and writes its own `theme.ts`.
-4. Kiro runs `bash .kiro/hooks/new-game-check.sh my-game` and fixes each FAIL line, with at most 3 rounds of fixes.
-5. Kiro registers the game where Ghost Run is registered, with picker status `coming-soon`.
-6. Kiro creates the three spec stubs in `.kiro/specs/my-game/`.
-7. Review the uncommitted changes, then write the game's requirements, design and tasks with the spec workflow.
-8. Build the game's rules, screens and phone views, and commit when you are ready.
+Then review the changes, write the game's requirements, design and tasks with the Kiro spec workflow, and let Kiro build it. The other games are not changed.
+
+## How Kiro was used
+
+- **Specs (`.kiro/specs/`):** one small spec per concern, 36 in all. Each has requirements, design and tasks.
+- **Steering (`.kiro/steering/`):** the shared rules every game follows.
+  - `controller-protocol.md`: messages between screen, server and phones, and the room life cycle.
+  - `look-and-motion.md`: the flash limit (no more than 3 flashes in one second), colours, motion values, phone layout.
+  - `realtime.md`, `structure.md`, `tech.md`, `product.md`: sync, folders, stack, product rules.
+  - `mcp-usage.md`: which MCP servers to use and when. Kiro must run the simulation before it gives any balance number.
+  - `lib-vite.md`, `lib-ws.md`, `lib-vitest.md`: library notes.
+  - Manual commands: `/run-task-groups` (runs the named task groups one by one, each in a fresh sub-agent), `/review-task-group`, `/new-game`.
+- **Hooks (`.kiro/hooks/`):**
+  - `auto-commit`: after each spec task, runs `check.sh`, then commits and pushes. If a check fails, nothing is committed.
+  - `trademark-guard`: blocks trademarked names in files.
+  - `new-game-check`: checks that a new game is complete.
+- **MCP (`.kiro/settings/mcp.json`):** our own `seance-kit` server plus Playwright and Context7. Run `kiro-cli mcp list` to check.
+  - `ghost_run_simulate`: simulates Ghost Run rounds for a team size and skill level.
+  - `ghost_run_balance_report`: a fixed balance table, 1 to 4 ghosts at three skill levels.
+  - `get_game_settings` / `set_game_setting`: read and change one balance setting until the server restarts. The tools write no files.
+- **Agents (`.kiro/agents/`):** `look-checker` opens a game at 320 px and 390 px and writes a look report to `.kiro/reports/`; `reviewer` checks a task's uncommitted diff against its spec. Run `kiro-cli agent list` to see them.
+
+## Credits
+
+The jump scare image and some art were made with AI tools.
+
+## License
+
+[AGPL-3.0](LICENSE)
