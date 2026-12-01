@@ -42,7 +42,7 @@ flowchart LR
   <svg aria-hidden="true" ...ghost...></svg>
   <div>
     <h1>Séance <span class="kit">Kit</span></h1>   <!-- textContent "Séance Kit" -->
-    <p class="tag">Party games for one screen and everyone's phone.</p>
+    <p class="tag">Apps powered by motion and feedback, built with Kiro.</p>
   </div>
 </header>
 <p class="shelf-title">Pick a game</p>
@@ -132,7 +132,7 @@ export type GameEntry = {
 | Name | Value | File |
 |---|---|---|
 | `TITLE` | "Séance Kit" | picker.ts |
-| `TAG_TEXT` | "Party games for one screen and everyone's phone." | picker.ts |
+| `TAG_TEXT` | "Apps powered by motion and feedback, built with Kiro." | picker.ts |
 | `SHELF_TEXT` | "Pick a game" | picker.ts |
 | `PLAYERS_TEXT` | "Up to 8 players" | picker.ts |
 | `PLAY_TEXT` | "Play" | picker.ts |

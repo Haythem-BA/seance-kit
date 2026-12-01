@@ -44,7 +44,7 @@ The checkpoint for this spec is that `npx tsc --noEmit` and `npx vitest --run` b
 2. THE Picker background SHALL be a purple night gradient from night-high at the top to night at the bottom, with a moon-coloured glow in the top right corner, drawn in CSS only.
 3. THE Picker SHALL use the Kit_Font for all its text, loaded with `@font-face` from `/fonts/Fredoka-Variable.ttf` with `font-display: swap`.
 4. THE Picker SHALL start with a logo row: a small smiling ghost drawn as inline SVG (marked `aria-hidden="true"`), and an `h1` with the text "Séance Kit", where the word "Kit" is pumpkin.
-5. THE Picker SHALL show the line "Party games for one screen and everyone's phone." under the `h1`, in ghost-dim.
+5. THE Picker SHALL show the line "Apps powered by motion and feedback, built with Kiro." under the `h1`, in ghost-dim.
 6. THE Picker SHALL show the heading text "Pick a game" above the Tiles, as a `p` with the class `shelf-title`.
 7. THE Picker SHALL load no file from another host.
 
