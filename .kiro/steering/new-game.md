@@ -57,7 +57,7 @@ Any other match, such as a test, a fixture or a tool file, stays unchanged. List
 
 Register each registration point the way Ghost Run is registered there:
 
-- Picker list: add one object with `id`, `name` (Title Case), a short `line`, an inline SVG `picture` (64 x 64 viewBox, stroke `#d9b86a`), and `status: "coming-soon"`. Do not add `href`. The type allows it only for live games.
+- Picker list: add one object with `id`, `name` (Title Case), a short `line`, `image: "/tiles/<id>.jpg"`, and `status: "coming-soon"`. Do not add `href`. The type allows it only for live games. Do not create the tile file. If `clients/public/tiles/<id>.jpg` does not exist, say in the report that the tile art is still missing.
 - Redirect list: add `"/<id>"` and `"/<id>/phone"`.
 - Vite build map: add a camelCase key for the id and another with `Phone` added. Point them at `clients/<id>/index.html` and `clients/<id>/phone/index.html`.
 - Page entries: copy the Ghost Run page entry under the new id name. Import the same names from the new `games/<id>/` files. Set `phonePath` to `/<id>/phone/`. Keep the shell calls the same.
