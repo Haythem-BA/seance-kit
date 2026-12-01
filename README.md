@@ -1,8 +1,22 @@
+<p align="center">
+  <img src="docs/readme/banner.png" alt="Séance Kit" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://seance-kit.fly.dev/"><img src="https://img.shields.io/badge/Play%20now-seance--kit.fly.dev-brightgreen" alt="Play now"></a>
+  <a href="https://kiro.dev"><img src="https://img.shields.io/badge/Built%20with-Kiro-blueviolet" alt="Built with Kiro"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue" alt="License AGPL-3.0"></a>
+</p>
+
 # Séance Kit
 
 An open-source kit that turns any phone into a game controller for one big screen. Tilt, flick, shake, point. No app, no sign-in: scan the QR code and you are in. Built with [Kiro](https://kiro.dev) for Kiroween 2026.
 
 **Play now:** https://seance-kit.fly.dev/ — open it on a laptop or TV, then scan the code with your phone. Playing alone? Fake players (Phantoms) fill the empty seats.
+
+<p align="center">
+  <img src="docs/readme/hero.gif" alt="Two phones tilting together to move the Spirit Board pointer" width="420">
+</p>
 
 ## What is in the kit
 
@@ -11,10 +25,29 @@ An open-source kit that turns any phone into a game controller for one big scree
 - **The phone answers back:** buzz, screen flash and sounds, kept under the flash limit (`kit/outputs/`).
 - **Shared look and Phantoms:** colour maths and the shared phone CSS (`kit/look/`), and fake players (`kit/phantoms/`).
 
+<img src="docs/readme/how-it-works.png" alt="How it works" width="100%">
+
 Games built on it (in `games/`):
-- **Spirit Board:** the pointer only moves where everyone moves together. Spell the ghost's name before the candle dies.
-- **Haunted Canvas:** your phone is a brush. Vote on a picture, then paint it together.
-- **Ghost Run:** flick to jump the gravestones before the Shroud catches up.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/readme/spirit-board.gif" alt="Spirit Board" width="100%"><br>
+      <b>Spirit Board</b><br>
+      The pointer only moves where everyone moves together. Spell the ghost's name before the candle dies.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/readme/haunted-canvas.gif" alt="Haunted Canvas" width="100%"><br>
+      <b>Haunted Canvas</b><br>
+      Your phone is a brush. Vote on a picture, then paint it together.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/readme/ghost-run.gif" alt="Ghost Run" width="100%"><br>
+      <b>Ghost Run</b><br>
+      Flick to jump the gravestones before the Shroud catches up.
+    </td>
+  </tr>
+</table>
 
 ## Run it locally
 
@@ -51,6 +84,8 @@ Kiro then:
 Then review the changes, write the game's requirements, design and tasks with the Kiro spec workflow, and let Kiro build it. The other games are not changed.
 
 ## How Kiro was used
+
+<img src="docs/readme/kiro-flow.png" alt="How Kiro builds a game" width="100%">
 
 - **Specs (`.kiro/specs/`):** one small spec per concern, 36 in all. Each has requirements, design and tasks.
 - **Steering (`.kiro/steering/`):** the shared rules every game follows.
