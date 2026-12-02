@@ -97,7 +97,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - Update the expected values of the existing Guide tests that assumed the plain average: `rules/rules.test.ts` (the "5.2: the tilt is the componentwise average of the three Counted_Guides" test) and `host/round-host.test.ts` (the "3.1, 3.2: two tilts from two Guides move the Pointer by their average" test). Rename them to say Joint_Tilt. Do not change the golden tests of 1.1 or any flash test
     - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.8, 5.1, 5.6_
 
-  - [ ] 5.2 Add the Joint_Tilt unit tests
+  - [x] 5.2 Add the Joint_Tilt unit tests
     - In `games/spirit-board/rules/rules.test.ts`: `jointTilt` with two Guides tilting [30, 0] and [10, 0] gives [10, 0]; one Guide at [0, 0] (or inside the dead zone) and one at [30, 0] gives [0, 0]; opposite tilts [20, 0] and [-20, 0] give [0, 0]; one tilt gives that tilt unchanged; [] gives [0, 0]
     - In `games/spirit-board/host/round-host.test.ts`: with two Guides, one at rest and one tilting [30, 0], the Pointer does not move
     - _Requirements: 3.6, 3.7, 3.8, 5.2_

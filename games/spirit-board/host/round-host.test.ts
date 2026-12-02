@@ -1447,4 +1447,23 @@ describe("Round_Host Guides", () => {
     e.input(stay, [14, 0]);
     expect(e.state().tilt).toEqual([14, 0]);
   });
+
+  it("3.6, 3.7, 3.8: a Guide at rest and one tilting [30, 0] leave the Pointer where it is", () => {
+    /** Start a Round with two Guides, apply the tilts given by `tiltSecond`, then run one second. */
+    const runWith = (tiltSecond: boolean) => {
+      const e = makeEnv({ random: randomFor(0) });
+      e.host.start("share", 2);
+      const [, second] = e.state().guides as [PlayerId, PlayerId];
+      if (tiltSecond) e.input(second, [30, 0]);
+      const tiltNow = e.state().tilt;
+      e.run(1000);
+      return { tiltNow, pointer: e.state().pointer };
+    };
+
+    const atRest = runWith(false);
+    const oneTilting = runWith(true);
+
+    expect(oneTilting.tiltNow).toEqual([0, 0]);
+    expect(oneTilting.pointer).toEqual(atRest.pointer);
+  });
 });

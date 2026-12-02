@@ -30,6 +30,7 @@ import {
   clueSet,
   dealRoles,
   guideVelocity,
+  jointTilt,
   letterNumber,
   linkDown,
   nextLetter,
@@ -2075,5 +2076,36 @@ describe("Requirements 2.1, 2.4, 5.4: the Guide cap and Phantoms", () => {
       const three = guidesRound(3, 3, mode);
       expect(three.guides.every((id) => HUMAN_IDS.slice(0, 3).includes(id))).toBe(true);
     }
+  });
+});
+
+describe("Requirements 3.6, 3.7, 3.8, 5.2: jointTilt examples", () => {
+  it("5.2: two Guides at [30, 0] and [10, 0] give a Joint_Tilt of [10, 0]", () => {
+    expect(jointTilt([
+      [30, 0],
+      [10, 0],
+    ])).toEqual([10, 0]);
+  });
+
+  it("3.7: one Guide at [0, 0] and one at [30, 0] give [0, 0]", () => {
+    expect(jointTilt([
+      [0, 0],
+      [30, 0],
+    ])).toEqual([0, 0]);
+  });
+
+  it("3.8: opposite tilts [20, 0] and [-20, 0] give [0, 0]", () => {
+    expect(jointTilt([
+      [20, 0],
+      [-20, 0],
+    ])).toEqual([0, 0]);
+  });
+
+  it("5.2: one tilt gives that tilt unchanged", () => {
+    expect(jointTilt([[30, 0]])).toEqual([30, 0]);
+  });
+
+  it("5.2: no tilts give [0, 0]", () => {
+    expect(jointTilt([])).toEqual([0, 0]);
   });
 });
