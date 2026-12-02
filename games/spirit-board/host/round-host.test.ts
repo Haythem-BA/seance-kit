@@ -1399,7 +1399,7 @@ describe("Round_Host Guides", () => {
     }
   });
 
-  it("3.1, 3.2: two tilts from two Guides move the Pointer by their average", () => {
+  it("3.1, 3.2: two tilts from two Guides move the Pointer by their Joint_Tilt", () => {
     /** Start a Round with two Guides and apply the given tilts at once, then run one second. */
     const tiltedRound = (pairs: (guides: readonly PlayerId[]) => Pair[]) => {
       const e = makeEnv({ random: randomFor(0) });
@@ -1411,18 +1411,19 @@ describe("Round_Host Guides", () => {
     };
 
     const none = tiltedRound(() => []);
-    // Guide A tilts [30, 0] and Guide B tilts [10, 0]: the average is [20, 0].
+    // Guide A tilts [30, 0] and Guide B tilts [10, 0]: the average is [20, 0], but the
+    // weakest hand is 10, so the Joint_Tilt is [10, 0].
     const apart = tiltedRound((g) => [
       [g[0] as PlayerId, [30, 0]],
       [g[1] as PlayerId, [10, 0]],
     ]);
-    // Both Guides tilt [20, 0]: the same average, reached another way.
+    // Both Guides tilt [10, 0]: the same Joint_Tilt, reached another way.
     const same = tiltedRound((g) => [
-      [g[0] as PlayerId, [20, 0]],
-      [g[1] as PlayerId, [20, 0]],
+      [g[0] as PlayerId, [10, 0]],
+      [g[1] as PlayerId, [10, 0]],
     ]);
 
-    expect(apart.tiltNow).toEqual([20, 0]);
+    expect(apart.tiltNow).toEqual([10, 0]);
     expect(apart.pointer).toEqual(same.pointer);
     expect(apart.pointer).not.toEqual(none.pointer);
   });
@@ -1434,13 +1435,13 @@ describe("Round_Host Guides", () => {
 
     e.input(stay, [10, 0]);
     e.input(leave, [30, 0]);
-    expect(e.state().tilt).toEqual([20, 0]);
+    expect(e.state().tilt).toEqual([10, 0]);
 
     e.setPlayers(e.link.players.filter((p) => p.id !== leave));
     expect(e.state().guides).toEqual([stay]);
     expect(e.state().tilt).toEqual([10, 0]);
 
-    // The removed Guide's tilt is ignored; the remaining Guide's tilt is the whole average.
+    // The removed Guide's tilt is ignored; the remaining Guide's tilt is the whole Joint_Tilt.
     e.input(leave, [-40, 0]);
     expect(e.state().tilt).toEqual([10, 0]);
     e.input(stay, [14, 0]);

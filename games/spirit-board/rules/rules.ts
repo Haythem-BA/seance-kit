@@ -326,6 +326,26 @@ export function averageTilt(counted: readonly (readonly [number, number])[]): [n
   return [x / counted.length, y / counted.length];
 }
 
+/**
+ * The Joint_Tilt of the Counted_Guides. [] gives [0, 0]; one tilt gives that
+ * tilt. With two or more, any Guide at or inside the dead zone gives [0, 0].
+ * Otherwise the direction is the Tilt_Average's and the size is
+ * min(|average|, smallest |tilt|), so the weakest hand sets the speed and
+ * opposite tilts cancel.
+ */
+export function jointTilt(counted: readonly (readonly [number, number])[]): [number, number] {
+  if (counted.length === 0) return [0, 0];
+  if (counted.length === 1) return [counted[0][0], counted[0][1]];
+  const magnitude = (t: readonly [number, number]) => Math.hypot(t[0], t[1]);
+  if (counted.some((t) => magnitude(t) <= TILT_DEAD_ZONE)) return [0, 0];
+  const [ax, ay] = averageTilt(counted);
+  const averageSize = Math.hypot(ax, ay);
+  if (averageSize === 0) return [0, 0];
+  const size = Math.min(averageSize, ...counted.map(magnitude));
+  // "+ 0" turns a -0 into 0.
+  return [(ax / averageSize) * size + 0, (ay / averageSize) * size + 0];
+}
+
 /** The latest tilt of each Counted_Guide (a Guide with no tilt yet counts as [0, 0]). */
 function countedTilts(s: RoundState): (readonly [number, number])[] {
   const rest: readonly [number, number] = [0, 0];
@@ -339,14 +359,14 @@ export function guideAway(s: RoundState): boolean {
   return s.guides.every((id) => s.unlinked.includes(id));
 }
 
-/** The Tilt_Average for the state `s`, or [0, 0] when `guideAway`. */
+/** The Joint_Tilt for the state `s`, or [0, 0] when `guideAway`. */
 function tiltOf(s: RoundState): [number, number] {
-  return guideAway(s) ? [0, 0] : averageTilt(countedTilts(s));
+  return guideAway(s) ? [0, 0] : jointTilt(countedTilts(s));
 }
 
 /**
  * Use a Tilt_Value from a Guide (a Player in `guides`). Anything else changes
- * nothing. The Guide's latest tilt is stored and `tilt` becomes the Tilt_Average
+ * nothing. The Guide's latest tilt is stored and `tilt` becomes the Joint_Tilt
  * of the Counted_Guides.
  */
 export function applyTilt(s: RoundState, from: PlayerId, v: unknown): RoundState {

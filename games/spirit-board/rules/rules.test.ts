@@ -1940,14 +1940,15 @@ function tiltAll(s: RoundState, tilts: readonly [PlayerId, [number, number]][]):
 }
 
 describe("Requirements 3.4, 4.1, 4.4, 5.2, 5.3: several Guides and Guides who leave", () => {
-  it("5.2: the tilt is the componentwise average of the three Counted_Guides", () => {
+  it("5.2: the tilt is the Joint_Tilt of the three Counted_Guides", () => {
     const s0 = guidesRound(4, 3);
     const [g0, g1, g2] = s0.guides as readonly [PlayerId, PlayerId, PlayerId];
     expect(s0.guides).toHaveLength(3);
 
-    // A Guide with no tilt yet counts as [0, 0].
-    expect(applyTilt(s0, g0, [30, 0]).tilt).toEqual([10, 0]);
+    // A Guide with no tilt yet counts as [0, 0], which is inside the dead zone, so the Joint_Tilt is [0, 0].
+    expect(applyTilt(s0, g0, [30, 0]).tilt).toEqual([0, 0]);
 
+    // Average [0, 30]; the smallest tilt has length 30, so the size stays 30.
     const s = tiltAll(s0, [
       [g0, [30, 0]],
       [g1, [0, 60]],
@@ -2001,15 +2002,15 @@ describe("Requirements 3.4, 4.1, 4.4, 5.2, 5.3: several Guides and Guides who le
       [g1, [0, 90]],
       [g2, [-30, 30]],
     ]);
-    expect(s.tilt).toEqual([0, 40]);
+    expect(s.tilt).toEqual([0, 30]);
 
     const dropped = playersChanged(s, humanList([], [g1]));
     const rejoined = playersChanged(dropped, humanList());
     expect(rejoined.guides).toEqual([g0, g1, g2]);
     expect(rejoined.unlinked).toEqual([]);
-    // The old [0, 90] is forgotten: g1 counts as [0, 0] again.
+    // The old [0, 90] is forgotten: g1 counts as [0, 0] again, inside the dead zone, so the Joint_Tilt is [0, 0].
     expect(rejoined.tilts[g1]).toBeUndefined();
-    expect(rejoined.tilt).toEqual([0, 10]);
+    expect(rejoined.tilt).toEqual([0, 0]);
   });
 
   it("3.4: a tilt from a Player who is not a Guide is ignored while other Guides count", () => {
@@ -2037,7 +2038,9 @@ describe("Requirements 3.4, 4.1, 4.4, 5.2, 5.3: several Guides and Guides who le
     expect(left.holders.seer).toBe(s.holders.seer);
     expect(left.guides).toEqual([g1, g2]);
     expect(left.tilts[g0]).toBeUndefined();
-    expect(left.tilt).toEqual([20, 0]);
+    // Average [20, 0]; the weakest tilt [10, 10] has length 10√2, which caps the size.
+    expect(left.tilt[0]).toBeCloseTo(10 * Math.SQRT2, 9);
+    expect(left.tilt[1]).toBeCloseTo(0, 9);
   });
 
   it("4.4: when the last Guide leaves, holders.guide becomes null and the tilt is [0, 0]", () => {
