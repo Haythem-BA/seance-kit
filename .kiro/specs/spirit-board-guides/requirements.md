@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This spec adds a "Guides" setting to the Spirit Board Lobby. The host picks One, Two or Three Guides. With more than one Guide, several Human_Players hold the Guide Role together, and the Pointer moves by the average of their tilts, so the Guides must agree to move it well.
+This spec adds a "Guides" setting to the Spirit Board Lobby. The host picks One, Two or Three Guides. With more than one Guide, several Human_Players hold the Guide Role together, and the Pointer moves only while every Guide tilts: it goes in the direction of their average tilt, at the speed of the weakest hand, so the Guides must move together.
 
 The setting is an Option_Row in the Reserved_Row above the Seat_Mode Option_Row on the Lobby_Screen. The default is One, which keeps today's behaviour exactly.
 
@@ -15,7 +15,8 @@ The game rules otherwise do not change. The Board, the Flash, the Round timing, 
 - **Guide_Count**: The number of Guides that a Round uses. Equals the Guides_Setting, capped at the number of Human_Players at the Start press.
 - **Guide_Holders**: The Human_Players who hold the Guide Role in a Round. Their number is the Guide_Count at the start of the Round and goes down when a Guide leaves.
 - **Counted_Guide**: A Guide_Holder who is connected and is not a Phantom. Only Counted_Guides move the Pointer.
-- **Tilt_Average**: The componentwise mean of the current Tilt_Values of all Counted_Guides. Used as the Guide tilt in the Round_State.
+- **Tilt_Average**: The componentwise mean of the current Tilt_Values of all Counted_Guides.
+- **Joint_Tilt**: The Guide tilt used in the Round_State. With one Counted_Guide it is that Guide's Tilt_Value. With two or more Counted_Guides it is [0, 0] when any Counted_Guide's tilt size is at or below the dead zone; otherwise it is the Tilt_Average scaled to the smaller of the Tilt_Average's size and the smallest tilt size of the Counted_Guides. The tilt size is the length of the Tilt_Value, as the existing dead zone rule uses it.
 - **Human_Player**: A Player that is not a Phantom, as in the spirit-board spec.
 - **Start_Press**: The Screen's press of the Start button in the Lobby, as in the spirit-board spec.
 - **Round_State**: The state of one Round, as in the spirit-board spec. Holds the Holders and the Guide tilt.
@@ -53,17 +54,20 @@ The game rules otherwise do not change. The Board, the Flash, the Round timing, 
 5. WHEN the Seat_Mode is share or fill, THE Round_Host SHALL apply Criteria 1 to 4 in the same way.
 6. WHEN the Guide_Count is one, THE Round_Host SHALL deal the Roles with the same random draws as before this spec.
 
-### Requirement 3: Pointer moves by the average of the Guides' tilts
+### Requirement 3: Pointer moves only when all Guides tilt together
 
-**User Story:** As a player, I want the Pointer to follow the average of the Guides' hands, so that the Guides have to agree to move it.
+**User Story:** As a player, I want the Pointer to move only while every Guide tilts, in the direction of their hands and at the speed of the weakest hand, so that no Guide can carry the Pointer alone.
 
 #### Acceptance Criteria
 
-1. WHILE the Phase is Playing, THE Round_Host SHALL compute the Tilt_Average over the Counted_Guides, using the latest Tilt_Value that each Counted_Guide sent, or [0, 0] for a Counted_Guide who has sent none.
-2. WHILE the Phase is Playing, THE Round_Host SHALL use the Tilt_Average as the Guide tilt in the Round_State, and SHALL apply the existing dead zone, speed and direction rules to it.
+1. WHILE the Phase is Playing, THE Round_Host SHALL compute the Joint_Tilt over the Counted_Guides, using the latest Tilt_Value that each Counted_Guide sent, or [0, 0] for a Counted_Guide who has sent none.
+2. WHILE the Phase is Playing, THE Round_Host SHALL use the Joint_Tilt as the Guide tilt in the Round_State, and SHALL apply the existing dead zone, speed and direction rules to it.
 3. WHEN a Guide sends a Tilt_Value, THE Round_Host SHALL store that value for that Guide only.
 4. WHEN a Human_Player who is not a Guide sends a Tilt_Value, THE Round_Host SHALL ignore it for the Pointer.
 5. WHEN the Guide_Count is one, THE Round_Host SHALL move the Pointer exactly as before this spec.
+6. WHILE two or more Counted_Guides exist, WHEN any Counted_Guide's tilt size is at or below the dead zone, THE Round_Host SHALL set the Guide tilt to [0, 0], so one Guide alone cannot move the Pointer.
+7. WHILE two or more Counted_Guides exist and every Counted_Guide tilts past the dead zone, THE Round_Host SHALL set the Guide tilt to the Tilt_Average direction with the size of the smaller of the Tilt_Average's size and the smallest Counted_Guide tilt size.
+8. WHEN only one Counted_Guide is left (the others left or are not connected), THE Round_Host SHALL use that Guide's Tilt_Value as the Guide tilt.
 
 ### Requirement 4: Guides who leave or rejoin
 
@@ -84,7 +88,7 @@ The game rules otherwise do not change. The Board, the Flash, the Round timing, 
 #### Acceptance Criteria
 
 1. WHILE the Guides_Setting is One, THE Round_Host SHALL behave the same as before this spec in the deal, the tilt rule and the Pointer motion.
-2. THE Spirit_Board_Tests SHALL include unit tests, next to the code they test, for the Tilt_Average over several Counted_Guides.
+2. THE Spirit_Board_Tests SHALL include unit tests, next to the code they test, for the Joint_Tilt over several Counted_Guides: all tilting, one at rest, opposite tilts, and one Counted_Guide left.
 3. THE Spirit_Board_Tests SHALL include unit tests for a Guide who leaves, a Guide who is not connected, and a Guide who rejoins with the same Player_Id.
 4. THE Spirit_Board_Tests SHALL include unit tests that the Guide_Count is capped at the number of Human_Players, and that a Phantom never receives the Guide Role.
 5. THE Spirit_Board_Tests SHALL include a unit test that the Guide_Count of One gives the same Roles and the same random draws as before this spec.

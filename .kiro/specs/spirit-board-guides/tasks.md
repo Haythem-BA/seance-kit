@@ -91,6 +91,20 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
   - Confirm that `games/spirit-board/rules/rules.ts` and the existing flash tests differ from that commit only by the Guide additions (5.6).
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
+- [ ] 5. Joint_Tilt: the Pointer moves only when all Guides tilt
+  - [ ] 5.1 Replace the Tilt_Average with the Joint_Tilt
+    - In `games/spirit-board/rules/rules.ts`: add `jointTilt` as in the design section "rules.ts" and Decision 9, and use it in `tiltOf` instead of `averageTilt`. Keep `averageTilt` (jointTilt uses it). Do not change `guideVelocity`, `step` or the constants
+    - Update the expected values of the existing Guide tests that assumed the plain average: `rules/rules.test.ts` (the "5.2: the tilt is the componentwise average of the three Counted_Guides" test) and `host/round-host.test.ts` (the "3.1, 3.2: two tilts from two Guides move the Pointer by their average" test). Rename them to say Joint_Tilt. Do not change the golden tests of 1.1 or any flash test
+    - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.8, 5.1, 5.6_
+
+  - [ ] 5.2 Add the Joint_Tilt unit tests
+    - In `games/spirit-board/rules/rules.test.ts`: `jointTilt` with two Guides tilting [30, 0] and [10, 0] gives [10, 0]; one Guide at [0, 0] (or inside the dead zone) and one at [30, 0] gives [0, 0]; opposite tilts [20, 0] and [-20, 0] give [0, 0]; one tilt gives that tilt unchanged; [] gives [0, 0]
+    - In `games/spirit-board/host/round-host.test.ts`: with two Guides, one at rest and one tilting [30, 0], the Pointer does not move
+    - _Requirements: 3.6, 3.7, 3.8, 5.2_
+
+  - [ ] 5.3 Checkpoint - Joint_Tilt
+    - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - Task 1.5 is optional, marked `*`. It stays in the dependency graph, as the workflow requires, and has a wave of its own.
@@ -114,7 +128,10 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     { "id": 9, "tasks": ["3.1"] },
     { "id": 10, "tasks": ["3.2"] },
     { "id": 11, "tasks": ["3.3"] },
-    { "id": 12, "tasks": ["4"] }
+    { "id": 12, "tasks": ["4"] },
+    { "id": 13, "tasks": ["5.1"] },
+    { "id": 14, "tasks": ["5.2"] },
+    { "id": 15, "tasks": ["5.3"] }
   ]
 }
 ```
