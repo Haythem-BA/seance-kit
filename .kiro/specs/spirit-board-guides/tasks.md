@@ -91,7 +91,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
   - Confirm that `games/spirit-board/rules/rules.ts` and the existing flash tests differ from that commit only by the Guide additions (5.6).
   - Optional: the user can run the manual group review in `.kiro/steering/review-task-group.md` before the next group.
 
-- [ ] 5. Joint_Tilt: the Pointer moves only when all Guides tilt
+- [x] 5. Joint_Tilt: the Pointer moves only when all Guides tilt
   - [x] 5.1 Replace the Tilt_Average with the Joint_Tilt
     - In `games/spirit-board/rules/rules.ts`: add `jointTilt` as in the design section "rules.ts" and Decision 9, and use it in `tiltOf` instead of `averageTilt`. Keep `averageTilt` (jointTilt uses it). Do not change `guideVelocity`, `step` or the constants
     - Update the expected values of the existing Guide tests that assumed the plain average: `rules/rules.test.ts` (the "5.2: the tilt is the componentwise average of the three Counted_Guides" test) and `host/round-host.test.ts` (the "3.1, 3.2: two tilts from two Guides move the Pointer by their average" test). Rename them to say Joint_Tilt. Do not change the golden tests of 1.1 or any flash test
@@ -102,7 +102,7 @@ The plan adds the Guides_Setting in four top-level tasks, in the order the code 
     - In `games/spirit-board/host/round-host.test.ts`: with two Guides, one at rest and one tilting [30, 0], the Pointer does not move
     - _Requirements: 3.6, 3.7, 3.8, 5.2_
 
-  - [ ] 5.3 Checkpoint - Joint_Tilt
+  - [x] 5.3 Checkpoint - Joint_Tilt
     - Run `npx tsc --noEmit` and `npx vitest --run`. Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
